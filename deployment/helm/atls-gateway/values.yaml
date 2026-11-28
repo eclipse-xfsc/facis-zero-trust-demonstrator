@@ -44,7 +44,8 @@ attestation:
   # The zone's configuration, deployment/attestation/<zone>.json, as a document (the installer
   # passes the file).
   zone: {}
-  # PEM of the CA that signed the zone's reference metadata.
+  # PEM of the CA that signed the zone's reference metadata (the installer passes its metadata CA
+  # file, ATTESTATION_CA, when this is empty).
   metadataCaCert: ""
   timeoutSeconds: 30
 

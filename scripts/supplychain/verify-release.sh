@@ -8,10 +8,20 @@
 #     SHA-256 the manifest gives, and assets/ holds nothing the manifest does not list;
 #   - assets/sbom.json.sig verifies for assets/sbom.json;
 #   - every image of the manifest, by digest: the cosign signature and both attestations (the SBOM and
-#     the mock attestation), read with VERIFY_DOCKER_CONFIG's credentials when it is set.
+#     the mock attestation), read with VERIFY_DOCKER_CONFIG's credentials when it is set;
+#   - the attestation material: none, when no metadata key source is selected (the manifest then says
+#     null, and nothing else); otherwise the manifest names the metadata CA of the selected source
+#     (METADATA_CA_CERT) and lists exactly one archive for every zone file of this commit, each archive
+#     an asset of the signed list holding that zone's four files and nothing else, signed under that
+#     CA, valid now and exactly what the zone's configuration renders (attestation-provision verify),
+#     with the aggregate the manifest publishes for it.
 #
 #   SIGNING_PUBLIC_KEY=docs/contracts/keys/<source>-cosign.pub [VERIFY_DOCKER_CONFIG=...] [COSIGN=cosign] \
+#     [METADATA_CA_CERT=docs/contracts/keys/<source>-metadata-ca.crt] \
+#     [ATTESTATION_PROVISION=<built attestation-provision>] [ATTESTATION_CONFIG_DIR=deployment/attestation] \
 #     scripts/supplychain/verify-release.sh <release dir>
+# Needs cosign, jq, sha256sum and, with attestation material, tar and go: without ATTESTATION_PROVISION
+# the verifier is built from this repository's cmd/attestation-provision.
 set -euo pipefail
 
 [ $# -eq 1 ] || { echo "usage: $0 <release dir>" >&2; exit 2; }
@@ -50,4 +60,91 @@ for image in "${images[@]}"; do
       || refuse "$image has no $type attestation signed by $public"
   done
 done
+
+# The attestation material: none without a metadata key source, and with one, every zone of this
+# commit, signed under that source's CA.
+metadata_ca="${METADATA_CA_CERT:-}"
+config_dir="${ATTESTATION_CONFIG_DIR:-deployment/attestation}"
+zones=0 verified=" "
+case "$(jq -r '.attestation | type' "$manifest")" in
+  null)
+    [ -z "$metadata_ca" ] || refuse "a metadata key source is selected ($metadata_ca), but the manifest lists no attestation material"
+    if jq -e 'any(.assets[]; .name | startswith("attestation-"))' "$manifest" >/dev/null; then
+      refuse "the manifest lists attestation archives as assets, but no attestation material"
+    fi ;;
+  object)
+    [ -n "$metadata_ca" ] && [ -s "$metadata_ca" ] || refuse "the manifest lists attestation material, but no metadata CA is selected (METADATA_CA_CERT)"
+    [ "$(jq -r '.attestation.metadataCa // empty' "$manifest")" = "$metadata_ca" ] || refuse "the manifest names another metadata CA than $metadata_ca"
+    jq -e '.attestation.zones | type == "array" and length > 0
+           and all(.[]; type == "object" and ([.zone, .asset, .sha256, .aggregate] | all(type == "string")))' "$manifest" >/dev/null \
+      || refuse "the manifest's attestation material is not a list of zones, each with its archive, digest and aggregate"
+    # Every attestation archive of the signed list belongs to a listed zone: none rides along unverified.
+    jq -e '[.attestation.zones[].asset] as $listed
+           | all(.assets[] | select(.name | startswith("attestation-")); .name as $name | $listed | index($name) != null)' "$manifest" >/dev/null \
+      || refuse "the signed list holds an attestation archive that the manifest's attestation material does not name"
+    unpacked="$(mktemp -d)"
+    trap 'rm -rf "$unpacked"' EXIT
+    # The verifier: the command given, or the one built from this repository. Built, not `go run`,
+    # whose own exit status hides the verifier's.
+    verifier=()
+    if [ -n "${ATTESTATION_PROVISION:-}" ]; then
+      read -r -a verifier <<<"$ATTESTATION_PROVISION"
+    else
+      go build -o "$unpacked/attestation-provision" ./cmd/attestation-provision 2>"$unpacked/err" \
+        || refuse "the verifier could not be built from cmd/attestation-provision: $(tail -1 "$unpacked/err")"
+      verifier=("$unpacked/attestation-provision")
+    fi
+    count="$(jq '.attestation.zones | length' "$manifest")"
+    for ((i = 0; i < count; i++)); do
+      zone="$(jq -r ".attestation.zones[$i].zone" "$manifest")"
+      asset="$(jq -r ".attestation.zones[$i].asset" "$manifest")"
+      aggregate="$(jq -r ".attestation.zones[$i].aggregate" "$manifest")"
+      [[ "$zone" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || refuse "the manifest lists attestation material of '$zone', which is not a zone name"
+      [[ "$verified" != *" $zone "* ]] || refuse "the manifest lists attestation material of zone $zone twice"
+      [ "$asset" = "attestation-$zone.tar.gz" ] || refuse "the attestation archive of zone $zone is named '$asset', not attestation-$zone.tar.gz"
+      # The archive is one of the signed assets, with the digest this entry gives: its bytes were checked above.
+      jq -e --arg name "$asset" --arg sha "$(jq -r ".attestation.zones[$i].sha256" "$manifest")" \
+        'any(.assets[]; .name == $name and .sha256 == $sha)' "$manifest" >/dev/null \
+        || refuse "$asset is not an asset of the signed list with the digest the attestation entry gives"
+      [ -f "$config_dir/$zone.json" ] || refuse "$asset is of zone $zone, which $config_dir does not configure"
+      # Exactly the zone's four files, as regular files, in a directory of its own.
+      members="$(tar -tzf "$dir/assets/$asset" 2>/dev/null | LC_ALL=C sort | tr '\n' ' ')" || refuse "$asset is not an archive"
+      [ "$members" = "$zone/expected.json $zone/image-description.json $zone/manifest.json $zone/measurements.json " ] \
+        || refuse "$asset does not hold exactly the four files of zone $zone"
+      mkdir "$unpacked/$i"
+      tar -xzf "$dir/assets/$asset" -C "$unpacked/$i" 2>/dev/null || refuse "$asset is not an archive"
+      for file in expected.json image-description.json manifest.json measurements.json; do
+        [ -f "$unpacked/$i/$zone/$file" ] && [ ! -L "$unpacked/$i/$zone/$file" ] || refuse "$asset: $zone/$file is not a regular file"
+      done
+      # Exit status 2 is the verifier's refusal; anything else is a verifier that did not run to its end.
+      status=0
+      answer="$("${verifier[@]}" verify --zone "$config_dir/$zone.json" \
+        --dir "$unpacked/$i/$zone" --ca "$metadata_ca" 2>"$unpacked/err" </dev/null)" || status=$?
+      reason="$(sed '/^time=/d' "$unpacked/err" | tail -1)"
+      case "$status" in
+        0) ;;
+        2) refuse "$asset was refused against $metadata_ca and the configuration of $zone: ${reason:-no reason given}" ;;
+        *) refuse "$asset could not be verified (the verifier ended with status $status): ${reason:-no reason given}" ;;
+      esac
+      [ "$(jq -er .zone <<<"$answer" 2>/dev/null)" = "$zone" ] || refuse "the verifier did not answer for zone $zone"
+      [ "$(jq -er .aggregate <<<"$answer" 2>/dev/null)" = "$aggregate" ] \
+        || refuse "the manifest publishes an aggregate for zone $zone that its configuration does not give"
+      verified="$verified$zone "
+      zones=$((zones + 1))
+    done
+    # Every zone this commit configures has its material in the release.
+    shopt -s nullglob
+    for config in "$config_dir"/*.json; do
+      zone="$(basename "$config" .json)"
+      [[ "$verified" == *" $zone "* ]] || refuse "the release carries no attestation material for zone $zone, which $config_dir configures"
+    done
+    shopt -u nullglob ;;
+  *) refuse "the manifest's attestation entry is neither null nor a list of zones" ;;
+esac
 echo "verify-release: the manifest, the repository SBOM and ${#images[@]} image(s) verify against $public"
+if [ "$zones" -gt 0 ]; then
+  names="${verified# }"
+  echo "verify-release: the attestation material of $zones zone(s) (${names% }) verifies against $metadata_ca and the zones' configuration"
+else
+  echo "verify-release: the release carries no attestation material (no metadata key source is selected)"
+fi

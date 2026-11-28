@@ -4,8 +4,9 @@
 # plus the zone's attester (release ztd-cmcd, deployment/helm/cmcd) and the gateway (release
 # ztd-atls-gateway, deployment/helm/atls-gateway), both built from the working tree. Each zone's
 # evidence is provisioned the way the pipeline does it (docs/attestation-provisioning.md): rendered
-# from deployment/attestation/<zone>.json, signed with CMC's metatool under a metadata CA created for
-# the run, and handed to the zone as a Secret. Then:
+# from deployment/attestation/<zone>.json and signed by the pipeline's own signing step
+# (scripts/attestation-provision/sign.sh) under a metadata CA created for the run, then delivered by
+# the installer, which verifies it against that CA and Git before it writes the zone's Secret. Then:
 #
 #   startup     each gateway role verified its own zone's evidence against Git before serving
 #   A -> B      a caller in zone A reaches an echo in zone B through A's egress and B's ingress over a
@@ -118,8 +119,8 @@ step "The gateway and attester images, and the provisioning tools, from the work
 cmc=github.com/Fraunhofer-AISEC/cmc
 cmc_version=$(go list -m -f '{{.Version}}' "$cmc")
 mkdir -p "$work/bin"
-GOBIN=$work/bin go install "$cmc/tools/metatool@$cmc_version"
-go build -o "$work/bin/attestation-provision" ./cmd/attestation-provision
+# The signing step's tools, as the pipeline builds them: metatool and attestation-provision.
+scripts/attestation-provision/sign.sh --build-tools "$work/bin" >/dev/null
 # Built for the platform the kind nodes run, the Docker server's own (linux/amd64 on the runners and
 # the zones, linux/arm64 on an Apple-silicon workstation); the release builds are linux/amd64.
 platform=linux/$(docker version -f '{{.Server.Arch}}')
@@ -206,19 +207,13 @@ kind_subnet=$(docker network inspect kind -f '{{json .IPAM.Config}}' | jq -r '[.
 for z in "${zones[@]}"; do echo "zone $z: worker $(node_ip "$z")"; done
 
 # --- 4. each zone's evidence, provisioned as the pipeline does it ------------------------------------
-# provision ZONE: render the zone's reference values and measurement log from Git, sign the reference
-# values with the pipeline signer under the metadata CA; the material of the zone's cmcd.
+# provision ZONE: the pipeline's signing step on the zone's file in Git, with the run's signer under
+# the run's metadata CA; it leaves the zone's material in $work/material/zone-ZONE.
 provision() {
-  local z=$1 dir=$work/zone-$z config=deployment/attestation/zone-$z.json
-  mkdir -p "$dir/signed"
-  "$work/bin/attestation-provision" render --zone "$config" --out "$dir/render" --signed-at "$started" >/dev/null
-  local f
-  for f in manifest.json image-description.json; do
-    "$work/bin/metatool" sign --in "$dir/render/unsigned/$f" --out "$dir/signed/$f" \
-      --keys "$pki/signer.key" --x5cs "$pki/signer.pem,$pki/metadata-ca.pem" >>"$out/metatool-$z.log" 2>&1
-  done
-  cp "$dir/render/measurements.json" "$dir/signed/measurements.json"
-  cp "$pki/metadata-ca.pem" "$dir/signed/metadata-ca.pem"
+  local z=$1
+  scripts/attestation-provision/sign.sh --key "$pki/signer.key" --cert "$pki/signer.pem" --ca "$pki/metadata-ca.pem" \
+    --zone "deployment/attestation/zone-$z.json" --out "$work/material" --signed-at "$started" --bin "$work/bin" \
+    >>"$out/sign-$z.log" 2>&1 || { fail "zone $z: the signing step: $(tail -3 "$out/sign-$z.log")"; exit "$failures"; }
 }
 step "Each zone's evidence from deployment/attestation/<zone>.json, signed by the run's pipeline signer"
 for z in "${zones[@]}"; do provision "$z"; done
@@ -263,15 +258,16 @@ for z in "${zones[@]}"; do
 done
 
 # --- 6. the material, then the attester and the gateway ---------------------------------------------------
-step "Each zone's material as Secrets, then the attester and the gateway through scripts/install-zone"
+step "Each zone's material verified and delivered, then the attester and the gateway, all through scripts/install-zone"
 for z in "${zones[@]}"; do
-  k "$z" -n ztd-mgmt create secret generic cmcd-material --from-file="$work/zone-$z/signed" >/dev/null
   k "$z" -n ztd-data create secret tls atls-gateway-tls --cert="$pki/gateway-$z.pem" --key="$pki/gateway-$z.key" >/dev/null
   if ZONE_VALUES="$work/zone-$z.yaml" KUBE_CONTEXT="kind-$(cluster_of "$z")" KUBECONFIG="$work/kubeconfig-$z" \
-      scripts/install-zone/install.sh install ztd-cmcd ztd-atls-gateway >"$out/install-gateway-$z.txt" 2>&1; then
-    pass "zone $z: ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file"
+      ATTESTATION_MATERIAL="$work/material" ATTESTATION_CA="$pki/metadata-ca.pem" ATTESTATION_PROVISION="$work/bin/attestation-provision" \
+      scripts/install-zone/install.sh install ztd-cmcd ztd-atls-gateway >"$out/install-gateway-$z.txt" 2>&1 &&
+      grep -q "^attestation-material: zone-$z -> " "$out/install-gateway-$z.txt"; then
+    pass "zone $z: the signed material verified and delivered by the installer, then ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file"
   else
-    fail "zone $z: attester or gateway release: $(tail -3 "$out/install-gateway-$z.txt")"
+    fail "zone $z: the delivery of the material, the attester release or the gateway release: $(tail -3 "$out/install-gateway-$z.txt")"
     k "$z" -n ztd-data get pods -o wide >>"$out/install-gateway-$z.txt" 2>&1 || true
     k "$z" -n ztd-data describe pods -l app.kubernetes.io/name=atls-gateway >>"$out/install-gateway-$z.txt" 2>&1 || true
     k "$z" -n ztd-data logs -l app.kubernetes.io/name=atls-gateway --all-containers --prefix --tail=50 >>"$out/install-gateway-$z.txt" 2>&1 || true

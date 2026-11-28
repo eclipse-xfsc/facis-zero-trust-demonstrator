@@ -40,7 +40,8 @@ management plane, reached over the umbrella's lane `atls-gateway-to-cmcd`; the p
 **Startup check** (`attestation`, on by default): before a role serves, it obtains a fresh report
 from the zone's cmcd and requires its measured values to be exactly those of `attestation.zone`, the
 zone's attestation configuration as kept in Git (`deployment/attestation/<zone>.json`; the installer
-passes the file), verified against `attestation.metadataCaCert`
+passes the file), verified against `attestation.metadataCaCert` (the installer's metadata CA file,
+`ATTESTATION_CA`, unless the zone file gives one)
 ([Attestation evidence provisioning](../../../docs/attestation-provisioning.md), step 5). A zone whose
 evidence is not the one in Git does not serve: the pod exits 2 (report rejected) or 3 (no report) and
 records why. Off (`attestation.enabled: false`) only for a render with no attester to ask.

@@ -655,6 +655,11 @@ jobs:
       - name: Render zone A's tenant releases
         run: scripts/install-zone/tenants_test.sh
 
+      # The delivery of a zone's attestation material by the zone installer, against a kubectl that
+      # records: verified first, delivered byte for byte, refused material writing nothing.
+      - name: Deliver a zone's attestation material
+        run: scripts/install-zone/attestation-material_test.sh
+
       # The umbrella's admission release, rendered the way the zone installer installs it: the kind
       # zone with admission.install and the provider settings of ci/admission-values.yaml. Release
       # gatekeeper must carry Gatekeeper with both webhooks scoped by the ztd-webhook-scope
@@ -971,6 +976,9 @@ jobs:
 
       - name: Test the key source, the key check and the SBOM key set
         run: scripts/supplychain/keys_test.sh
+
+      - name: Test the metadata key source, its key check and the key ceremony
+        run: scripts/supplychain/metadata-keys_test.sh
 
       - name: Test the registry selection
         run: scripts/supplychain/registry_test.sh

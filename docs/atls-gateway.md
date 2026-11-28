@@ -109,7 +109,9 @@ to its owner.
 
 The attester's material and the gateway's certificate are zone facts, Secrets created before the
 releases and never committed: `cmcd-material` (the signed reference metadata, the measurement log
-and the metadata CA, as the pipeline delivers them) in the management plane, and the
+and the metadata CA, which the installer's step `attestation-material` writes from the pipeline's
+signed material once it verifies,
+[Delivery to a zone](attestation-provisioning.md#delivery-to-a-zone)) in the management plane, and the
 `kubernetes.io/tls` Secret of the gateway's zone certificate (URI SAN `spiffe://<zone>/gateway`,
 issued by the zone PKI) in the data plane. Both zones' gateway CAs are the trust anchors each
 gateway is given.
@@ -118,9 +120,11 @@ gateway is given.
 
 `scripts/verify-atls-gateway/verify.sh --kind [--out DIR]` creates two kind clusters with Cilium as
 the zones run it, installs each as a participant zone through `scripts/install-zone` (umbrella,
-SPIRE, Istio sidecar mode, zone-policy), provisions each zone's evidence as the pipeline does (render
-from Git, sign with `metatool` under a metadata CA created for the run), hands it over as Secrets,
-installs `ztd-cmcd` and `ztd-atls-gateway` (both roles) from the zone file, and runs:
+SPIRE, Istio sidecar mode, zone-policy), provisions each zone's evidence as the pipeline does (the
+signing step, `scripts/attestation-provision/sign.sh`, under a metadata CA created for the run), has
+the installer verify and deliver it, installs `ztd-cmcd` and `ztd-atls-gateway` (both roles) from
+the zone file, and runs the checks below. The recorded run under `docs/evidences/` predates the
+installer's delivery step: it handed the signed material to each zone as a Secret directly.
 
 | Check | Shows |
 |---|---|

@@ -12,8 +12,8 @@ resources:
   requests: {cpu: 50m, memory: 64Mi}
   limits: {memory: 256Mi}
 
-# The zone's provisioned material, a Secret the pipeline (or the proof) creates and the chart never
-# renders: `manifest.json` and `image-description.json`, the reference metadata signed by the
+# The zone's provisioned material, a Secret the zone installer's step attestation-material writes from
+# the pipeline's signed material, once verified, and the chart never renders: `manifest.json` and `image-description.json`, the reference metadata signed by the
 # pipeline's metadata signer (CMC's metatool); `measurements.json`, the container measurement log
 # rendered from deployment/attestation/<zone>.json; `metadata-ca.pem`, the CA the signer chains to.
 # cmcd reads the signed metadata from files, so no enrolment server runs in the zone and nothing is

@@ -5,6 +5,9 @@ name: Release
 # the selected key (SIGNING_KEY_SOURCE, interim by default; the Grype-enriched SBOM and the mock
 # attestation), and verified by digest, with read credentials, with the admission provider's own code
 # and with cosign against the source's committed public key; it creates no tag and no release.
+# With a metadata key source set (METADATA_KEY_SOURCE; none by default), the same job first signs each
+# zone's attestation reference metadata from deployment/attestation, before any image is built
+# (docs/attestation-provisioning.md); on a tag the release carries one archive per zone.
 # The release stage, on a tag vX.Y.Z: the same jobs with the tag's version as the image tag, then the
 # charts packaged at that version by the gate, the repository SBOM signed, the BDD suite run for the
 # tag, and the GitHub release created with every artefact and the notes that list each one with its
@@ -151,6 +154,13 @@ jobs:
           scripts/tools/install.sh "$RUNNER_TEMP/bin" cosign syft grype
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      # The tools the attestation reference metadata is signed with, built here, before any step holds
+      # a key: metatool at the pinned CMC version with this repository's module versions, and
+      # attestation-provision from this commit. Nothing is fetched or built once the key is at hand.
+      - name: Build the attestation signing tools
+        if: vars.METADATA_KEY_SOURCE != ''
+        run: scripts/attestation-provision/sign.sh --build-tools "$RUNNER_TEMP/attestation-bin"
+
       # The key source (SIGNING_KEY_SOURCE) and its public key: references and paths only, into the job's env.
       - name: Select the signing key
         env:
@@ -168,6 +178,37 @@ jobs:
           COSIGN_PASSWORD: ${{ (vars.SIGNING_KEY_SOURCE || 'interim') == 'interim' && secrets.COSIGN_INTERIM_PASSWORD || (vars.SIGNING_KEY_SOURCE == 'client' && secrets.COSIGN_CLIENT_PASSWORD || '') }}
           VAULT_TOKEN: ${{ vars.SIGNING_KEY_SOURCE == 'openbao-transit' && secrets.SIGNING_VAULT_TOKEN || '' }}
         run: scripts/supplychain/check-key.sh
+
+      # The key that signs the attestation reference metadata (METADATA_KEY_SOURCE) and its two committed
+      # certificates: references and paths only, into the job's env. Without a source nothing is signed.
+      - name: Select the metadata signing key
+        env:
+          METADATA_KEY_SOURCE: ${{ vars.METADATA_KEY_SOURCE }}
+        run: scripts/supplychain/metadata-key-source.sh >> "$GITHUB_ENV"
+
+      # Before any image is built or pushed: the key of the selected source must be present, match its
+      # committed certificate and outlive the metadata it signs. Without a source the run goes on and
+      # says so; a metadata key left in the environment without a source stops it.
+      - name: Check the metadata signing key
+        env:
+          METADATA_INTERIM_KEY: ${{ vars.METADATA_KEY_SOURCE == 'interim' && secrets.METADATA_INTERIM_KEY || '' }}
+          METADATA_CLIENT_KEY: ${{ vars.METADATA_KEY_SOURCE == 'client' && secrets.METADATA_CLIENT_KEY || '' }}
+          METADATA_KEY_STORED: ${{ (secrets.METADATA_INTERIM_KEY != '' || secrets.METADATA_CLIENT_KEY != '') && 'true' || 'false' }}
+        run: scripts/supplychain/metadata-check-key.sh
+
+      # Each zone's reference metadata from deployment/attestation, signed with that key and verified
+      # as delivery verifies it (docs/attestation-provisioning.md), before any image is built.
+      # A run that cannot sign every zone keeps none: the artefact never holds half a set.
+      - name: Sign the attestation reference metadata
+        id: metadata
+        if: env.METADATA_KEY_SOURCE != ''
+        env:
+          METADATA_INTERIM_KEY: ${{ vars.METADATA_KEY_SOURCE == 'interim' && secrets.METADATA_INTERIM_KEY || '' }}
+          METADATA_CLIENT_KEY: ${{ vars.METADATA_KEY_SOURCE == 'client' && secrets.METADATA_CLIENT_KEY || '' }}
+        run: |
+          scripts/attestation-provision/sign.sh --key "$METADATA_KEY" --cert "$METADATA_SIGNER_CERT" \
+            --ca "$METADATA_CA_CERT" --out attestation --bin "$RUNNER_TEMP/attestation-bin" \
+            || { rm -rf attestation; exit 1; }
 
       # GHCR by default; the Harbor project HARBOR_HOST/HARBOR_PROJECT once those variables are set.
       - name: Image registry
@@ -223,15 +264,31 @@ jobs:
           IMAGEVERIFY_PASSWORD: ${{ vars.HARBOR_HOST == '' && github.token || secrets.HARBOR_READ_PASSWORD }}
         run: scripts/supplychain/sign-verify.sh "${{ steps.repo.outputs.path }}" images.txt candidate
 
+      # The metadata line says what the signing step did, not what was asked for: signed, with the
+      # zones; not signed because no source is set; or not signed because the run did not get there.
       - name: Summary
         if: always()
+        env:
+          METADATA_SOURCE: ${{ vars.METADATA_KEY_SOURCE }}
+          METADATA_OUTCOME: ${{ steps.metadata.outcome }}
         run: |
           {
             echo "### Images at ${{ steps.tag.outputs.tag }} (signing key: $SIGNING_KEY_SOURCE, $SIGNING_PUBLIC_KEY)"
             [ -f images.txt ] && sed 's/^/- `/; s/$/`/' images.txt
+            echo
+            if [ "$METADATA_OUTCOME" = success ]; then
+              zones="$(find attestation -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | LC_ALL=C sort | tr '\n' ' ')"
+              echo "Attestation reference metadata signed for $(echo $zones | wc -w | tr -d ' ') zone(s): ${zones}(metadata key: $METADATA_SOURCE, ${METADATA_CA_CERT:-})"
+            elif [ -z "$METADATA_SOURCE" ]; then
+              echo "Attestation reference metadata: not signed, no metadata key source is set; no zone can be provisioned from this run"
+            elif [ "$METADATA_OUTCOME" = failure ] || [ "$METADATA_OUTCOME" = cancelled ]; then
+              echo "Attestation reference metadata NOT signed: the signing step ended as $METADATA_OUTCOME (metadata key source: $METADATA_SOURCE)"
+            else
+              echo "Attestation reference metadata NOT signed: the run stopped before the signing step (metadata key source: $METADATA_SOURCE)"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Keep the SBOMs and the mock attestation
+      - name: Keep the SBOMs, the mock attestation and the attestation reference metadata
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -239,6 +296,7 @@ jobs:
           path: |
             images.txt
             candidate/
+            attestation/
 
   # TDR-BDD-08, producer: the umbrella and the OpenBao release ztd-openbao on a disposable kind cluster
   # (kind's own CNI, no mesh), a restart with manual unseal, and the canary scan of every log and
@@ -395,6 +453,13 @@ jobs:
           VAULT_TOKEN: ${{ vars.SIGNING_KEY_SOURCE == 'openbao-transit' && secrets.SIGNING_VAULT_TOKEN || '' }}
         run: scripts/supplychain/check-key.sh
 
+      # The key that signs the attestation reference metadata (METADATA_KEY_SOURCE) and its two committed
+      # certificates: references and paths only, into the job's env. Without a source nothing is signed.
+      - name: Select the metadata signing key
+        env:
+          METADATA_KEY_SOURCE: ${{ vars.METADATA_KEY_SOURCE }}
+        run: scripts/supplychain/metadata-key-source.sh >> "$GITHUB_ENV"
+
       # Every artefact of this run: the gate's row and the charts, the images with their SBOMs and the
       # mock attestation, and the secrets row - each under the name of the artefact it came from.
       - name: Collect the run's artefacts
@@ -497,6 +562,13 @@ jobs:
           cp "$RUNNER_TEMP"/run/candidate/candidate/* "$set/images/"
           cp "$RUNNER_TEMP"/run/charts/* "$set/charts/"
           cp bundles/bdd/*.json bundles/bdd/traceability.md bundles/bdd/traceability.csv "$set/bdd/"
+          # The attestation material the images job signed: with a metadata key source it must be there.
+          if [ -d "$RUNNER_TEMP/run/candidate/attestation" ]; then
+            cp -R "$RUNNER_TEMP/run/candidate/attestation" "$set/attestation"
+          elif [ -n "${METADATA_KEY_SOURCE:-}" ]; then
+            echo "::error::METADATA_KEY_SOURCE is $METADATA_KEY_SOURCE, but the images job left no attestation material"
+            exit 1
+          fi
           scripts/supplychain/release-set.sh "${GITHUB_REF_NAME#v}" "$GITHUB_SHA" "$set" dist/release
 
       # The manifest carries the same list as the notes; signed, it can be checked without the page.
@@ -514,7 +586,9 @@ jobs:
 
       # The last gate: the manifest, the repository SBOM and every image with both attestations must
       # verify against the selected source's committed public key, read with this job's read
-      # credentials; one that does not stops the job, and the tag stays without a release.
+      # credentials, and each zone's attestation material against the committed metadata CA and the
+      # zone's configuration at this commit; one that does not stops the job, and the tag stays
+      # without a release.
       - name: Verify every signature of the release
         run: scripts/supplychain/verify-release.sh dist/release
 

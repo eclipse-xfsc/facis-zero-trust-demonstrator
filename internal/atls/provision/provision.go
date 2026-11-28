@@ -1,6 +1,6 @@
 // Package provision turns a zone's attestation configuration, versioned in Git, into what CMC
 // consumes: the unsigned manifest and image description that the pipeline signs and the zone's
-// estserver serves (the reference values), and the container measurement log that cmcd's
+// cmcd is given (the reference values), and the container measurement log that cmcd's
 // software driver signs into its evidence (the measured values). Both come from the same
 // configuration, so a reviewed change to it is the only way the evidence or the reference values
 // change (ADR-0011, class 3).
@@ -206,14 +206,14 @@ func (z *Zone) Metadata(signedAt time.Time) (map[string][]byte, error) {
 		refs = append(refs, ref)
 	}
 	items := map[string]ar.Metadata{
-		"manifest.json": {
+		ManifestFile: {
 			MetaInfo: ar.MetaInfo{Type: ar.TYPE_MANIFEST, Name: manifest, Version: version, Validity: validity},
 			Manifest: ar.Manifest{
 				BaseLayers: []string{manifest},
 				Sbom:       &ar.Sbom{BomFormat: "CycloneDX", SpecVersion: "1.7", Components: refs},
 			},
 		},
-		"image-description.json": {
+		ImageDescriptionFile: {
 			MetaInfo: ar.MetaInfo{Type: ar.TYPE_IMAGE_DESCRIPTION, Name: z.Zone + "-image", Version: version, Validity: validity},
 			ImageDescription: ar.ImageDescription{Descriptions: []ar.ManifestDescription{
 				{Type: ar.TYPE_MANIFEST_DESCRIPTION, Name: manifest, Manifest: manifest},

@@ -21,7 +21,7 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/workflow-hygiene.yml` | every pull request, manual | Fails the pull request when an action is not pinned to a commit or a token scope is too wide |
 | `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)), the policy package against a local registry (see [Policy package](#policy-package)); on a release published by hand, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
 | `.github/workflows/policy-publish.yml` | push to `main` touching the admission catalogue, manual | Packages the admission policy catalogue as one OCI artefact, pushes it to the policy registry, signs it by digest with the interim key and verifies the signature (see [Policy package](#policy-package)) |
-| `.github/workflows/release.yml` | manual, push to a `candidate/**` branch, push of a tag `v*` | Release candidate: the chart gate (see [Chart gate](#chart-gate)), then builds, pushes, signs and attests every image by digest and verifies each one (see [Image signing](#image-signing)); beside it the secrets baseline (see [Secrets](secrets.md#the-baseline-proof-tdr-bdd-08)). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see [Release](#release)) |
+| `.github/workflows/release.yml` | manual, push to a `candidate/**` branch, push of a tag `v*` | Release candidate: the chart gate (see [Chart gate](#chart-gate)), then builds, pushes, signs and attests every image by digest and verifies each one (see [Image signing](#image-signing)), and, with a metadata key source set, signs each zone's attestation reference metadata before any image is built (see [Key source](#key-source)); beside it the secrets baseline (see [Secrets](secrets.md#the-baseline-proof-tdr-bdd-08)). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see [Release](#release)) |
 | `.github/workflows/deploy-ionos.yml` | a successful run of `release.yml` for a tag `v*`, manual with a release tag | Verifies the release manifest and the ORCE image signature against the committed key, deploys the ORCE chart from the release to the IONOS cluster with `helm upgrade --install --rollback-on-failure` and the namespaced deployer of the protected environment `ionos`, then checks the rollout, the running digest and HTTPS on the host; off until `IONOS_DEPLOY_ENABLED` is `true` (see [IONOS](environments/ionos.md#deploying-from-the-pipeline)) |
 | `.github/workflows/signing-environment-audit.yml` | manual only | Proves that the `release` environment refuses a run from a ref outside its allowlist and records the verdict (see [Signing environment audit](#signing-environment-audit)) |
 | `.github/workflows/measurement-determinism.yml` | pull request and push to `main` touching the check, manual | Measures one fixture on a hosted runner, in a container, and on a deliberately divergent checkout, and requires the normalised measurement to be the same on all three |
@@ -30,8 +30,8 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/policy-hook.yml` | pull requests touching the policy-hook probe, its script, the guard, the policy evaluator, the guard chart, the pinned Envoy image or the policy fixtures; manual | Runs the guard policy-hook proofs (`scripts/verify-policy-hook/verify.sh`) against Envoy from the pinned image, uploads the records as an artefact and writes the verdict and the latency numbers to the job summary; then sends gRPC and REST calls through an Envoy of the same pinned image, configured with the guard chart's rendered bootstrap, to the guard's runtime and the policy evaluator's rules (`TestGuardedGRPCThroughEnvoy`) |
 | `.github/workflows/admission-evidence.yml` | manual only | Runs the admission evidence pack on one cluster from the protected `admission-evidence` environment and keeps the pack as an artefact, linked to this run and to the fixture run it used (see [Admission evidence](#admission-evidence)) |
 | `.github/workflows/connector.yml` | pull requests touching the connector service, the shared client and DPoP packages, the images of the connector and the token store, either chart, the proof or the pinned images; pushes to `main`; manual | Installs the connector chart on kind against a PostgreSQL and an OpenBao from the pinned images, its migration hook applying the schema with the token-store image, waits for the connector to be ready on all four checks, reverts the newest migration and has an upgrade apply it again, registers a client through the registrar with the connector's own image, has the policy refuse a registration with its specific error, and reads both decisions back from the audit trail and the security-state feed; the records are the run's artefact and the verdict goes to the job summary |
-| `.github/workflows/attestation-provision.yml` | pull requests touching the provisioning command, package, zone files or proof; manual | Runs the provisioning package's unit tests and `scripts/attestation-provision/prove.sh`: every zone provisioned from Git through its own `estserver` and `cmcd`, a measurement change, and a refused signer. Uploads the run's records |
-| `.github/workflows/atls-gateway.yml` | pull requests touching the gateway process, the attested channel, the two images, the two charts, the zone attestation files, the zone installer or the proof; manual | Runs the gateway binary's tests over the test attesters, then `scripts/verify-atls-gateway/verify.sh --kind`: two kind zones installed through `scripts/install-zone` with the attester and the gateway built from the commit, a call each way over the mutually attested channel, a plain-TLS stranger refused, the attester away and back, the configuration tampered and restored. Uploads the run's records and writes the verdict to the job summary |
+| `.github/workflows/attestation-provision.yml` | pull requests touching the provisioning command, package, zone files, signing step, key ceremony or proof; manual | Runs the provisioning package's unit tests, the signing step's cases (`scripts/attestation-provision/sign_test.sh`) and `scripts/attestation-provision/prove.sh`: every zone provisioned from Git through its own `estserver` and `cmcd`, a measurement change, a signer outside the metadata CA refused, the `estserver`'s own key refused as a signer by a peer zone's `cmcd`, and a `cmcd` without its `estserver`, or without trust in it, whose evidence is refused. Uploads the run's records |
+| `.github/workflows/atls-gateway.yml` | pull requests touching the gateway process, the attested channel, the two images, the two charts, the zone attestation files, the signing step, the zone installer or the proof; manual | Runs the gateway binary's tests over the test attesters, then `scripts/verify-atls-gateway/verify.sh --kind`: two kind zones installed through `scripts/install-zone` with the attester and the gateway built from the commit, a call each way over the mutually attested channel, a plain-TLS stranger refused, the attester away and back, the configuration tampered and restored. Uploads the run's records and writes the verdict to the job summary |
 | `.github/workflows/atls-channel-binding.yml` | pull requests touching the attested channel, its probe or its proof scripts; manual | Re-runs the three attested-channel proofs (`scripts/atls-probe/`) as plain processes, uploads the run's records and writes the verdicts to the job summary. It never writes the committed evidence |
 
 ## The service pipeline
@@ -359,7 +359,9 @@ The release job, in order:
 4. `scripts/supplychain/release-set.sh` — the set, checked: every image reference is a digest and has
    the SBOM attested to it, bound to that digest as admission binds it; every chart package is at the
    version and in `SHA256SUMS`; the repository SBOM has its signature; the mock attestation and the
-   cucumber-JSON are there, with the sheet merged from them. A piece missing or at another version
+   cucumber-JSON are there, with the sheet merged from them; each zone's attestation material, when
+   the images job signed it ([the signing step](attestation-provisioning.md#the-signing-step)), is
+   whole and packed as `attestation-<zone>.tar.gz`. A piece missing or at another version
    refuses the set, and no release is created. The script writes `release-manifest.json` — every
    asset with its SHA-256, and the images and charts with what each digest belongs to — and
    `RELEASE_NOTES.md`, the same list for the release page with the commands that check it;
@@ -370,7 +372,9 @@ The release job, in order:
    list — every asset of the manifest present with its signed SHA-256, nothing it does not list;
    `sbom.json.sig` must verify, and every image of
    the manifest must carry, by digest, a signature and both attestations that verify against that
-   key, read with the job's read credentials. One that does not stops the job: the tag stays without
+   key, read with the job's read credentials; and every zone's attestation archive must hold material
+   signed under the committed metadata CA of the selected source, valid, and exactly what the zone's
+   configuration at this commit renders. One that does not stops the job: the tag stays without
    a release (`scripts/supplychain/verify-release_test.sh` holds it to that);
 7. `gh release create`, with the notes and every asset. A rerun completes or replaces the release
    with its own set: an asset of the same name is overwritten, one the set does not carry is removed.
@@ -378,7 +382,8 @@ The release job, in order:
 The release carries: the chart packages and their `SHA256SUMS`; `sbom.json` and `sbom.json.sig`;
 one `<image>.cdx.json` per image and `mock-attestation.json`; `did.json` when `SIGNING_DID_WEB` is
 set ([Trust anchor](#trust-anchor-didweb)); the cucumber-JSON of every run as
-`bdd-*.json`, with `bdd-traceability.md` and `.csv`; `release-manifest.json` and its `.sig`. The
+`bdd-*.json`, with `bdd-traceability.md` and `.csv`; one `attestation-<zone>.tar.gz` per zone when a
+metadata key source is set ([Key source](#key-source)); `release-manifest.json` and its `.sig`. The
 images themselves are in the registry, listed in the notes and the manifest by digest.
 `scripts/supplychain/release-set_test.sh` holds the script to the refusals above, against sets it
 writes itself; the `Release set` job of `ci.yml` runs it on every pull request.
@@ -429,7 +434,7 @@ hold no key and stay on hosted runners.
 
 Activation: register the runner with the repository, give it the labels, check it is online
 (Settings → Actions → Runners), then set `SIGNING_RUNNER`. The runner needs Docker with Buildx, Git,
-`jq`, `gh` and Python 3; Go, Helm and Node are installed by the jobs, cosign, Syft and Grype by
+`jq`, `gh`, `openssl` and Python 3; Go, Helm and Node are installed by the jobs, cosign, Syft and Grype by
 `scripts/tools/install.sh` (linux/amd64). `scripts/supplychain/runner-labels_test.sh` holds the
 check to its refusals.
 
@@ -493,6 +498,19 @@ accepts (`ecdsa-p256` is the safe choice), the token's policy needs only `read` 
 `SIGNING_VAULT_ADDR`. The signing steps receive only the selected source's secrets — the others are
 passed as empty — and a secret left empty stays empty: a client key without a password is used
 without one, never with the interim password.
+
+The attestation reference metadata is signed with a key of its own, selected the same way by
+`METADATA_KEY_SOURCE` (`scripts/supplychain/metadata-key-source.sh`, checked by
+`metadata-check-key.sh` before any image is built): `interim` and `client` name the secrets
+`METADATA_INTERIM_KEY` and `METADATA_CLIENT_KEY` of the `release` environment and the signer and CA
+certificates to be committed under `docs/contracts/keys/` by the source's key ceremony (not run yet,
+so selecting either source stops the run until it is). The key is an unencrypted ECDSA P-256 key; the
+check refuses any other, and a signer that does not chain to the committed CA alone or expires
+before the metadata it would sign (`scripts/supplychain/metadata-keys_test.sh` holds the selection,
+the check and the ceremony to their cases). The tools that sign are built before any step holds the
+key. It has no default: unset, the run signs no metadata and the release says so. The sources, the
+ceremony that creates a key and what the release carries are in
+[Attestation evidence provisioning](attestation-provisioning.md#the-signing-step).
 
 Activation, per source: commit the source's public key under `docs/contracts/keys/` by pull request
 (`cosign public-key --key hashivault://<key>` prints it for transit), add its secrets to the
@@ -665,7 +683,7 @@ a repository administrator applies them:
 |---|---|
 | Tag ruleset, target `refs/tags/v*` | Restrict creations, updates and deletions; bypass list: the release maintainers only. A tag cannot be moved to another commit once its release exists |
 | Environment `release`, deployment branches and tags | Selected refs only: `main`, `candidate/*` and tags `v*` (plus `fixtures/*` while the admission fixtures are published) — no other branch, no pull-request ref |
-| Environment `release`, secrets | Only the inputs of the selected key source and the Harbor robot accounts ([Signing configuration](#signing-configuration)) |
+| Environment `release`, secrets | Only the inputs of the selected key source, the key of the selected metadata key source and the Harbor robot accounts ([Signing configuration](#signing-configuration)) |
 
 With the ruleset a tag that was not pushed by a maintainer does not exist, and with the allowlist a
 run from any other ref stops before the signing job starts: GitHub refuses the job with

@@ -489,7 +489,9 @@ guard:
 # and release ztd-atls-gateway into atlsGateway.namespace (the data plane) when their install is
 # true. Their values are the charts' values (deployment/helm/cmcd/README.md,
 # deployment/helm/atls-gateway/README.md); the gateway's trustDomain comes from zone.trustDomain,
-# and its attestation.zone from deployment/attestation/<zone.name>.json unless the values give it.
+# its attestation.zone from deployment/attestation/<zone.name>.json and its
+# attestation.metadataCaCert from the installer's metadata CA file (ATTESTATION_CA), each unless the
+# values give it.
 # The umbrella renders nothing from these blocks.
 cmcd:
   install: false

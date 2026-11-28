@@ -11,8 +11,9 @@ this chart's pods are (label `app.kubernetes.io/name=cmcd`, service account `cmc
 gRPC API, plain on the pod, is under mesh mutual TLS between the two sidecars (`<name>`
 PeerAuthentication STRICT).
 
-**Material** (`materialSecret`, required): a Secret the pipeline, or a proof, creates and the chart
-never renders, with four keys. `manifest.json` and `image-description.json` are the zone's reference
+**Material** (`materialSecret`, required): a Secret the zone installer's step `attestation-material`
+writes from the pipeline's signed material, after verifying it, and the chart never renders, with
+four keys. `manifest.json` and `image-description.json` are the zone's reference
 metadata, rendered from `deployment/attestation/<zone>.json` and signed by the pipeline's metadata
 signer (CMC's `metatool`); `measurements.json` is the container measurement log rendered from the same
 file, which the software driver measures; `metadata-ca.pem` is the CA the signer chains to, the only
@@ -37,5 +38,5 @@ creates a new key, which the signed metadata does not pin, so evidence stays ver
 `cmcd.install: true`, into `cmcd.namespace` (the management plane), with `cmcd.values` as this chart's
 values, before the gateway release; `install.sh render ztd-cmcd` renders it the same way. `ci/values.yaml`
 is a render-only placeholder; `ci/refused/` holds the values the chart refuses.
-`scripts/verify-atls-gateway/verify.sh --kind` provisions a zone's material as the pipeline does and
-installs this release in each of its two zones.
+`scripts/verify-atls-gateway/verify.sh --kind` signs each zone's material with the pipeline's signing
+step, has the installer verify and deliver it, and installs this release in each of its two zones.

@@ -16,6 +16,7 @@ on:
       - deployment/helm/cmcd/**
       - deployment/attestation/**
       - scripts/verify-atls-gateway/**
+      - scripts/attestation-provision/**
       - scripts/install-zone/**
       - scripts/tools/**
       - cmd/attestation-provision/**

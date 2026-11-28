@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/x509"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -39,22 +40,12 @@ func Check(ctx context.Context, cmcdAddr string, metadataCAs []*x509.Certificate
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.NewClient(cmcdAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	report, nonce, err := attest(ctx, cmcdAddr)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s: %w", ErrNoReport, cmcdAddr, err)
-	}
-	defer func() { _ = conn.Close() }()
-	nonce := make([]byte, 32)
-	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
 	}
-	resp, err := grpcapi.NewCMCServiceClient(conn).Attest(ctx,
-		&grpcapi.AttestationRequest{Version: grpcapi.GetVersion(), Nonce: nonce}, grpc.WaitForReady(true))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s: %w", ErrNoReport, cmcdAddr, err)
-	}
 
-	result := verifier.Verify(resp.Report, nonce, nil, verifier.PolicyEngineSelect_None, false,
+	result := verifier.Verify(report, nonce, nil, verifier.PolicyEngineSelect_None, false,
 		metadataCAs, nil, "", "", false)
 	if result.Summary.Status != ar.StatusSuccess {
 		return nil, fmt.Errorf("the report verified as %q (error codes %v)", result.Summary.Status, result.Summary.ErrorCodes)
@@ -79,7 +70,7 @@ func Check(ctx context.Context, cmcdAddr string, metadataCAs []*x509.Certificate
 		}
 	}
 
-	aggregate, err := signedAggregate(resp.Report)
+	aggregate, err := signedAggregate(report)
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +78,58 @@ func Check(ctx context.Context, cmcdAddr string, metadataCAs []*x509.Certificate
 		return nil, fmt.Errorf("the evidence signs %x, the configuration gives %x", aggregate, Aggregate(want))
 	}
 	return &Evidence{Aggregate: aggregate, Verified: verified}, nil
+}
+
+// attest obtains a report over a fresh nonce from the cmcd at addr.
+func attest(ctx context.Context, addr string) (report, nonce []byte, err error) {
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %s: %w", ErrNoReport, addr, err)
+	}
+	defer func() { _ = conn.Close() }()
+	nonce = make([]byte, 32)
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, nil, err
+	}
+	resp, err := grpcapi.NewCMCServiceClient(conn).Attest(ctx,
+		&grpcapi.AttestationRequest{Version: grpcapi.GetVersion(), Nonce: nonce}, grpc.WaitForReady(true))
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %s: %w", ErrNoReport, addr, err)
+	}
+	return resp.Report, nonce, nil
+}
+
+// ErrNoVerdict: the verifying cmcd could not be asked. Every other error of PeerVerify means it
+// answered and did not answer success.
+var ErrNoVerdict = errors.New("no verdict from the verifying cmcd")
+
+// PeerVerify has the cmcd at verifierAddr verify a fresh report of the cmcd at attesterAddr, the
+// way a zone's gateway has its peer's evidence verified: by that cmcd, against that cmcd's own
+// roots. It fails when either cmcd cannot be reached or the verdict is not success.
+func PeerVerify(ctx context.Context, attesterAddr, verifierAddr string) error {
+	report, nonce, err := attest(ctx, attesterAddr)
+	if err != nil {
+		return err
+	}
+	conn, err := grpc.NewClient(verifierAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("%w: %s: %w", ErrNoVerdict, verifierAddr, err)
+	}
+	defer func() { _ = conn.Close() }()
+	resp, err := grpcapi.NewCMCServiceClient(conn).Verify(ctx,
+		&grpcapi.VerificationRequest{Version: grpcapi.GetVersion(), Nonce: nonce, Report: report}, grpc.WaitForReady(true))
+	if err != nil {
+		return fmt.Errorf("%w: %s: %w", ErrNoVerdict, verifierAddr, err)
+	}
+	// cmcd answers with its verification result as JSON.
+	var result ar.AttestationResult
+	if err := json.Unmarshal(resp.Result, &result); err != nil {
+		return fmt.Errorf("%w: %s: its answer is not a verification result: %w", ErrNoVerdict, verifierAddr, err)
+	}
+	if result.Summary.Status != ar.StatusSuccess {
+		return fmt.Errorf("the cmcd at %s verified the report as %q (error codes %v)", verifierAddr, result.Summary.Status, result.Summary.ErrorCodes)
+	}
+	return nil
 }
 
 // signedAggregate reads the measurement value out of the report's sw evidence. The report has

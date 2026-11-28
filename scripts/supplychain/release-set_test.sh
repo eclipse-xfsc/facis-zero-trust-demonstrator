@@ -3,7 +3,9 @@
 # list every artefact with its digest, the same bytes for the same set; then each way a set can be short
 # of the release - a chart at another version, a package missing from or not matching SHA256SUMS, an
 # image without a digest, an image without its SBOM, an SBOM of another digest, no mock attestation, an
-# repository SBOM without its signature file, no cucumber-JSON, a version that is not a release version - is refused).
+# repository SBOM without its signature file, no cucumber-JSON, a version that is not a release version - is refused;
+# and the optional attestation material: one archive per zone, the same bytes for the same material, listed
+# with its aggregate, or said to be absent).
 # Nothing here needs a registry, a key or helm: the packages are tarballs of a Chart.yaml.
 #
 #   scripts/supplychain/release-set_test.sh
@@ -225,6 +227,72 @@ printf '{"id":"did:example:x","verificationMethod":[{}]}\n' > "$work/set/did.jso
 refused "a did.json that is not did:web is refused" "not a did:web document" run "$work/set" "$work/out"
 printf '{"id":"did:web:trust.example.org","verificationMethod":[]}\n' > "$work/set/did.json"
 refused "a did.json without a verification method is refused" "not a did:web document" run "$work/set" "$work/out"
+
+echo "== The attestation material"
+aggregate="$(printf 'c%.0s' {1..64})"
+material() { # set-dir zone...   -> each zone's material as the signing step lays it out
+  local set=$1 zone
+  shift
+  for zone in "$@"; do
+    mkdir -p "$set/attestation/$zone"
+    echo "signed manifest of $zone" > "$set/attestation/$zone/manifest.json"
+    echo "signed image description of $zone" > "$set/attestation/$zone/image-description.json"
+    echo "measurement log of $zone" > "$set/attestation/$zone/measurements.json"
+    printf '{"zone":"%s","aggregate":"%s"}\n' "$zone" "$aggregate" > "$set/attestation/$zone/expected.json"
+  done
+}
+with_ca() { METADATA_CA_CERT=docs/contracts/keys/interim-metadata-ca.crt run "$@"; }
+layout "$work/set"
+check "a set without attestation material is accepted" run "$work/set" "$work/out"
+check "its manifest says that it carries none" [ "$(jq -r .attestation "$manifest")" = null ]
+check "its notes say that no zone can be provisioned from it" grep -q "no attestation reference metadata" "$notes"
+check "and its closing line counts no zone" bash -c "CREATED=2020-02-02T02:02:02Z '$here/release-set.sh' '$version' '$revision' '$work/set' '$work/out' | grep -q 'the attestation material of 0 zone(s)'"
+material "$work/set" zone-a zone-b
+check "a set with the material of two zones is accepted" with_ca "$work/set" "$work/out"
+check "the manifest names the metadata CA and each zone's archive and aggregate" \
+  [ "$(jq -c '.attestation | [.metadataCa, (.zones | map(.zone + " " + .asset + " " + .aggregate))]' "$manifest")" = \
+    "[\"docs/contracts/keys/interim-metadata-ca.crt\",[\"zone-a attestation-zone-a.tar.gz $aggregate\",\"zone-b attestation-zone-b.tar.gz $aggregate\"]]" ]
+check "each archive is an asset of its own kind with the digest the manifest gives" \
+  [ "$(jq -r '.assets[] | select(.name == "attestation-zone-a.tar.gz") | .kind + " " + .sha256' "$manifest")" = \
+    "attestation-material $(sha "$work/out/assets/attestation-zone-a.tar.gz")" ]
+check "an archive holds the zone's four files and nothing else" \
+  [ "$(tar -tzf "$work/out/assets/attestation-zone-b.tar.gz" | tr '\n' ' ')" = \
+    "zone-b/manifest.json zone-b/image-description.json zone-b/measurements.json zone-b/expected.json " ]
+check "the notes name each archive with its aggregate" grep -q "attestation-zone-a.tar.gz.*$aggregate" "$notes"
+check "the notes give a delivery command with its zone file, its context and an absolute material path" \
+  grep -q 'ZONE_VALUES=<zone file> KUBE_CONTEXT=<context> ATTESTATION_MATERIAL="$PWD/material" ATTESTATION_CA=docs/contracts/keys/interim-metadata-ca.crt' "$notes"
+check "and it installs the attester and the gateway with the material, not the material alone" \
+  grep -q 'install.sh install ztd-cmcd ztd-atls-gateway' "$notes"
+with_ca "$work/set" "$work/out" > "$work/closing"
+check "the closing line counts the zones" grep -q 'the attestation material of 2 zone(s)' "$work/closing"
+first="$(sha "$work/out/assets/attestation-zone-a.tar.gz")"
+# The same content with another time, other permissions and its files created in another order.
+touch "$work/set/attestation/zone-a/manifest.json"
+chmod 600 "$work/set/attestation/zone-a/expected.json"
+mv "$work/set/attestation/zone-a/measurements.json" "$work/m" && mv "$work/m" "$work/set/attestation/zone-a/measurements.json"
+with_ca "$work/set" "$work/out2" >/dev/null
+check "the same material gives the same archive bytes, whatever its files' times and modes" [ "$first" = "$(sha "$work/out2/assets/attestation-zone-a.tar.gz")" ]
+chmod 644 "$work/set/attestation/zone-a/expected.json"
+material "$work/set" zone-0
+material "$work/set" zone-a-c
+material "$work/set" zone-ab
+LC_ALL=en_US.UTF-8 with_ca "$work/set" "$work/out" >/dev/null
+check "the zones are listed in one order whatever the locale" \
+  [ "$(jq -r '.attestation.zones | map(.zone) | join(" ")' "$manifest")" = "zone-0 zone-a zone-a-c zone-ab zone-b" ]
+rm -r "$work/set/attestation/zone-0" "$work/set/attestation/zone-a-c" "$work/set/attestation/zone-ab"
+refused "material without the metadata CA it is signed under is refused" "does not name the metadata CA" run "$work/set" "$work/out"
+rm "$work/set/attestation/zone-b/image-description.json"
+refused "material short of a document is refused" "attestation/zone-b/image-description.json is missing" with_ca "$work/set" "$work/out"
+layout "$work/set"; material "$work/set" zone-a
+printf '{"zone":"zone-b","aggregate":"%s"}\n' "$aggregate" > "$work/set/attestation/zone-a/expected.json"
+refused "material of another zone under a zone's name is refused" "is not of zone zone-a" with_ca "$work/set" "$work/out"
+layout "$work/set"; mkdir -p "$work/set/attestation"
+refused "an attestation directory without a zone is refused" "holds no zone" with_ca "$work/set" "$work/out"
+layout "$work/set"; material "$work/set" Zone_A
+refused "a directory that is not a zone name is refused" "is not a zone name" with_ca "$work/set" "$work/out"
+layout "$work/set"; material "$work/set" zone-a
+printf '{"zone":"zone-a","aggregate":"00"}\n' > "$work/set/attestation/zone-a/expected.json"
+refused "expected values without an aggregate are refused" "gives no aggregate" with_ca "$work/set" "$work/out"
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
 echo "every case passed"

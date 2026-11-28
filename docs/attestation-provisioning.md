@@ -4,8 +4,10 @@ The demonstrator has no TEE hardware, so each zone's attestation evidence comes 
 driver ([ADR-0011](adr/0011-mock-tee-evidence-format-and-provisioning.md)). This page is how that
 evidence is provisioned (ADR-0011's class 3, ZT-31, ZT-63): its measured values and its reference
 values both come from one file per zone in Git, the reference values are signed in the pipeline and
-served by the zone's `estserver`, and the zone's `cmcd` signs evidence over the measured values. A
-measurement changes only through a reviewed change to that file.
+given to the zone's `cmcd`, which signs evidence over the measured values. A measurement changes only
+through a reviewed change to that file. In a zone, `cmcd` reads the signed metadata from files the
+installer delivers; serving it from an `estserver`, as step 3 below describes and the process-level
+proof does, is not deployed in a zone yet.
 
 ## The source in Git
 
@@ -19,19 +21,19 @@ measurement changes only through a reviewed change to that file.
 | `components[].rootfs_sha256` | the digest of its root filesystem, 64 lower-case hex digits |
 | `components[].oci_config` | its OCI runtime configuration (`ociVersion` and `process.args` required, unknown fields refused) |
 
-The component in each file is the zone's attested-channel gateway. Its image is not built yet, so
-its `rootfs_sha256` is a mock value, the SHA-256 of the text
-`facis-ztd <zone> atls-gateway rootfs 1`, recomputable by anyone. When the gateway image exists, the
-value becomes the digest of its root filesystem.
+The component in each file is the zone's attested-channel gateway. Nothing measures its running
+container, so its `rootfs_sha256` is a mock value, the SHA-256 of the text
+`facis-ztd <zone> atls-gateway rootfs 1`, recomputable by anyone. When a measurement of the gateway
+image exists, the value becomes the digest of its root filesystem.
 
 ## From the file to the evidence
 
 | Step | Tool | Output |
 |---|---|---|
 | 1. Render | `attestation-provision render --zone FILE --out DIR` | `unsigned/manifest.json` (reference values: each component's rootfs digest and OCI configuration, trust anchor `SW`), `unsigned/image-description.json`, `measurements.json` (the container measurement log), `expected.json` (each template hash and the aggregate) |
-| 2. Sign | CMC's `metatool sign`, pinned with CMC | the signed manifest and image description, JWS with the signer's chain |
-| 3. Serve | the zone's `estserver`, `httpFolder` | the signed metadata over TLS at `https://<estserver>/metadata-signed/` |
-| 4. Attest | the zone's `cmcd`: `metadata` the URL above, `ctr: true`, `ctrDriver: sw`, `ctrLog` the measurement log | evidence signing `sha256 = extend(…extend(0³², template₁)…, templateₙ)` |
+| 2. Sign | CMC's `metatool sign`, pinned with CMC, with the pipeline's metadata key ([the signing step](#the-signing-step)) | the signed manifest and image description, JWS with the signer's chain |
+| 3. Deliver | in a zone, the installer's step `attestation-material` (the Secret the attester mounts); in the process-level proof, an `estserver` (`httpFolder`) | the signed metadata as files, or over TLS at `https://<estserver>/metadata-signed/` |
+| 4. Attest | the zone's `cmcd`: `metadata` those files (or that URL), `ctr: true`, `ctrDriver: sw`, `ctrLog` the measurement log | evidence signing `sha256 = extend(…extend(0³², template₁)…, templateₙ)` |
 | 5. Check at startup | `attestation-provision check --zone FILE --cmcd ADDR --ca FILE` (`provision.Check`) | a fresh report from the zone's `cmcd`, verified against the metadata CA; its verified template hashes and signed aggregate must be those the file gives |
 
 A component's template hash is `sha256(configSha256 ‖ rootfsSha256)`, with `configSha256` computed
@@ -60,40 +62,178 @@ establishes that the metadata is valid and signed by the metadata CA, not that i
 pipeline signed. The proof clears the cache before every start, so its fetches come from the
 `estserver`.
 
+## The signing step
+
+`scripts/attestation-provision/sign.sh` is steps 1 and 2 for every zone file, with one key, followed
+by the check delivery makes: `attestation-provision verify` requires both documents to be signed
+under the metadata CA, at one signing time, to be valid now, and to carry exactly what the zone file
+renders at that time; the measurement log to be the zone file's; and `expected.json` to be the file
+`render` writes for the zone file, byte for byte. It leaves one directory per zone (`manifest.json`,
+`image-description.json`, `measurements.json`, `expected.json`); the directories of every zone to be
+signed are removed first, so a run that stops leaves only what it signed and verified itself, never
+an earlier run's material. In a directory of zone files each file is named after its zone (`<zone>.json`), which is
+where delivery and the release look it up, and no zone is given twice. The release pipeline runs it
+with the pipeline's key; the proofs run the same script with a key they create, so a proof exercises
+what the pipeline does. `verify` exits 2 for material it read and refused and 1 for material it
+could not read, and each caller says which of the two happened.
+
+The key reaches `metatool` on its standard input and is written nowhere. It must be an unencrypted
+ECDSA P-256 key in one PEM block, and the script checks that itself before `metatool` sees it,
+because `metatool`'s own error for another kind of key prints the key; for the same reason
+`metatool`'s output is never shown. The two tools the step runs, `metatool` and
+`attestation-provision`, are built by `sign.sh --build-tools DIR`: `metatool` at the CMC version
+`go.mod` pins, with every module it shares with this repository at the version this repository pins.
+`scripts/attestation-provision/sign_test.sh` runs the step as the pipeline does and holds it to its
+refusals.
+
+The key is chosen by the repository variable `METADATA_KEY_SOURCE`
+(`scripts/supplychain/metadata-key-source.sh`); its two certificates are to be committed, the way the
+image signing key's public key is ([CI/CD, Key source](ci-cd.md#key-source)). Today no source's
+certificates are in the repository: the key ceremony has not been run yet.
+
+| `METADATA_KEY_SOURCE` | Key | Certificates, in Git once its ceremony is run |
+|---|---|---|
+| unset | none: nothing is signed | none |
+| `interim` | secret `METADATA_INTERIM_KEY` of the `release` environment | `docs/contracts/keys/interim-metadata-signer.crt`, `interim-metadata-ca.crt` |
+| `client` | secret `METADATA_CLIENT_KEY` of the `release` environment | `docs/contracts/keys/client-metadata-signer.crt`, `client-metadata-ca.crt` |
+
+A source is usable once its ceremony has been run: until its two certificates are committed and its
+secret is set, selecting it stops the run at the key check, and a delivery that relies on the
+default CA file stops for want of it.
+
+The key is an unencrypted PEM private key (ECDSA P-256), because that is what `metatool` reads; a key
+that cannot leave its store, such as one in a transit engine, is therefore not a source. Like the
+interim image signing key, the interim key is not the client's trust chain: the variable is what
+replaces it, with no change to the workflow.
+
+`scripts/supplychain/metadata-key-ceremony.sh` creates a source's key: a metadata CA and one signer
+under it, both valid for 180 days unless `--days` says otherwise. It prints where each file goes
+(the two certificates into Git, the signer's key into the environment's secret), removes the CA's
+private key before it ends, so no second signer can be issued under that CA, and replaces no file of
+an earlier ceremony; a new signer is a new ceremony and a new CA.
+
+In the release workflow (`.github/workflows/release.yml`, job *images*) the two tools are built
+first, in a step that holds no key. Then the key is checked, before anything else is built
+(`scripts/supplychain/metadata-check-key.sh`): it must be present, be an unencrypted ECDSA P-256
+key, be the private half of the committed signer certificate, and that certificate must chain to
+the committed CA, and to that CA alone, and outlive the metadata it is about to sign. With metadata
+valid for 30 days, a signer of the default lifetime therefore stops being accepted 150 days after
+its ceremony. Then the signing step runs, and its output is kept with the run; a run that cannot
+sign every zone keeps none. On a tag each zone's directory becomes the release asset
+`attestation-<zone>.tar.gz`, listed with its digest and its aggregate in the signed
+`release-manifest.json`, and the last gate before publication verifies again: one archive for every
+zone file of the commit, each holding that zone's four files and nothing else, signed under the
+selected source's CA, and giving the aggregate the manifest publishes.
+
+Without `METADATA_KEY_SOURCE` the run signs nothing and says so, in a warning, in the manifest
+(`"attestation": null`) and in the release notes: such a release provisions no zone's attester.
+That differs from the image signing key, which defaults to the interim key; here a repository
+without the key still releases. A metadata key stored in the environment while the variable is
+unset stops the run.
+
+**Validity.** Signed metadata is valid for the zone file's `validity_days` (30) from its signing,
+and the zone's evidence stops verifying when it ends: the attested channel of a zone provisioned
+from a release closes 30 days after that release was signed unless newer material is delivered.
+Until a scheduled re-signing exists, a new release, or a run of the release workflow on a
+`candidate/*` branch, is how material is renewed.
+
+## Delivery to a zone
+
+`scripts/install-zone/install.sh attestation-material` delivers a zone's material
+([install-zone](../scripts/install-zone/README.md)): `ATTESTATION_MATERIAL` names the directory
+holding the zones' material (a release's archives unpacked there, or the signing step's own
+output). The step verifies the zone's directory with `attestation-provision verify` against
+`ATTESTATION_CA`, by default the interim CA's certificate in the repository once its ceremony's
+certificates are committed, and against the zone's
+configuration in Git, and only then writes the Secret the zone's attester reads
+(`cmcd.values.materialSecret`), labelled with the zone and annotated with the signing time, the end
+of validity and the material's digest. Material signed under another CA, for another configuration,
+expired or edited is refused, material that could not be verified at all is reported as that, and
+in both cases nothing is written. The paths are taken from the directory the installer is called
+from, and what is verified is what is delivered, byte for byte
+(`scripts/install-zone/attestation-material_test.sh`).
+
+`install` runs the step before the attester's release when `ATTESTATION_MATERIAL` is set, and gives
+the attester's pods the material's digest as an annotation, so new material starts new pods and the
+same material does not. `cmcd` reads the signed metadata once, at start, and the measurement log on
+every report, so a running attester must not be left with new material: run on its own, the step
+restarts an attester that is already there. A change of measurements also changes what the gateway
+checks at startup, which is part of the gateway's release, so the command for a new release is the
+`install` below, not the step alone.
+
+Without `ATTESTATION_MATERIAL`, `install` takes the material already in the zone as it is and does
+not verify it again. It says what the Secret records (zone, signing time, end of validity) and
+stops before the attester's release when the Secret is missing, cannot be read, was delivered for
+another zone, or has passed the end of its validity; a Secret that was not delivered through the
+installer is named as such. The gateway's `attestation.metadataCaCert` defaults to the
+`ATTESTATION_CA` file unless the zone file gives one, so a zone provisioned under another CA gives
+the same `ATTESTATION_CA` on every later install of its gateway.
+
+```bash
+mkdir material && for a in attestation-*.tar.gz; do tar -xzf "$a" -C material; done
+ZONE_VALUES=<zone file> KUBE_CONTEXT=<context> ATTESTATION_MATERIAL="$PWD/material" \
+  scripts/install-zone/install.sh install ztd-cmcd ztd-atls-gateway
+```
+
+Verifying needs Go, with which the installer builds `attestation-provision` from the repository, or
+`ATTESTATION_PROVISION` naming one already built.
+
 ## Proof, repeatable from zero
 
 `scripts/attestation-provision/prove.sh` starts from an empty directory: it builds `cmcd`,
 `estserver` and `metatool` at the CMC version `go.mod` pins, creates a throwaway PKI (metadata CA and
-pipeline signer, EST CA and the `estserver` TLS certificate, all ECDSA P-256), and for every zone
-file runs steps 1 to 5 with one `estserver` and one `cmcd` per zone as plain processes. Then:
+pipeline signer, and the `estserver`'s own self-signed TLS certificate, all ECDSA P-256), and for
+every zone file runs steps 1 to 5, the first two through the signing step, with one `estserver` and
+one `cmcd` per zone as plain processes. Then:
 
 - the first zone's rootfs digest is changed as a commit would change it, the zone is provisioned
   again, and the signed aggregate differs; the new evidence passes the startup check against the
   changed file and fails it against the original;
 - the zone's reference values are signed by a key outside the metadata CA, and the startup check
   obtains the report and rejects it as a failed verification; a fresh report over the same
-  metadata passes when that signer's CA is trusted instead, so the refusal is the CA's doing.
+  metadata passes when that signer's CA is trusted instead, so the refusal is the CA's doing;
+- the zone's reference values are signed with the `estserver`'s own key, and the other zone's
+  `cmcd`, asked to verify the zone's evidence as a peer gateway has it verified, refuses it,
+  although it trusts that very certificate for its own fetch; the same `cmcd` verifies the zone's
+  evidence when the metadata is signed under the metadata CA, so the refusal is the signer's doing;
+
+- with correctly signed metadata served again, `cmcd` is started once without trust in the
+  `estserver`'s certificate and once with the `estserver` gone: its log shows the fetch failing on
+  the certificate and on the connection, it starts all the same, and the startup check obtains its
+  report and rejects it.
 
 Each refusal must come with a report (exit status 2) and the expected reason, so an unreachable
 `cmcd` cannot pass for a refusal.
 
+**The trust for the fetch.** CMC has one list of roots (`rootCas`) for both fetching the metadata
+over HTTPS and verifying evidence, the peer's included, and it accepts any certificate under one of
+those roots as a metadata signer. The `estserver`'s TLS certificate is therefore kept out of that
+list: it chains to nothing, the metadata CA least of all, `rootCas` holds the metadata CA alone, and
+`cmcd` is told to add the system pool (`allowSystemCerts`), a pool made of that one certificate
+through `SSL_CERT_FILE` and `SSL_CERT_DIR`. CMC uses the system pool for its HTTPS clients, the
+metadata fetch and, where they are configured, enrolment and endorsement, and its verifier is given
+`rootCas` alone. The proof's case with the `estserver`'s key shows the result: a `cmcd` that trusts
+that certificate for its fetch does not accept it as a metadata signer. Go reads those variables on
+Linux only, so the proof runs on Linux (the workflow's runner, or a container) and refuses to start
+elsewhere (exit status 125).
+
 The `estserver` serves the metadata and accepts no enrolment: enrolment needs a token and the token
 store is empty. The software driver needs none; it creates its own key.
 
-The workflow `.github/workflows/attestation-provision.yml` runs the package's unit tests and the
-proof on every pull request that touches them, and uploads the run's records.
+The workflow `.github/workflows/attestation-provision.yml` runs the package's unit tests, the signing
+step's cases and the proof on every pull request that touches them, and uploads the run's records.
 
 ## Not covered here
 
 - **The gateway's own check and its deployment** are on their page,
   [Attested-channel gateway](atls-gateway.md): the gateway calls `provision.Check` at startup with
   the configuration file the zone installer takes from Git, and the attester runs in the management
-  plane from the pipeline-signed material handed to it as a Secret (`deployment/helm/cmcd`), reading
-  the signed metadata from files; the `estserver` stays a step of the pipeline and of this proof, not
-  a workload of the zone.
-- **The pipeline's signing key.** The proof and the workflow sign with a key created for the run.
-  Where the pipeline's long-lived metadata signing key is held, and how the zones receive the
-  metadata CA, is not decided here.
+  plane from the pipeline-signed material the installer delivers as a Secret (`deployment/helm/cmcd`),
+  reading the signed metadata from files. In a zone no `estserver` runs yet: serving the metadata
+  from one, as step 3 and this proof do, is not deployed.
+- **Custody of the long-lived key.** The interim key is a secret of the release environment; where
+  the key that replaces it is held is the project's decision, and `METADATA_KEY_SOURCE` is how it
+  takes over. A metadata CA other than the committed one reaches a zone as `ATTESTATION_CA`.
 - **TRAIN.** Publishing the template hash into the trust list (ADR-0011 § 4) is a separate step.
 - **Real measurement.** Nothing measures a running container: the measurement log is rendered from
   Git, which is what makes the evidence a mock.

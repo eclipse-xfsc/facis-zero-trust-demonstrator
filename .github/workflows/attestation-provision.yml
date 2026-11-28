@@ -2,9 +2,13 @@ name: Attestation provisioning proof
 
 # Provisions each zone's mock attestation evidence from its configuration in Git, from zero, on a
 # hosted runner and without containers: the pinned estserver and cmcd per zone as plain processes,
-# the reference values signed with CMC's metatool, and the gateway's startup check against each
-# zone's cmcd. It then changes one measurement and shows the evidence change, and refuses reference
-# values signed outside the metadata CA. The signing key is created for the run and discarded.
+# the reference values signed by the pipeline's signing step with CMC's metatool, and the gateway's
+# startup check against each zone's cmcd. It then changes one measurement and shows the evidence
+# change, refuses reference values signed outside the metadata CA, by the gateway's check and by a
+# peer zone's cmcd, and shows that the estserver's own key signs nothing a peer accepts and that a
+# cmcd without its estserver, or without trust in it, has no evidence that verifies. Before the
+# proof, the signing step's own cases: as the release runs it, and each way it must refuse. The
+# signing key is created for the run and discarded.
 on:
   pull_request:
     paths:
@@ -12,6 +16,7 @@ on:
       - internal/atls/provision/**
       - deployment/attestation/**
       - scripts/attestation-provision/**
+      - scripts/supplychain/metadata-key-ceremony.sh
       - go.mod
       - go.sum
       - .github/workflows/attestation-provision.yml
@@ -36,6 +41,9 @@ jobs:
 
       - name: Unit tests of the provisioning package
         run: go test -count=1 ./internal/atls/provision/... ./cmd/attestation-provision/...
+
+      - name: The signing step's cases
+        run: scripts/attestation-provision/sign_test.sh
 
       - name: Provision every zone from Git and check the evidence
         run: scripts/attestation-provision/prove.sh --out "$RUNNER_TEMP/evidence"
