@@ -262,7 +262,7 @@ check "the notes name each archive with its aggregate" grep -q "attestation-zone
 check "the notes give a delivery command with its zone file, its context and an absolute material path" \
   grep -q 'ZONE_VALUES=<zone file> KUBE_CONTEXT=<context> ATTESTATION_MATERIAL="$PWD/material" ATTESTATION_CA=docs/contracts/keys/interim-metadata-ca.crt' "$notes"
 check "and it installs the attester and the gateway with the material, not the material alone" \
-  grep -q 'install.sh install ztd-cmcd ztd-atls-gateway' "$notes"
+  grep -q 'install.sh install ztd-estserver ztd-cmcd ztd-atls-gateway' "$notes"
 with_ca "$work/set" "$work/out" > "$work/closing"
 check "the closing line counts the zones" grep -q 'the attestation material of 2 zone(s)' "$work/closing"
 first="$(sha "$work/out/assets/attestation-zone-a.tar.gz")"

@@ -12,8 +12,10 @@ on:
       - internal/atls/**
       - deployment/docker/atls-gateway/**
       - deployment/docker/cmcd/**
+      - deployment/docker/estserver/**
       - deployment/helm/atls-gateway/**
       - deployment/helm/cmcd/**
+      - deployment/helm/estserver/**
       - deployment/attestation/**
       - scripts/verify-atls-gateway/**
       - scripts/attestation-provision/**

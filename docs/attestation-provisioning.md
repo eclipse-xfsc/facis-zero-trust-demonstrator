@@ -5,9 +5,9 @@ driver ([ADR-0011](adr/0011-mock-tee-evidence-format-and-provisioning.md)). This
 evidence is provisioned (ADR-0011's class 3, ZT-31, ZT-63): its measured values and its reference
 values both come from one file per zone in Git, the reference values are signed in the pipeline and
 given to the zone's `cmcd`, which signs evidence over the measured values. A measurement changes only
-through a reviewed change to that file. In a zone, `cmcd` reads the signed metadata from files the
-installer delivers; serving it from an `estserver`, as step 3 below describes and the process-level
-proof does, is not deployed in a zone yet.
+through a reviewed change to that file. In a zone, the zone's `estserver` serves the signed metadata
+to the zone's `cmcd`, which fetches it over TLS when it starts; the installer delivers both their
+inputs.
 
 ## The source in Git
 
@@ -32,8 +32,8 @@ image exists, the value becomes the digest of its root filesystem.
 |---|---|---|
 | 1. Render | `attestation-provision render --zone FILE --out DIR` | `unsigned/manifest.json` (reference values: each component's rootfs digest and OCI configuration, trust anchor `SW`), `unsigned/image-description.json`, `measurements.json` (the container measurement log), `expected.json` (each template hash and the aggregate) |
 | 2. Sign | CMC's `metatool sign`, pinned with CMC, with the pipeline's metadata key ([the signing step](#the-signing-step)) | the signed manifest and image description, JWS with the signer's chain |
-| 3. Deliver | in a zone, the installer's step `attestation-material` (the Secret the attester mounts); in the process-level proof, an `estserver` (`httpFolder`) | the signed metadata as files, or over TLS at `https://<estserver>/metadata-signed/` |
-| 4. Attest | the zone's `cmcd`: `metadata` those files (or that URL), `ctr: true`, `ctrDriver: sw`, `ctrLog` the measurement log | evidence signing `sha256 = extend(…extend(0³², template₁)…, templateₙ)` |
+| 3. Serve | the zone's `estserver` (`deployment/helm/estserver`), its `httpFolder` the metadata the installer's step `attestation-material` delivers | the signed metadata over TLS at `https://estserver.<namespace>.svc.cluster.local:9000/metadata-signed/` |
+| 4. Attest | the zone's `cmcd`: `metadata` the URL above, `ctr: true`, `ctrDriver: sw`, `ctrLog` the measurement log | evidence signing `sha256 = extend(…extend(0³², template₁)…, templateₙ)` |
 | 5. Check at startup | `attestation-provision check --zone FILE --cmcd ADDR --ca FILE` (`provision.Check`) | a fresh report from the zone's `cmcd`, verified against the metadata CA; its verified template hashes and signed aggregate must be those the file gives |
 
 A component's template hash is `sha256(configSha256 ‖ rootfsSha256)`, with `configSha256` computed
@@ -56,11 +56,14 @@ signs, read from the verified evidence with CMC's own JWS parser. The caller bou
 `cmcd` (the command defaults to 30 s). The command exits 0 on success, 2 when a report was obtained
 and rejected, and 3 when no report could be obtained.
 
-`cmcd` falls back to its cached metadata when the `estserver` cannot be reached. In a lasting
-deployment, evidence can then still verify with cached metadata that has not expired: the check
-establishes that the metadata is valid and signed by the metadata CA, not that it is the newest the
-pipeline signed. The proof clears the cache before every start, so its fetches come from the
-`estserver`.
+`cmcd` fetches the metadata once, when it starts, and falls back to its cached metadata when the
+`estserver` cannot be reached. In a zone the cache lives as long as the pod (an `emptyDir`), and the
+pod does not start until the `estserver` serves the metadata: an init container waits for it, so a
+`cmcd` that comes up before its server after a node restart waits instead of running without
+metadata. A running `cmcd` keeps what it fetched; new metadata reaches it through a restart, which
+the installer starts (the pods carry the material's digest). The check establishes that the
+metadata is valid and signed by the metadata CA, not that it is the newest the pipeline signed. The
+proof clears the cache before every start, so its fetches come from the `estserver`.
 
 ## The signing step
 
@@ -153,9 +156,10 @@ in both cases nothing is written. The paths are taken from the directory the ins
 from, and what is verified is what is delivered, byte for byte
 (`scripts/install-zone/attestation-material_test.sh`).
 
-`install` runs the step before the attester's release when `ATTESTATION_MATERIAL` is set, and gives
-the attester's pods the material's digest as an annotation, so new material starts new pods and the
-same material does not. `cmcd` reads the signed metadata once, at start, and the measurement log on
+`install` runs the step before the enrolment server's release when `ATTESTATION_MATERIAL` is set, and
+gives the server's and the attester's pods the material's digest as an annotation, so new material
+starts new pods and the same material does not; it refuses to install one of the two releases with
+new material without the other, which would leave one of them on the old. `cmcd` reads the signed metadata once, at start, and the measurement log on
 every report, so a running attester must not be left with new material: run on its own, the step
 restarts an attester that is already there. A change of measurements also changes what the gateway
 checks at startup, which is part of the gateway's release, so the command for a new release is the
@@ -172,7 +176,7 @@ the same `ATTESTATION_CA` on every later install of its gateway.
 ```bash
 mkdir material && for a in attestation-*.tar.gz; do tar -xzf "$a" -C material; done
 ZONE_VALUES=<zone file> KUBE_CONTEXT=<context> ATTESTATION_MATERIAL="$PWD/material" \
-  scripts/install-zone/install.sh install ztd-cmcd ztd-atls-gateway
+  scripts/install-zone/install.sh install ztd-estserver ztd-cmcd ztd-atls-gateway
 ```
 
 Verifying needs Go, with which the installer builds `attestation-provision` from the repository, or
@@ -217,8 +221,22 @@ that certificate for its fetch does not accept it as a metadata signer. Go reads
 Linux only, so the proof runs on Linux (the workflow's runner, or a container) and refuses to start
 elsewhere (exit status 125).
 
+**The server's certificate in a zone.** The step creates the server's TLS Secret, a self-signed
+certificate for its Service name valid for a year, when the zone has none. On every delivery it keeps
+the certificate while it names the Service and has more than 30 days left, and replaces it otherwise,
+so a zone that takes new material at least monthly never runs on an expired one. The certificate's
+digest is part of both releases' pod annotations, so a new certificate starts new pods of the server
+and the attester together. The installer also refuses a zone file whose server port
+(`estserver.values.port`) is not a port the pair `cmcd-to-estserver` opens.
+
 The `estserver` serves the metadata and accepts no enrolment: enrolment needs a token and the token
-store is empty. The software driver needs none; it creates its own key.
+store is empty. The software driver needs none; it creates its own key. In a zone the same holds
+(`deployment/helm/estserver`): the server runs in the attester's namespace, the mesh admits the
+attester alone to it (the umbrella's pair `cmcd-to-estserver`), its TLS certificate is a
+self-signed one the installer creates, and the attester runs with the same trust split as here.
+Two behaviours of the upstream server are not this deployment's choice and cannot be configured:
+it accepts TLS 1.2 as its lowest version, and it serves two endpoints that forward AMD SEV
+certificate requests. Both reach only the attester, inside the mesh's own TLS 1.3.
 
 The workflow `.github/workflows/attestation-provision.yml` runs the package's unit tests, the signing
 step's cases and the proof on every pull request that touches them, and uploads the run's records.
@@ -227,10 +245,9 @@ step's cases and the proof on every pull request that touches them, and uploads 
 
 - **The gateway's own check and its deployment** are on their page,
   [Attested-channel gateway](atls-gateway.md): the gateway calls `provision.Check` at startup with
-  the configuration file the zone installer takes from Git, and the attester runs in the management
-  plane from the pipeline-signed material the installer delivers as a Secret (`deployment/helm/cmcd`),
-  reading the signed metadata from files. In a zone no `estserver` runs yet: serving the metadata
-  from one, as step 3 and this proof do, is not deployed.
+  the configuration file the zone installer takes from Git; the attester (`deployment/helm/cmcd`)
+  and its enrolment server (`deployment/helm/estserver`) run in the management plane over what the
+  installer delivers.
 - **Custody of the long-lived key.** The interim key is a secret of the release environment; where
   the key that replaces it is held is the project's decision, and `METADATA_KEY_SOURCE` is how it
   takes over. A metadata CA other than the committed one reaches a zone as `ATTESTATION_CA`.

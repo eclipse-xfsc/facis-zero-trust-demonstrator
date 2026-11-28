@@ -108,9 +108,10 @@ gateway's and refuses every other address, and `scripts/ci/check-policy-l7-owner
 to its owner.
 
 The attester's material and the gateway's certificate are zone facts, Secrets created before the
-releases and never committed: `cmcd-material` (the signed reference metadata, the measurement log
-and the metadata CA, which the installer's step `attestation-material` writes from the pipeline's
-signed material once it verifies,
+releases and never committed: `cmcd-material` (the measurement log, the metadata CA and the
+enrolment server's certificate) and the enrolment server's metadata ConfigMap and TLS Secret, which
+the installer's step `attestation-material` writes from the pipeline's signed material once it
+verifies,
 [Delivery to a zone](attestation-provisioning.md#delivery-to-a-zone)) in the management plane, and the
 `kubernetes.io/tls` Secret of the gateway's zone certificate (URI SAN `spiffe://<zone>/gateway`,
 issued by the zone PKI) in the data plane. Both zones' gateway CAs are the trust anchors each

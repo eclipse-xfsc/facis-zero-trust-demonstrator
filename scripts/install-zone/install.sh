@@ -44,16 +44,25 @@
 #                                tenant's guard and policy evaluator (deployment/helm/guard, tenant
 #                                mode) from tenants.guard.values: target tenant <name>, its policy's
 #                                member that tenant's Participant, the other tenants' denied by policy
+#     ztd-estserver  estserver.namespace  only when the zone file sets estserver.install (participant
+#                                role), which it must when it installs the attester: the zone's
+#                                enrolment server, CMC's estserver, serving the attester its signed
+#                                reference metadata (deployment/helm/estserver), from estserver.values;
+#                                its namespace is the attester's
 #     ztd-cmcd     cmcd.namespace   only when the zone file sets cmcd.install (participant role): the
 #                                zone's attester, CMC's cmcd with the software driver, over the zone's
-#                                provisioned material (deployment/helm/cmcd), from cmcd.values
-# The attester runs over the zone's signed material, the Secret cmcd.values.materialSecret, which the
-# step attestation-material writes from the pipeline's output after verifying it against the metadata
-# CA and the zone's configuration in Git (docs/attestation-provisioning.md). With ATTESTATION_MATERIAL
-# set, `install` runs that step before ztd-cmcd. Without it, `install` takes the material already in
+#                                provisioned material and the metadata it fetches from the enrolment
+#                                server (deployment/helm/cmcd), from cmcd.values
+# The attester runs over the zone's signed material: the Secret cmcd.values.materialSecret (the
+# measurement log, the metadata CA, the enrolment server's certificate) and the signed metadata the
+# enrolment server serves from the ConfigMap estserver.values.metadataConfigMap. The step
+# attestation-material writes both from the pipeline's output after verifying it against the metadata
+# CA and the zone's configuration in Git, and creates the enrolment server's TLS Secret
+# (estserver.values.tlsSecret, self-signed) when the zone has none (docs/attestation-provisioning.md).
+# With ATTESTATION_MATERIAL set, `install` runs that step before ztd-estserver. Without it, `install` takes the material already in
 # the zone as it is, without verifying it again: it says what the Secret records (zone, signing time,
-# end of validity), and stops before ztd-cmcd when the Secret is missing, cannot be read, was delivered
-# for another zone, or its material has expired.
+# end of validity), and stops before ztd-estserver when the Secret or the metadata ConfigMap is
+# missing, cannot be read, was delivered for another zone, or its material has expired.
 #     ztd-atls-gateway  atlsGateway.namespace  only when the zone file sets atlsGateway.install
 #                                (participant role): the attested-channel gateway, its roles, policies
 #                                and startup check (deployment/helm/atls-gateway), from
@@ -195,6 +204,9 @@ ATTESTATION_CONFIG_DIR=$(caller_path "${ATTESTATION_CONFIG_DIR:-$REPO/deployment
 [ -z "${ATTESTATION_MATERIAL:-}" ] || ATTESTATION_MATERIAL=$(caller_path "$ATTESTATION_MATERIAL")
 # The digest of the material in the zone, once a step knows it (material_digest).
 MATERIAL_DIGEST=""
+# The digest of the enrolment server's TLS certificate in the zone, once a step knows it: a new
+# certificate must start new pods of both the server and the attester, like new material.
+ESTSERVER_CERT_DIGEST=""
 
 # ---- Pins (docs/dependencies.md). An upgrade changes a version and its digest here, then reruns
 # ---- scripts/verify-mesh-identity/verify.sh; every Istio minor also reruns the ADR-0009 check.
@@ -282,6 +294,34 @@ load_steps() {
   # zone file opts in: cmcd first, in the management plane, then the gateway, in the data plane, whose
   # startup check asks cmcd for the zone's evidence. "cmcd" and "atls-gateway" as values file mean the
   # zone file's cmcd.values and atlsGateway.values (merged_values).
+  # The attester fetches its signed metadata from the zone's enrolment server when it starts: a zone
+  # that installs the attester installs the server too, first, in the attester's namespace (the pair
+  # cmcd-to-estserver of the umbrella is inside one plane namespace).
+  if [ "$ROLE" = participant ] && [ "$(zone_fact cmcd.install)" = true ]; then
+    [ "$(zone_fact estserver.install)" = true ] \
+      || die "the zone file installs the attester (cmcd.install) without its enrolment server (estserver.install), from which it fetches its metadata"
+    [ "$(zone_fact estserver.namespace)" = "$(zone_fact cmcd.namespace)" ] \
+      || die "estserver.namespace ($(zone_fact estserver.namespace)) must be cmcd.namespace ($(zone_fact cmcd.namespace)): the attester reaches its enrolment server inside one plane namespace"
+    # The server's port is the one the mesh rule of the pair cmcd-to-estserver opens: another port
+    # would render and install, and the mesh would then refuse every fetch.
+    local ports
+    ports=$(zone_py <<'PY'
+doc = zone_doc()
+server = (fact(doc, "estserver.values") or {}).get("port") or 9000
+pair = [p for p in (doc.get("intraPlanePairs") or []) if p.get("name") == "cmcd-to-estserver"]
+opened = [str(x.get("port")) for p in pair for x in ((p.get("to") or {}).get("ports") or [])]
+print(server, " ".join(opened) if pair else "none")
+PY
+    ) || exit 1
+    case " ${ports#* } " in
+      " none ") die "the zone file installs the attester, but intraPlanePairs has no pair cmcd-to-estserver: the mesh would refuse its metadata fetch" ;;
+      *" ${ports%% *} "*) ;;
+      *) die "the enrolment server listens on port ${ports%% *} (estserver.values.port), but the pair cmcd-to-estserver opens ${ports#* }: the mesh would refuse the attester's fetch" ;;
+    esac
+  fi
+  if [ "$ROLE" = participant ] && [ "$(zone_fact estserver.install)" = true ]; then
+    STEPS+=("ztd-estserver|=estserver.namespace|estserver|estserver||")
+  fi
   if [ "$ROLE" = participant ] && [ "$(zone_fact cmcd.install)" = true ]; then
     STEPS+=("ztd-cmcd|=cmcd.namespace|cmcd|cmcd||")
   fi
@@ -454,11 +494,11 @@ plan() {
     printf '  %d/%d  %-17s into %-17s chart %-12s values %s%s%s\n' "$i" "${#STEPS[@]}" "$release" "$ns" \
       "$(chart_label "$chart")" "$label" "${facts:+ + zone facts ${facts//,/ }}" "${extra:+ ($extra)}"
   done
-  if [ "$ROLE" = participant ] && [[ " ${STEPS[*]} " == *" ztd-cmcd|"* ]]; then
+  if [ "$ROLE" = participant ] && [[ " ${STEPS[*]} " == *" ztd-estserver|"* ]]; then
     if [ -n "${ATTESTATION_MATERIAL:-}" ]; then
-      say "  before ztd-cmcd attestation-material: $ATTESTATION_MATERIAL/$(zone_fact zone.name), verified against $ATTESTATION_CA"
+      say "  before ztd-estserver attestation-material: $ATTESTATION_MATERIAL/$(zone_fact zone.name), verified against $ATTESTATION_CA"
     else
-      say "  before ztd-cmcd attestation-material: not run (ATTESTATION_MATERIAL is empty); the material already in the zone is used, not verified again"
+      say "  before ztd-estserver attestation-material: not run (ATTESTATION_MATERIAL is empty); the material already in the zone is used, not verified again"
     fi
   fi
   if [ "$ROLE" = demonstrator ]; then
@@ -474,6 +514,7 @@ chart_label() {
     ztd-openbao) echo "deployment/helm/ztd-openbao" ;;
     guard) echo "deployment/helm/guard" ;;
     tenant) echo "deployment/helm/tenant" ;;
+    estserver) echo "deployment/helm/estserver" ;;
     cmcd) echo "deployment/helm/cmcd" ;;
     atls-gateway) echo "deployment/helm/atls-gateway" ;;
     spire-crds) echo "spire-crds $SPIRE_CRDS_VERSION" ;;
@@ -576,6 +617,7 @@ chart_path() {
     ztd-openbao) build_openbao_chart ;;
     guard) echo "$REPO/deployment/helm/guard" ;;
     tenant) echo "$REPO/deployment/helm/tenant" ;;
+    estserver) echo "$REPO/deployment/helm/estserver" ;;
     cmcd) echo "$REPO/deployment/helm/cmcd" ;;
     atls-gateway) echo "$REPO/deployment/helm/atls-gateway" ;;
     spire-crds) fetch_spire_chart spire-crds "$SPIRE_CRDS_VERSION" "$SPIRE_CRDS_SHA256" ;;
@@ -614,24 +656,43 @@ PY
     merged_values "$1" "$work/$1.guard-values.yaml" "$3" "$4"
     return
   fi
-  if [ "$2" = cmcd ]; then
-    # The attester's values and the digest of the zone's material as a pod annotation: cmcd reads its
-    # metadata once, at start, so new material must start new pods, and the same material must not.
-    # The digest is the delivered material's (MATERIAL_DIGEST, set by the install step) or, where
-    # nothing was delivered or read from the zone (render), that of the material this run names.
+  if [ "$2" = cmcd ] || [ "$2" = estserver ]; then
+    # The attester's or the enrolment server's values, and the digest of the zone's material as a pod
+    # annotation: cmcd reads its metadata once, at start, and the server mounts it file by file, so
+    # new material must start new pods of both, and the same material must not. The digest is the
+    # delivered material's (MATERIAL_DIGEST, set by the install step) or, where nothing was delivered
+    # or read from the zone (render), that of the material this run names. The attester is also given
+    # where its server serves the metadata (metadataUrl) and the pinned image of the container that
+    # waits for it (wait.image, CURL_IMAGE), each unless the zone file gives it.
     local digest=$MATERIAL_DIGEST
     if [ -z "$digest" ] && [ -n "${ATTESTATION_MATERIAL:-}" ]; then
       digest=$(material_digest "$ATTESTATION_MATERIAL/$(zone_fact zone.name)") || return 1
     fi
-    zone_py "$work/$1.cmcd-values.yaml" "$digest" <<'PY' || return 1
-values = dict(fact(zone_doc(), "cmcd.values") or {})
+    zone_py "$work/$1.$2-values.yaml" "$digest" "$2" "${CURL_IMAGE:-}" "$ESTSERVER_CERT_DIGEST" <<'PY' || return 1
+doc = zone_doc()
+values = dict(fact(doc, ARGS[2] + ".values") or {})
+annotations = dict(values.get("podAnnotations") or {})
 if ARGS[1]:
-    annotations = dict(values.get("podAnnotations") or {})
     annotations["ztd.facis.io/material-sha256"] = ARGS[1]
+if ARGS[4]:
+    annotations["ztd.facis.io/estserver-cert-sha256"] = ARGS[4]
+if annotations:
     values["podAnnotations"] = annotations
+if ARGS[2] == "cmcd":
+    if not values.get("metadataUrl"):
+        port = (fact(doc, "estserver.values") or {}).get("port") or 9000
+        values["metadataUrl"] = f"https://estserver.{fact(doc, 'estserver.namespace')}.svc.cluster.local:{port}/metadata-signed"
+    wait = dict(values.get("wait") or {})
+    image = dict(wait.get("image") or {})
+    if not image.get("digest") and "@" in ARGS[3]:
+        ref, digest = ARGS[3].split("@", 1)
+        name = ref.rsplit("/", 1)[-1]
+        image = {"repository": ref.rsplit(":", 1)[0] if ":" in name else ref, "digest": digest}
+        wait["image"] = image
+        values["wait"] = wait
 yaml.safe_dump(values, open(ARGS[0], "w"), sort_keys=False)
 PY
-    merged_values "$1" "$work/$1.cmcd-values.yaml" "$3" "$4"
+    merged_values "$1" "$work/$1.$2-values.yaml" "$3" "$4"
     return
   fi
   if [ "$2" = atls-gateway ]; then
@@ -1054,7 +1115,49 @@ material_secret() {
   case $1 in
     namespace) step_ns "=cmcd.namespace" ;;
     name) zone_fact cmcd.values.materialSecret ;;
+    metadata) zone_fact estserver.values.metadataConfigMap ;;
+    tls) zone_fact estserver.values.tlsSecret ;;
   esac
+}
+
+# estserver_certificate <namespace> <secret> <out>: the enrolment server's TLS certificate into <out>.
+# A zone without the server's TLS Secret gets one: a self-signed ECDSA P-256 certificate for the
+# server's Service name, valid for a year, whose key never leaves the Secret. It chains to nothing,
+# the metadata CA least of all, and the attester trusts it for its metadata fetch alone. An existing
+# certificate is kept while it names the Service and has 30 days left, and replaced otherwise, so
+# every delivery in its last month renews it.
+estserver_certificate() {
+  local ns=$1 secret=$2 out=$3 err dir name
+  name="estserver.$ns.svc.cluster.local"
+  command -v openssl >/dev/null || die "attestation-material: the enrolment server's TLS certificate needs openssl"
+  if kctx -n "$ns" get secret "$secret" -o jsonpath='{.data.tls\.crt}' 2>"$work/tls.err" | base64 -d >"$out" 2>/dev/null && [ -s "$out" ]; then
+    # Kept while it names the server's Service and has 30 days left; otherwise replaced, and the
+    # pods of both releases start again with the new one (its digest is part of their annotations).
+    if openssl x509 -in "$out" -noout -checkend $((30 * 86400)) >/dev/null 2>&1 \
+        && openssl x509 -in "$out" -noout -ext subjectAltName 2>/dev/null | grep -qF "DNS:$name"; then
+      return 0
+    fi
+    say "attestation-material: the enrolment server's TLS certificate in $ns/$secret expires within 30 days or does not name $name; replacing it"
+    : >"$work/tls.err"
+  fi
+  err=$(cat "$work/tls.err")
+  case $err in
+    ""|*NotFound*|*"not found"*) ;;
+    *) die "attestation-material: the enrolment server's TLS Secret $ns/$secret could not be read: $err" ;;
+  esac
+  dir=$(umask 077; mktemp -d "$work/tls.XXXXXX")
+  openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-256 -sha256 -days 365 \
+      -keyout "$dir/tls.key" -out "$dir/tls.crt" -subj "/CN=estserver.$ns.svc.cluster.local" \
+      -addext "subjectAltName=DNS:estserver.$ns.svc.cluster.local,DNS:estserver.$ns.svc,DNS:estserver.$ns,DNS:estserver" \
+      -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature" \
+      -addext "extendedKeyUsage=serverAuth" >"$dir/openssl.log" 2>&1 \
+    || { cat "$dir/openssl.log" >&2; die "attestation-material: the enrolment server's TLS certificate could not be created"; }
+  kctx -n "$ns" create secret tls "$secret" --cert="$dir/tls.crt" --key="$dir/tls.key" --dry-run=client -o yaml \
+    | kctx apply --server-side --force-conflicts --field-manager=install-zone -f - >/dev/null \
+    || die "attestation-material: could not write the enrolment server's TLS Secret into $KUBE_CONTEXT $ns"
+  cp "$dir/tls.crt" "$out"
+  rm -rf "$dir"
+  say "attestation-material: created the enrolment server's TLS Secret $ns/$secret (self-signed, valid for a year)"
 }
 
 # material_digest <dir>: one digest over the zone's material in <dir> and the metadata CA, the value
@@ -1078,6 +1181,16 @@ material_in_zone() {
   ns=$(material_secret namespace) || exit 1
   secret=$(material_secret name)
   [ -n "$secret" ] || die "the zone file's cmcd.values.materialSecret is empty: the attester has no material to read"
+  local metadata
+  metadata=$(material_secret metadata)
+  [ -n "$metadata" ] || die "the zone file's estserver.values.metadataConfigMap is empty: the enrolment server has no metadata to serve"
+  if ! kctx -n "$ns" get configmap "$metadata" -o name >/dev/null 2>"$work/material.err"; then
+    err=$(cat "$work/material.err")
+    case $err in
+      *NotFound*|*"not found"*) say "the zone's signed metadata is missing: $ns/$metadata (the enrolment server's ConfigMap)"; return 1 ;;
+      *) die "the zone's signed metadata $ns/$metadata could not be read from $KUBE_CONTEXT: $err" ;;
+    esac
+  fi
   if ! json=$(kctx -n "$ns" get secret "$secret" -o json 2>"$work/material.err"); then
     err=$(cat "$work/material.err")
     case $err in
@@ -1094,6 +1207,11 @@ material_in_zone() {
   signed=$(jq -r '.metadata.annotations["ztd.facis.io/metadata-signed-at"] // empty' <<<"$json")
   not_after=$(jq -r '.metadata.annotations["ztd.facis.io/metadata-not-after"] // empty' <<<"$json")
   MATERIAL_DIGEST=$(jq -r '.metadata.annotations["ztd.facis.io/material-sha256"] // empty' <<<"$json")
+  ESTSERVER_CERT_DIGEST=""
+  if jq -er '.data["estserver-ca.pem"] // empty' <<<"$json" | base64 -d >"$work/zone-estserver-ca.pem" 2>/dev/null \
+      && [ -s "$work/zone-estserver-ca.pem" ]; then
+    ESTSERVER_CERT_DIGEST=$(sha256 "$work/zone-estserver-ca.pem")
+  fi
   [ -z "$zone" ] || [ "$zone" = "$(zone_fact zone.name)" ] \
     || die "the attestation material $ns/$secret was delivered for zone $zone, not $(zone_fact zone.name)"
   if [ -z "$zone" ] || [ -z "$not_after" ]; then
@@ -1112,10 +1230,12 @@ material_in_zone() {
 # command the pipeline's signing step itself uses: both documents signed under the metadata CA
 # (ATTESTATION_CA), valid now, and exactly what the zone's configuration in Git renders
 # (ATTESTATION_CONFIG_DIR/<zone.name>.json); refused material, and material that could not be
-# verified at all, write nothing. The Secret holds the two signed documents, the measurement log and
-# the metadata CA certificate, none of them secret, and records the zone, the signing time, the end
-# of validity and the material's digest; it is applied server-side. A namespace that does not exist
-# yet stops the step: only the umbrella creates namespaces.
+# verified at all, write nothing. Then three objects, each applied server-side: the enrolment server's
+# TLS Secret when the zone has none (estserver_certificate); the ConfigMap the server serves, the two
+# signed documents; and the attester's Secret, the measurement log, the metadata CA certificate and
+# the server's certificate, which records the zone, the signing time, the end of validity and the
+# material's digest. None of them holds anything secret but the TLS key. A namespace that does not
+# exist yet stops the step: only the umbrella creates namespaces.
 deliver_attestation_material() {
   [ "$ROLE" = participant ] || die "attestation-material runs with a participant zone file"
   [ -n "${ATTESTATION_MATERIAL:-}" ] || die "attestation-material: ATTESTATION_MATERIAL is empty (the directory of the pipeline's signed material)"
@@ -1126,6 +1246,13 @@ deliver_attestation_material() {
   ns=$(material_secret namespace) || exit 1
   secret=$(material_secret name)
   [ -n "$secret" ] || die "attestation-material: the zone file's cmcd.values.materialSecret is empty"
+  [ "$(zone_fact estserver.install)" = true ] \
+    || die "attestation-material: the zone file installs no enrolment server (estserver.install), which serves the attester its metadata"
+  local metadata tls
+  metadata=$(material_secret metadata)
+  tls=$(material_secret tls)
+  [ -n "$metadata" ] || die "attestation-material: the zone file's estserver.values.metadataConfigMap is empty"
+  [ -n "$tls" ] || die "attestation-material: the zone file's estserver.values.tlsSecret is empty"
   [ -d "$dir" ] || die "attestation-material: $dir does not exist (the material of zone $zone)"
   [ -f "$config" ] || die "attestation-material: $config does not exist (the configuration of zone $zone)"
   [ -f "$ATTESTATION_CA" ] || die "attestation-material: the metadata CA certificate $ATTESTATION_CA does not exist (ATTESTATION_CA)"
@@ -1157,27 +1284,37 @@ deliver_attestation_material() {
   MATERIAL_DIGEST=$(material_digest "$dir") || exit 1
   kctx get namespace "$ns" >/dev/null 2>&1 \
     || die "attestation-material: namespace $ns does not exist on $KUBE_CONTEXT; install the zone's umbrella first (install.sh install ztd)"
-  kctx -n "$ns" create secret generic "$secret" \
+  estserver_certificate "$ns" "$tls" "$work/estserver-ca.pem"
+  ESTSERVER_CERT_DIGEST=$(sha256 "$work/estserver-ca.pem")
+  kctx -n "$ns" create configmap "$metadata" \
       --from-file=manifest.json="$dir/manifest.json" --from-file=image-description.json="$dir/image-description.json" \
+      --dry-run=client -o yaml \
+    | kctx label --local -f - ztd.facis.io/attestation-zone="$zone" -o yaml \
+    | kctx annotate --local -f - ztd.facis.io/metadata-signed-at="$signed" ztd.facis.io/material-sha256="$MATERIAL_DIGEST" -o yaml \
+    | kctx apply --server-side --force-conflicts --field-manager=install-zone -f - >/dev/null \
+    || die "attestation-material: could not write the signed metadata into $KUBE_CONTEXT $ns"
+  kctx -n "$ns" create secret generic "$secret" \
       --from-file=measurements.json="$dir/measurements.json" --from-file=metadata-ca.pem="$ATTESTATION_CA" \
+      --from-file=estserver-ca.pem="$work/estserver-ca.pem" \
       --dry-run=client -o yaml \
     | kctx label --local -f - ztd.facis.io/attestation-zone="$zone" -o yaml \
     | kctx annotate --local -f - ztd.facis.io/metadata-signed-at="$signed" ztd.facis.io/metadata-not-after="$not_after" \
         ztd.facis.io/material-sha256="$MATERIAL_DIGEST" -o yaml \
     | kctx apply --server-side --force-conflicts --field-manager=install-zone -f - >/dev/null \
     || die "attestation-material: could not write the Secret into $KUBE_CONTEXT $ns"
-  say "attestation-material: $zone -> $KUBE_CONTEXT $ns/$secret (signed $signed, valid until $not_after)"
+  say "attestation-material: $zone -> $KUBE_CONTEXT $ns/$secret and $ns/$metadata (signed $signed, valid until $not_after)"
 }
 
-# attestation_material: the command. It delivers the material and, when the zone's attester is
-# running, starts new attester pods: cmcd reads the signed metadata once, at start, and the
-# measurement log on every report, so a running attester would sign the new log against the old
-# metadata. A change of the measurements also changes what the gateway checks at startup, which is
-# in the gateway's own release: `install ztd-cmcd ztd-atls-gateway` with the same ATTESTATION_MATERIAL
-# delivers and installs both.
+# attestation_material: the command. It delivers the material and restarts what already runs over
+# it: first the enrolment server, whose metadata is mounted file by file and so does not change under
+# a running pod, then the attester, which fetches the metadata once, at start, and reads the
+# measurement log on every report, so it would otherwise sign the new log against the old metadata.
+# A change of the measurements also changes what the gateway checks at startup, which is in the
+# gateway's own release: `install ztd-estserver ztd-cmcd ztd-atls-gateway` with the same
+# ATTESTATION_MATERIAL delivers and installs all three.
 attestation_material() {
-  local tool ns attesters
-  for tool in kubectl jq python3; do
+  local tool ns name running
+  for tool in kubectl jq python3 openssl; do
     command -v "$tool" >/dev/null || die "missing tool: $tool"
   done
   python3 -c 'import yaml' 2>/dev/null || die "python3 needs PyYAML"
@@ -1185,16 +1322,18 @@ attestation_material() {
   kctx version --request-timeout=10s >/dev/null 2>&1 || die "the cluster of context $KUBE_CONTEXT cannot be reached"
   deliver_attestation_material
   ns=$(material_secret namespace) || exit 1
-  attesters=$(kctx -n "$ns" get deployment -l app.kubernetes.io/name=cmcd -o name 2>"$work/attester.err") \
-    || die "attestation-material: the material is delivered, but the attester could not be looked up in $ns, so it was not restarted: $(cat "$work/attester.err")"
-  if [ -n "$attesters" ]; then
-    kctx -n "$ns" rollout restart deployment -l app.kubernetes.io/name=cmcd >/dev/null \
-      && kctx -n "$ns" rollout status deployment -l app.kubernetes.io/name=cmcd --timeout="$STEP_TIMEOUT" >/dev/null \
-      || die "attestation-material: the material is delivered, but the attester in $ns did not restart with it"
-    say "attestation-material: the attester in $ns restarted with the new material"
-  else
-    say "attestation-material: no attester runs in $ns yet; it reads the material when ztd-cmcd is installed"
-  fi
+  for name in estserver cmcd; do
+    running=$(kctx -n "$ns" get deployment -l app.kubernetes.io/name=$name -o name 2>"$work/attester.err") \
+      || die "attestation-material: the material is delivered, but the $name Deployment could not be looked up in $ns, so it was not restarted: $(cat "$work/attester.err")"
+    if [ -n "$running" ]; then
+      kctx -n "$ns" rollout restart deployment -l app.kubernetes.io/name=$name >/dev/null \
+        && kctx -n "$ns" rollout status deployment -l app.kubernetes.io/name=$name --timeout="$STEP_TIMEOUT" >/dev/null \
+        || die "attestation-material: the material is delivered, but $name in $ns did not restart with it"
+      say "attestation-material: $name in $ns restarted with the new material"
+    else
+      say "attestation-material: no $name runs in $ns yet; it takes the material when ztd-$name is installed"
+    fi
+  done
 }
 
 # cert_manager_present: the demonstrator role's issuers need cert-manager on the cluster.
@@ -1418,6 +1557,17 @@ install() {
   telemetry_facts ${want[@]+"${want[@]}"}
   preflight
   known_releases ${want[@]+"${want[@]}"}
+  # New material reaches the enrolment server and the attester only together: the server takes new
+  # metadata only in new pods, and the attester fetches once and reads the log on every report, so
+  # installing one of the two with new material leaves the other on the old.
+  if [ -n "${ATTESTATION_MATERIAL:-}" ] && [ ${#want[@]} -gt 0 ] \
+      && [[ " ${STEPS[*]} " == *" ztd-estserver|"* ]] && [[ " ${STEPS[*]} " == *" ztd-cmcd|"* ]]; then
+    local with_server=false with_attester=false
+    wanted ztd-estserver "${want[@]}" && with_server=true
+    wanted ztd-cmcd "${want[@]}" && with_attester=true
+    [ "$with_server" = "$with_attester" ] \
+      || die "with ATTESTATION_MATERIAL, install ztd-estserver and ztd-cmcd together: one without the other would serve or sign against old metadata; nothing was changed"
+  fi
   # Adopting the standalone admission objects is the operator's decision, refused before anything.
   if wanted gatekeeper ${want[@]+"${want[@]}"} && [[ " ${STEPS[*]} " == *" gatekeeper|"* ]]; then
     local old
@@ -1440,7 +1590,7 @@ install() {
   if wanted ztd ${want[@]+"${want[@]}"}; then
     kctx get namespace "$umbrella_ns" >/dev/null 2>&1 || kctx create namespace "$umbrella_ns" >/dev/null
   fi
-  local i=0 step release ns chart values facts extra
+  local i=0 step release ns chart values facts extra material_ready=""
   for step in "${STEPS[@]}"; do
     IFS='|' read -r release ns chart values facts extra <<<"$step"
     i=$((i + 1))
@@ -1449,11 +1599,13 @@ install() {
     if [ "$ROLE" = participant ] && [ "$release" = otel-node ] && ! client_secret_present; then
       die "stopped before $release: the zone's telemetry client certificate is not in the zone yet"
     fi
-    if [ "$release" = ztd-cmcd ]; then
+    # The material, delivered or found, before the first release that runs over it.
+    if { [ "$release" = ztd-estserver ] || [ "$release" = ztd-cmcd ]; } && [ -z "$material_ready" ]; then
       if [ -n "${ATTESTATION_MATERIAL:-}" ]; then deliver_attestation_material
       elif ! material_in_zone; then
         die "stopped before $release: the zone's attestation material is not in the zone yet"
       fi
+      material_ready=yes
     fi
     if [ "$values" = admission ]; then
       kctx get namespace "$ns" >/dev/null 2>&1 || kctx create namespace "$ns" >/dev/null

@@ -309,7 +309,7 @@ asset_sha() { jq -r --arg name "$1" '.assets[] | select(.name == $name) | .sha25
     echo "mkdir material && for a in attestation-*.tar.gz; do tar -xzf \"\$a\" -C material; done"
     echo "# from a checkout of this commit; verifies the zone's material, delivers it, installs the attester and the gateway"
     echo "ZONE_VALUES=<zone file> KUBE_CONTEXT=<context> ATTESTATION_MATERIAL=\"\$PWD/material\" ATTESTATION_CA=$metadata_ca \\"
-    echo "  scripts/install-zone/install.sh install ztd-cmcd ztd-atls-gateway   # see docs/attestation-provisioning.md"
+    echo "  scripts/install-zone/install.sh install ztd-estserver ztd-cmcd ztd-atls-gateway   # see docs/attestation-provisioning.md"
   fi
   echo '```'
 } > "$out/RELEASE_NOTES.md"

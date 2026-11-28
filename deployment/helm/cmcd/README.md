@@ -13,13 +13,20 @@ PeerAuthentication STRICT).
 
 **Material** (`materialSecret`, required): a Secret the zone installer's step `attestation-material`
 writes from the pipeline's signed material, after verifying it, and the chart never renders, with
-four keys. `manifest.json` and `image-description.json` are the zone's reference
-metadata, rendered from `deployment/attestation/<zone>.json` and signed by the pipeline's metadata
-signer (CMC's `metatool`); `measurements.json` is the container measurement log rendered from the same
-file, which the software driver measures; `metadata-ca.pem` is the CA the signer chains to, the only
-root the daemon trusts. The signed metadata is read from files (`file://`), so no enrolment server
-runs in the zone and the daemon fetches nothing: the material is what the pipeline delivered, verified
-against the CA on every report ([Attestation evidence provisioning](../../../docs/attestation-provisioning.md)).
+three keys. `measurements.json` is the container measurement log rendered from
+`deployment/attestation/<zone>.json`, which the software driver measures; `metadata-ca.pem` is the CA
+the pipeline's metadata signer chains to, the only root the daemon trusts; `estserver-ca.pem` is the
+zone's enrolment server's TLS certificate.
+
+**Metadata** (`metadataUrl`, required): the daemon fetches the signed reference metadata from the
+zone's enrolment server ([deployment/helm/estserver](../estserver/README.md)) when it starts, over TLS.
+CMC has one list of roots for that fetch and for verifying evidence, and takes any certificate under
+one of them as a metadata signer, so the server's certificate is never one of them: the daemon adds
+the system pool (`allowSystemCerts`), which CMC uses for its HTTPS clients only, and the system pool
+is that one certificate (`SSL_CERT_FILE`, with `SSL_CERT_DIR` a directory that does not exist). An init container
+(`wait.image`, the pinned curl image) holds the daemon back until the server serves the metadata, since
+the daemon fetches once and would otherwise run without it. New metadata reaches the daemon through a
+restart, which the installer starts.
 The daemon's writable state (its software attestation key, caches) lives in an `emptyDir`: a new pod
 creates a new key, which the signed metadata does not pin, so evidence stays verifiable across restarts.
 
@@ -29,6 +36,8 @@ creates a new key, which the signed metadata does not pin, so evidence stays ver
 | `image.repository`, `image.digest` | the cmcd image, by digest only |
 | `port` | the gRPC API's port, the Service port and the only port of the pod |
 | `materialSecret` | the Secret described above |
+| `metadataUrl` | the enrolment server's metadata folder, `https://estserver.<namespace>.svc.cluster.local:<port>/metadata-signed`; the installer sets it |
+| `wait.image.repository`, `wait.image.digest` | the init container's image, by digest; the installer passes the pinned curl image |
 | `logLevel` | cmcd's log level |
 | `podAnnotations`, `nodeSelector`, `resources` | as in the other workload charts |
 

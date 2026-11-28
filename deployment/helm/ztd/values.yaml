@@ -348,13 +348,18 @@ allowMatrix:
 # this chart renders nothing for them and only checks that both endpoints are in one namespace.
 # Same endpoint shape as allowMatrix (`from.serviceAccount` required with a non-empty
 # `from.podSelector`); scripts/install-zone copies them to zone-policy after the matrix rows, and
-# each renders an AuthorizationPolicy allow-<name> there. Empty today: the component task that
-# brings a same-plane caller adds its pair here. A release whose own pods call one another declares
-# those pairs in its own chart (ztd-openbao does), not here; so does a release whose service
-# accounts carry its release name, for the pairs from its pods to another release's pods in the
-# same plane (ocm-wallet: to the OpenBao server, NATS and Cassandra).
+# each renders an AuthorizationPolicy allow-<name> there. The component that brings a same-plane
+# caller adds its pair here. A release whose own pods call one another declares those pairs in its
+# own chart (ztd-openbao does), not here; so does a release whose service accounts carry its release
+# name, for the pairs from its pods to another release's pods in the same plane (ocm-wallet: to the
+# OpenBao server, NATS and Cassandra).
 # --------------------------------------------------------------------------------------------
-intraPlanePairs: []
+intraPlanePairs:
+  # The zone's attester fetches its signed reference metadata from the zone's enrolment server when it
+  # starts (docs/attestation-provisioning.md): both in the management plane, in two releases.
+  - name: cmcd-to-estserver
+    from: { plane: management, podSelector: { app.kubernetes.io/name: cmcd }, serviceAccount: cmcd }
+    to: { plane: management, podSelector: { app.kubernetes.io/name: estserver }, serviceAccount: estserver, ports: [{ port: 9000, protocol: TCP }] }
 # - name: connector-to-token-store
 #   from: { plane: data, podSelector: { app.kubernetes.io/name: connector }, serviceAccount: connector }
 #   to: { plane: data, podSelector: { app.kubernetes.io/name: token-store }, ports: [{ port: 8080, protocol: TCP }] }
@@ -492,7 +497,15 @@ guard:
 # its attestation.zone from deployment/attestation/<zone.name>.json and its
 # attestation.metadataCaCert from the installer's metadata CA file (ATTESTATION_CA), each unless the
 # values give it.
+# The zone's enrolment server, release ztd-estserver (deployment/helm/estserver), goes into
+# estserver.namespace, which must be cmcd.namespace, before the attester when estserver.install is
+# true; the attester then fetches its metadata from it (the pair cmcd-to-estserver below), and a zone
+# that installs the attester installs it too.
 # The umbrella renders nothing from these blocks.
+estserver:
+  install: false
+  namespace: ""
+  values: {}
 cmcd:
   install: false
   namespace: ""

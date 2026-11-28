@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # The attested-channel gateway between two zones (ZT-28, ZT-65): two kind clusters, zone A and zone
 # B, each a participant zone installed by scripts/install-zone (umbrella, SPIRE, Istio, zone-policy),
-# plus the zone's attester (release ztd-cmcd, deployment/helm/cmcd) and the gateway (release
-# ztd-atls-gateway, deployment/helm/atls-gateway), both built from the working tree. Each zone's
+# plus the zone's enrolment server (release ztd-estserver, deployment/helm/estserver), its attester
+# (release ztd-cmcd, deployment/helm/cmcd), which fetches the signed metadata from that server, and
+# the gateway (release ztd-atls-gateway, deployment/helm/atls-gateway), all built from the working tree. Each zone's
 # evidence is provisioned the way the pipeline does it (docs/attestation-provisioning.md): rendered
 # from deployment/attestation/<zone>.json and signed by the pipeline's own signing step
 # (scripts/attestation-provision/sign.sh) under a metadata CA created for the run, then delivered by
 # the installer, which verifies it against that CA and Git before it writes the zone's Secret. Then:
 #
 #   startup     each gateway role verified its own zone's evidence against Git before serving
+#   fetch       each zone's attester fetched its metadata from its enrolment server, trusting that
+#               server's certificate for the fetch only (cmcd's roots are the metadata CA alone),
+#               and a data-plane pod gets nothing from the server
 #   A -> B      a caller in zone A reaches an echo in zone B through A's egress and B's ingress over a
 #               mutually attested channel: one HTTP answer, both ends recording the same channel
 #               binding, TLS 1.3, the peer identity each expected
@@ -17,6 +21,8 @@
 #               outside the mesh, is refused at the handshake, and the refusal is recorded
 #   attester    with zone A's cmcd scaled to zero, a new call from A is refused (attester
 #               unavailable); the attester back, the next call goes through
+#   no server   zone A's attester started while its enrolment server is away: it waits and is not
+#               Ready, a new call from A is refused; the server back, the next call goes through
 #   tamper      zone A's attestation configuration changed in place (a different rootfs digest):
 #               the restarted ingress's new pod refuses to serve (exit status 2, evidence_rejected)
 #               and is never Ready, so the rollout keeps the verified pod; restored, it serves again
@@ -75,6 +81,8 @@ cleanup() {
       >"$out/gateway-pods-$z.log" 2>/dev/null || true
     kubectl --kubeconfig "$work/kubeconfig-$z" -n ztd-mgmt logs -l app.kubernetes.io/name=cmcd -c cmcd --tail=200 \
       >"$out/cmcd-$z.log" 2>/dev/null || true
+    kubectl --kubeconfig "$work/kubeconfig-$z" -n ztd-mgmt logs -l app.kubernetes.io/name=estserver -c estserver --tail=200 \
+      >"$out/estserver-$z.log" 2>/dev/null || true
   done
   if [ -n "${KEEP:-}" ]; then
     echo "kept: clusters $(cluster_of a) and $(cluster_of b), registry $reg_name; kubeconfigs under $out"
@@ -115,7 +123,7 @@ done
 if docker inspect "$reg_name" >/dev/null 2>&1; then echo "refused: registry $reg_name exists" >&2; exit 125; fi
 
 # --- 1. tools and images from the working tree ---------------------------------------------------
-step "The gateway and attester images, and the provisioning tools, from the working tree"
+step "The gateway, attester and enrolment server images, and the provisioning tools, from the working tree"
 cmc=github.com/Fraunhofer-AISEC/cmc
 cmc_version=$(go list -m -f '{{.Version}}' "$cmc")
 mkdir -p "$work/bin"
@@ -124,7 +132,7 @@ scripts/attestation-provision/sign.sh --build-tools "$work/bin" >/dev/null
 # Built for the platform the kind nodes run, the Docker server's own (linux/amd64 on the runners and
 # the zones, linux/arm64 on an Apple-silicon workstation); the release builds are linux/amd64.
 platform=linux/$(docker version -f '{{.Server.Arch}}')
-for image in atls-gateway cmcd; do
+for image in atls-gateway cmcd estserver; do
   docker build -q --platform "$platform" -f "deployment/docker/$image/Dockerfile" -t "$host_reg/$image:atls" . >/dev/null
 done
 [ -f deployment/helm/ztd/charts/gatekeeper-3.23.1.tgz ] || { helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true; helm dependency build deployment/helm/ztd >/dev/null; }
@@ -198,10 +206,10 @@ for z in "${zones[@]}"; do zone_up "$z"; done
 docker run -d --name "$reg_name" --network kind -p "$host_reg:5000" "$REGISTRY_IMAGE" >/dev/null
 registry_owned=true
 for _ in $(seq 1 30); do curl -sf -o /dev/null "http://$host_reg/v2/" && break; sleep 1; done
-for image in atls-gateway cmcd; do docker push -q "$host_reg/$image:atls" >/dev/null; done
+for image in atls-gateway cmcd estserver; do docker push -q "$host_reg/$image:atls" >/dev/null; done
 # digest_of IMAGE: the digest the registry holds for the pushed image.
 digest_of() { docker image inspect --format '{{index .RepoDigests 0}}' "$host_reg/$1:atls" | sed 's/.*@//'; }
-digest_gateway=$(digest_of atls-gateway) digest_cmcd=$(digest_of cmcd)
+digest_gateway=$(digest_of atls-gateway) digest_cmcd=$(digest_of cmcd) digest_estserver=$(digest_of estserver)
 kind_subnet=$(docker network inspect kind -f '{{json .IPAM.Config}}' | jq -r '[.[] | .Subnet | select(contains(":") | not)][0] // empty')
 [ -n "$kind_subnet" ] || { echo "no IPv4 subnet on the kind network" >&2; exit 1; }
 for z in "${zones[@]}"; do echo "zone $z: worker $(node_ip "$z")"; done
@@ -223,12 +231,15 @@ zone_file() {
   local z=$1 peer
   peer=$(peer_of "$z")
   python3 - deployment/helm/ztd/ci/values.yaml "$work/zone-$z.yaml" "$z" "$peer" "$(node_ip "$peer")" "$ingress_node_port" "$kind_subnet" \
-    "$reg_name:5000/atls-gateway@$digest_gateway" "$reg_name:5000/cmcd@$digest_cmcd" "$pki/zone-ca.pem" "$pki/metadata-ca.pem" <<'PY'
+    "$reg_name:5000/atls-gateway@$digest_gateway" "$reg_name:5000/cmcd@$digest_cmcd" "$pki/zone-ca.pem" "$pki/metadata-ca.pem" \
+    "$reg_name:5000/estserver@$digest_estserver" <<'PY'
 import sys, yaml
-src, dst, z, peer, peer_ip, node_port, subnet, gw_image, cmcd_image, zone_ca, metadata_ca = sys.argv[1:]
+src, dst, z, peer, peer_ip, node_port, subnet, gw_image, cmcd_image, zone_ca, metadata_ca, est_image = sys.argv[1:]
 zone = yaml.safe_load(open(src))
 zone["zone"]["name"] = f"zone-{z}"
 image = lambda ref: {"repository": ref.split("@")[0], "digest": ref.split("@")[1]}
+zone["estserver"] = {"install": True, "namespace": "ztd-mgmt", "values": {
+    "image": image(est_image), "metadataConfigMap": "attestation-metadata", "tlsSecret": "estserver-tls"}}
 zone["cmcd"] = {"install": True, "namespace": "ztd-mgmt", "values": {"image": image(cmcd_image), "materialSecret": "cmcd-material"}}
 zone["atlsGateway"] = {"install": True, "namespace": "ztd-data", "values": {
     "image": image(gw_image), "tlsSecret": "atls-gateway-tls", "trustCaCert": open(zone_ca).read(),
@@ -263,9 +274,9 @@ for z in "${zones[@]}"; do
   k "$z" -n ztd-data create secret tls atls-gateway-tls --cert="$pki/gateway-$z.pem" --key="$pki/gateway-$z.key" >/dev/null
   if ZONE_VALUES="$work/zone-$z.yaml" KUBE_CONTEXT="kind-$(cluster_of "$z")" KUBECONFIG="$work/kubeconfig-$z" \
       ATTESTATION_MATERIAL="$work/material" ATTESTATION_CA="$pki/metadata-ca.pem" ATTESTATION_PROVISION="$work/bin/attestation-provision" \
-      scripts/install-zone/install.sh install ztd-cmcd ztd-atls-gateway >"$out/install-gateway-$z.txt" 2>&1 &&
+      scripts/install-zone/install.sh install ztd-estserver ztd-cmcd ztd-atls-gateway >"$out/install-gateway-$z.txt" 2>&1 &&
       grep -q "^attestation-material: zone-$z -> " "$out/install-gateway-$z.txt"; then
-    pass "zone $z: the signed material verified and delivered by the installer, then ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file"
+    pass "zone $z: the signed material verified and delivered by the installer, then ztd-estserver and ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file"
   else
     fail "zone $z: the delivery of the material, the attester release or the gateway release: $(tail -3 "$out/install-gateway-$z.txt")"
     k "$z" -n ztd-data get pods -o wide >>"$out/install-gateway-$z.txt" 2>&1 || true
@@ -289,6 +300,37 @@ for z in "${zones[@]}"; do
       fail "zone $z $role: no startup decision recorded: $(events "$z" "$role" | tail -3)"
     fi
   done
+done
+
+# --- 6b. the metadata fetch -------------------------------------------------------------------------
+# Each attester fetched its metadata from its enrolment server: the server logged the request (it
+# logs fetches at debug level), the attester's roots are the metadata CA alone, and its system pool,
+# the one it fetches with, is the server's certificate. (That a data-plane workload gets nothing
+# from the server is checked once the zone's caller exists, before the calls.)
+step "Each attester's metadata fetch from its enrolment server, and the server closed to the data plane"
+for z in "${zones[@]}"; do
+  if k "$z" -n ztd-mgmt logs -l app.kubernetes.io/name=estserver -c estserver --tail=-1 2>/dev/null | grep -q '/metadata-signed/manifest.json'; then
+    pass "zone $z: the attester fetched the signed metadata from the zone's enrolment server"
+  else
+    fail "zone $z: the enrolment server logged no fetch of the signed metadata"
+  fi
+  cfg=$(k "$z" -n ztd-mgmt get configmap ztd-cmcd -o jsonpath='{.data.cmcd\.json}')
+  env_file=$(k "$z" -n ztd-mgmt get deploy ztd-cmcd -o jsonpath='{.spec.template.spec.containers[?(@.name=="cmcd")].env[?(@.name=="SSL_CERT_FILE")].value}')
+  if [ "$(jq -c '[.rootCas, .allowSystemCerts, (.metadata[0] | startswith("https://estserver."))]' <<<"$cfg")" = '[["/etc/cmcd/material/metadata-ca.pem"],true,true]' ] \
+      && [ "$env_file" = /etc/cmcd/material/estserver-ca.pem ]; then
+    pass "zone $z: the attester's only root is the metadata CA; the server's certificate is its fetch trust alone"
+  else
+    fail "zone $z: the attester's trust is not split as designed: $(jq -c '{rootCas, allowSystemCerts, metadata}' <<<"$cfg") SSL_CERT_FILE=$env_file"
+  fi
+  # A new server certificate must start new pods of both releases: their pods carry its digest.
+  cert_sha=$(k "$z" -n ztd-mgmt get secret cmcd-material -o jsonpath='{.data.estserver-ca\.pem}' | base64 -d | openssl dgst -sha256 -r | cut -d" " -f1)
+  annotated=$(for d in ztd-estserver ztd-cmcd; do
+    k "$z" -n ztd-mgmt get deploy "$d" -o jsonpath='{.spec.template.metadata.annotations.ztd\.facis\.io/estserver-cert-sha256}'; echo; done | sort -u)
+  if [ -n "$cert_sha" ] && [ "$annotated" = "$cert_sha" ]; then
+    pass "zone $z: the server's and the attester's pods carry the digest of the server certificate they use"
+  else
+    fail "zone $z: the pods do not carry the server certificate's digest ($cert_sha): $(echo $annotated)"
+  fi
 done
 
 # --- 7. the fixtures: an echo and a caller in each data plane ---------------------------------------
@@ -381,6 +423,20 @@ call() {
   printf ' %s' "$(tr -d '\n' <"$work/body" | head -c 200)"
 }
 
+# The enrolment server, closed to the data plane: the zone's caller, a meshed data-plane workload,
+# asks it for the metadata. curl must have run (it prints the status it got, 000 when no answer
+# came) and got no metadata.
+for z in "${zones[@]}"; do
+  probe=$(k "$z" -n ztd-data exec deploy/ztd-caller -c caller -- \
+    curl -sk -m 10 -o /dev/null -w 'status=%{http_code}' https://estserver.ztd-mgmt.svc.cluster.local:9000/metadata-signed/manifest.json 2>&1 || true)
+  echo "zone $z: data-plane probe of the enrolment server: $probe" | tee -a "$out/calls.txt"
+  if [[ "$probe" == *status=* ]] && [[ "$probe" != *status=200* ]]; then
+    pass "zone $z: the zone's data-plane caller asked the enrolment server for the metadata and got none ($probe)"
+  else
+    fail "zone $z: the data-plane probe of the enrolment server did not run, or got the metadata: $probe"
+  fi
+done
+
 # --- 8. a call each way over the attested channel -----------------------------------------------------------
 step "A call each way: caller -> egress -> (attested channel) -> peer ingress -> peer echo"
 for z in "${zones[@]}"; do
@@ -451,6 +507,51 @@ else
   fail "zone A: the call did not recover after the attester came back: $result"
 fi
 
+# --- 10b. zone A's enrolment server away, then back ----------------------------------------------------------
+# cmcd fetches its metadata once, at start. Started while its server is away, it waits for the
+# metadata and is not Ready, so the zone has no attester; the server back, it starts with the
+# metadata and the next call goes through. The running attester is stopped first: a rolling restart
+# would keep it serving, with the metadata it already holds, until the new pod is Ready.
+step "Zone A's attester started while its enrolment server is away: it waits, a call is refused; the server back, calls go through"
+before_away=$(events a egress | jq -c 'select(.decision == "refused" and .reason == "atls: local attester unavailable")' | wc -l | tr -d ' ')
+k a -n ztd-mgmt scale deploy/ztd-cmcd --replicas=0 >/dev/null
+k a -n ztd-mgmt wait --for=delete pod -l app.kubernetes.io/name=cmcd --timeout=120s >/dev/null 2>&1 || true
+k a -n ztd-mgmt scale deploy/ztd-estserver --replicas=0 >/dev/null
+k a -n ztd-mgmt wait --for=delete pod -l app.kubernetes.io/name=estserver --timeout=120s >/dev/null 2>&1 || true
+k a -n ztd-mgmt scale deploy/ztd-cmcd --replicas=1 >/dev/null
+# The wait starts once the pod's sidecar is ready, some fifteen seconds after the scale-up on an idle
+# workstation and later on a busy one; the pod is read as soon as it waits or is Ready, within 180 s.
+attester_state() {
+  k a -n ztd-mgmt get pods -l app.kubernetes.io/name=cmcd -o json | jq -c '[.items[] | select(.metadata.deletionTimestamp == null)
+    | {waiting: ([.status.initContainerStatuses // [] | .[] | select(.name == "wait-for-metadata" and .state.running != null)] | length),
+       ready: ([.status.conditions // [] | .[] | select(.type == "Ready" and .status == "True")] | length)}]'
+}
+for _ in $(seq 1 90); do
+  attester=$(attester_state)
+  jq -e 'length == 1 and (.[0].waiting == 1 or .[0].ready == 1)' <<<"$attester" >/dev/null && break
+  sleep 2
+done
+result=$(call a "/echo?msg=estserver-away")
+echo "zone a -> zone b with A's attester started while its enrolment server is away ($attester): $result" | tee -a "$out/calls.txt"
+if [ "$(jq '[.[] | select(.waiting == 1 and .ready == 0)] | length' <<<"$attester")" -eq 1 ] && [ "$(jq length <<<"$attester")" -eq 1 ] \
+    && [[ "$result" != 200\ * ]] && await a egress '.decision == "refused" and .reason == "atls: local attester unavailable"' 30 \
+    && [ "$(events a egress | jq -c 'select(.decision == "refused" and .reason == "atls: local attester unavailable")' | wc -l | tr -d ' ')" -gt "$before_away" ]; then
+  pass "zone A: started while its enrolment server was away, the attester waited for the metadata and was not Ready; the new channel was refused (atls: local attester unavailable)"
+else
+  fail "zone A: the attester did not wait for its enrolment server, or a channel was established without it: $attester $result"
+fi
+k a -n ztd-mgmt scale deploy/ztd-estserver --replicas=1 >/dev/null
+k a -n ztd-mgmt rollout status deploy/ztd-estserver --timeout=180s >/dev/null
+k a -n ztd-mgmt rollout status deploy/ztd-cmcd --timeout=180s >/dev/null
+sleep 3
+result=$(call a "/echo?msg=estserver-back")
+echo "zone a -> zone b with A's enrolment server back: $result" | tee -a "$out/calls.txt"
+if [[ "$result" == 200\ * ]] && [[ "$result" == *estserver-back* ]]; then
+  pass "zone A: with its enrolment server back the attester started with the metadata and the next call went through"
+else
+  fail "zone A: the call did not recover after the enrolment server came back: $result"
+fi
+
 # --- 11. zone A's configuration tampered in place --------------------------------------------------------------
 step "Zone A's attestation configuration changed in place: the restarted ingress refuses to serve; restored, it serves"
 # The pod verified at install is replaced by the rollout once the restored pod is Ready; its record
@@ -518,9 +619,9 @@ jq -n --arg started "$started" --arg ended "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --ar
   --arg dirty "$([ -z "$(git status --porcelain)" ] && echo false || echo true)" --arg cmc "$cmc_version" \
   --arg k8s "$(kubectl --kubeconfig "$work/kubeconfig-a" version -o json 2>/dev/null | jq -r .serverVersion.gitVersion)" \
   --arg kind_node "$KIND_NODE_IMAGE" --arg go "$(go version | awk '{print $3}')" --argjson failures "$failures" \
-  --arg gateway "$digest_gateway" --arg cmcd "$digest_cmcd" --arg platform "$platform" \
+  --arg gateway "$digest_gateway" --arg cmcd "$digest_cmcd" --arg estserver "$digest_estserver" --arg platform "$platform" \
   '{proof: "verify-atls-gateway", started: $started, ended: $ended, commit: $commit, dirty: ($dirty == "true"), cmc_version: $cmc,
-    kubernetes: $k8s, kind_node_image: $kind_node, go: $go, platform: $platform, images: {"atls-gateway": $gateway, cmcd: $cmcd}, failures: $failures}' \
+    kubernetes: $k8s, kind_node_image: $kind_node, go: $go, platform: $platform, images: {"atls-gateway": $gateway, cmcd: $cmcd, estserver: $estserver}, failures: $failures}' \
   >"$out/environment.json"
 echo
 if [ "$failures" -eq 0 ]; then

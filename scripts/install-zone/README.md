@@ -30,18 +30,22 @@ creates one. `ztd-openbao` and the zone gateway come after istiod and the regist
 the zone's client certificate, the Secret `ztd-telemetry-client` in `ztd-otel-node` and the management
 namespace, which the demonstrator role's step `telemetry-client-certs` creates. `install` stops before
 `otel-node` when that Secret is missing, says so and prints the command; the releases before it stay
-installed. The attester (`ztd-cmcd`, when the zone file installs it) runs over the zone's signed
-attestation material, the Secret `cmcd.values.materialSecret`, which the step **`attestation-material`**
+installed. The attester (`ztd-cmcd`, when the zone file installs it) fetches its signed metadata
+from the zone's enrolment server (`ztd-estserver`, which a zone file that installs the attester must
+install too, in the same namespace, before it). Both run over what the step **`attestation-material`**
 (also a command of its own) writes: it verifies the zone's directory under `ATTESTATION_MATERIAL`
-against the metadata CA and the zone's configuration in Git, and writes nothing when the material is
-refused or cannot be verified (`docs/attestation-provisioning.md`). With `ATTESTATION_MATERIAL` set,
-`install` runs the step before `ztd-cmcd` and gives the attester's pods the material's digest, so new
-material starts new pods and the same material does not. Run on its own, the step also restarts an
-attester that is already running, which would otherwise sign the new measurement log against the
-metadata it read at start. Without `ATTESTATION_MATERIAL`, `install` takes the material already in
-the zone as it is, without verifying it again: it says what the Secret records, and stops before
-`ztd-cmcd` when the Secret is missing (it prints the command), cannot be read, was delivered for
-another zone or has passed the end of its validity. The installer creates two namespaces: the umbrella's release namespace, `ztd-system`, which holds
+against the metadata CA and the zone's configuration in Git, writes nothing when the material is
+refused or cannot be verified, and then writes the server's metadata ConfigMap
+(`estserver.values.metadataConfigMap`), the server's TLS Secret (`estserver.values.tlsSecret`,
+self-signed) when the zone has none or its certificate has 30 days left or does not name the Service, and the attester's Secret (`cmcd.values.materialSecret`)
+(`docs/attestation-provisioning.md`). With `ATTESTATION_MATERIAL` set, `install` runs the step before
+`ztd-estserver` and gives both releases' pods the material's digest, so new material starts new pods
+and the same material does not; with `ATTESTATION_MATERIAL`, installing one of `ztd-estserver` and
+`ztd-cmcd` without the other is refused. Run on its own, the step also restarts a server and an attester that
+are already running. Without `ATTESTATION_MATERIAL`, `install` takes the material already in the zone
+as it is, without verifying it again: it says what the Secret records, and stops before
+`ztd-estserver` when the Secret or the metadata ConfigMap is missing (it prints the command), cannot be
+read, was delivered for another zone or has passed the end of its validity. The installer creates two namespaces: the umbrella's release namespace, `ztd-system`, which holds
 the release record and its verification job, and, for release 11, `gatekeeper-system`, Gatekeeper's
 own. Release 11 renders the admission policy (constraint templates, constraints, exemptions) only where
 the zone file leaves `admission.policy.managedBy` at `helm` (kind, IONOS); on zone A and zone B

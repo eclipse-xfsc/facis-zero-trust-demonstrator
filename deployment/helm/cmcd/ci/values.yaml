@@ -1,3 +1,6 @@
-# Render-only. Never deploy this placeholder digest.
+# Render-only. Never deploy these placeholder digests.
 image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
 materialSecret: cmcd-material
+metadataUrl: https://estserver.ztd-mgmt.svc.cluster.local:9000/metadata-signed
+wait:
+  image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}

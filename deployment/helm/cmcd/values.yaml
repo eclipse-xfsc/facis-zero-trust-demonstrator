@@ -13,10 +13,17 @@ resources:
   limits: {memory: 256Mi}
 
 # The zone's provisioned material, a Secret the zone installer's step attestation-material writes from
-# the pipeline's signed material, once verified, and the chart never renders: `manifest.json` and `image-description.json`, the reference metadata signed by the
-# pipeline's metadata signer (CMC's metatool); `measurements.json`, the container measurement log
-# rendered from deployment/attestation/<zone>.json; `metadata-ca.pem`, the CA the signer chains to.
-# cmcd reads the signed metadata from files, so no enrolment server runs in the zone and nothing is
-# fetched: the material is what the pipeline delivered, verified against the CA on every report.
+# the pipeline's signed material, once verified, and the chart never renders: `measurements.json`, the
+# container measurement log rendered from deployment/attestation/<zone>.json; `metadata-ca.pem`, the
+# CA the pipeline's metadata signer chains to, cmcd's only root; `estserver-ca.pem`, the zone's
+# enrolment server's TLS certificate, trusted for the metadata fetch and nothing else.
 materialSecret: ""
+# Where cmcd fetches the signed reference metadata: the metadata folder of the zone's enrolment server
+# (deployment/helm/estserver), https://estserver.<namespace>.svc.cluster.local:<port>/metadata-signed.
+# The zone installer sets it from the zone file's estserver block.
+metadataUrl: ""
+# The image of the init container that holds cmcd back until the enrolment server serves the
+# metadata, by digest (the installer passes scripts/tools/pins.env's CURL_IMAGE).
+wait:
+  image: {repository: docker.io/curlimages/curl, digest: ""}
 logLevel: info

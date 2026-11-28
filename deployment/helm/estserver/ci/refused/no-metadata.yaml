@@ -1,0 +1,3 @@
+# Without the signed reference metadata there is nothing to serve.
+# expect: metadataConfigMap is required
+metadataConfigMap: ""

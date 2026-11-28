@@ -51,7 +51,7 @@ The table also binds roles ZT-55 does not name. The first is attestation, implem
 characterises the management plane with parenthetical examples rather than enumerating it, and its
 operative sentence is that compromise of the data plane must not grant any access to
 management-plane components. CMC is placed in the management plane by that test: cmcd holds the
-zone's attestation keys, enrolled through the estserver, and the pipeline-signed reference metadata
+zone's attestation keys and the pipeline-signed reference metadata, which it fetches from the zone's estserver,
 (ZT-71) that the peer zone's trust decision rests on, so a workload able to alter it could alter
 what the system trusts. It is bound here because the data plane has a permitted path to it, which
 the allow matrix names by role.
@@ -256,8 +256,8 @@ plays in the matrix.
   never calls into the data plane over this path. The surface is attestation only — evidence
   produced for the gateway and a peer's evidence verified — not the provisioning of cmcd's keys or
   of the pipeline-signed reference metadata (ZT-71) it checks evidence against. That provisioning
-  runs from the estserver to cmcd inside the management plane, and the estserver stays denied to
-  the data plane by the catch-all row.
+  runs from the estserver to cmcd inside the management plane (the intra-plane pair
+  `cmcd-to-estserver`), and the estserver stays denied to the data plane by the catch-all row.
 - **workloads → OTel collector — Observability stack.** ZT-27 (SRS 3.1.2) requires events to be
   exported from the cluster in a standard format and names the OpenTelemetry Collector as the
   primary aggregation and export tool, so data-plane workloads must be able to reach the collector.
@@ -349,7 +349,7 @@ The verdict is read from the zone's declared policy, not set here:
   destination. The egress of a management-plane namespace is limited to name resolution, its own
   namespace, istiod's xDS port and the API server ([Declared openings](#declared-openings-of-the-network-baseline)).
 - **Mesh.** The `default-deny` AuthorizationPolicy admits nothing. Every `allow-<row>` policy selects a
-  destination in a management-plane namespace, and `intraPlanePairs` is empty, so a data-plane
+  destination in a management-plane namespace, and the one `intraPlanePairs` entry (`cmcd-to-estserver`) is inside the management plane, so a data-plane
   workload's proxy refuses every management-plane caller with `403 RBAC: access denied` and logs the
   refusal with both SPIFFE IDs. A caller without a proxy, such as a pod of the SPIRE or Istio
   namespace, has no identity: the destination's proxy resets its plain-text connection under the

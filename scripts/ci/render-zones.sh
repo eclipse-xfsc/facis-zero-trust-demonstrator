@@ -55,7 +55,7 @@ print((z.get("guard") or {}).get("install") is True)' "$zone")" = True ]; then
       render_files+=("$dir/mesh/ztd-guard.yaml"); render_releases+=", ztd-guard"
     fi
     local block release
-    for block in cmcd:ztd-cmcd atlsGateway:ztd-atls-gateway; do
+    for block in estserver:ztd-estserver cmcd:ztd-cmcd atlsGateway:ztd-atls-gateway; do
       release=${block#*:}
       if [ "$(python3 -c 'import sys,yaml
 z = yaml.safe_load(open(sys.argv[1])) or {}

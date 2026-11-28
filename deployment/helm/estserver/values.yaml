@@ -1,0 +1,30 @@
+# The zone's enrolment server (docs/attestation-provisioning.md): CMC's estserver at the version
+# go.mod pins. Its pods carry the label app.kubernetes.io/name=estserver and the service account
+# estserver: the destination of the umbrella's pair cmcd-to-estserver (deployment/helm/ztd). It is
+# reached in the mesh by the zone's attester only, which fetches the signed reference metadata from it
+# when it starts; the server's own TLS runs inside the mesh's mutual TLS.
+name: ztd-estserver
+# The estserver image, by digest only (deployment/docker/estserver).
+image: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/estserver, digest: ""}
+port: 9000
+nodeSelector: {}
+podAnnotations: {}
+resources:
+  requests: {cpu: 20m, memory: 32Mi}
+  limits: {memory: 128Mi}
+
+# The zone's signed reference metadata, a ConfigMap the zone installer's step attestation-material
+# writes from the pipeline's signed material, once verified, and the chart never renders:
+# `manifest.json` and `image-description.json`, signed by the pipeline's metadata signer. Both are
+# public documents; what makes them trustworthy is their signature, which every verifier checks
+# against the metadata CA, not this server. The documents are mounted file by file, which a ConfigMap
+# update does not reach: new metadata needs new pods, which the installer starts by giving them the
+# material's digest as an annotation (podAnnotations).
+metadataConfigMap: ""
+# The server's TLS key pair, a kubernetes.io/tls Secret the zone supplies (the installer creates a
+# self-signed one when the zone has none): `tls.crt` names the Service
+# (estserver.<namespace>.svc.cluster.local) and is the one certificate the attester trusts for the
+# fetch. It must not chain to the metadata CA: the key that serves the metadata never signs it.
+tlsSecret: ""
+# debug records each fetch of the metadata, which the proof reads.
+logLevel: debug
