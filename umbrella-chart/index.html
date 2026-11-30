@@ -381,6 +381,13 @@ empty; the component task that brings a same-plane caller adds its pair there.</
 participant backend obtains its authorization from the connector, and Keycloak serves the viewer's
 login and the pipeline (<a href="../keycloak/#connector-boundary">Keycloak integration</a>). A permitted lane
 without a caller would only widen what the matrix exists to limit.</p>
+<p>Every row records its single L7 enforcement owner in <code>l7Owner</code>, <code>sidecar</code> (the destination's Envoy
+sidecar) or <code>none</code>, required by the schema; the five shipped rows are <code>sidecar</code>. <code>cilium</code> is not a
+value: under the mesh-wide STRICT mTLS Cilium sees only ciphertext on these paths, and the
+<code>zone-policy</code> release refuses, in plane namespaces, Cilium policies that send traffic to Cilium's L7 proxy and Cilium Envoy configurations (<code>l7-owner-is-the-mesh</code>). Both
+NetworkPolicies of a row and its mesh rule <code>allow-&lt;name&gt;</code> carry the owner as the annotation
+<code>ztd.facis.io/l7-owner</code>, written <code>none</code> when <code>mesh.mode</code> is <code>none</code> or the parked <code>ambient</code>, which has
+no per-pod proxy and deploys no waypoint (<a href="../architecture/#allow-matrix-data-plane-management-plane">Architecture</a>).</p>
 <p>Every row is enforced at both layers (<code>enforcedBy</code> documents the layer the architecture holds
 responsible, not a choice between them). The network layer opens the L3/L4 lane here. The mesh
 layer is rendered by the <code>zone-policy</code> release, which installs after Istio's CRDs: a mesh-wide
@@ -511,7 +518,12 @@ the zone file states them, so a zone is never installed on assumed values. Where
 zone file also states <code>zone.trustDomain</code>, the zone's SPIFFE trust domain (the DNS zone delegated to
 the trust zone; <a href="../workload-identity/#the-trust-domain">Workload identity</a>), and enables the API
 lane; the schema refuses a meshed zone without either. In sidecar mode the chart also refuses a
-<code>zone.kubernetesVersion</code> below 1.33, because native sidecar containers need it. The zone files live in
+<code>zone.kubernetesVersion</code> below 1.33, because native sidecar containers need it. A zone that enables
+Cilium also states <code>cni.cilium.version</code>, the Cilium version it is verified against (the tag of the
+<code>cilium</code> DaemonSet's image without the leading <code>v</code>, bare <code>major.minor.patch</code>); the schema refuses a
+zone with Cilium and without it, or with another form such as <code>v1.19.6</code>. The mesh identity proof
+compares it with the running Cilium and fails on a difference, naming both, so that an upgrade of
+Cilium by the provider is detected at the proof's next run. The zone files live in
 <code>deployment/helm/ztd/zones/</code>; the CI chart job and the local kind cluster use
 <code>deployment/helm/ztd/ci/values.yaml</code>, filled the same way with what that cluster is.</p>
 <h2 id="release-namespace-and-teardown">Release namespace and teardown<a class="headerlink" href="#release-namespace-and-teardown" title="Permanent link">&para;</a></h2>

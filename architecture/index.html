@@ -58,6 +58,8 @@
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#allow-matrix-data-plane-management-plane">Allow matrix (data plane → management plane)</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#l7-owner-of-the-paths-outside-the-matrix">L7 owner of the paths outside the matrix</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#supporting-services-outside-the-management-plane">Supporting services (outside the management plane)</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#pairs-and-the-interface-contracts">Pairs and the interface contracts</a>
@@ -376,18 +378,32 @@ holds layers only: for each row it gives the NetworkPolicy disposition and the m
 AuthorizationPolicy disposition, and nothing else. A permitted row is permitted explicitly at both
 layers; a denied row is denied at both.</p>
 <p>On the path of every permitted row the <strong>mesh's L7 proxy</strong> is the single L7 enforcement owner, and
-the NetworkPolicy layer is held to L3/L4 for that path. Which proxy that is follows the zone's
-<code>mesh.mode</code>: the workload's sidecar proxy under sidecar mode, the current baseline
-(<a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>), and the waypoint under
-ambient mode. A zone whose <code>mesh.mode</code> is <code>none</code> has no mesh layer and so no L7 proxy;
-it does not meet ZT-55's rule that both layers enforce the separation, and is outside this matrix.
-Two L7 decision points on one path would make the fail-closed behaviour ZT-55 depends on
-non-deterministic, so each path has exactly one, in either mode. The place of record for the
-assignment is the mesh configuration, per path: the umbrella's <code>allowMatrix</code> row, which the
-<code>zone-policy</code> release renders as the path's <code>AuthorizationPolicy</code> <code>allow-&lt;row&gt;</code> and which the
-installer's coupling check keeps equal to the NetworkPolicy pair rendered from the same row. This
-matrix reflects that record and does not replace it. If the mesh configuration changes the owner
-of a path, this column changes with it.</p>
+the NetworkPolicy layer is held to L3/L4 for that path. Under sidecar mode, the current baseline
+(<a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>), that proxy is the
+destination's Envoy sidecar. Ambient mode is parked: the excursion that keeps it renderable deploys
+no waypoint, so no proxy owns L7 there and the record reads <code>none</code>; a return to ambient brings its
+waypoints and their owner value in its own change. A zone whose <code>mesh.mode</code> is <code>none</code> has no mesh
+layer and so no L7 proxy; it does not meet ZT-55's rule that both layers enforce the separation, and
+is outside this matrix. Two L7 decision points on one path would make the fail-closed behaviour
+ZT-55 depends on non-deterministic (SRS 2.3.3, Table 4: L7 policies must not be enforced by Istio
+and Cilium simultaneously), so each path has exactly one.</p>
+<p>The place of record for the assignment is the mesh configuration, per path: the field <code>l7Owner</code> of
+the path's row in the umbrella's <code>allowMatrix</code> (<code>sidecar</code> or <code>none</code>, required by the chart's schema;
+<code>sidecar</code> on every row below). Both layers' policies of the row carry it as the annotation
+<code>ztd.facis.io/l7-owner</code>: the NetworkPolicy pair the umbrella renders and the <code>AuthorizationPolicy</code>
+<code>allow-&lt;row&gt;</code> the <code>zone-policy</code> release renders from the same row, which the installer's coupling
+check keeps equal to the pair. The annotation reads <code>none</code> in a zone whose <code>mesh.mode</code> is <code>none</code> or
+the parked <code>ambient</code>. The other layer is held to L3/L4 at admission: the <code>zone-policy</code> rule
+<code>l7-owner-is-the-mesh</code> refuses any Cilium policy in a plane namespace, and any cluster-wide one,
+that sends traffic to Cilium's L7 proxy (an HTTP, Kafka or generic L7 rule, a custom Envoy listener,
+an SNI allow-list, TLS termination or origination), and any Cilium Envoy configuration in a plane
+namespace or cluster-wide, whoever applies it; the pipeline fails on any such object in the charts'
+own renderings and on any rendered allow-matrix policy without its owner
+(<code>scripts/ci/check-policy-l7-owner.sh</code>). This matrix reflects that record and does not replace it:
+<code>scripts/check-plane-separation.sh</code> fails when a row below names the mesh's proxy as owner and the
+row of the same name records another owner, or does not exist. If the mesh configuration changes
+the owner of a path, this column changes with it. The paths outside this matrix and their owners
+are listed under <a href="#l7-owner-of-the-paths-outside-the-matrix">L7 owner of the paths outside the matrix</a>.</p>
 <p>The test column names the scenario tag that proves each row, in the form the acceptance harness
 requires: the requirement row and its acceptance test identifier
 (<a href="../bdd/#tags">Tags</a>). A tag is named here even where its scenario is not yet written — the
@@ -615,6 +631,42 @@ plays in the matrix.</p>
   unreachable at both layers. The closure has one declared gap, which that test leaves out:
   istiod's xDS port, reached under the opening described under
   <a href="#declared-openings-of-the-network-baseline">Declared openings</a>, which no row disposes yet.</p>
+<h3 id="l7-owner-of-the-paths-outside-the-matrix">L7 owner of the paths outside the matrix<a class="headerlink" href="#l7-owner-of-the-paths-outside-the-matrix" title="Permanent link">&para;</a></h3>
+<p>The zone's other paths have an owner too, so that no path is left to two decision points. Only the
+intra-plane lane is mesh traffic; the others reach a destination that runs without a mesh proxy, or
+are not mTLS traffic, so nothing takes an L7 decision on them (<code>none</code>) and Cilium is held to L3/L4
+there as everywhere in the plane namespaces.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>L7 owner</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>intra-plane lane: two meshed pods of one plane namespace (<code>allow-intra-plane</code>; the umbrella's <code>intraPlanePairs</code>, the secret store's own <code>allow-ztd-openbao-bootstrap-to-server</code> and <code>allow-ztd-verify-openbao-to-server</code>)</td>
+<td><code>sidecar</code></td>
+<td>mesh traffic under STRICT mTLS; the destination's sidecar decides alone, its rule carries <code>ztd.facis.io/l7-owner: sidecar</code></td>
+</tr>
+<tr>
+<td>control-plane openings: <code>meshControlPlane</code> (istiod xDS), <code>controlPlaneWebhooks</code>, <code>identityServer</code> (<a href="#declared-openings-of-the-network-baseline">Declared openings</a>)</td>
+<td><code>none</code></td>
+<td>istiod and the SPIRE server run without a proxy, the webhook callers and the SPIRE agents are not meshed: the network layer imposes the restriction at L3/L4</td>
+</tr>
+<tr>
+<td>the API lane (<code>kubeApi</code>)</td>
+<td><code>none</code></td>
+<td>the API server is outside the mesh; a Cilium L3/L4 policy to the <code>kube-apiserver</code> entity</td>
+</tr>
+<tr>
+<td>workloads → DNS (<a href="#supporting-services-outside-the-management-plane">Supporting services</a>)</td>
+<td><code>none</code></td>
+<td>plaintext DNS to a resolver without a proxy; <code>allow-dns-egress</code> carries <code>ztd.facis.io/l7-owner: none</code>, and a DNS-aware Cilium rule stays admitted (ZT-26 bypass)</td>
+</tr>
+</tbody>
+</table>
 <h3 id="supporting-services-outside-the-management-plane">Supporting services (outside the management plane)<a class="headerlink" href="#supporting-services-outside-the-management-plane" title="Permanent link">&para;</a></h3>
 <p>The allow matrix covers destinations in the management plane, so a permitted destination outside
 it is recorded here; without a row, a reader would apply the catch-all denial to it. A destination

@@ -285,7 +285,12 @@ whether the reason is the one you expected.</p>
 <tr>
 <td>Traffic works between two pods that should not be able to talk</td>
 <td>L7 enforcement is owned by neither component on that path, or by both</td>
-<td>Check which component owns L7 for that path in the mesh configuration — <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> requires exactly one: where the sidecar enforces L7, Cilium is held to L3/L4</td>
+<td>Check which component owns L7 for that path in the mesh configuration — <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> requires exactly one: where the sidecar enforces L7, Cilium is held to L3/L4. The owner is the row's <code>l7Owner</code> in the umbrella's <code>allowMatrix</code>, read on the cluster as the annotation <code>ztd.facis.io/l7-owner</code> of the row's NetworkPolicies and of its <code>AuthorizationPolicy</code> <code>allow-&lt;row&gt;</code> (<a href="../architecture/#allow-matrix-data-plane-management-plane">Architecture</a>)</td>
+</tr>
+<tr>
+<td>Creating a <code>CiliumNetworkPolicy</code> (or a <code>CiliumClusterwideNetworkPolicy</code>) fails with <code>ValidatingAdmissionPolicy 'l7-owner-is-the-mesh' ... denied request</code> naming <code>toPorts[].rules.http</code> (or <code>rules.kafka</code>, <code>rules.l7</code>, <code>rules.l7proto</code>, <code>listener</code>, <code>serverNames</code>, <code>terminatingTLS</code>, <code>originatingTLS</code>), or creating a <code>CiliumEnvoyConfig</code> (or a <code>CiliumClusterwideEnvoyConfig</code>) fails with the same policy</td>
+<td>The object sends traffic to Cilium's L7 proxy in a plane namespace, or is cluster-wide: the mesh's sidecar is the L7 owner of those paths, and a Cilium L7 rule would be a second decision point (SRS 2.3.3, Table 4)</td>
+<td>Express the L7 condition in the mesh, and keep the Cilium policy at L3/L4; a <code>dns</code> rule is admitted (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/deployment/helm/zone-policy">zone-policy</a>)</td>
 </tr>
 <tr>
 <td>A call between meshed pods answers <code>403</code> with the body <code>RBAC: access denied</code></td>

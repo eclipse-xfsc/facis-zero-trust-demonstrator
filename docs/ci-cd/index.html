@@ -170,6 +170,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#admission-reconciler">Admission reconciler</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#cilium-upgrades">Cilium upgrades</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#image-signing">Image signing</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#release-sbom">Release SBOM</a>
@@ -380,7 +382,7 @@ and nobody hand-rolls their own:</p>
 </tr>
 <tr>
 <td><code>Chart lint and render</code></td>
-<td><code>scripts/ci/check-charts.sh</code>: <code>helm lint</code> and a <code>helm template</code> render of every chart under <code>deployment/helm/</code> and <code>features/fixtures/charts/</code>, dependencies built from <code>Chart.lock</code> and their archives checked against the sha256 committed in the chart's <code>dependencies.sha256</code> (<code>scripts/ci/verify-chart-dependencies.sh</code>); then <code>scripts/ci/check-charts_test.sh</code>, the cases that hold the script to refusing a package when a chart fails</td>
+<td><code>scripts/ci/check-charts.sh</code>: <code>helm lint</code> and a <code>helm template</code> render of every chart under <code>deployment/helm/</code> and <code>features/fixtures/charts/</code>, dependencies built from <code>Chart.lock</code> and their archives checked against the sha256 committed in the chart's <code>dependencies.sha256</code> (<code>scripts/ci/verify-chart-dependencies.sh</code>); then <code>scripts/ci/check-charts_test.sh</code>, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, <code>zone-policy</code> and <code>ztd-openbao</code> render with every shipped zone file and the CI zone file (render path <code>scripts/ci/render-zones.sh</code>), each with its test: <code>scripts/ci/check-policy-addresses.sh</code>, no IP address in a policy (ZT-25), and <code>scripts/ci/check-policy-l7-owner.sh</code>, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an <code>http</code>, <code>kafka</code>, <code>l7</code> or <code>l7proto</code> rule, <code>listener</code>, <code>serverNames</code>, <code>terminatingTLS</code>, <code>originatingTLS</code>), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying its single L7 owner <code>ztd.facis.io/l7-owner</code> (SRS 2.3.3, Table 4; ADR-0009)</td>
 <td>yes</td>
 </tr>
 <tr>
@@ -486,6 +488,22 @@ a hand-edited child Application put back by its parent, and one <code>argocd_app
 <code>sync_status="Synced"</code> per Application in the controller's metrics. What it cannot prove on a
 disposable cluster is a change <em>merged</em> after the install reaching the cluster: that is the same
 reconciliation the self-heal exercises, and it is observed on the zones after a merge.</p>
+<h2 id="cilium-upgrades">Cilium upgrades<a class="headerlink" href="#cilium-upgrades" title="Permanent link">&para;</a></h2>
+<p>The mesh relies on the Istio CNI plugin chained after Cilium on every node, and ADR-0001 and ADR-0009
+require that order to be checked again after every Cilium upgrade. The pipeline only renders, so the
+check is a proof run on a disposable kind cluster: <code>scripts/verify-cni-chaining-upgrade/verify.sh</code>
+installs the zone over Cilium at the zones' version, upgrades Cilium with <code>helm upgrade --reset-then-reuse-values</code> (the release's own values over the new chart's defaults),
+and checks before and after the upgrade the chain on every node, <code>cni-exclusive=false</code>, an allow-matrix
+lane served through the proxies and the default deny; after the upgrade also a pod created after it,
+which must hold a SPIRE-issued certificate for its own SPIFFE ID and be served on its lane
+(<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/verify-cni-chaining-upgrade">the proof</a>).
+Run it, and keep its run directory with the change, whenever the pinned Cilium version
+(<code>CILIUM_CRDS_VERSION</code> in <code>scripts/tools/pins.env</code>, the default of <code>scripts/dev/kind-cilium-up.sh</code>) or
+the zones' version changes. On the participant clusters the provider upgrades Cilium; there the mesh
+identity proof detects the upgrade at its next run, failing when the running Cilium differs from the
+zone file's <code>cni.cilium.version</code>, and its chain section is the re-check after the recorded version is
+updated
+(<a href="../environments/osc/#1-cni-verify-the-providers-cilium">OSC environment</a>).</p>
 <h2 id="image-signing">Image signing<a class="headerlink" href="#image-signing" title="Permanent link">&para;</a></h2>
 <p>The candidate job of <code>release.yml</code> builds every image under <code>deployment/docker/</code> for <code>linux/amd64</code>,
 labels it <code>eu.facis.ztd.signing-key=interim</code> and pushes it to <code>ghcr.io/&lt;owner&gt;/&lt;repository&gt;/&lt;name&gt;</code>.

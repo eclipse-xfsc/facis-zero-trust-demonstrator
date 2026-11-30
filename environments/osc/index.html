@@ -324,6 +324,20 @@ or label match across nodes. In native routing with masquerading on, a node whos
 outside <code>ipv4-native-routing-cidr</code> would reach the other nodes' pods with the node's address
 instead; the proof's routing check fails on that, naming the nodes. The proof reads the same values
 and checks at its end that the DaemonSet and its ConfigMap are unchanged by the run.</p>
+<p><strong>After a provider upgrade of Cilium.</strong> ADR-0001 and ADR-0009 require the CNI chaining order to be
+checked again after every Cilium upgrade. Nothing in the repository can observe or trigger the
+provider's upgrades here, so each zone file records the Cilium version the zone is verified against
+(<code>cni.cilium.version</code>, <code>1.19.6</code> in <code>zone-a.yaml</code> and <code>zone-b.yaml</code>), and the mesh identity proof
+(<code>scripts/verify-mesh-identity/verify.sh</code>, see <a href="#proving-steps-2-to-4-the-mesh-identity-proof">the mesh-identity proof</a>)
+compares it with the tag of the <code>cilium</code> DaemonSet's image in its preconditions: after a provider
+upgrade the proof's next run fails, naming the recorded and the running version. Then update
+<code>cni.cilium.version</code> in the zone file to the running version and re-run the proof: its section
+<code>default-deny-with-chained-cni</code> is the re-check, reading every node's CNI configuration through the
+Istio CNI agent and failing unless the Istio plugin comes after Cilium, with <code>cni-exclusive=false</code>.
+The upgrade itself is proven on kind by <code>scripts/verify-cni-chaining-upgrade/verify.sh</code>, from this
+zones' version to the repository's pin (<a href="../../ci-cd/#cilium-upgrades">CI/CD</a>). Here the upgrade is
+detected at the proof's next run, not at the moment it happens: a narrower reading of the ADRs'
+"after every Cilium upgrade", for the reason above.</p>
 <p>Facts read off both clusters on 10 October 2026:</p>
 <table>
 <thead>
