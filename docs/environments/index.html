@@ -294,11 +294,13 @@ Where a step cannot be executed yet it says so, rather than reading as though it
 </ul>
 <h2 id="installing-a-zone">Installing a zone<a class="headerlink" href="#installing-a-zone" title="Permanent link">&para;</a></h2>
 <p>A zone is installed by one command from one zone file: <code>scripts/install-zone/install.sh install</code>,
-which runs seven Helm releases in order — the umbrella <code>ztd</code>, <code>spire-crds</code>, <code>spire</code>, <code>istio-base</code>,
-<code>istiod</code>, <code>istio-cni</code>, <code>zone-policy</code> — each through the deployment lifecycle step, and exits 0 only
-when every pod of the zone is Ready. The zone file records the cluster's facts (Kubernetes version,
-storage class, load balancer) and, where the mesh runs, the zone's trust domain (a name under the DNS
-zone delegated to the trust framework, one per zone) and the API server's port. The <a href="osc/#2-the-zone-layout">OSC guide</a>
+which runs eight Helm releases in order — the umbrella <code>ztd</code>, <code>spire-crds</code>, <code>spire</code>, <code>istio-base</code>,
+<code>istiod</code>, <code>istio-cni</code>, <code>zone-policy</code>, <code>ztd-openbao</code> (the secret store, last, so it is created with its
+mesh identity) — each through the deployment lifecycle step, and exits 0 only when every pod of the
+zone is Ready. The zone file records the cluster's facts (Kubernetes version, storage class, load
+balancer) and, where the mesh runs, the zone's trust domain (a name under the DNS zone delegated to
+the trust framework, one per zone) and the API server's port; the releases after the umbrella read
+the facts they need from the umbrella's defaults with the zone file on top. The <a href="osc/#2-the-zone-layout">OSC guide</a>
 walks through it step by step with each step's verification; the identity path is described in
 <a href="../workload-identity/">Workload identity</a>.</p>
 <h2 id="reproduction-and-verification">Reproduction and verification<a class="headerlink" href="#reproduction-and-verification" title="Permanent link">&para;</a></h2>

@@ -367,6 +367,21 @@ whether the reason is the one you expected.</p>
 <td>The check's job names what is missing: the server or an agent not Ready, no bundle, a trust domain that differs from the zone file, or a labelled pod without an entry</td>
 <td><code>kubectl -n istio-system logs job/zone-policy-&lt;check&gt;</code>; the failed job is kept for an hour</td>
 </tr>
+<tr>
+<td><code>ztd-openbao-0</code> is Running but not Ready after a restart the installer did not cause (eviction, node reboot, out-of-memory kill), and <code>ztd-verify-openbao</code> fails with <code>not initialised and unsealed</code></td>
+<td>OpenBao seals itself on every restart; the bootstrap Job unseals it on install and on an upgrade that changes a value, not after a restart outside the lifecycle (<a href="../secrets/#after-a-restart-manual-unseal">Secrets</a>)</td>
+<td><code>kubectl -n ztd-mgmt exec ztd-openbao-0 -c openbao -- bao status</code> exits 2 when sealed; run <code>scripts/secrets/unseal.sh</code> against the zone's cluster, then upgrade or rerun the installer to rerun the verification</td>
+</tr>
+<tr>
+<td>An upgrade of <code>ztd-openbao</code> times out and its bootstrap Job <code>ztd-openbao-bootstrap-&lt;hash&gt;</code> ends with <code>pod ztd-openbao-0 does not run revision …</code></td>
+<td>The server pod restarted outside the lifecycle before the upgrade and is sealed, so it is not ready, and the StatefulSet replaces only a ready pod. The Job unseals such a pod itself with the stored key; it cannot when the pod is not initialised, does not answer, or the Secret <code>ztd-openbao-bootstrap</code> is missing (<a href="../secrets/#bootstrap">Secrets</a>)</td>
+<td><code>kubectl -n ztd-mgmt logs job/ztd-openbao-bootstrap-&lt;hash&gt;</code> names what it found; <code>kubectl -n ztd-mgmt get statefulset ztd-openbao -o jsonpath='{.status.updateRevision}'</code> against the pod's <code>controller-revision-hash</code> label. Unseal by hand (<code>scripts/secrets/unseal.sh</code>), then rerun the upgrade</td>
+</tr>
+<tr>
+<td>On zone A or zone B a pod of <code>ztd-openbao</code> (the server, <code>ztd-openbao-bootstrap-&lt;hash&gt;</code> or <code>ztd-verify-openbao</code>) stays <code>Init:1/2</code> or <code>Pending</code>, and the release times out</td>
+<td>The release is pinned to istiod's node (<a href="../environments/osc/#the-node-pin-of-openbao">the node pin of OpenBao</a>): a pod on another node never passes its proxy's readiness on the provider's masqueraded pod network, and <code>istiod-node-not-found</code> in its node affinity means istiod had no node when the installer read it. If istiod moved since the first install, the server is pinned to the new node while its volume (<code>csi.onmetal.de</code>, bound at the first install) stays on the old one</td>
+<td><code>kubectl -n ztd-mgmt get pods -o wide</code> and <code>kubectl -n istio-system get pod -l app=istiod -o wide</code>: every pod of the release must be on istiod's node. A volume left on another node: uninstall the zone (<code>scripts/install-zone/install.sh uninstall</code>) and install it again, a destructive reset of the store</td>
+</tr>
 </tbody>
 </table>
 <h2 id="admission-control-rejections">Admission control rejections<a class="headerlink" href="#admission-control-rejections" title="Permanent link">&para;</a></h2>

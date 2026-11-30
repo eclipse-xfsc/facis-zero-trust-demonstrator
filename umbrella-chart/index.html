@@ -429,7 +429,7 @@ components is a lookup and not a convention remembered by hand:</p>
 <tr>
 <td><code>platform</code></td>
 <td>40–59</td>
-<td>jobs of OpenBao, Harbor, TSPA, estserver, observability and admission</td>
+<td>jobs of OpenBao (the <code>ztd-openbao</code> chart's verification hook, offset 10), Harbor, TSPA, estserver, observability and admission</td>
 </tr>
 <tr>
 <td><code>policy</code></td>
@@ -461,10 +461,15 @@ the layout back through the API and fails the release if a plane namespace, its 
 mesh label or its <code>default-deny</code> policy is missing, or if a control-plane namespace carries an
 injection label. The <code>zone-policy</code> chart uses the <code>identity</code> band (20–39) through a copy of the
 helper, so the scheme reads the same across the charts: <code>server-healthy</code> (20),
-<code>trust-bundle-published</code> (25), <code>registrations-reconciled</code> (30).</p>
-<p><strong>The bands order jobs within a release; the installer orders the releases.</strong> A zone is seven
-releases (the umbrella, the SPIRE and Istio upstream charts, <code>zone-policy</code>), installed in a fixed
-order by <code>scripts/install-zone/install.sh</code>, each waiting on the previous. Helm's hook weights only
+<code>trust-bundle-published</code> (25), <code>registrations-reconciled</code> (30). The <code>ztd-openbao</code> chart uses the
+<code>platform</code> band through another copy: <code>ztd-verify-openbao</code> (50), whose ServiceAccount is a hook
+of weight 49 so that Helm creates it just before the Job.</p>
+<p><strong>The bands order jobs within a release; the installer orders the releases.</strong> A zone is eight
+releases (the umbrella, the SPIRE and Istio upstream charts, <code>zone-policy</code>, <code>ztd-openbao</code>), installed
+in a fixed order by <code>scripts/install-zone/install.sh</code>, each waiting on the previous. A component
+whose pods must hold a mesh identity from their first start is installed after <code>zone-policy</code>, as
+OpenBao is: whatever the umbrella creates exists before istiod and the registration rule, so it
+could never get a sidecar or an SVID at creation. Helm's hook weights only
 order the hooks of one release, so the bands say where a job sits inside its own chart and what it
 checks; which release's jobs run first is the installer's order. The installer is the unit that
 reaches all-Ready from an empty cluster and repeats idempotently
@@ -531,10 +536,11 @@ each of those cases is a red job: the schema cases at the lint step, the CIDR ca
 step. The chart is verified with Helm v4.3.0, the version the pipeline pins. The release workflow's
 chart gate (TDR-BDD-11) adds a server-side dry-run against a disposable cluster that serves the
 Cilium and Gatekeeper CRDs, and no candidate is built unless it passes; a later chart publishing or
-promotion job must need the same gate. OpenBao, installed by this chart when a zone turns it on, is
-described in <a href="../secrets/">Secrets</a>.</p>
+promotion job must need the same gate. The chart installs no OpenBao: the secret store is the
+release <code>ztd-openbao</code>, the last of a zone, from <code>deployment/helm/ztd-openbao</code>
+(<a href="../secrets/">Secrets</a>), and the schema refuses the values this chart once took for it.</p>
 <p>The umbrella's evidence covers the layout alone; the identity path and the mesh installed into it,
-with the seven releases, are proven by <code>scripts/verify-mesh-identity/verify.sh</code>
+with the eight releases, are proven by <code>scripts/verify-mesh-identity/verify.sh</code>
 (what a run shows: <code>scripts/verify-mesh-identity/README.md</code>).</p>
 <p>What waits for the client clusters is the first acceptance criterion — the layout on all three
 clusters — and the per-zone values the baseline records, including the API endpoint for the

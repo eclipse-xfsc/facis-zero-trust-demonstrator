@@ -450,9 +450,12 @@ the entry of its own pod, not to any entry with the same ID. Last, the record li
 without an identity</strong>: every pod of a plane namespace from which no certificate was read, with its
 labels, so that the record says in one place which plane workloads are outside the mesh (the
 control planes' own pods, in the namespaces without the injection label, on one line). That list
-fails nothing; STRICT and the admission policy own it. On the kind zone OpenBao appears there: the
-first release creates it in <code>ztd-mgmt</code> before istiod exists, so it runs without the identity label
-and without a proxy, holds no certificate and is no declared workload.</p>
+fails nothing; STRICT and the admission policy own it. The secret store is a declared workload: the
+release <code>ztd-openbao</code> is installed after <code>zone-policy</code>, so its server pod <code>ztd-mgmt/ztd-openbao-0</code>
+carries the identity label and a proxy from its first start, and the record lists it as matched with
+its SPIFFE ID (<code>…/ns/ztd-mgmt/sa/ztd-openbao</code>); two checks fail the run if it is not matched or if
+any pod of that release is a plane pod without an identity. Its finished job pods (bootstrap,
+verification) are gone to the reader, their entries ones without a certificate in use.</p>
 <p><strong>Provenance.</strong> An entry was created by the registration rule when its selector is the
 <code>k8s:pod-uid</code> of a pod of a plane namespace that carries the identity label, its parent is the
 SPIRE agent of the node that pod runs on (<code>/spire/agent/k8s_psat/&lt;cluster&gt;/&lt;node uid&gt;</code>), and its
@@ -496,7 +499,7 @@ Kubernetes API, and a failure fails the release:</p>
 <tr>
 <td><code>registrations-reconciled</code></td>
 <td>30</td>
-<td>the controller-manager has reconciled the <code>ClusterSPIFFEID</code> with no entry or render failure, and every running labelled pod of the plane namespaces is selected, so its entry exists on the server</td>
+<td>the controller-manager has reconciled the <code>ClusterSPIFFEID</code> with no entry or render failure, and every labelled pod of the plane namespaces past Pending (running, or finished, as a completed job's pod is) is selected, so its entry exists on the server</td>
 </tr>
 </tbody>
 </table>
@@ -505,7 +508,7 @@ read Kubernetes objects that stand for the server's state: <code>server-healthy<
 the server's StatefulSet, which the server's own health endpoint drives through the readiness
 probe, not the endpoint itself; <code>registrations-reconciled</code> reads the counters the controller-manager
 writes into the <code>ClusterSPIFFEID</code> status after it has set the entries on the server, not the entries
-themselves. On a zone with no running labelled pod (a fresh install, before any workload),
+themselves. On a zone with no labelled pod past Pending (a fresh install, before any workload),
 <code>registrations-reconciled</code> has nothing to compare and passes on the absence of failures alone. The
 entries themselves are read on the server by each run of the mesh identity proof
 (<code>spire-server entry show</code>, in the record a run writes; see <code>scripts/verify-mesh-identity/README.md</code>).</p>
@@ -845,7 +848,7 @@ collector that runs on the node's host network, never a pod or another host.</p>
 </table>
 <h2 id="installing-it">Installing it<a class="headerlink" href="#installing-it" title="Permanent link">&para;</a></h2>
 <p>The zone installer, <code>scripts/install-zone/install.sh</code>, installs the identity path with the rest of
-the zone, from one zone file, as seven releases in order; see
+the zone, from one zone file, as eight releases in order; see
 <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/install-zone">its README</a>
 and the <a href="../environments/osc/#3-workload-identity">zone installation guide</a>. The upstream charts and
 their pins are in <a href="../dependencies/#identity-and-service-mesh">OSS dependencies</a>; every value the
@@ -885,7 +888,7 @@ record). A run shows:</p>
 <tbody>
 <tr>
 <td><code>install-order-idempotent</code></td>
-<td>the seven releases install in order with no manual step, every pod is Ready, and a second run leaves every release's manifest identical</td>
+<td>the eight releases install in order with no manual step, every pod is Ready, and a second run leaves every release's manifest identical</td>
 </tr>
 <tr>
 <td><code>svid-over-csi-socket</code></td>

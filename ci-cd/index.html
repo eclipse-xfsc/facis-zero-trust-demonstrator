@@ -380,7 +380,7 @@ and nobody hand-rolls their own:</p>
 </tr>
 <tr>
 <td><code>Chart lint and render</code></td>
-<td><code>scripts/ci/check-charts.sh</code>: <code>helm lint</code> and a <code>helm template</code> render of every chart under <code>deployment/helm/</code> and <code>features/fixtures/charts/</code>, dependencies built from <code>Chart.lock</code>; then <code>scripts/ci/check-charts_test.sh</code>, the cases that hold the script to refusing a package when a chart fails</td>
+<td><code>scripts/ci/check-charts.sh</code>: <code>helm lint</code> and a <code>helm template</code> render of every chart under <code>deployment/helm/</code> and <code>features/fixtures/charts/</code>, dependencies built from <code>Chart.lock</code> and their archives checked against the sha256 committed in the chart's <code>dependencies.sha256</code> (<code>scripts/ci/verify-chart-dependencies.sh</code>); then <code>scripts/ci/check-charts_test.sh</code>, the cases that hold the script to refusing a package when a chart fails</td>
 <td>yes</td>
 </tr>
 <tr>
