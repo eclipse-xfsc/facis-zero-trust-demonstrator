@@ -224,6 +224,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
               </ul>
       </div>
     </div>
@@ -268,6 +270,12 @@ baseline lanes, and <strong>no injection label</strong>, so no control-plane pod
 creates them, because the releases that install into them run through the lifecycle step, which
 never creates a namespace. Why both are in the management plane is in
 <a href="../workload-identity/#where-the-control-planes-live">Workload identity</a>.</p>
+<p><strong>The node collectors' namespace.</strong> A participant zone lists <code>ztd-otel-node</code> in <code>planes.extra</code> with
+<code>mesh: false</code>: the management-plane namespace of the node collectors (release <code>otel-node</code>), which run
+on the host network and never receive a sidecar. It gets the plane label, the default deny and the
+baseline lanes like the control planes; a host-network pod is not subject to its pod policies, so the
+node collectors' egress is fixed by their configuration, which names the demonstrator cluster's entry
+as their only exporter (<a href="../adr/0017-central-observability-backends/">ADR-0017</a>).</p>
 <p><strong>Default deny at the network layer.</strong> Every plane namespace gets a <code>default-deny</code> NetworkPolicy in
 both directions. These openings follow, each declared in <a href="../architecture/">Architecture §6</a>, beside
 the DNS bypass, and each rendered only when the zone enables it:</p>
@@ -309,6 +317,16 @@ the DNS bypass, and each rendered only when the zone enables it:</p>
 <td>SPIRE agents → SPIRE server (<code>identityServer</code>)</td>
 <td>in the same <code>allow-control-plane-openings</code> of <code>spire-system</code>, from the <code>host</code> and <code>remote-node</code> entities, port 8081</td>
 <td>the agents run on the host network and attest to the server</td>
+</tr>
+<tr>
+<td>zone gateway → SPIRE metrics (<code>observabilityScrape</code>)</td>
+<td><code>allow-observability-scrape-egress</code> in the management namespace (the gateway's pods, by <code>telemetryExport.gateway.podSelector</code>), <code>allow-observability-scrape-ingress</code> in <code>spire-system</code> (the server pod), ports 9988 and 8082 only; and the ClusterIP Service <code>spire-server-metrics</code> on those two ports</td>
+<td>the zone gateway scrapes the SPIRE server and the controller-manager; a stopped server shows as a failed scrape (<code>up == 0</code>), not as a vanished target. A management-plane path, outside the allow matrix</td>
+</tr>
+<tr>
+<td>zone gateway → the demonstrator cluster's entry (<code>telemetryExport.entry</code>)</td>
+<td><code>allow-telemetry-export-egress</code> in the management namespace: the gateway's pods to the entry's address (<code>address</code>, a /32) on this zone's port, and no other external destination; on kind, where the entry is a pod of the same cluster, to its namespace and labels (<code>inCluster</code>)</td>
+<td>the declared ZT-26 bypass of the observability export; rendered once the zone file names the entry. The address is the transport switch: the public entry during the contingency period, the CUG address after the move</td>
 </tr>
 </tbody>
 </table>
@@ -398,6 +416,19 @@ source. <code>scripts/install-zone/install.sh</code> copies the rows from the zo
 refuses a zone whose mesh rules are not exactly one per row (<a href="../workload-identity/#mesh-authorization">Workload
 identity</a>). Anything else from the data plane into the
 management plane is denied by both layers, which is the negative case the evidence script proves.</p>
+<p><strong>The demonstrator role.</strong> With <code>zone.role: demonstrator</code> (the IONOS cluster,
+<code>deployment/helm/ztd/zones/ionos.yaml</code>; on kind <code>ci/demonstrator-values.yaml</code>) the chart renders no
+plane namespace, no allow matrix and no control-plane opening: the demonstrator cluster sits outside
+both trust domains. It renders the backends' namespace (<code>observabilityBackends.namespace</code>,
+<code>ztd-observability</code>), labelled <code>ztd.facis.io/role: observability-backends</code> and without plane or mesh
+label, with <code>default-deny</code>, <code>allow-dns-egress</code>, <code>allow-between-backends</code> (the entry to Prometheus and
+Jaeger, inside the namespace), and <code>allow-telemetry-entry-ingress</code>: the
+entry's pods, on the per-zone listener ports only, from the zones' egress addresses
+(<code>observabilityBackends.entry.sourceRanges</code>; on kind from the in-cluster sources). Prometheus
+and Jaeger get no opening from outside. The schema refuses a demonstrator with a mesh,
+and one without a zone listener; the installer refuses one with a LoadBalancer and no source ranges.
+The verification job checks the backends' namespace, its role label, no plane or mesh label, and its
+default deny. The release is named <code>ztd-demonstrator</code>, so on kind both roles share the cluster.</p>
 <h2 id="the-mesh-mode-is-one-label">The mesh mode is one label<a class="headerlink" href="#the-mesh-mode-is-one-label" title="Permanent link">&para;</a></h2>
 <p><a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> baselines Istio sidecar mode
 with Cilium as the CNI, superseding the ambient baseline of ADR-0001 through the fallback clause
@@ -526,6 +557,11 @@ compares it with the running Cilium and fails on a difference, naming both, so t
 Cilium by the provider is detected at the proof's next run. The zone files live in
 <code>deployment/helm/ztd/zones/</code>; the CI chart job and the local kind cluster use
 <code>deployment/helm/ztd/ci/values.yaml</code>, filled the same way with what that cluster is.</p>
+<p><code>zone.role</code> is <code>participant</code> (the default) or <code>demonstrator</code>; the schema refuses any other value, and
+<code>scripts/ci/check-charts.sh</code> renders each case under <code>deployment/helm/ztd/ci/refused/</code> and expects the
+refusal to name the value. A participant zone that installs the telemetry releases also states
+<code>telemetryExport.entry</code> (the entry's address and this zone's port) and
+<code>telemetryExport.revocationStatusListUrl</code>; the installer refuses those releases without them.</p>
 <h2 id="release-namespace-and-teardown">Release namespace and teardown<a class="headerlink" href="#release-namespace-and-teardown" title="Permanent link">&para;</a></h2>
 <p>Helm cannot own or label the namespace it installs into, so the release lives in <code>ztd-system</code>, a
 namespace with no plane semantics that holds the release record and the hook jobs. The plane

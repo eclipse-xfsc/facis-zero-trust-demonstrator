@@ -85,6 +85,8 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#the-secret-store">The secret store</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#observability">Observability</a>
+    </li>
         </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#proving-steps-2-to-4-the-mesh-identity-proof">Proving steps 2 to 4: the mesh-identity proof</a>
@@ -241,6 +243,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
                   </li>
               </ul>
       </div>
@@ -604,6 +608,28 @@ drops the placement: the server restarts wherever the scheduler places it, its v
 there, and the bootstrap unseals it with the stored key, so the store keeps its data. Only a proof
 run, whose clean slate uninstalls the zone, resets the store. Neither has been run on the zones
 since (<a href="#what-has-been-run">What has been run</a>).</p>
+<h3 id="observability">Observability<a class="headerlink" href="#observability" title="Permanent link">&para;</a></h3>
+<p>The zone runs collectors only; the backends are on the demonstrator cluster
+(<a href="../../adr/0017-central-observability-backends/">ADR-0017</a>). Two releases, last in the zone's order:</p>
+<ul>
+<li><code>otel-node</code>, the node collectors: a host-network DaemonSet in <code>ztd-otel-node</code> (no mesh) that reads
+  every pod's log lines from <code>/var/log/pods</code> (read-only) and scrapes its node's SPIRE agent on the
+  loopback. It is not pinned: it runs on every node the SPIRE agents run on, and a node that joins the
+  zone gets one without any change to the zone file. It reaches the demonstrator cluster from the
+  host.</li>
+<li><code>otel-gateway</code>, the zone gateway, in the management namespace, meshed: OTLP from the workloads and
+  the proxies, the SPIRE server and controller-manager scrapes, node readiness, the probe of the
+  revocation status list. It is not pinned: the scheduler places it, like every pod of the zone, and
+  the workloads and the proxies reach it under mTLS from any node.</li>
+</ul>
+<p>Both export to the demonstrator cluster's entry, whose address is a zone-file value
+(<code>telemetryExport.entry</code>): during the contingency period the public address of its <code>LoadBalancer</code>,
+reached over the zone's public egress; after the move, the CUG address. The zone's client certificate
+is copied in by the demonstrator side (<code>install.sh telemetry-client-certs</code>). Until the demonstrator
+role is installed, the entry's address and the status-list URL are empty in the zone files and the
+installer refuses these two releases; the zone's other releases are unaffected. The proof is
+<code>scripts/verify-observability/verify.sh</code> with <code>ZONE_CONTEXT</code> and <code>DEMONSTRATOR_CONTEXT</code>; its record
+names the transport in use.</p>
 <h2 id="proving-steps-2-to-4-the-mesh-identity-proof">Proving steps 2 to 4: the mesh-identity proof<a class="headerlink" href="#proving-steps-2-to-4-the-mesh-identity-proof" title="Permanent link">&para;</a></h2>
 <p><code>scripts/verify-mesh-identity/verify.sh</code> installs the zone from the empty cluster with the zone
 installer, twice, and proves every verification of steps 2 to 4 with stand-in pods: the SVID over
@@ -640,8 +666,8 @@ domain</strong> until the re-install with the final name; it is not acceptance e
 re-run of the proof on a kept zone starts from its clean slate, which uninstalls the zone first
 (and so regenerates the SPIRE root CA and every SVID).</p>
 <p>SPIRE's metrics endpoints are exposed on fixed ports (the server and the agents on 9988, the
-agents' bound to the node's loopback; the controller-manager on 8082) but nothing in the zone
-scrapes them yet: that belongs to the observability work.</p>
+agents' bound to the node's loopback; the controller-manager on 8082). The zone's telemetry releases
+scrape them (<a href="#observability">Observability</a>, below).</p>
 <p>Each run writes its record (<code>evidence.md</code>, <code>environment.json</code>) to a run directory outside the
 repository, <code>ZTD_EVIDENCE_DIR</code> when set, else a new directory under
 <code>${XDG_STATE_HOME:-$HOME/.local/state}/ztd/verify-mesh-identity/&lt;context&gt;/</code>, and prints that
@@ -731,9 +757,12 @@ release and no release owns it. It holds nothing once the umbrella is uninstalle
 an acceptance scenario, not by eye.</p>
 <h2 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Logs and traces</strong> are collected by the OpenTelemetry Collector and read through the Prometheus
-  and Jaeger interfaces; there is no Grafana in this deployment, and
-  <a href="../../specifications/#readings-and-additions">why</a> is recorded.</li>
+<li><strong>Logs, metrics and traces</strong> are collected in the zone by the OpenTelemetry Collector and sent to
+  the demonstrator cluster. Metrics and traces are read through the Prometheus and Jaeger interfaces;
+  the logs are written to one file per zone (<code>/var/lib/ztd-logs/&lt;zone&gt;.jsonl</code> on the volume
+  <code>otel-entry-logs</code>) and read from a pod that mounts the volume read-only
+  (<a href="../../troubleshooting/">Troubleshooting</a>). There is no Grafana and no log query service in this
+  deployment, and <a href="../../specifications/#readings-and-additions">why</a> is recorded.</li>
 <li><strong>A refusal is diagnosed by its reason code</strong>, not by grepping for stack traces — see
   <a href="../../troubleshooting/">Troubleshooting</a>.</li>
 <li><strong>Certificate and key material</strong> lives in OpenBao and is never written into a chart value or a

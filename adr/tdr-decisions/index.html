@@ -224,6 +224,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
               </ul>
       </div>
     </div>
@@ -335,7 +337,20 @@ workflow's machine-readable errors are exposed in the ORCE flow context. Output 
 logging API — <code>console</code> calls in function or third-party nodes, Node.js warnings, the container
 entrypoint — is not JSON. Details in <a href="../../flows/#orce-logging">ORCE logging</a>; TDR-BDD-06 proves it
 on a cluster.</p>
-<p><strong>Not yet:</strong> the observability stack for the services (ZT-27).</p>
+<p><strong>Applied, for the services (ZT-27, ZT-52):</strong> the observability stack of
+<a href="../0017-central-observability-backends/">ADR-0017</a>. In each participant zone the node collectors read
+every pod's log lines, keeping the fields of an IF-01 event (<code>correlation_id</code>, <code>run_id</code>, <code>seq</code>) as
+attributes, and scrape the SPIRE agents on their loopback; the zone gateway receives the workloads'
+and the mesh proxies' OTLP, scrapes the SPIRE server and the controller-manager, and probes the
+revocation status list. Both export over mutual TLS to the demonstrator cluster, where Prometheus
+stores the metrics and fires the alerts of a missing SPIRE target, a silent zone and an unreachable
+status list within 30 seconds (a rule in the <code>firing</code> state is the alert), and
+Jaeger stores the traces. <code>scripts/verify-observability/verify.sh</code>
+proves it on a cluster.</p>
+<p>The logs are exported, as this record and IF-04 ask: the receiving collector writes the JSON records
+of every zone to files on the demonstrator cluster, one file per zone, rotated by size, each record
+keeping its zone, namespace, pod, timestamp and IF-01 fields. No log query service is installed.</p>
+<p><strong>Not yet:</strong> the alert rules for the Policy Engine, TRAIN and OCM come with those components.</p>
               
             </div>
           </div><footer>

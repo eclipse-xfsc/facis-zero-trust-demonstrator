@@ -190,6 +190,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#identity-and-service-mesh">Identity and service mesh</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#observability">Observability</a>
+    </li>
     </ul>
                 </li>
               </ul>
@@ -234,6 +236,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
               </ul>
       </div>
     </div>
@@ -273,11 +277,82 @@ is the only other route, and it is not a way to waive the rule.</p>
 and are the authoritative list. This page records the components chosen and why.</p>
 <h3 id="pending-eclipse-ip-review">Pending Eclipse IP review<a class="headerlink" href="#pending-eclipse-ip-review" title="Permanent link">&para;</a></h3>
 <p>Dependencies Dash cannot clear yet. They are not exceptions: each stays here until Eclipse approves it,
-and is removed then. None is pending: the last two, <code>golang.org/x/text</code> v0.42.0
+and is removed then. The earlier two, <code>golang.org/x/text</code> v0.42.0
 (<a href="https://gitlab.eclipse.org/eclipsefdn/emo-team/iplab/-/work_items/32075">iplab #32075</a>) and
 <code>github.com/santhosh-tekuri/jsonschema/v6</code> v6.0.3
 (<a href="https://gitlab.eclipse.org/eclipsefdn/emo-team/iplab/-/work_items/32387">iplab #32387</a>), were approved
-by 23 October 2026.</p>
+by 23 October 2026. Pending, each awaiting the IP review request a committer files:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Version</th>
+<th>Licence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>go.opentelemetry.io/otel</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/metric</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/trace</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/log</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/sdk</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/sdk/metric</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/exporters/otlp/otlptrace</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>github.com/grpc-ecosystem/grpc-gateway/v2</code></td>
+<td>v2.30.0</td>
+<td>BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>google.golang.org/genproto/googleapis/api</code></td>
+<td>v0.0.0-20260928230214-8a89bd6388cc</td>
+<td>Apache-2.0</td>
+</tr>
+<tr>
+<td><code>github.com/envoyproxy/protoc-gen-validate</code></td>
+<td>v1.3.3</td>
+<td>Apache-2.0</td>
+</tr>
+<tr>
+<td><code>github.com/jackc/pgx/v5</code></td>
+<td>v5.11.0</td>
+<td>MIT</td>
+</tr>
+</tbody>
+</table>
 <h2 id="licence-exceptions">Licence exceptions<a class="headerlink" href="#licence-exceptions" title="Permanent link">&para;</a></h2>
 <p>When a component under a non-Apache-2.0-compatible licence is <strong>prescribed by the requirements</strong> and
 therefore cannot be replaced, the Technical Development Requirements oblige us to inform the client
@@ -369,6 +444,12 @@ and ORCE for orchestration. Versions are pinned at deployment and recorded with 
 <td>v1.83.2</td>
 <td>Apache-2.0</td>
 <td>gRPC transport of the policy hook's Envoy services</td>
+</tr>
+<tr>
+<td><code>go.opentelemetry.io/otel</code>, <code>/otel/sdk</code>, <code>/otel/trace</code>, <code>/otel/exporters/otlp/otlptrace/otlptracehttp</code></td>
+<td>v1.47.0</td>
+<td>Apache-2.0 AND BSD-3-Clause</td>
+<td>the OpenTelemetry Go SDK of the observability proof's echo service (<code>tools/trace-echo</code>): W3C trace-context propagation and one server span per request, exported by OTLP/HTTP</td>
 </tr>
 </tbody>
 </table>
@@ -566,6 +647,81 @@ plugin stays chained after Cilium on every node. At every Istio minor upgrade th
 (<code>scripts/mesh-mode/check-upstream-state.sh</code>) runs alongside the proof. The SPIRE charts are
 upgraded as a pair (<code>spire-crds</code> first), because the controller-manager in <code>spire</code> is built
 against the CRDs of its <code>spire-crds</code>.</p>
+<h2 id="observability">Observability<a class="headerlink" href="#observability" title="Permanent link">&para;</a></h2>
+<p>The observability stack (<a href="../adr/0017-central-observability-backends/">ADR-0017</a>) is installed from
+upstream charts by <code>scripts/install-zone/install.sh</code>: the collectors in each participant zone, the
+backends on the demonstrator cluster. Every chart is pinned by version and by the sha256 of its archive
+(the digest its repository's <code>index.yaml</code> publishes), and every image by tag and multi-arch index
+digest, all in <code>scripts/tools/pins.env</code>; the installer sets the images on the charts. The values the
+repository sets are in <code>deployment/helm/values/</code> (<code>otel-node.yaml</code>, <code>otel-gateway.yaml</code>,
+<code>otel-entry.yaml</code>, <code>prometheus.yaml</code>, <code>jaeger.yaml</code>).
+<code>scripts/verify-observability/check-rendered-images.sh</code> fails CI when a rendered image of these
+releases is not pinned by digest, is not in its list of accepted images with their licences, or is a
+Grafana or Loki component.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Version</th>
+<th>Installed through</th>
+<th>Licence</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenTelemetry Collector (contrib distribution)</td>
+<td>0.162.0</td>
+<td>chart <code>opentelemetry-collector</code> 0.176.1, <code>https://open-telemetry.github.io/opentelemetry-helm-charts</code>, three releases: <code>otel-node</code>, <code>otel-gateway</code> (zones), <code>otel-entry</code> (demonstrator cluster)</td>
+<td>Apache-2.0</td>
+<td>ZT-27's primary aggregation and export tool: pod logs, SPIRE metrics, OTLP from workloads and proxies, the revocation probe, the mutual-TLS entry</td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td>v3.15.0</td>
+<td>chart <code>prometheus</code> 29.37.0, <code>https://prometheus-community.github.io/helm-charts</code>, release <code>prometheus</code>, subcharts off</td>
+<td>Apache-2.0</td>
+<td>ZT-27's metrics store, by remote write; the alert rules of ZT-52 and ZT-51, whose <code>firing</code> state is the alert ("emit alerts via the observability stack"), read from the alerts API and the <code>ALERTS{ztd_source="collector"}</code> series</td>
+</tr>
+<tr>
+<td>Prometheus config reloader</td>
+<td>v0.94.1</td>
+<td>the reloader the chart runs beside the server</td>
+<td>Apache-2.0</td>
+<td>reloads the rules when their ConfigMap changes</td>
+</tr>
+<tr>
+<td>Jaeger (v2, all-in-one, Badger storage)</td>
+<td>2.22.0</td>
+<td>chart <code>jaeger</code> 4.16.1, <code>https://jaegertracing.github.io/helm-charts</code>, release <code>jaeger</code></td>
+<td>Apache-2.0</td>
+<td>ZT-27's OTel-compatible tracing backend</td>
+</tr>
+<tr>
+<td>cert-manager</td>
+<td>v1.21.2</td>
+<td>on the demonstrator cluster: installed there already, found at v1.21.2; on kind: chart <code>cert-manager</code> v1.21.2, <code>https://charts.jetstack.io</code>, by <code>scripts/dev/kind-cert-manager-up.sh</code></td>
+<td>Apache-2.0</td>
+<td>issues the telemetry CA, the entry's server certificate and the zones' client certificates (project chart <code>deployment/helm/telemetry-issuers</code>)</td>
+</tr>
+<tr>
+<td>Cilium CLI</td>
+<td>v0.20.1</td>
+<td><code>scripts/tools/install.sh cilium-cli</code>, CI only</td>
+<td>Apache-2.0</td>
+<td>waits for Cilium in the kind run of the observability proof</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Excluded: Grafana and Loki.</strong> Both are AGPL-3.0, which breaches the Apache-2.0-compatibility rule;
+neither is installed. The Prometheus and Jaeger interfaces, reached with cluster access, are the
+visualization of the observability data on the IONOS cluster until the demonstrator UI takes over
+(<a href="../specifications/">Specifications</a>). The logs are exported to files by the receiving collector's
+<code>file</code> exporter (part of the pinned contrib image); no log query service is installed, so none has a
+row here.</p>
+<p><strong>Upgrades.</strong> An upgrade changes a version and its digest in <code>scripts/tools/pins.env</code> (and, for an
+image, the index digest read with <code>docker buildx imagetools inspect &lt;image&gt;:&lt;tag&gt;</code>), then reruns
+<code>scripts/verify-observability/verify.sh</code> on kind.</p>
               
             </div>
           </div><footer>

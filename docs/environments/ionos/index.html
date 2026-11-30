@@ -91,6 +91,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#planned-runner-registry-access-and-visualization">Planned: runner, registry access and visualization</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-observability-backends">The observability backends</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#teardown">Teardown</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#operations">Operations</a>
@@ -231,6 +233,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
                   </li>
               </ul>
       </div>
@@ -433,10 +437,27 @@ admission-pool admission gatekeeper -n gatekeeper-system</code>.</p>
   digest, with the key restricted to protected workflows.</li>
 <li><strong>Registry access.</strong> Pushing images and signatures to the client's registry, and pulling from it
   on the OSC clusters, with a robot account rather than a personal one.</li>
-<li><strong>Visualization.</strong> The demonstrator UI and the observability interfaces — Prometheus and Jaeger.
-  There is no Grafana; the reason is recorded in
+<li><strong>Visualization.</strong> The demonstrator UI. The observability interfaces are a stage of their own,
+  below. There is no Grafana; the reason is recorded in
   <a href="../../specifications/#readings-and-additions">specification changes</a>.</li>
 </ul>
+<h2 id="the-observability-backends">The observability backends<a class="headerlink" href="#the-observability-backends" title="Permanent link">&para;</a></h2>
+<p>The cluster is the demonstrator cluster of the observability stack
+(<a href="../../adr/0017-central-observability-backends/">ADR-0017</a>): its zone file sets <code>zone.role:
+demonstrator</code>, and <code>scripts/install-zone/install.sh</code> installs, into <code>ztd-observability</code>, the
+receiving collector (the entry), Prometheus with the alert rules, and Jaeger, with the telemetry CA as
+cert-manager resources (cert-manager runs here already, v1.21.2). The cluster takes no plane and no
+mesh: it sits outside both trust domains. The Prometheus and Jaeger interfaces are
+ClusterIP Services, reached with cluster access only (<code>kubectl port-forward</code>), until the demonstrator
+UI defines its own access; they are the visualization of the observability data on IONOS (ZT-15).</p>
+<p>The entry is the cluster's first <code>LoadBalancer</code>: per-zone mutual-TLS listeners only (zone A 4317,
+zone B 4417), with the zones' egress addresses as source ranges. The installer refuses the zone file
+while those addresses are empty, so they are recorded first, then the entry's public address goes
+into both zone files (<code>telemetryExport.entry.address</code>). Not installed yet: the install and the zone
+evidence wait for the go-ahead on the shared clusters.</p>
+<pre><code class="language-bash">ZONE_VALUES=deployment/helm/ztd/zones/ionos.yaml KUBE_CONTEXT=cluster-admin@ZeroTrustDemonstrator \
+  scripts/install-zone/install.sh plan
+</code></pre>
 <h2 id="teardown">Teardown<a class="headerlink" href="#teardown" title="Permanent link">&para;</a></h2>
 <pre><code class="language-bash">kubectl delete -f deployment/orce-minimal/orce.yaml --ignore-not-found
 helm uninstall bdd-pool --namespace ztd-orce

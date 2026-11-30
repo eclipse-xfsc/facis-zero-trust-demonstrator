@@ -182,6 +182,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#logs">Logs</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#observability-and-alerts">Observability and alerts</a>
+    </li>
     </ul>
                 </li>
               </ul>
@@ -229,6 +231,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
                   </li>
               </ul>
       </div>
@@ -604,9 +608,126 @@ whether the reason is the one you expected.</p>
 </table>
 <h2 id="logs">Logs<a class="headerlink" href="#logs" title="Permanent link">&para;</a></h2>
 <p>Records sent through the ORCE logging API are one JSON object per line
-(<a href="../flows/#orce-logging">ORCE logging</a>); output outside that API is not. The Go services'
-logging convention is set with the observability stack (ZT-27). Correlate by the request identifier
-carried across hops rather than by timestamp.</p>
+(<a href="../flows/#orce-logging">ORCE logging</a>); output outside that API is not. The node collectors read every
+pod's log lines; a line that is an IF-01 event keeps <code>correlation_id</code>, <code>run_id</code> and <code>seq</code> as fields,
+and any other line is kept as it is (<a href="../adr/0017-central-observability-backends/">ADR-0017</a>).
+Correlate by the request identifier carried across hops rather than by timestamp. The records are
+exported to files on the demonstrator cluster: one file per zone, <code>/var/lib/ztd-logs/&lt;zone&gt;.jsonl</code>
+on the receiving collector's volume <code>otel-entry-logs</code>, one OTLP JSON object per line, with rotated
+backups next to it. No log query service is installed; read the files from a pod that mounts the
+volume read-only, as the proof's <code>log-export-reader</code> fixture does, and search them for the
+<code>correlation_id</code>. A zone whose file stops growing is a silent zone, or a zone whose node collectors
+stopped.</p>
+<h2 id="observability-and-alerts">Observability and alerts<a class="headerlink" href="#observability-and-alerts" title="Permanent link">&para;</a></h2>
+<p>The alerts are Prometheus's alerting rules on the demonstrator cluster: an alert is emitted when its
+rule reaches the <code>firing</code> state. Read them from
+Prometheus (<code>kubectl -n ztd-observability port-forward svc/prometheus-server 9090:80</code>, then
+<code>/api/v1/alerts</code>, where <code>state</code> is <code>pending</code> or <code>firing</code>, or the query
+<code>ALERTS{alertstate="firing",ztd_source="collector"}</code>); Jaeger (<code>svc/jaeger</code>, port 16686) is reached the same way, with
+cluster access only. The proof records each firing alert, with its detection time, as evidence.</p>
+<p><strong>Detection budget.</strong> Every alert fires within 30 seconds of the failure, by construction. The firing
+state is the alert, so no routing delay is added:</p>
+<table>
+<thead>
+<tr>
+<th>Alert</th>
+<th>Built from</th>
+<th>Worst case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SpireServerDown</code>, <code>SpireControllerManagerDown</code>, <code>SpireAgentDown</code> (a missing target, <code>up == 0</code>)</td>
+<td>scrape 5 s + batch 1 s + export at most 2 s + evaluation 5 s + <code>for</code> 10 s</td>
+<td>23 s</td>
+</tr>
+<tr>
+<td><code>ZoneSilent</code> (no uptime sample of the zone gateway)</td>
+<td>absence window 15 s + evaluation 5 s + <code>for</code> 5 s</td>
+<td>25 s</td>
+</tr>
+<tr>
+<td><code>SpireAgentsMissing</code> (fewer agents report than the zone has ready nodes the agent DaemonSet targets)</td>
+<td>window 10 s + evaluation 5 s + <code>for</code> 10 s</td>
+<td>25 s</td>
+</tr>
+<tr>
+<td><code>RevocationEndpointDown</code> (the probe of the status list fails)</td>
+<td>probe 5 s + probe timeout 2 s + batch 1 s + export at most 2 s + evaluation 5 s + <code>for</code> 10 s</td>
+<td>25 s</td>
+</tr>
+</tbody>
+</table>
+<p>The silent-zone rule's 15 s window already holds the alert back, so its <code>for</code> is 5 s: with 10 s its
+worst case would be 30 s, not below the limit. The export term covers the zone gateway's send, the
+entry's batch and its remote write to Prometheus. The probe's request is bounded by its timeout, below
+the probe interval and the rule's lookback: an unbounded probe that hangs would leave no sample, and
+the alert would never fire. The budget counts from the moment the failed component stops answering.
+The proof measures from the command that injects the failure and polls the alerts every second, so
+its figures also hold the time the stopped component takes to stop answering (a pod's termination,
+the mesh's endpoint update) and the poll; they stay below 30 s as well.
+<code>scripts/verify-observability/test-alert-rules.sh</code> checks that the rendered values are these.</p>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SpireServerDown</code> or <code>SpireControllerManagerDown</code> for a zone</td>
+<td>the SPIRE server pod is down, or the lane <code>observabilityScrape</code> is missing</td>
+<td><code>kubectl -n spire-system get pods</code>; <code>kubectl -n spire-system get svc spire-server-metrics</code>; the policies <code>allow-observability-scrape-*</code> in <code>spire-system</code> and the management namespace</td>
+</tr>
+<tr>
+<td><code>SpireAgentDown</code> naming a node</td>
+<td>the agent on that node is down or no longer bound to <code>127.0.0.1:9988</code></td>
+<td><code>kubectl -n spire-system get pods -o wide -l app.kubernetes.io/name=agent</code></td>
+</tr>
+<tr>
+<td><code>SpireAgentsMissing</code> for a zone, without <code>SpireAgentDown</code></td>
+<td>a node collector is gone, so its agent's series vanished</td>
+<td><code>kubectl -n ztd-otel-node get ds otel-node-agent</code> (desired against ready)</td>
+</tr>
+<tr>
+<td><code>ZoneSilent</code> for a zone</td>
+<td>the zone gateway is down, its egress to the entry is cut, the zone's client certificate is missing or expired, or the zone is down</td>
+<td><code>kubectl -n ztd-mgmt get pods -l app.kubernetes.io/instance=otel-gateway</code>; <code>kubectl -n ztd-mgmt get networkpolicy allow-telemetry-export-egress</code>; <code>kubectl -n ztd-mgmt get secret ztd-telemetry-client</code>; the gateway's log for TLS errors</td>
+</tr>
+<tr>
+<td><code>ZoneSilent</code> for every zone at once</td>
+<td>the entry or Prometheus on the demonstrator cluster is down, or the entry's address changed</td>
+<td><code>kubectl -n ztd-observability get pods</code>; <code>telemetryExport.entry</code> in the zone files</td>
+</tr>
+<tr>
+<td><code>RevocationEndpointDown</code></td>
+<td>the status list does not answer, or answers an error</td>
+<td>the alert names the URL (<code>telemetryExport.revocationStatusListUrl</code>)</td>
+</tr>
+<tr>
+<td>After an outage of the entry, one signal of a zone (often the zone gateway's metrics) arrives a minute later than the others</td>
+<td>each signal has its own gRPC connection to the entry, and each reconnects on gRPC's backoff, which grows through the outage (about 40 s apart after a 60 s outage); the buffered data is kept and follows once its connection is back</td>
+<td>wait; <code>otelcol_exporter_queue_size</code> of the collector falls to 0 once it has sent the backlog, and nothing is lost unless <code>otelcol_exporter_enqueue_failed_*</code> or <code>otelcol_exporter_send_failed_*</code> grew</td>
+</tr>
+<tr>
+<td>A zone's collectors log <code>certificate required</code> or <code>unknown authority</code></td>
+<td>the zone's client certificate was not copied, or was renewed on the demonstrator side and not copied again</td>
+<td>rerun <code>install.sh telemetry-client-certs</code> with <code>TELEMETRY_ZONES</code>, then restart the zone's collectors (<code>kubectl -n ztd-otel-node rollout restart ds/otel-node-agent</code>, <code>kubectl -n ztd-mgmt rollout restart deploy/otel-gateway</code>): they read the certificate at start</td>
+</tr>
+<tr>
+<td><code>install.sh install</code> stops before <code>otel-node</code></td>
+<td>the zone's client certificate is not in the zone yet</td>
+<td>run <code>telemetry-client-certs</code> from the demonstrator side, then install again (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/scripts/install-zone/README.md">install-zone</a>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Image-signature admission and the upstream images.</strong> Admission by image signature is opt-in per
+namespace today (<code>deployment/helm/admission-pool</code>), and neither <code>ztd-mgmt</code> nor <code>ztd-otel-node</code> is
+covered. The collectors run the upstream OpenTelemetry Collector contrib image, pinned by digest in
+<code>scripts/tools/pins.env</code>, which the project does not sign. The change that extends admission to these
+namespaces adds the upstream repositories to its trust policy, or the collectors stop starting there.</p>
               
             </div>
           </div><footer>
