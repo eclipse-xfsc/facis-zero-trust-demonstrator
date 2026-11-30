@@ -513,7 +513,10 @@ and fail the release when identity is not there. Details: <a href="../../workloa
 <code>kubectl -n spire-system exec spire-server-0 -c spire-server -- /opt/spire/bin/spire-server agent
 list</code> shows one attested agent per node that runs workloads; a labelled test pod receives, over the
 mounted socket, an SVID whose SPIFFE ID matches its service account
-(<a href="../../workload-identity/#checking-an-identity">Checking an identity</a>).</p>
+(<a href="../../workload-identity/#checking-an-identity">Checking an identity</a>). The record of the mesh-identity
+proof now carries the registration inventory too (section 14, <code>registration-inventory</code>): every
+entry on the server next to the pod that holds it and its certificate in use, by SPIFFE ID
+(<a href="../../workload-identity/#declared-workloads-and-the-registration-inventory">declared workloads</a>).</p>
 <h2 id="4-mesh">4. Mesh<a class="headerlink" href="#4-mesh" title="Permanent link">&para;</a></h2>
 <p>Releases 4 to 6 install Istio in sidecar mode, with the default, unrevisioned istiod (sidecar under
 <a href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>, which superseded the ambient

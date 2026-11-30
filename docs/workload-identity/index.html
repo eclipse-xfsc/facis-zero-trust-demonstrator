@@ -73,6 +73,10 @@
     <li class="toctree-l2"><a class="reference internal" href="#the-trust-domain">The trust domain</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#registration">Registration</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#declared-workloads-and-the-registration-inventory">Declared workloads and the registration inventory</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-identity-band-checks">The identity-band checks</a>
     </li>
@@ -383,6 +387,89 @@ creates would make <code>helm install --wait</code> time out (<a href="../umbrel
 The SPIRE chart's own registrations (one of which would give every pod an identity) are switched
 off in its values file. No registration exists for an ingress gateway, because none is installed:
 the edge of the demonstrator is the Zero Trust Connector.</p>
+<h3 id="declared-workloads-and-the-registration-inventory">Declared workloads and the registration inventory<a class="headerlink" href="#declared-workloads-and-the-registration-inventory" title="Permanent link">&para;</a></h3>
+<p>A <strong>declared workload</strong> is a workload that holds a SPIFFE certificate and runs in a plane namespace
+(one with the label <code>ztd.facis.io/plane</code>). The <strong>registration inventory</strong> is the set of
+registration entries on the SPIRE server. Nothing is declared by a written list or by what the
+charts render: the declaration is the identity itself, where the registration rule allows it, and
+both sides are read from the live zone, by SPIFFE ID.</p>
+<p>The section <code>registration-inventory</code> of the proof (section 14 of a record, see
+<a href="#what-a-run-of-the-proof-shows">what a run of the proof shows</a>) compares the two in both
+directions. It reads the entries once (<code>spire-server entry show</code>), then the pods once: every pod of
+a plane namespace, and every pod of any other namespace that has an <code>istio-proxy</code> container or a
+<code>csi.spiffe.io</code> volume, so that a certificate outside a plane cannot hide. The certificate in use is
+read from a meshed pod's proxy (<code>istioctl proxy-config secret</code>, its <code>default</code> secret) and from an
+unmeshed pod's Workload API client over the mounted socket (<code>spire-agent api fetch x509</code>). A reader
+that ran and failed (the read errors or times out) is a failed check of its own, never taken for a
+pod without a certificate, unless the pod, looked up again by name and uid, no longer exists: it
+was deleted after the listing, and its entry reads "without a certificate in use, the pod is gone";
+a pod that is terminating with the reader's container stopped since is recorded as not running. A
+reader whose container is not running reads nothing, as nothing is in use; a terminating pod is
+read like any other while its reader runs, since its containers keep running through the grace
+period. No value a pod's author chooses, such as a mount path, can shift which pod or reader a
+read is recorded against. There is no floor on how many entries are matched: a zone whose entries nothing holds, or that
+has none, passes. Each
+entry is set next to the pod its <code>k8s:pod-uid</code> selector names and the certificate read from that
+pod, with one outcome:</p>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Condition</th>
+<th>Fails the run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>matched</td>
+<td>the pod runs in a plane namespace with the identity label, and its certificate in use carries the entry's SPIFFE ID and chains to the SPIRE CA</td>
+<td>no</td>
+</tr>
+<tr>
+<td>entry without a certificate in use</td>
+<td>the pod is gone (also when it was deleted between the listing and its read, checked by name and uid), or runs without a certificate the proof can read (its proxy or client answers that it holds none or is not running, or it has neither: not observable from outside)</td>
+<td>no; the record names the reason (a read that failed is its own failed check)</td>
+</tr>
+<tr>
+<td>entry outside a plane namespace</td>
+<td>the entry's namespace carries no plane label</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>entry not created by the registration rule</td>
+<td>no <code>k8s:pod-uid</code> selector or a selector the rule does not write, a field the rule leaves unset (admin, downstream, DNS names, federation, hint, store, TTLs, expiry), a pod without the identity label, a parent other than the SPIRE agent of the pod's node, a SPIFFE ID other than <code>/ns/&lt;namespace&gt;/sa/&lt;service account&gt;</code> of that pod, or a namespace that cannot be told (no pod, no <code>k8s:ns</code> selector, an ID not of the template's shape)</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>Then, the other way round, every certificate read from the pods: a <strong>certificate without an
+entry</strong> (no entry of its own pod lists its SPIFFE ID), a <strong>certificate outside a plane namespace</strong>,
+or one that does not chain to the SPIRE CA fails the run, with its issuer printed. Two pods that
+share a service account share a SPIFFE ID but have an entry each, so a certificate is matched to
+the entry of its own pod, not to any entry with the same ID. Last, the record lists the <strong>plane pods
+without an identity</strong>: every pod of a plane namespace from which no certificate was read, with its
+labels, so that the record says in one place which plane workloads are outside the mesh (the
+control planes' own pods, in the namespaces without the injection label, on one line). That list
+fails nothing; STRICT and the admission policy own it. On the kind zone OpenBao appears there: the
+first release creates it in <code>ztd-mgmt</code> before istiod exists, so it runs without the identity label
+and without a proxy, holds no certificate and is no declared workload.</p>
+<p><strong>Provenance.</strong> An entry was created by the registration rule when its selector is the
+<code>k8s:pod-uid</code> of a pod of a plane namespace that carries the identity label, its parent is the
+SPIRE agent of the node that pod runs on (<code>/spire/agent/k8s_psat/&lt;cluster&gt;/&lt;node uid&gt;</code>), and its
+SPIFFE ID is the rule's template for that pod's namespace and service account. The
+controller-manager writes exactly that shape: one <code>k8s:pod-uid</code> selector per entry, no <code>k8s:ns</code> or
+<code>k8s:sa</code> (a <code>k8s:ns</code> or <code>k8s:sa</code> selector that names another namespace or service account than the
+pod's is reported), and none of the fields the <code>ClusterSPIFFEID</code> of <code>zone-policy</code> leaves unset:
+<code>admin</code>, <code>downstream</code>, <code>dns_names</code>, <code>federates_with</code>, <code>hint</code>, <code>store_svid</code>, the X.509 and JWT TTLs
+and <code>expires_at</code>. An entry that sets one of them, a downstream or admin entry above all, is
+reported whatever its selectors and ID; a change to the <code>ClusterSPIFFEID</code> that sets one changes
+this rule with it. An entry whose pod is gone is still checked for the template's shape of its
+ID and for a parent that is the SPIRE agent of a node of the cluster. A <code>spire-server entry create</code> by hand that matched it
+would be indistinguishable and harmless; any other hand-made entry is reported and fails the run.
+Entries are never created by hand: a missing one is a missing label.</p>
+<p>The proof's own pods (service account <code>stand-in</code>, or a pod of <code>fixtures/stand-ins.yaml</code>) appear as
+matched and are marked <code>fixture</code>; on a participant zone kept after the run, the record of what
+remains shows no stand-in entry and no stand-in certificate.</p>
 <h2 id="the-identity-band-checks">The identity-band checks<a class="headerlink" href="#the-identity-band-checks" title="Permanent link">&para;</a></h2>
 <p><code>zone-policy</code> carries three post-install and post-upgrade Jobs in the <code>identity</code> band of the
 hook-weight scheme (through a copy of the umbrella's hook helper). They only read, through the
@@ -827,6 +914,10 @@ record). A run shows:</p>
 <tr>
 <td><code>control-planes-under-default-deny</code></td>
 <td>only the declared openings exist in the two namespaces, the agents and the proxies are served, and a stand-in pod's probes on every other port are denied</td>
+</tr>
+<tr>
+<td><code>registration-inventory</code></td>
+<td>every entry on the SPIRE server, by SPIFFE ID, next to the pod that holds it and the certificate in use with that ID; no entry outside a plane namespace or not created by the registration rule, and every certificate in use has an entry of its own pod in a plane namespace (<a href="#declared-workloads-and-the-registration-inventory">declared workloads</a>)</td>
 </tr>
 </tbody>
 </table>

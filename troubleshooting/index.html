@@ -358,6 +358,11 @@ whether the reason is the one you expected.</p>
 <td>Set <code>mesh.mode: sidecar</code> and remove <code>mesh.revision</code> from the zone file; a zone without a mesh (<code>none</code>, such as the IONOS zone) installs the umbrella alone through <code>scripts/lifecycle.sh</code>, not through the installer (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/install-zone">install-zone</a>)</td>
 </tr>
 <tr>
+<td>An entry nothing holds, a certificate without an entry, or a certificate that could not be read</td>
+<td>Section 14 (<code>registration-inventory</code>) of the proof's record names it: an entry whose pod is gone and that the controller-manager has not yet removed (recorded, not failed), a certificate whose SPIFFE ID no entry of its pod lists, issued outside the registration rule (failed, with its issuer), or a proxy or Workload API client whose read errored or timed out (failed, with the error)</td>
+<td>For an entry without a pod, wait one reconcile of the controller-manager and read <code>spire-server entry show</code> again. For a certificate without an entry, find the issuer the record prints and the pod that holds it. Never create entries by hand: a hand-made entry is reported as not created by the registration rule; a missing one is a missing label. For a certificate that could not be read, fix the reader (RBAC on <code>pods/exec</code> or <code>pods/portforward</code>, a hung proxy admin port) and run again: a failed read is never taken for a pod without a certificate (<a href="../workload-identity/#declared-workloads-and-the-registration-inventory">declared workloads</a>)</td>
+</tr>
+<tr>
 <td>The <code>zone-policy</code> release fails at an identity check</td>
 <td>The check's job names what is missing: the server or an agent not Ready, no bundle, a trust domain that differs from the zone file, or a labelled pod without an entry</td>
 <td><code>kubectl -n istio-system logs job/zone-policy-&lt;check&gt;</code>; the failed job is kept for an hour</td>
