@@ -87,7 +87,7 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#5-the-acceptance-run">5. The acceptance run</a>
     </li>
-    <li class="toctree-l2"><a class="reference internal" href="#6-admission-proof-non-target">6. Admission proof (non-target)</a>
+    <li class="toctree-l2"><a class="reference internal" href="#6-admission-proof-interim-key">6. Admission proof (interim key)</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#planned-runner-registry-access-and-visualization">Planned: runner, registry access and visualization</a>
     </li>
@@ -293,8 +293,11 @@ kubectl get storageclass
 <p><strong>Verify:</strong> every node is <code>Ready</code>, and both daemonsets report as many ready pods as desired.</p>
 <p>The common baseline (<a href="../">Environments</a>) names Cilium with <code>cni.exclusive=false</code>, for the
 service mesh (<a href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>). This cluster
-runs no mesh and no demonstration workload, so its provider CNI is kept; whether the visualization
-stage needs the mesh here is decided with that stage.</p>
+keeps its provider CNI. SPIRE and the mesh here are in progress and not installed yet: Istio in
+sidecar mode as on the zones, the Istio CNI plugin chained behind Calico, the SPIRE datastore on a
+persistent volume, the trust domain decided with the final trust domains. Until that work sets it,
+the zone file keeps <code>mesh.mode: none</code>; what is met on which cluster is stated in <a href="../../specifications/#the-mesh-and-spire-on-each-cluster">the mesh and SPIRE
+on each cluster</a>.</p>
 <h2 id="2-the-orce-image">2. The ORCE image<a class="headerlink" href="#2-the-orce-image" title="Permanent link">&para;</a></h2>
 <p>ORCE runs the first-party image built from <code>deployment/docker/orce</code> (see
 <a href="../../packaging/">Packaging</a>): upstream ORCE with Helm and kubectl pinned, the lifecycle Builder
@@ -381,12 +384,14 @@ npm run bdd:cluster
 (<code>kubectl get namespace kube-system -o jsonpath='{.metadata.uid}'</code>); and every pool namespace is
 back to its baseline (<code>kubectl -n ztd-bdd-tdr-001 get all</code> shows nothing). Stop the port-forward and
 delete <code>observer.kubeconfig</code> and <code>ca.crt</code> afterwards; the token expires on its own.</p>
-<h2 id="6-admission-proof-non-target">6. Admission proof (non-target)<a class="headerlink" href="#6-admission-proof-non-target" title="Permanent link">&para;</a></h2>
+<h2 id="6-admission-proof-interim-key">6. Admission proof (interim key)<a class="headerlink" href="#6-admission-proof-interim-key" title="Permanent link">&para;</a></h2>
 <p>An early admission proof on this cluster: Gatekeeper and the image-verification provider, with the
 constraints in <a href="../../deployment/admission">deployment/admission</a>, enforcing only in the namespaces
 labelled <code>facis.ztd/admission-proof=true</code> (<code>ztd-adm-001</code>, <code>ztd-adm-002</code>). The images it verifies are
 signed with the <strong>interim key</strong> (<a href="../../contracts/keys/interim-cosign.pub">docs/contracts/keys/interim-cosign.pub</a>),
-not the client trust chain; this cluster is not a target environment. Everything it records says so.</p>
+not the client trust chain, so it is not acceptance evidence for the admission requirements.
+The fault-injection run marks its evidence that way, in its own words: "interim signing key; not
+the client trust chain".</p>
 <pre><code class="language-bash"># Gatekeeper, the provider (by digest, from the release candidate job), the policy and the pool.
 BIN=&lt;dir with the pinned Gatekeeper chart, scripts/tools/install.sh gatekeeper-chart&gt; \
 PROVIDER_IMAGE=ghcr.io/&lt;owner&gt;/facis-zero-trust-demonstrator/admission-provider@sha256:&lt;digest&gt; \

@@ -180,6 +180,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#deviation-status">Deviation status</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-mesh-and-spire-on-each-cluster">The mesh and SPIRE on each cluster</a>
+    </li>
     </ul>
                 </li>
               </ul>
@@ -343,6 +345,12 @@ the decision.</p>
 <td>The unseal key lives in a Kubernetes Secret the bootstrap owns; an automatic unseal needs a key-management backend (a cloud KMS, an HSM or another OpenBao) that the demonstrator does not operate. The XFSC reference deployment wraps the same OpenBao chart with selectable auto-unseal backends, which an operator of the demonstrator may adopt</td>
 <td><a href="../secrets/#after-a-restart-manual-unseal">Secrets — after a restart</a> · <a href="../adr/0004-openbao-as-x509-key-value-store/">ADR-0004</a> · declared here, pending the F-07 decision</td>
 </tr>
+<tr>
+<td>ZT-01, ZT-23, ZT-24 — a service mesh that protects "communication between all services running for the Demonstrator" (ZT-01) and is used "within each Kubernetes cluster" (ZT-23), and "Each Kubernetes cluster MUST contain a deployment of SPIRE" (ZT-24)</td>
+<td>The mesh and SPIRE run on the local kind cluster and on the participant clusters of zone A and zone B. The IONOS cluster does not run them yet: SPIRE and the mesh there are in progress, in sidecar mode as on the zones, with the Istio CNI plugin chained behind the provider's Calico and the SPIRE datastore on a persistent volume, its trust domain decided with the final trust domains. Each requirement is stated per cluster in <a href="#the-mesh-and-spire-on-each-cluster">the mesh and SPIRE on each cluster</a>, met on a cluster only beside the run that shows it</td>
+<td>The IONOS cluster has no SPIRE yet, so a mesh with SPIRE identities cannot run there; adding both is separate work, and IONOS is not declared open against ZT-23</td>
+<td>agreed with the Project Leader on 2026-10-27 · <a href="../adr/0005-three-cluster-reading-of-the-target-environment/">ADR-0005</a> · <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="deviation-status">Deviation status<a class="headerlink" href="#deviation-status" title="Permanent link">&para;</a></h2>
@@ -353,13 +361,77 @@ record foresaw, was proposed after the package was submitted and accepted on 202
 carried into its next update. A reading found after that package was submitted is recorded here as soon as it is found and
 carried into the next update of the package. A reading that FACIS declines is handled as a plan change
 under the written-agreement rule, not absorbed into the implementation.</p>
-<p>Six readings postdate that package and are not yet part of a submitted one: the CI workflow reading,
+<p>Seven readings postdate that package and are not yet part of a submitted one: the CI workflow reading,
 added when the first Go module arrived; the reuse of the attestation component's own report format for
 the mock attestation; the channel binding the report actually carries; the placement of the expected
 launch digest in the trust list; the meshed namespaces' opening to istiod's xDS port under ZT-55,
-which awaits the approval of the Technical Design Authority and the Project Leader; and the manual
+which awaits the approval of the Technical Design Authority and the Project Leader; the manual
 unseal of OpenBao after a restart outside the lifecycle, read against the "zero manual intervention"
-rule. They are declared here so that they are not mistaken for omissions.</p>
+rule; and the IONOS cluster's mesh and SPIRE left to separate work, agreed with the Project Leader on
+2026-10-27. They are declared here so that they are not mistaken for omissions.</p>
+<h2 id="the-mesh-and-spire-on-each-cluster">The mesh and SPIRE on each cluster<a class="headerlink" href="#the-mesh-and-spire-on-each-cluster" title="Permanent link">&para;</a></h2>
+<p>The three requirements, as the SRS states them:</p>
+<ul>
+<li><strong>ZT-01</strong> (Table 3, core functions): "The secure service mesh SHALL protect communication between
+  all services running for the Demonstrator."</li>
+<li><strong>ZT-23</strong> (MUST): "A service mesh MUST be used for inter-service communication within each
+  Kubernetes cluster. This service mesh MUST either be Istio- or Cilium-based." Accepted when "a
+  service mesh based on Istio or Cilium is implemented in each Kubernetes cluster" and
+  "communication between services is routed through the service mesh".</li>
+<li><strong>ZT-24</strong> (MUST): "Each Kubernetes cluster MUST contain a deployment of SPIRE. The service mesh MUST
+  use SPIRE deployment to provide service identities. Identity verification MUST be based on SPIRE as
+  well." Accepted when "SPIRE is deployed in each Kubernetes cluster", "the service mesh is
+  configured to use SPIRE-provided identities", "appropriate SPIRE node- and workload attestation is
+  used" and "all services participating in the service mesh are registered as SPIRE workloads".</li>
+</ul>
+<p>The executed proof is the mesh-identity proof, <code>scripts/verify-mesh-identity/</code> (what a run shows is
+in its README; what has been run, in <a href="../environments/osc/#what-has-been-run">Open Sovereign Cloud — what has been
+run</a>). It installs the zone's eight releases from the empty
+cluster and checks, on every node: Istio in sidecar mode with the Istio CNI plugin chained behind
+Cilium; a meshed stand-in on every node whose proxy holds a SPIRE-issued certificate in the zone's
+trust domain; calls across the node boundary through both proxies over mutual TLS, with the caller's
+SPIFFE ID seen by the receiver; an unregistered workload's call refused; one attested SPIRE agent per
+node; and every SPIRE entry written by the registration rule for the pod of its node's agent, every
+certificate read matched to an entry. The services it meshes are its own stand-ins and the OpenBao
+server; the demonstrator's own services do not run on any cluster yet.</p>
+<table>
+<thead>
+<tr>
+<th>Cluster</th>
+<th>ZT-01</th>
+<th>ZT-23</th>
+<th>ZT-24</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local kind cluster (<code>deployment/helm/ztd/ci/values.yaml</code>)</td>
+<td>Not met: the proof shows the stand-ins' and the OpenBao server's calls protected, not those of every service of the demonstrator</td>
+<td>Met for the services the proof runs: the proof's run on a fresh two-worker cluster, every check passed</td>
+<td>Met for the services the proof runs: the same run (SPIRE deployed, the mesh's identities issued by SPIRE, one attested agent per node, every meshed pod registered)</td>
+</tr>
+<tr>
+<td>Zone A, Open Sovereign Cloud (<code>zones/zone-a.yaml</code>)</td>
+<td>Not met, as on kind</td>
+<td>Shown for the services the proof runs: the proof's run of 2026-10-26, every check passed, zone kept. Run on the interim trust domain <code>zone-a.trust.invalid</code>, so it becomes acceptance evidence once the zone is re-installed under its final trust domain</td>
+<td>Shown for the services the proof runs, by the same run and with the same interim trust domain</td>
+</tr>
+<tr>
+<td>Zone B, Open Sovereign Cloud (<code>zones/zone-b.yaml</code>)</td>
+<td>Not met, as on kind</td>
+<td>Shown for the services the proof runs: the proof's run of 2026-10-26, every check passed, zone kept. Run on the interim trust domain <code>zone-b.trust.invalid</code>, so it becomes acceptance evidence once the zone is re-installed under its final trust domain</td>
+<td>Shown for the services the proof runs, by the same run and with the same interim trust domain</td>
+</tr>
+<tr>
+<td>IONOS Cloud (<code>zones/ionos.yaml</code>)</td>
+<td>Not met: no mesh runs there yet</td>
+<td>Not met; in progress: Istio in sidecar mode as on the zones, the Istio CNI plugin chained behind the provider's Calico. No proof has been run</td>
+<td>Not met; in progress: SPIRE with its datastore on a persistent volume, its trust domain decided with the final trust domains. No proof has been run</td>
+</tr>
+</tbody>
+</table>
+<p>A cell changes to met only with a run of the proof, or of its IONOS counterpart, that shows it on
+that cluster.</p>
               
             </div>
           </div><footer>

@@ -576,9 +576,13 @@ both control planes stays closed. A zone whose API server is managed outside its
 <code>networkPolicy.controlPlaneWebhooks.fromEntities</code> to <code>[kube-apiserver]</code> in its zone file. The
 participant clusters of zone A and zone B (Gardener) showed the other case: the API server runs
 outside the cluster and reaches in-cluster webhooks through the provider's <code>vpn-shoot</code> pod in
-<code>kube-system</code>, which is not on the host network. From another node its call arrives as that node;
-from the webhook pod's own node it arrives as the <code>vpn-shoot</code> pod, which no entity names, and the
-webhook times out. Their zone files therefore add <code>networkPolicy.controlPlaneWebhooks.fromEndpoints</code>
+<code>kube-system</code>, which is not on the host network. On the provider's VXLAN tunnel its call arrives
+as the <code>vpn-shoot</code> pod, also from another node: read with Hubble on both zones on 26 October 2026,
+with istiod and the SPIRE server on a node other than <code>vpn-shoot</code>'s, every call to the two webhook
+ports carried that pod's identity, none <code>remote-node</code> or <code>host</code> (a call from the webhook pod's own
+node was not read then). Under the earlier masquerading native routing a call from another node
+arrived as that node, and one from the webhook pod's own node as the <code>vpn-shoot</code> pod. No entity
+names that pod, so without an opening for it the webhook times out. Their zone files therefore add <code>networkPolicy.controlPlaneWebhooks.fromEndpoints</code>
 with that pod's namespace and labels (<code>app: vpn-shoot</code>, <code>type: tunnel</code>): the same two webhook
 ports, opened to that one pod by identity; no workload lane admits a pod by address, and the lanes
 are not widened to node addresses (the one address the chart admits is the kubelet probe address
@@ -887,6 +891,10 @@ record). A run shows:</p>
 </thead>
 <tbody>
 <tr>
+<td>routing check (preconditions)</td>
+<td>the pod network keeps a pod's address between nodes: tunnel routing, or native routing with masquerading off or with every node's pod range inside <code>ipv4-native-routing-cidr</code>; when it fails, or <code>cilium-config</code> cannot be read, the run stops before anything is uninstalled or installed</td>
+</tr>
+<tr>
 <td><code>install-order-idempotent</code></td>
 <td>the eight releases install in order with no manual step, every pod is Ready, and a second run leaves every release's manifest identical</td>
 </tr>
@@ -904,15 +912,23 @@ record). A run shows:</p>
 </tr>
 <tr>
 <td><code>unregistered-workload-cut-off</code></td>
-<td>an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from it, while the labelled pod's call succeeds</td>
+<td>an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from it, made from a node other than the peer's, while the labelled pod's call succeeds</td>
 </tr>
 <tr>
 <td><code>traffic-through-the-proxies</code></td>
 <td>the peer sees the caller's SPIFFE ID in <code>X-Forwarded-Client-Cert</code> and both proxies count the request as mTLS</td>
 </tr>
 <tr>
+<td><code>mesh-on-every-node</code></td>
+<td>on every node with a SPIRE agent, a meshed stand-in of its own is Ready and its proxy holds a SPIRE-issued certificate for that stand-in's own SPIFFE ID, one check per node</td>
+</tr>
+<tr>
+<td><code>cross-node-calls</code></td>
+<td>every node's meshed stand-in calls the next node's across a node boundary; the receiver sees the caller's own SPIFFE ID and both proxies count the request as mTLS, one check per call</td>
+</tr>
+<tr>
 <td><code>default-deny-with-chained-cni</code></td>
-<td>the Istio plugin runs after Cilium, <code>cni-exclusive=false</code>, and the umbrella's cross-plane denial and matrix lane hold with the proxies in place</td>
+<td>the Istio plugin runs after Cilium, <code>cni-exclusive=false</code>, and the umbrella's cross-plane denial (from a node other than the peer's) and matrix lane hold with the proxies in place</td>
 </tr>
 <tr>
 <td><code>control-planes-under-default-deny</code></td>
