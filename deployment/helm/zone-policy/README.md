@@ -149,7 +149,7 @@ without the annotation). So a mesh proxy is admitted only:
 - in a namespace with the injection label (none in a `mesh: false` plane namespace, where nothing is
   injected), and only under the name `istio-proxy`, so there is no second proxy under another name;
 - with the image `proxySocketPolicy.proxyImage` and no command;
-- with the arguments the 1.31.1 injector writes: `proxy sidecar --domain
+- with the arguments the 1.31.4 injector writes: `proxy sidecar --domain
   $(POD_NAMESPACE).svc.<cluster domain>`, the three log-level flags, and only `--stsPort`,
   `--log_as_json` or `--outlierLogPath` besides;
 - with no `envFrom`, only the environment variables the injector writes, `PILOT_CERT_PROVIDER`,
@@ -176,7 +176,7 @@ without the annotation). So a mesh proxy is admitted only:
   `windowsOptions`. `sidecar.istio.io/capNetBindService: "true"`, with which the injector runs the
   proxy as root with `NET_BIND_SERVICE`, is therefore refused.
 
-The allowed environment variables (`proxyEnv`) are the ones the 1.31.1 injector writes for this
+The allowed environment variables (`proxyEnv`) are the ones the 1.31.4 injector writes for this
 zone, from the template and from its code after the template: `ISTIO_KUBE_APP_PROBERS` when it
 rewrites an application's probes, and `ISTIO_PROMETHEUS_ANNOTATIONS` when a pod carries
 `prometheus.io/*` annotations (the mesh sets `enablePrometheusMerge`). Variables it writes only
@@ -332,7 +332,7 @@ uninstall or roll back this release; the `l7Owner` record is inert without the r
 | `proxySocketPolicy.name` | `proxy-takes-spire-socket` | Name of the admission policy and its binding |
 | `proxySocketPolicy.volume`, `proxySocketPolicy.mountPath`, `proxySocketPolicy.driver` | `workload-socket`, `/var/run/secrets/workload-spiffe-uds`, `csi.spiffe.io` | The volume, mount path and CSI driver every mesh proxy must have; those of Istio's `sidecar` template and the istiod values file |
 | `proxySocketPolicy.statusPort` | `15020` | The proxy's status port, the one inbound port the capture rule lets the injector exclude; must equal the `istiod` release's `global.proxy.statusPort` (integer, required) |
-| `proxySocketPolicy.proxyImage` | `docker.io/istio/proxyv2:1.31.1@sha256:d86c…` | The injected proxy's whole image reference, by digest; the proxy rule admits no other image for a mesh proxy; must equal the `istiod` release's `global.proxy.image` (string, required) |
+| `proxySocketPolicy.proxyImage` | `docker.io/istio/proxyv2:1.31.4@sha256:04f0…` | The injected proxy's whole image reference, by digest; the proxy rule admits no other image for a mesh proxy; must equal the `istiod` release's `global.proxy.image` (string, required) |
 | `pairs` | `[]` | The declared pairs, each `{name, from: {plane\|namespace, serviceAccount \| wholePlane: true}, to: {plane\|namespace, podSelector, ports?}, l7Owner?}` (`l7Owner`: `sidecar` or `none`, default `sidecar`, rendered as the annotation `ztd.facis.io/l7-owner`); each renders `allow-<name>` in the destination's namespace. Filled by the installer from the umbrella's `allowMatrix` and `intraPlanePairs` |
 | `planes.management.namespace`, `planes.data.namespace` | `""` | The namespaces a pair's `plane` resolves to (zone facts; required when a pair names that plane) |
 | `denialLog.provider` | `denial-log` | The `istiod` release's access-log provider the `Telemetry` `mesh-default` enables for denials; must equal the provider's name in `deployment/helm/values/istiod.yaml` |
