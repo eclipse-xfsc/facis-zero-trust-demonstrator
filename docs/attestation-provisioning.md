@@ -241,6 +241,13 @@ certificate requests. Both reach only the attester, inside the mesh's own TLS 1.
 The workflow `.github/workflows/attestation-provision.yml` runs the package's unit tests, the signing
 step's cases and the proof on every pull request that touches them, and uploads the run's records.
 
+In two zones on kind, `scripts/verify-atls-gateway/verify.sh --kind` signs each zone's material with
+`sign.sh`, delivers it through the installer and installs the enrolment server, the attester and the
+gateway from the zone file; it checks the fetch, the trust split, the rollout annotation, that the
+data plane cannot reach the server, and an attester started while its server is away. The committed
+run is [docs/evidences/attestation-provisioning-kind-2026-11-30](evidences/attestation-provisioning-kind-2026-11-30/README.md)
+(27 checks, all passed).
+
 ## Not covered here
 
 - **The gateway's own check and its deployment** are on their page,
