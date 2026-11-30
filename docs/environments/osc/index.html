@@ -518,7 +518,10 @@ selector: every pod with <code>spiffe.io/spire-managed-identity: "true"</code> i
 <code>spiffe://&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;service account&gt;</code>. The registration is a regular
 resource that the controller-manager reconciles into entries, never a hook job; the jobs that check
 the server, the trust bundle and the entries sit in the <code>identity</code> band of the hook-weight scheme
-and fail the release when identity is not there. Details: <a href="../../workload-identity/">Workload identity</a>.</p>
+and fail the release when identity is not there. The same release puts the mesh default deny in
+place, with one allow rule by SPIFFE identity per allow-matrix row and the denial log; the installer
+fills the rows from the zone values (<a href="../../workload-identity/#mesh-authorization">Mesh authorization</a>).
+Details: <a href="../../workload-identity/">Workload identity</a>.</p>
 <p>The zone facts this step needs, in the zone file <code>deployment/helm/ztd/zones/&lt;zone&gt;.yaml</code>:</p>
 <ul>
 <li><code>zone.trustDomain</code>: the zone's SPIFFE trust domain, a name under the DNS zone delegated to the

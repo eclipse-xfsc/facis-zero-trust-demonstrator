@@ -288,7 +288,7 @@ the DNS bypass, and each rendered only when the zone enables it:</p>
 <tr>
 <td>pods within one plane namespace</td>
 <td><code>allow-intra-plane</code></td>
-<td>who may talk is decided on identity by the mesh layer, not on IP</td>
+<td>who may talk is decided on identity by the mesh layer, not on IP: the mesh-wide default deny of <code>zone-policy</code> and the pairs of <code>intraPlanePairs</code></td>
 </tr>
 <tr>
 <td>management → Kubernetes API (<code>kubeApi</code>)</td>
@@ -326,14 +326,17 @@ kube-proxy translates it, without kube-proxy the endpoint port. Opening every po
 the whole node the API server runs on, the kubelet included. The evidence (section 7) shows the lane
 open from the management plane only, on a kind cluster with Cilium chained as the zones run it.</p>
 <p><strong>The allow matrix, as data.</strong> The lanes of the ZT-55 matrix are entries in <code>allowMatrix</code>, each
-with a source and a destination selector; the chart renders an egress rule in the source namespace
-and an ingress rule in the destination namespace for every lane. The selectors are the label
+with a source and a destination selector and the source's service account
+(<code>from.serviceAccount</code>, required when the source names a workload, refused for a whole-plane
+source); the chart renders an egress rule in the source namespace and an ingress rule in the
+destination namespace for every lane. The selectors and accounts are the label and identity
 contract with the component charts:</p>
 <table>
 <thead>
 <tr>
 <th>Lane</th>
 <th>From (data plane)</th>
+<th>Caller's service account</th>
 <th>To (management plane)</th>
 </tr>
 </thead>
@@ -341,38 +344,53 @@ contract with the component charts:</p>
 <tr>
 <td><code>pdp-adapter-to-tsa</code></td>
 <td><code>app.kubernetes.io/name=pdp-adapter</code></td>
+<td><code>pdp-adapter</code></td>
 <td><code>tsa-policy-engine</code></td>
 </tr>
 <tr>
 <td><code>atls-gateway-to-cmcd</code></td>
+<td><code>atls-gateway</code></td>
 <td><code>atls-gateway</code></td>
 <td><code>cmcd</code></td>
 </tr>
 <tr>
 <td><code>atls-gateway-to-tcr</code></td>
 <td><code>atls-gateway</code></td>
+<td><code>atls-gateway</code></td>
 <td><code>tcr</code></td>
 </tr>
 <tr>
 <td><code>workloads-to-otel-collector</code></td>
 <td>every data-plane pod</td>
+<td>none: the whole plane (the namespace)</td>
 <td><code>otel-collector</code>, ports 4317 and 4318 only</td>
 </tr>
 <tr>
 <td><code>backend-to-verification-service</code></td>
 <td><code>backend</code></td>
+<td><code>backend</code></td>
 <td><code>verification-service</code></td>
 </tr>
 </tbody>
 </table>
+<p><code>intraPlanePairs</code> takes entries of the same shape for a pair inside one plane namespace between
+components of different releases. The chart renders nothing for them, as <code>allow-intra-plane</code> already
+opens the namespace at L3/L4, and refuses one whose endpoints are not in one namespace. The list is
+empty; the component task that brings a same-plane caller adds its pair there.</p>
 <p>The identity provider's token endpoint is not a lane. No data-plane workload calls it: the
 participant backend obtains its authorization from the connector, and Keycloak serves the viewer's
 login and the pipeline (<a href="../keycloak/#connector-boundary">Keycloak integration</a>). A permitted lane
 without a caller would only widen what the matrix exists to limit.</p>
-<p>The architecture names the mesh as the enforcing layer for these pairs. The network layer opens the
-L3/L4 lane; the mesh layer, installed later, decides on identity on top. Anything else from the data
-plane into the management plane is denied by both layers, which is the negative case the evidence
-script proves.</p>
+<p>Every row is enforced at both layers (<code>enforcedBy</code> documents the layer the architecture holds
+responsible, not a choice between them). The network layer opens the L3/L4 lane here. The mesh
+layer is rendered by the <code>zone-policy</code> release, which installs after Istio's CRDs: a mesh-wide
+default deny and, for every <code>allowMatrix</code> row and <code>intraPlanePairs</code> entry, an <code>AuthorizationPolicy</code>
+<code>allow-&lt;name&gt;</code> in the destination namespace that admits the caller by its SPIFFE identity
+(<code>&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;serviceAccount&gt;</code>), or the source namespace for a whole-plane
+source. <code>scripts/install-zone/install.sh</code> copies the rows from the zone values to <code>zone-policy</code> and
+refuses a zone whose mesh rules are not exactly one per row (<a href="../workload-identity/#mesh-authorization">Workload
+identity</a>). Anything else from the data plane into the
+management plane is denied by both layers, which is the negative case the evidence script proves.</p>
 <h2 id="the-mesh-mode-is-one-label">The mesh mode is one label<a class="headerlink" href="#the-mesh-mode-is-one-label" title="Permanent link">&para;</a></h2>
 <p><a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> baselines Istio sidecar mode
 with Cilium as the CNI, superseding the ambient baseline of ADR-0001 through the fallback clause

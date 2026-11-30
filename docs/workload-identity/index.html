@@ -90,6 +90,8 @@
     </li>
         </ul>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#mesh-authorization">Mesh authorization</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#telemetry">Telemetry</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#installing-it">Installing it</a>
@@ -470,8 +472,8 @@ this rule with it. An entry whose pod is gone is still checked for the template'
 ID and for a parent that is the SPIRE agent of a node of the cluster. A <code>spire-server entry create</code> by hand that matched it
 would be indistinguishable and harmless; any other hand-made entry is reported and fails the run.
 Entries are never created by hand: a missing one is a missing label.</p>
-<p>The proof's own pods (service account <code>stand-in</code>, or a pod of <code>fixtures/stand-ins.yaml</code>) appear as
-matched and are marked <code>fixture</code>; on a participant zone kept after the run, the record of what
+<p>The proof's own pods (the label <code>app.kubernetes.io/part-of: verify-mesh-identity</code> that every fixture
+carries, or a pod of <code>fixtures/stand-ins.yaml</code>) appear as matched and are marked <code>fixture</code>; on a participant zone kept after the run, the record of what
 remains shows no stand-in entry and no stand-in certificate.</p>
 <h2 id="the-identity-band-checks">The identity-band checks<a class="headerlink" href="#the-identity-band-checks" title="Permanent link">&para;</a></h2>
 <p><code>zone-policy</code> carries three post-install and post-upgrade Jobs in the <code>identity</code> band of the
@@ -821,6 +823,123 @@ lookup, telemetry), not its certificate, which SPIRE issues for the pod's servic
 ephemeral container that targets <code>istio-proxy</code>, or <code>shareProcessNamespace</code>, lets another container
 (as root, or as UID 1337) reach the proxy's process; refusing those belongs to the same Pod Security
 follow-up.</p>
+<h2 id="mesh-authorization">Mesh authorization<a class="headerlink" href="#mesh-authorization" title="Permanent link">&para;</a></h2>
+<p>STRICT peer authentication makes every mesh connection carry a SPIRE identity; mesh authorization
+decides which identity may reach which workload (ZT-25, ZT-49, ZT-62). It is the mesh layer of the
+plane separation (<a href="../architecture/#allow-matrix-data-plane-management-plane">Architecture §6</a>), on
+top of the network layer's NetworkPolicies, and it names identities only: no path, method, host or
+address (no L7 rule is set here).</p>
+<p><strong>The default deny.</strong> The <code>zone-policy</code> release renders the <code>AuthorizationPolicy</code> <code>default-deny</code>
+with an empty spec in the mesh root namespace, <code>istio-system</code>. It is an ALLOW policy without rules:
+it matches nothing, and a workload with an ALLOW policy in force refuses every request no ALLOW
+policy matches, so every meshed workload of the zone refuses what no pair admits, with
+<code>403 RBAC: access denied</code> (Istio's "allow-nothing"). It is not a DENY policy, because Istio
+evaluates DENY before ALLOW and a DENY that matched everything would refuse the pairs as well. In
+the root namespace it covers every namespace of the mesh, so a plane namespace a component task adds
+is covered without a resource of its own. The SPIRE and Istio control planes and the Kubernetes API
+are not meshed and are not concerned; neither are the identity-band checks, which call only the API.</p>
+<p><strong>Declaring a pair.</strong> A pair is admitted by one <code>AuthorizationPolicy</code> <code>allow-&lt;name&gt;</code> in the
+destination's namespace that selects the destination by its pod labels and admits the caller by its
+SPIFFE principal, <code>&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;service account&gt;</code> (the SPIFFE ID without its
+scheme), or, for a source that is a whole plane, by its namespace, on the destination's ports when
+the pair names any. Pairs are declared in three places:</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>For</th>
+<th>Rendered by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a row of the umbrella's <code>allowMatrix</code>, with the caller's <code>from.serviceAccount</code> (none for a whole-plane source, <code>from.podSelector: {}</code>)</td>
+<td>a data-plane workload → a management-plane destination</td>
+<td>the same row renders the NetworkPolicy pair in the umbrella; <code>scripts/install-zone/install.sh</code> copies the rows into <code>zone-policy</code>'s <code>pairs</code>, and its one pair template renders the mesh rule</td>
+</tr>
+<tr>
+<td>an entry of the umbrella's <code>intraPlanePairs</code> (same shape)</td>
+<td>two components of different releases in one plane namespace, which the network layer already lets through (<code>allow-intra-plane</code>)</td>
+<td><code>zone-policy</code>, the same template, after the matrix rows; nothing at the network layer. Empty today</td>
+</tr>
+<tr>
+<td>the release's own chart</td>
+<td>the pods of one release calling one another</td>
+<td>that release: <code>ztd-openbao</code> admits its bootstrap Job (<code>…/sa/ztd-openbao-bootstrap</code>) and verification hook (<code>…/sa/ztd-verify-openbao</code>) to its server on port 8200 (<a href="../secrets/">Secrets</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>A row is written once, in the zone values, and both layers render it. <strong>The coupling check</strong> keeps
+them equal: once <code>zone-policy</code> is rendered, the installer refuses the zone unless its <code>allow-*</code>
+rules are exactly one per <code>allowMatrix</code> row and <code>intraPlanePairs</code> entry, each with the row's
+namespaces, selector, principal or source namespace and ports, and none besides
+(<code>pairs_coupling</code>, next to the proxy coupling <code>mesh_coupling</code>); CI runs it with every render and
+against a copy of the tree that drops a rule. A pod that carries a row's labels under another
+service account passes the network lane and is refused here. A pod without a proxy inside a plane
+namespace is not a way around the mesh: the admission policy refuses it in a namespace with the
+injection label (<a href="#the-capture-rule">the capture rule</a>), and STRICT refuses its plaintext.</p>
+<p><strong>The denial log.</strong> The <code>istiod</code> release defines an access-log provider, <code>denial-log</code>
+(<code>meshConfig.extensionProviders</code>: an Envoy file access log to the proxy's stdout, one JSON object
+per line), and <code>zone-policy</code> renders the mesh-wide <code>Telemetry</code> <code>mesh-default</code> in <code>istio-system</code>,
+which enables it for refusals only: its filter is the authorization decision,
+<code>response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied")</code>
+(the RBAC filter's detail for an HTTP request, the termination detail for a TCP connection), never
+the status code, so a served request and an application's own 403 are not logged. The destination's
+proxy is the one place that holds both identities, its own certificate and the caller's, so the line
+is read there:</p>
+<pre><code class="language-bash">kubectl -n &lt;namespace&gt; logs &lt;pod&gt; -c istio-proxy | grep rbac_access_denied
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Envoy operator</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td><code>%DOWNSTREAM_PEER_URI_SAN%</code></td>
+<td>the caller's SPIFFE ID</td>
+</tr>
+<tr>
+<td><code>destination</code></td>
+<td><code>%DOWNSTREAM_LOCAL_URI_SAN%</code></td>
+<td>the refusing workload's SPIFFE ID</td>
+</tr>
+<tr>
+<td><code>authority</code></td>
+<td><code>%REQ(:authority)%</code></td>
+<td>the host the caller asked for</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td><code>%RESPONSE_CODE%</code></td>
+<td><code>403</code> for HTTP, <code>0</code> for a refused TCP connection</td>
+</tr>
+<tr>
+<td><code>detail</code></td>
+<td><code>%RESPONSE_CODE_DETAILS%</code></td>
+<td>for an HTTP request, <code>rbac_access_denied_matched_policy[none]</code>: no ALLOW policy matched</td>
+</tr>
+<tr>
+<td><code>termination</code></td>
+<td><code>%CONNECTION_TERMINATION_DETAILS%</code></td>
+<td>for a TCP connection (a port the pair does not name, served as TCP), the same decision; <code>detail</code> is then empty</td>
+</tr>
+<tr>
+<td><code>flags</code>, <code>time</code></td>
+<td><code>%RESPONSE_FLAGS%</code>, <code>%START_TIME%</code></td>
+<td>Envoy's response flags and the request's start</td>
+</tr>
+</tbody>
+</table>
+<p>No body and no other header is logged. A workload refused during the mutual TLS handshake (one
+without a SPIRE entry, whose proxy has no certificate) presents no identity: STRICT refuses it
+before authorization, so no denial line names it. The line is evidence in Envoy's format, not an
+IF-01 event; its form as a security-state event is pending the observability work
+(<a href="../api-docs/#if-04-observability-and-evidence">IF-04</a>).</p>
 <h2 id="telemetry">Telemetry<a class="headerlink" href="#telemetry" title="Permanent link">&para;</a></h2>
 <p>The <code>spire</code> release switches on the Prometheus endpoint of the server and of the agents. The ports
 are the contract with the observability collector of the management plane, which scrapes them; the
@@ -896,7 +1015,7 @@ record). A run shows:</p>
 </tr>
 <tr>
 <td><code>install-order-idempotent</code></td>
-<td>the eight releases install in order with no manual step, every pod is Ready, and a second run leaves every release's manifest identical</td>
+<td>the eight releases install in order with no manual step, every pod is Ready, and a second run leaves every release's manifest identical; the pairs coupling held, and the secret store installs under the mesh default deny through its own pairs</td>
 </tr>
 <tr>
 <td><code>svid-over-csi-socket</code></td>
@@ -916,7 +1035,7 @@ record). A run shows:</p>
 </tr>
 <tr>
 <td><code>traffic-through-the-proxies</code></td>
-<td>the peer sees the caller's SPIFFE ID in <code>X-Forwarded-Client-Cert</code> and both proxies count the request as mTLS</td>
+<td>the peer sees the caller's own SPIFFE ID (<code>sa/caller</code>, its own service account) in <code>X-Forwarded-Client-Cert</code> and both proxies count the request as mTLS</td>
 </tr>
 <tr>
 <td><code>mesh-on-every-node</code></td>
@@ -927,8 +1046,16 @@ record). A run shows:</p>
 <td>every node's meshed stand-in calls the next node's across a node boundary; the receiver sees the caller's own SPIFFE ID and both proxies count the request as mTLS, one check per call</td>
 </tr>
 <tr>
+<td><code>stand-in-identities</code></td>
+<td>every meshed stand-in runs in a service account of its own, named after the pod, and its proxy holds a SPIRE-issued certificate for <code>spiffe://&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;pod&gt;</code>; the matrix lane's caller <code>pdp-adapter</code> and the refused caller <code>data-plain</code> carry different SPIFFE IDs, and so do the management-plane stand-ins one from another</td>
+</tr>
+<tr>
 <td><code>default-deny-with-chained-cni</code></td>
-<td>the Istio plugin runs after Cilium, <code>cni-exclusive=false</code>, and the umbrella's cross-plane denial (from a node other than the peer's) and matrix lane hold with the proxies in place</td>
+<td>the Istio plugin runs after Cilium, <code>cni-exclusive=false</code>, and the umbrella's cross-plane denial (from a node other than the peer's) and matrix lane hold with the proxies in place, the lane served through its mesh rule; every refusal is recorded with the layer that refused it (network, mesh or handshake)</td>
+</tr>
+<tr>
+<td><code>mesh-default-deny</code></td>
+<td>under the mesh default deny, an impostor with the matrix lane's pod labels but its own service account, and a registered neighbour in the peer's namespace without a pair, pass the network layer and are refused by the destination's proxy with <code>RBAC: access denied</code>, each refusal logged there as one line with both SPIFFE IDs; the lane's caller and the proof's own pair are served, and neither they nor an application's own 403 leave a line</td>
 </tr>
 <tr>
 <td><code>control-planes-under-default-deny</code></td>

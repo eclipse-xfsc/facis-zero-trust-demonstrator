@@ -288,6 +288,16 @@ whether the reason is the one you expected.</p>
 <td>Check which component owns L7 for that path in the mesh configuration — <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> requires exactly one: where the sidecar enforces L7, Cilium is held to L3/L4</td>
 </tr>
 <tr>
+<td>A call between meshed pods answers <code>403</code> with the body <code>RBAC: access denied</code></td>
+<td>The mesh default deny of <code>zone-policy</code> refused the caller's identity: no pair admits it, or the pair names another service account (a row's <code>from.serviceAccount</code> that is not the account the caller's pods run under), another destination selector or another port</td>
+<td>Read the denial line on the destination's proxy: <code>kubectl -n &lt;ns&gt; logs &lt;pod&gt; -c istio-proxy \| grep rbac_access_denied</code> gives the caller's SPIFFE ID (<code>source</code>) and the destination's (<code>destination</code>). Compare <code>source</code> with the principal of the rule <code>kubectl -n &lt;ns&gt; get authorizationpolicy allow-&lt;pair&gt; -o yaml</code>; declare the missing pair in the umbrella's <code>allowMatrix</code> or <code>intraPlanePairs</code>, or in the release's own chart, never by widening the default deny (<a href="../workload-identity/#mesh-authorization">Mesh authorization</a>)</td>
+</tr>
+<tr>
+<td><code>install-zone: the mesh allow rules of zone-policy do not match the umbrella's pairs</code> and nothing is installed</td>
+<td>The rules <code>zone-policy</code> renders are not exactly one per <code>allowMatrix</code> row and <code>intraPlanePairs</code> entry: a rule is missing, extra, or differs in namespace, selector, principal or ports</td>
+<td>The message names each row and both specs. Fix the umbrella's row or the <code>zone-policy</code> template, never one side alone (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/install-zone">install-zone</a>)</td>
+</tr>
+<tr>
 <td>The Istio CNI plugin never chains</td>
 <td>Cilium claimed the CNI configuration exclusively</td>
 <td>Confirm Cilium is installed with <code>cni.exclusive=false</code></td>

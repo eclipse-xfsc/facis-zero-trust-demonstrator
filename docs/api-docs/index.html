@@ -607,6 +607,11 @@ issuance consumes it. The outcome is an object, never a boolean.</p>
 <ul>
 <li>Every component logs JSON to stdout; security-relevant events use the IF-01 event schema, so the
   same record feeds the UI, the collector and the acceptance evidence.</li>
+<li>A mesh-layer denial is recorded as the destination proxy's access log, not yet as an IF-01 event:
+  one JSON line with both SPIFFE IDs (<code>source</code>, <code>destination</code>), the authority, the code and the
+  decision detail, read from the proxy container (<code>kubectl logs &lt;pod&gt; -c istio-proxy</code>;
+  <a href="../workload-identity/#mesh-authorization">Workload identity</a>). Its form as a security-state
+  event is pending the observability work.</li>
 <li><code>correlation_id</code> is the guard's <code>x-request-id</code> (see the header rules below) and joins the events
   of one request across components; W3C trace context (<code>traceparent</code>) links the spans.</li>
 <li>Acceptance evidence — reports, logs and the manifest — is described in
