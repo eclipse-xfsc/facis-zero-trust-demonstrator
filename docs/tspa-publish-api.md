@@ -275,7 +275,13 @@ signed reference metadata** the pipeline already produces for cmcd, not computed
 of truth can disagree. Which representation of that metadata goes into the trust-list entry is the decision.
 
 Closed now (no client instance needed): endpoint list, HTTP methods, auth mechanism and required authority,
-payload schema, error/idempotency semantics, and a working local round-trip.
+payload schema, error/idempotency semantics, and a working local round-trip. Closed since (2026-11-12): the
+publication step itself, `scripts/train-publish/publish.sh`, whose two steps are proven against this same
+TSPA on kind, and its gate in `scripts/lifecycle.sh`, held by `scripts/lifecycle_test.sh` against stubs
+([TRAIN publication step](train-publish.md)); the carrier is ADR-0011's `TEEM-sha256` pair in
+`TSPCertification`, with the image digest beside it. Closed since (2026-11-18): the issuers and
+zones of a framework as a file in the repository, reconciled into the list with `PUT`, `PATCH` and
+`DELETE` and the same read-back rule ([TRAIN trust lists](train-trust-lists.md)).
 
 Still open — **first, and not external:**
 - **decision**: which TSP field carries the TEEM and what the TCR/policy side reads (candidates in §1). This is a
@@ -295,7 +301,7 @@ commit `ecd5fdc` (+ `train-shared` `6a0abe4`), Keycloak 26.0 with the bundled re
 | # | Call | Status | Meaning |
 |---|---|---|---|
 | 2b | PUT tsp before the list exists (token) | 404 | order matters: list first, then entries |
-| 3 | PUT trustframework (token) | 500 | needs Zone Manager (external) |
+| 3 | PUT trustframework (token) | 500 | needs Zone Manager (external); with the kit's `TSPA_ZONE_MANAGER=1` it answers 201 and writes the PTR (`scripts/verify-train-trust-list/evidence.md`, 2026-11-19) |
 | 4a | PUT init/json trust-list (token) | 201 | list + first signed VC created |
 | 4b | PUT tsp, UUID U, `TEEM-sha256 = 1111…` (token) | 201 | **measurement written** |
 | 4c | GET trust-list | 200 | **`1111…` read back** |
@@ -323,3 +329,42 @@ and switching the issuer to a self-contained `did:key` makes the TCR's `resolveD
 `getServices()` for documents without a `service` section (HTTP 500). An exploratory run with a locally patched
 TCR exists outside this verification's scope and is recorded in `scripts/verify-tspa-api/tcr-findings/tcr-findings.md`; it is not evidence for the
 "done when" criteria, which are all on the write side.
+
+## 11. Our TSPA image (2026-11-21)
+
+Two defects of the upstream image make its trust-list VCs unusable to a verifier that checks them
+itself, as the verification service does ([Verification service](verification-service.md)):
+
+- **The signing key is public.** The `INTERNAL` signer reads `classpath:Vault/PrivateKey/WkJWKPrivateKey`
+  (for both the well-known and the trust-list VC), an Ed25519 private JWK committed to the upstream
+  repository since its first commit. Anyone can sign a trust list in the name of a TSPA that uses it.
+  **Every trust list published by the upstream image, ours on zone B included, was signed with that
+  key and must not be trusted.**
+- **The VC never expires correctly.** `VCServiceImpl` sets `issuanceDate` at signing and copies
+  `expirationDate` from the template: always 2025-06-15 (§8).
+- And JSON-LD drops the subject's `trustlisttype`, `trustlistURI` and `hash` from the signed data:
+  no context defines them, so the proof does not cover which list the VC vouches for.
+
+`deployment/docker/tspa` builds upstream `ecd5fdc` with `train-shared` `6a0abe4` (both by checksum,
+base images by digest) and three patches, kept as files so they can be offered upstream:
+
+| Patch | Change | Configuration |
+|---|---|---|
+| `0001-trust-list-vc-validity.patch` | `expirationDate` = issuance + a configured period; without the period no VC is issued | `trustlist.vc.validity`, an ISO-8601 duration (`P30D`) |
+| `0002-signing-key-file.patch` | the signing key is read from a file, the classpath key never; without the file nothing is signed | `tspa.signing-key-file` (a mounted Secret) |
+| `0003-sign-trust-list-subject.patch` | the VC template defines the subject's terms (under `https://tspa.facis.cloud/ns/trustlist#`) | — |
+
+The verification method is `<trustlist.vc.issuer>#<trustlist.vc.signer.key>`; the issuer's DID
+document must list that key's public half under `assertionMethod`.
+
+**Renewal.** A publication (`PUT` or `PATCH` of an entry, `PUT /init/...`) signs a new VC with a new
+window, and nothing else does. With `P30D` the list must be re-published at least every 30 days, or
+verifiers refuse it. The cadence to deploy with the image is weekly, a CronJob that `PATCH`es the
+framework's entry unchanged, so a missed run leaves three weeks of margin: the chart
+`deployment/helm/tspa-republish`, deployed on zone B (`ztd-train`) since 24 Nov 2026 with our image
+([record](evidences/trust-list-zone-b-2026-11-24/README.md)).
+
+`scripts/verify-tspa-vc/run.sh` runs the image on Docker with a fresh key and Keycloak's test realm,
+creates and publishes a list, checks the window and its renewal, checks that the private key reaches
+no stored file and no log, and writes the VC, the list and the DID document that the verification
+service's tests use.
