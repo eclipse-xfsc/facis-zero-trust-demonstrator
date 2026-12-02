@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ztd-app
+  namespace: ztd-adm-001
+spec:
+  selector:
+    matchLabels: {app: ztd-app}
+  template:
+    metadata:
+      labels: {app: ztd-app}
+    spec:
+      containers:
+        - name: app
+          image: docker.io/library/nginx@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
