@@ -1,0 +1,3 @@
+# A range with host bits set is ambiguous (one address or its network?): the chart asks for the network.
+# expect: ingress.sourceRanges: 192.0.2.10/24 has host bits set; write its network, 192.0.2.0/24
+ingress: {sourceRanges: [192.0.2.10/24]}

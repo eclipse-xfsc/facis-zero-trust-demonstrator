@@ -1,0 +1,54 @@
+{{- if (.Values.connectorRoute | default dict).hop }}
+{{- $r := .Values.connectorRoute }}
+{{- $owner := include "app.connectorOwner" . }}
+# The service's inbound side of the Connector route hop connectorRoute.hop (L3): the entry's pods,
+# connectorRoute.from, on the port. Ingress only; the NetworkPolicy {{ .Values.name }} carries no hop.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.name }}-entry
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/connector-route: {{ $r.route | quote }}
+    ztd.facis.io/connector-hop: {{ $r.hop | quote }}
+    ztd.facis.io/l7-owner: {{ $owner | quote }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "app.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - {{- toYaml $r.from | nindent 10 }}
+      ports:
+        - port: {{ .Values.port }}
+          protocol: TCP
+---
+# The same hop at the mesh layer: the entry's identity, connectorRoute.principal (one of callers), on
+# the port. ALLOW policies add up, so this adds nothing that {{ .Values.name }}-callers does not admit.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Values.name }}-entry
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/connector-route: {{ $r.route | quote }}
+    ztd.facis.io/connector-hop: {{ $r.hop | quote }}
+    ztd.facis.io/l7-owner: {{ $owner | quote }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "app.selector" . | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [{{ printf "%s/ns/%s/sa/%s" .Values.trustDomain $r.principal.namespace $r.principal.serviceAccount | quote }}]
+      to:
+        - operation:
+            ports: [{{ .Values.port | quote }}]
+{{- end }}

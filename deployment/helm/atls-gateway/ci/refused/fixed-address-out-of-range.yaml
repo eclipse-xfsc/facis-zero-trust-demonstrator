@@ -1,0 +1,5 @@
+# A fixed address is an IPv4 address: an octet above 255 is refused here, not by the API server later.
+# expect: ingress.service.loadBalancerIP must be an IPv4 address
+egress: {enabled: false}
+ingress:
+  service: {type: LoadBalancer, loadBalancerIP: 999.999.999.999}

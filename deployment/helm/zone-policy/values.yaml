@@ -67,7 +67,11 @@ proxySocketPolicy:
   # The injected proxy's image, the whole reference. It MUST equal the istiod release's
   # global.proxy.image (deployment/helm/values/istiod.yaml); if the two differ, the policy refuses
   # every injected pod. An Istio upgrade changes both.
-  proxyImage: docker.io/istio/proxyv2:1.31.1@sha256:d86cba0dd1eb15c00b6901c69ce5ae3d2d5f8427a47751098cf8c3ab2a4a62e9
+  proxyImage: docker.io/istio/proxyv2@sha256:d86cba0dd1eb15c00b6901c69ce5ae3d2d5f8427a47751098cf8c3ab2a4a62e9
+  # Per namespace, a proxy image other than proxyImage that the injected proxy may carry there
+  # (namespace: image by digest), e.g. a proxy runtime built for that namespace's workloads. Empty:
+  # every namespace takes proxyImage. Set from the zone file's mesh.namespaceProxyImages.
+  namespaceProxyImages: {}
 
 # One L7 owner per path (templates/validatingadmissionpolicy-l7-owner.yaml, README.md "The L7 owner
 # rule"). The mesh's sidecar is the L7 owner of every path between plane namespaces, so Cilium's proxy
@@ -114,7 +118,7 @@ checks:
 # zone whose rendered rules are not exactly one per row and pair (pairs_coupling). A release that
 # needs pairs between its own pods declares them in its own chart (ztd-openbao), not here.
 #   - name: pdp-adapter-to-tsa                          # the rule is allow-<name>
-#     from: { plane: data, serviceAccount: pdp-adapter }  # or namespace: <ns>; or wholePlane: true
+#     from: { plane: data, serviceAccount: ztd-policy-evaluator }  # or namespace: <ns>; or wholePlane: true
 #     to:
 #       plane: management                               # or namespace: <ns>
 #       podSelector: { app.kubernetes.io/name: tsa-policy-engine }

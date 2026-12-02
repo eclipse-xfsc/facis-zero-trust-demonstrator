@@ -1,0 +1,4 @@
+# The egress's lane out names the peer ingress's address: a loopback address is no peer.
+# expect: egress.peer.address: 127.0.0.1 is in 127.0.0.0/8 (loopback)
+egress:
+  peer: {address: 127.0.0.1}

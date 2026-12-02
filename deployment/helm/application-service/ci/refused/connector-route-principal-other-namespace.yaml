@@ -1,0 +1,10 @@
+# An entry principal outside the release namespace (rendered in default): the bare podSelector of
+# connectorRoute.from admits only the release namespace's pods.
+# expect: connectorRoute.principal ztd-m3-b/ztd-edge is not in the release namespace default
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: ztd-m3-b, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: ztd-m3-b, serviceAccount: ztd-edge}

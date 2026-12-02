@@ -19,6 +19,8 @@
 #   spire-lane-is-narrow        from the gateway's pods, 9988 and 8082 answer, the registration port not
 #   workload-otlp-accepted      a data-plane workload's OTLP is accepted on 4317/4318, another port not
 #   correlated-trace            one trace holds the proxy's span and the echo's child span
+#   silent-component-is-a-gap   a caller that hands on a span and emits no telemetry is the one
+#                               missing parent of the stored trace; with its span exported, none
 #   revocation-probe-reports    the probe reports the status list up, and down when it stops
 #   export-buffered-while-down  telemetry of a 60 s outage of the entry arrives afterwards; a full
 #                               queue counts what it refuses and no workload restarts
@@ -469,6 +471,24 @@ if [ "$ecode" = 200 ] && until_true 90 correlated; then
   services=$(jaeger_trace "$tid" | jq -r '[.data[0].processes[].serviceName] | unique | join(", ")')
   record correlated-trace passed "trace $tid holds the echo's span as the child of a proxy span (services: $services)"
 else record correlated-trace failed "echo HTTP $ecode; trace $tid: $(jaeger_trace "$tid" | jq -c '[.data[0].processes[]?.serviceName]')"; fi
+
+# A component that emits no telemetry. The client application of the request above handed on the span
+# $psid in traceparent and exports nothing, so the trace's spans name $psid as a parent the trace does
+# not hold: that missing parent is the gap, and it is the only one. The control is the same request with
+# the caller's span exported (through the gateway, as a workload's): that trace has no missing parent.
+missing_parents() { # missing_parents <trace id>: the parents the trace's spans name and the trace does not hold
+  jaeger_trace "$1" | jq -r '.data[0] as $t | [$t.spans[].spanID] as $ids
+    | [$t.spans[].references[]? | select(.refType == "CHILD_OF") | .spanID | select(. as $p | $ids | index($p) | not)] | unique | join(",")'
+}
+gap_is() { [ "$(missing_parents "$1")" = "$2" ]; }
+whole() { correlated && gap_is "$tid" ""; }
+gap_tid=$tid; gap_psid=$psid
+tid=$(hex 16); psid=$(hex 8)
+ccode=$(span_json "$tid" "$psid" obs-client | post_otlp traces)
+ecode2=$(client curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "traceparent: 00-$tid-$psid-01" "http://trace-echo.$NSD.svc.cluster.local:8080/correlated")
+if [ "$ecode" = 200 ] && until_true 60 gap_is "$gap_tid" "$gap_psid" && [ "$ccode" = 200 ] && [ "$ecode2" = 200 ] && until_true 90 whole; then
+  record silent-component-is-a-gap passed "trace $gap_tid: the client application handed on span $gap_psid and emits no telemetry; no span of the trace has that ID, and it is the only parent the trace's spans name that the trace does not hold. Trace $tid, the same request with the caller's span exported: no missing parent"
+else record silent-component-is-a-gap failed "trace $gap_tid (silent caller, span $gap_psid): missing parents '$(missing_parents "$gap_tid")'; trace $tid (caller's span exported, HTTP $ccode, echo HTTP $ecode2): missing parents '$(missing_parents "$tid")'"; fi
 
 # ---------------------------------------------------------------- revocation probe
 probe_up() { [ "$(pqv "max(last_over_time(httpcheck_status{zone=\"$ZONE\",http_status_class=\"2xx\",ztd_source=\"collector\"}[10s]))")" = 1 ] && [ -z "$(pqv "max(last_over_time(httpcheck_error{zone=\"$ZONE\",ztd_source=\"collector\"}[10s])) > 0")" ]; }

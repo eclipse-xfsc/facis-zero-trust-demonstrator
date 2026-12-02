@@ -1,0 +1,3 @@
+# A very wide range is an open entry in parts: two /1 ranges cover every IPv4 address.
+# expect: ingress.sourceRanges: 0.0.0.0/1 must be an IPv4 CIDR no wider than /16
+ingress: {sourceRanges: [0.0.0.0/1, 128.0.0.0/1]}

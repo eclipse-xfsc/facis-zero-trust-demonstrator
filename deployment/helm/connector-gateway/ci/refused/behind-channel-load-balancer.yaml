@@ -1,0 +1,4 @@
+# Behind the channel the zone's public address is the attested ingress's: the entry has none.
+# expect: ingress.service.type must be ClusterIP behind the channel
+egress: {enabled: false}
+ingress: {enabled: true, tlsSecret: t, upstream: {name: u}, behindChannel: {enabled: true}}

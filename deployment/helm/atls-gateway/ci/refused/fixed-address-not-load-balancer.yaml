@@ -1,0 +1,5 @@
+# A fixed address belongs to a LoadBalancer Service: on a NodePort or ClusterIP it would be ignored.
+# expect: ingress.service.loadBalancerIP is for a LoadBalancer Service only
+egress: {enabled: false}
+ingress:
+  service: {type: NodePort, loadBalancerIP: 192.0.2.10}
