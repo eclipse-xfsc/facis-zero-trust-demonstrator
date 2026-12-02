@@ -4,8 +4,10 @@
 # too; each port field that sends traffic to Cilium's L7 proxy without a rule (listener, serverNames,
 # terminatingTLS, originatingTLS), and an Envoy configuration of Cilium, fail too; an allow-matrix policy whose owner annotation is removed fails, naming the policy, its namespace
 # and its kind, at both layers (a NetworkPolicy of the umbrella and an AuthorizationPolicy of
-# zone-policy); a dns rule passes; the clean renderings and the committed zone files pass. Every input is
-# written to a temporary directory.
+# zone-policy); a dns rule passes; the channel modes' hops pass with their owner; the composed render of
+# each zone passes, and fails with two owners on one path, with a hop out of the mesh in a channel mode,
+# or with an HTTP upstream port behind a TLS upstream; the clean renderings and the committed zone files
+# pass. Every input is written to a temporary directory.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -134,11 +136,11 @@ expect "a NetworkPolicy of a row without its owner fails, naming the policy, its
   'FAIL planted: ztd NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress: allow-matrix policy of pdp-adapter-to-tsa without the annotation ztd.facis.io/l7-owner' \
   --manifest planted "$work/owner/ztd.yaml"
 plant "$work/zone-policy.yaml" "$work/owner/zone-policy.yaml" '
-for d in named("AuthorizationPolicy", "allow-backend-to-verification-service"):
+for d in named("AuthorizationPolicy", "allow-token-store-to-verification-service"):
     d["metadata"]["annotations"].pop("ztd.facis.io/l7-owner")
     planted = True'
 expect "an AuthorizationPolicy of a pair without its owner fails" 1 \
-  'FAIL planted: zone-policy AuthorizationPolicy ztd-mgmt/allow-backend-to-verification-service: allow-matrix policy of backend-to-verification-service without the annotation' \
+  'FAIL planted: zone-policy AuthorizationPolicy ztd-mgmt/allow-token-store-to-verification-service: allow-matrix policy of token-store-to-verification-service without the annotation' \
   --manifest planted "$work/owner/zone-policy.yaml"
 plant "$work/zone-policy.yaml" "$work/owner/cilium-owner.yaml" '
 for d in named("AuthorizationPolicy", "allow-pdp-adapter-to-tsa"):
@@ -148,7 +150,91 @@ expect "an owner other than sidecar or none fails" 1 \
   "allow-pdp-adapter-to-tsa: allow-matrix policy of pdp-adapter-to-tsa names the L7 owner 'cilium'" \
   --manifest planted "$work/owner/cilium-owner.yaml"
 
-# 5. The clean renderings, and the committed zone files and the CI zone file.
+# 5. The Connector route policies (connector-gateway): an owner contradicting its hop fails, a missing hop
+# fails, the clean renderings of both roles pass.
+gw=$root/deployment/helm/connector-gateway
+helm template connector-gateway "$gw" -n ztd-data -f "$gw/ci/values.yaml" >"$work/gateway.yaml"
+mkdir -p "$work/gateway"
+plant "$work/gateway.yaml" "$work/gateway/swapped.yaml" '
+for d in named("CiliumNetworkPolicy", "ztd-connector-gateway-peer"):
+    d["metadata"]["annotations"]["ztd.facis.io/l7-owner"] = "sidecar"
+    planted = True'
+expect "a gateway-to-peer policy that names the sidecar as owner fails" 1 \
+  "CiliumNetworkPolicy ztd-data/ztd-connector-gateway-peer: Connector route policy of the hop gateway-to-peer names the L7 owner 'sidecar', not none" \
+  --manifest planted "$work/gateway/swapped.yaml"
+plant "$work/gateway.yaml" "$work/gateway/nohop.yaml" '
+for d in named("NetworkPolicy", "ztd-connector-gateway-callers"):
+    d["metadata"]["annotations"].pop("ztd.facis.io/connector-hop")
+    planted = True'
+expect "a Connector route policy without its hop fails" 1 \
+  "NetworkPolicy ztd-data/ztd-connector-gateway-callers: Connector route policy without a known hop" \
+  --manifest planted "$work/gateway/nohop.yaml"
+expect "the clean gateway rendering passes, listing each hop's owner" 0 \
+  'ztd-connector-gateway-peer \(gateway-to-peer\): none' \
+  --manifest clean "$work/gateway.yaml"
+
+# 5b. The channel modes: the Envoy's lane to the attested egress and the entry's admission from the
+# attested ingress are hops inside the mesh, owned by the destination's sidecar.
+helm template connector-gateway "$gw" -n ztd-data -f "$gw/ci/values.yaml" -f "$gw/ci/channel-values.yaml" >"$work/gateway/channel.yaml"
+expect "the channel mode's lane to the attested egress is gateway-to-channel, owned by the sidecar" 0 \
+  'ztd-connector-gateway-channel \(gateway-to-channel\): sidecar' \
+  --manifest channel "$work/gateway/channel.yaml"
+helm template ztd-edge "$gw" -n ztd-m3-b -f "$gw/ci/values.yaml" -f "$gw/ci/behind-channel-values.yaml" >"$work/gateway/behind.yaml"
+expect "behind the channel the entry's admission is channel-to-entry, owned by the sidecar" 0 \
+  'NetworkPolicy ztd-m3-b/ztd-edge-entry \(channel-to-entry\): sidecar' \
+  --manifest behind "$work/gateway/behind.yaml"
+
+# 5c. The composed render of each zone (both charts of the zone in one namespace): it passes as
+# rendered; a second owner on one path fails; a channel mode rendering a hop out of the mesh fails,
+# naming the release and the policy; an upstream Service port the sidecar would read as HTTP fails.
+# shellcheck source=scripts/ci/render-zones.sh
+. "$here/render-zones.sh"
+for z in a b; do
+  render_composition "$root" "$root/deployment/helm/ztd/ci/composition/zone-$z.yaml" "$work/composition-$z" \
+    || { echo "FAIL  the composition zone $z does not render: $render_error"; failures=$((failures + 1)); }
+done
+ca=$work/composition-a/mesh cb=$work/composition-b/mesh
+expect "the composed render of zone A passes" 0 \
+  'composed: .*ztd-connector-gateway NetworkPolicy ztd-data/ztd-connector-gateway-channel \(gateway-to-channel\): sidecar' \
+  --manifest composed "$ca/ztd-atls-gateway.yaml" "$ca/ztd-connector-gateway.yaml"
+expect "the composed render of zone B passes" 0 \
+  'composed: .*ztd-edge NetworkPolicy ztd-m3-b/ztd-edge-entry \(channel-to-entry\): sidecar' \
+  --manifest composed "$cb/ztd-atls-gateway.yaml" "$cb/ztd-edge.yaml"
+mkdir -p "$work/two-owners" "$work/out-of-mesh" "$work/http-upstream" "$work/entry-out"
+plant "$ca/ztd-atls-gateway.yaml" "$work/two-owners/ztd-atls-gateway.yaml" '
+for d in named("NetworkPolicy", "ztd-atls-gateway-callers"):
+    d["metadata"]["annotations"].update({"ztd.facis.io/connector-hop": "outside-to-entry", "ztd.facis.io/l7-owner": "none"})
+    planted = True'
+expect "the attested egress naming another owner than the Envoy for the same path fails, naming both" 1 \
+  "the path ztd-data .*ztd-connector-gateway.* -> .*'egress'.* port 8080 has more than one L7 owner: ztd-atls-gateway NetworkPolicy ztd-data/ztd-atls-gateway-callers says 'none', ztd-connector-gateway NetworkPolicy ztd-data/ztd-connector-gateway-channel says 'sidecar'" \
+  --manifest composed "$work/two-owners/ztd-atls-gateway.yaml" "$ca/ztd-connector-gateway.yaml"
+plant "$ca/ztd-connector-gateway.yaml" "$work/out-of-mesh/ztd-connector-gateway.yaml" '
+docs.append({"apiVersion": "cilium.io/v2", "kind": "CiliumNetworkPolicy",
+             "metadata": {"name": "ztd-connector-gateway-peer", "namespace": "ztd-data",
+                          "annotations": {"ztd.facis.io/connector-route": "egress:zone-b", "ztd.facis.io/connector-hop": "gateway-to-peer", "ztd.facis.io/l7-owner": "none"}},
+             "spec": {"endpointSelector": {"matchLabels": {"io.cilium.k8s.policy.serviceaccount": "ztd-connector-gateway"}},
+                      "egress": [{"toCIDR": ["192.0.2.10/32"], "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]}]}})
+planted = True'
+expect "the Envoy in the channel mode rendering gateway-to-peer fails, naming the release and the policy" 1 \
+  'FAIL composed: ztd-connector-gateway CiliumNetworkPolicy ztd-data/ztd-connector-gateway-peer: the hop gateway-to-peer leaves the mesh, rendered in the channel mode' \
+  --manifest composed "$ca/ztd-atls-gateway.yaml" "$work/out-of-mesh/ztd-connector-gateway.yaml"
+plant "$cb/ztd-edge.yaml" "$work/entry-out/ztd-edge.yaml" '
+for d in named("NetworkPolicy", "ztd-edge-entry"):
+    d["metadata"]["annotations"].update({"ztd.facis.io/connector-hop": "outside-to-entry", "ztd.facis.io/l7-owner": "none"})
+    d["spec"]["ingress"][0]["from"] = [{"ipBlock": {"cidr": "0.0.0.0/0"}}]
+    planted = True'
+expect "the entry behind the channel rendering outside-to-entry fails, naming the release and the policy" 1 \
+  'FAIL composed: ztd-edge NetworkPolicy ztd-m3-b/ztd-edge-entry: the hop outside-to-entry leaves the mesh, rendered in the behind-channel mode' \
+  --manifest composed "$cb/ztd-atls-gateway.yaml" "$work/entry-out/ztd-edge.yaml"
+plant "$cb/ztd-edge.yaml" "$work/http-upstream/ztd-edge.yaml" '
+for d in named("Service", "ztd-edge"):
+    d["spec"]["ports"][0]["name"] = "http"
+    planted = True'
+expect "an attested ingress whose TLS upstream is an HTTP port of the mesh fails" 1 \
+  "ztd-atls-gateway-upstream: the upstream Service ztd-m3-b/ztd-edge port 8443 is named 'http', not a tls port of the mesh" \
+  --manifest composed "$cb/ztd-atls-gateway.yaml" "$work/http-upstream/ztd-edge.yaml"
+
+# 6. The clean renderings, and the committed zone files and the CI zone file.
 expect "the clean renderings pass, listing each owner" 0 \
   'ztd-mgmt/allow-pdp-adapter-to-tsa \(pdp-adapter-to-tsa\): sidecar' \
   --manifest clean "$work/ztd.yaml" "$work/zone-policy.yaml"

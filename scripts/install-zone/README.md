@@ -3,7 +3,7 @@
 Installs one cluster of the demonstrator from its zone file. The zone file's `zone.role` chooses the
 sequence: a **participant zone** (the default; zone A, zone B, kind) or the **demonstrator cluster**
 (IONOS; see [The demonstrator role](#the-demonstrator-role)). A participant zone is installed, from an
-empty cluster that already runs its CNI, as ten Helm releases in a fixed order, each through the
+empty cluster that already runs its CNI, as ten Helm releases (eleven with the admission release) in a fixed order, each through the
 deployment lifecycle step
 (`scripts/lifecycle.sh`: a server-side dry run, then `helm upgrade --install --wait` with rollback
 on failure), each waiting on the previous:
@@ -20,6 +20,7 @@ on failure), each waiting on the previous:
 | 8 | `ztd-openbao` | the management namespace (`ztd-mgmt`) | `deployment/helm/ztd-openbao`, its `openbao` 0.28.3 dependency built from `Chart.lock` | chart defaults + zone facts; also waits for its Jobs, which reach the server through the release's own allow rules |
 | 9 | `otel-node` | `ztd-otel-node` | `opentelemetry-collector` 0.176.1 (pinned in `scripts/tools/pins.env`) | `deployment/helm/values/otel-node.yaml` + derived values |
 | 10 | `otel-gateway` | the management namespace | `opentelemetry-collector` 0.176.1 | `deployment/helm/values/otel-gateway.yaml` + derived values |
+| 11 | `gatekeeper` | `gatekeeper-system` | `deployment/helm/ztd`, the admission release; only with `admission.install: true` | the zone file + `deployment/admission/gatekeeper-values.yaml` + the Gatekeeper image pins; in four stages, through the `ztd-webhook-scope` post-renderer |
 
 The umbrella creates every namespace the later releases install into; the lifecycle step never
 creates one. `ztd-openbao` and the zone gateway come after istiod and the registration rule of
@@ -29,14 +30,22 @@ creates one. `ztd-openbao` and the zone gateway come after istiod and the regist
 the zone's client certificate, the Secret `ztd-telemetry-client` in `ztd-otel-node` and the management
 namespace, which the demonstrator role's step `telemetry-client-certs` creates. `install` stops before
 `otel-node` when that Secret is missing, says so and prints the command; the releases before it stay
-installed. The only namespace the installer creates is the umbrella's release namespace,
-`ztd-system`, which holds the release record and its verification job.
+installed. The installer creates two namespaces: the umbrella's release namespace, `ztd-system`, which holds
+the release record and its verification job, and, for release 11, `gatekeeper-system`, Gatekeeper's
+own. Release 11 renders the admission policy (constraint templates, constraints, exemptions) only where
+the zone file leaves `admission.policy.managedBy` at `helm` (kind, IONOS); on zone A and zone B
+(`argocd`) Argo CD keeps the policy, and the installer waits for it instead of applying it. Release 11, its stages, and the adoption of an admission stack that `scripts/admission/install.sh`
+installed (`ADMISSION_ADOPT=1`) are described in
+[docs/umbrella-chart.md](../../docs/umbrella-chart.md#admission-in-the-umbrella). The umbrella's
+dependencies come from `deployment/helm/ztd/charts`: run `helm dependency build deployment/helm/ztd`
+first, and again after a change to `deployment/helm/admission` or `admission-pool`; the installer
+checks the Gatekeeper chart there against its pinned digest.
 
 ## Usage
 
 ```bash
 ZONE_VALUES=deployment/helm/ztd/zones/<zone>.yaml KUBE_CONTEXT=<context> scripts/install-zone/install.sh plan
-ZONE_VALUES=deployment/helm/ztd/zones/<zone>.yaml KUBE_CONTEXT=<context> scripts/install-zone/install.sh install
+ZONE_VALUES=deployment/helm/ztd/zones/<zone>.yaml KUBE_CONTEXT=<context> scripts/install-zone/install.sh install [release...]
 ZONE_VALUES=deployment/helm/ztd/zones/<zone>.yaml KUBE_CONTEXT=<context> scripts/install-zone/install.sh uninstall
 scripts/install-zone/install.sh render [release...]     # no cluster: what CI runs
 scripts/install-zone/install.sh install [release...]    # only the named releases, in plan order
@@ -55,14 +64,18 @@ scripts/install-zone/install.sh install
 | `ZONE_VALUES` | `deployment/helm/ztd/ci/values.yaml` | the zone file |
 | `KUBE_CONTEXT` | `kind-ztd` | the kubectl context of the zone's cluster |
 | `STEP_TIMEOUT` | `10m` | the timeout of each release |
-| `RENDER_DIR` | unset | with `render`, write each release's manifest there |
+| `RENDER_DIR` | unset | with `render`, write each release's manifest there, and the values it was rendered with (`<release>.values.yaml`) |
 | `INSTALL_ZONE_CACHE` | `~/.cache/ztd-install-zone` | where the pinned charts and the built OpenBao dependency are kept |
+| `ADMISSION_POLICY_TIMEOUT` | `300` | with `admission.policy.managedBy: argocd`, how long each wait for Argo CD's policy (constraint CRDs, then enforced constraints) lasts before the installer stops |
+| `ADMISSION_ADOPT` | unset | `1` lets release `gatekeeper` adopt the objects of `scripts/admission/install.sh`; without it the installer refuses, before anything, a zone that still has them |
 | `TELEMETRY_ZONES` | unset | demonstrator role: `<zone>=<context>[,...]`, the zones whose client certificate `telemetry-client-certs` copies |
 | `TELEMETRY_ZONE_MGMT_NAMESPACE` | `ztd-mgmt` | demonstrator role: the zones' management namespace for that copy |
 
 - **`install`** first renders all the role's releases (or the named ones) with their zone facts, so
   a missing fact or a failed coupling (below) stops the run before anything is installed, and prints
-  the pairs coupling's verdict; then installs them in order. It stops at the first release
+  the pairs coupling's verdict when `zone-policy` is among them; then installs them in order.
+  `install gatekeeper` installs or upgrades the admission release alone, and checks no mesh
+  setting (it labels no plane namespace), so a zone without a mesh, such as IONOS, can take it. It stops at the first release
   that does not reach a ready state, exits non-zero and names the release and the lifecycle step's
   error; the failed release is rolled back. It exits 0 only when every pod in the plane and
   control-plane namespaces is Ready (finished Job pods aside). With release names it installs only
@@ -70,16 +83,17 @@ scripts/install-zone/install.sh install
 - **Idempotent.** Run again, it upgrades every release in place with identical manifests.
 - **`render`** renders every release, or only the ones named; a name that is not one of the role's
   releases (participant: `ztd`, `spire-crds`, `spire`, `istio-base`, `istiod`, `istio-cni`,
-  `zone-policy`, `ztd-openbao`, `otel-node`, `otel-gateway`)
-  stops it with a non-zero exit and the list of valid names, before anything is rendered.
-- **`plan`** lists the role's steps without touching a cluster; `install` against an unreachable
+  `zone-policy`, `ztd-openbao`, `otel-node`, `otel-gateway`; either role: `gatekeeper` when the
+  zone opts in) stops it with a non-zero exit and the list of valid names, before anything is rendered.
+- **`plan`** lists the role's steps (with the admission release when the zone opts in) without touching a cluster; `install` against an unreachable
   cluster prints the same list and refuses to continue, changing nothing.
 - Every command first checks that the zone file exists, and stops with `zone file not found:
   <path>` and a non-zero exit when it does not. `help` (or `-h`, `--help`) prints the usage and
   exits 0; any other word prints the usage and `unknown command '<word>'` on stderr and exits 2.
-- **`uninstall`** removes the releases in reverse order (`otel-gateway`, `otel-node`, `ztd-openbao`, `zone-policy`, `istio-cni`,
-  `istiod`, `istio-base`, `spire`, `spire-crds`, then the umbrella, which takes the namespaces, the
-  OpenBao volume and its bootstrap Secret with it) and
+- **`uninstall`** removes the releases in reverse order (`gatekeeper` when the zone opts in,
+  `otel-gateway`, `otel-node`, `ztd-openbao`, `zone-policy`, `istio-cni`, `istiod`, `istio-base`,
+  `spire`, `spire-crds`, then the umbrella, which takes the namespaces, the OpenBao volume and its
+  bootstrap Secret with it) and
   removes the CRDs each release owned, including the ones Istio's `base` chart marks to be kept by
   Helm. Delete the workloads in the plane namespaces first: a pod that still mounts the SPIFFE CSI
   volume when the driver goes holds its namespace in `Terminating`.

@@ -1,0 +1,8 @@
+# Render-only: the egress role in the channel mode (zone A's gateway sending its TLS to zone B's entry
+# through the attested egress of its namespace), layered on ci/values.yaml.
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+    clientTlsSecret: ztd-connector-gateway-client-tls

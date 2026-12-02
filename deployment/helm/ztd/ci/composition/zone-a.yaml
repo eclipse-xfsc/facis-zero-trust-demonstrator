@@ -1,0 +1,26 @@
+# The composition's zone A, render-only (scripts/ci/render-zones.sh, render_composition): layered on
+# deployment/helm/ztd/ci/values.yaml, with the attested gateway's egress in the data plane, and beside it
+# the Connector's zone gateway in its channel mode (zone-a.ztd-connector-gateway.yaml, same namespace).
+# Documentation addresses and placeholder material only; never deploy it.
+zone:
+  name: zone-a
+atlsGateway:
+  install: true
+  namespace: ztd-data
+  values:
+    image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    tlsSecret: atls-gateway-tls
+    trustCaCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+    attestation:
+      metadataCaCert: |
+        -----BEGIN CERTIFICATE-----
+        MIIBfake
+        -----END CERTIFICATE-----
+    egress:
+      enabled: true
+      callers:
+        - { serviceAccount: ztd-connector-gateway, podSelector: { app.kubernetes.io/name: ztd-connector-gateway } }
+      peer: {name: zone-b, address: 192.0.2.10, identity: spiffe://zone-b/gateway}

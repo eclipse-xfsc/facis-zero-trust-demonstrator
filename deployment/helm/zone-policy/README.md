@@ -75,17 +75,26 @@ naming a path, a method, a host or an address:
   the umbrella's `allowMatrix` row, and an intra-plane pair, which names none, records `sidecar`. The
   rules themselves take no L7 decision (no path, method or host); the owner is the destination's
   sidecar, and [the L7 owner rule](#the-l7-owner-rule) keeps Cilium from adding a second one.
+- **Caller identity over XFCC.** `xfcc-sanitize-set`, an `EnvoyFilter` in the root namespace, sets
+  `forward_client_cert_details: SANITIZE_SET` on every inbound sidecar: the destination replaces any
+  `X-Forwarded-Client-Cert` a client sent with the one it builds from the certificate it verified,
+  so the guard and the token store, which take their caller from it, see only the authenticated
+  caller. It is mesh-wide and not per pod because the proxy rule below refuses `proxy.istio.io/config`
+  and any `PROXY_CONFIG` but `{}`; `meshConfig.defaultConfig.proxyHeaders` would be written into
+  every pod's `PROXY_CONFIG` by the injector.
 - **The denial log.** `mesh-default`, a `Telemetry` in the mesh root namespace, enables the
   access-log provider `denialLog.provider` (`denial-log`, defined by the `istiod` release in
   `deployment/helm/values/istiod.yaml`) with the filter
-  `response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied")`:
-  only the requests (HTTP) and connections (TCP) the proxy's authorization refused. The filter is
+  `response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied") || response.code_details == "filter_chain_not_found"`:
+  only the requests (HTTP) and connections (TCP) the proxy's authorization refused, and the
+  connections without mutual TLS a STRICT listener closed. The filter is
   on the authorization decision, not on the status code, so an application's own `403` and every
   served request leave no line. The destination's proxy writes one JSON line to its stdout with the
   caller's SPIFFE ID (`source`), its own (`destination`), the authority, the code and the decision
   detail (`rbac_access_denied_matched_policy[none]`); read it with
-  `kubectl logs <pod> -c istio-proxy`. A workload refused during the mutual TLS handshake (no
-  SPIRE entry) presents no identity, so it leaves no such line.
+  `kubectl logs <pod> -c istio-proxy`. A workload outside the mesh (no proxy, or no
+  SPIRE entry) presents no identity, so no line names it: the listener logs its closed connection
+  with an empty `source`, the detail `filter_chain_not_found` and the caller's `address`.
 
 The pairs come from three places, rendered by one template here or by the release that owns them:
 
@@ -332,7 +341,7 @@ uninstall or roll back this release; the `l7Owner` record is inert without the r
 | `proxySocketPolicy.name` | `proxy-takes-spire-socket` | Name of the admission policy and its binding |
 | `proxySocketPolicy.volume`, `proxySocketPolicy.mountPath`, `proxySocketPolicy.driver` | `workload-socket`, `/var/run/secrets/workload-spiffe-uds`, `csi.spiffe.io` | The volume, mount path and CSI driver every mesh proxy must have; those of Istio's `sidecar` template and the istiod values file |
 | `proxySocketPolicy.statusPort` | `15020` | The proxy's status port, the one inbound port the capture rule lets the injector exclude; must equal the `istiod` release's `global.proxy.statusPort` (integer, required) |
-| `proxySocketPolicy.proxyImage` | `docker.io/istio/proxyv2:1.31.1@sha256:d86c…` | The injected proxy's whole image reference, by digest; the proxy rule admits no other image for a mesh proxy; must equal the `istiod` release's `global.proxy.image` (string, required) |
+| `proxySocketPolicy.proxyImage` | `docker.io/istio/proxyv2@sha256:d86c…` | The injected proxy's whole image reference, by digest; the proxy rule admits no other image for a mesh proxy; must equal the `istiod` release's `global.proxy.image` (string, required) |
 | `pairs` | `[]` | The declared pairs, each `{name, from: {plane\|namespace, serviceAccount \| wholePlane: true}, to: {plane\|namespace, podSelector, ports?}, l7Owner?}` (`l7Owner`: `sidecar` or `none`, default `sidecar`, rendered as the annotation `ztd.facis.io/l7-owner`); each renders `allow-<name>` in the destination's namespace. Filled by the installer from the umbrella's `allowMatrix` and `intraPlanePairs` |
 | `planes.management.namespace`, `planes.data.namespace` | `""` | The namespaces a pair's `plane` resolves to (zone facts; required when a pair names that plane) |
 | `denialLog.provider` | `denial-log` | The `istiod` release's access-log provider the `Telemetry` `mesh-default` enables for denials; must equal the provider's name in `deployment/helm/values/istiod.yaml` |
