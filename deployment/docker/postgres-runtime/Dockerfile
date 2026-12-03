@@ -11,5 +11,5 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
 FROM docker.io/library/postgres@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
 COPY --from=gosu /out/gosu /usr/local/bin/gosu
 
-# Apply the distribution security updates for Kerberos, libxml2 and libxslt.
-RUN apk upgrade --no-cache krb5-libs libxml2 libxslt
+# Apply the distribution security updates for Kerberos, libxml2, libxslt and BusyBox (CVE-2026-140044, fixed in 1.37.0-r32).
+RUN apk upgrade --no-cache krb5-libs libxml2 libxslt busybox busybox-binsh ssl_client
