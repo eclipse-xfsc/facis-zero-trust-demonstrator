@@ -1,0 +1,3 @@
+# The resolver is named by its origin; the resolve path is the gateway's to append.
+# expect: train.tcr must be the resolver's origin
+train: {enabled: true, tcr: http://tcr.ztd-mgmt.svc.cluster.local:8080/tcr/v1/resolve}

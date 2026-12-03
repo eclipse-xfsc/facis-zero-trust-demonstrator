@@ -1,0 +1,16 @@
+apiVersion: v2
+name: estserver
+description: >-
+  The zone's enrolment server: CMC's estserver, in the management plane. It serves the zone's
+  pipeline-signed reference metadata to the zone's attester over TLS (ADR-0011, class 3) and enrols
+  nothing: the software driver creates its own key, and the token store is empty.
+type: application
+version: 0.1.0
+appVersion: "0.9.15"
+keywords:
+  - facis
+  - zero-trust
+  - attestation
+sources:
+  - https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator
+  - https://github.com/Fraunhofer-AISEC/cmc

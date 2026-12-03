@@ -1,0 +1,9 @@
+# A CA makes no sense for an http origin: the value is a mistake about the origin.
+# expect: train.caCert needs an https train.tcr
+train:
+  enabled: true
+  tcr: http://tcr.ztd-mgmt.svc.cluster.local:8080
+  caCert: |
+    -----BEGIN CERTIFICATE-----
+    MIIBfake
+    -----END CERTIFICATE-----

@@ -1,0 +1,8 @@
+# The TRAIN check against a resolver reached over TLS: its CA rendered as a ConfigMap and mounted.
+train:
+  enabled: true
+  tcr: https://tcr.ztd-mgmt.svc.cluster.local:8443
+  caCert: |
+    -----BEGIN CERTIFICATE-----
+    MIIBfake
+    -----END CERTIFICATE-----

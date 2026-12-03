@@ -1,0 +1,3 @@
+# A name longer than a Kubernetes name may be.
+# expect: at most 63 characters
+name: ztd-estserver-with-a-name-far-too-long-to-be-a-kubernetes-object-name

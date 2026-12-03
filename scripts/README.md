@@ -6,12 +6,18 @@ Bash is the language for scripts under `scripts/` per the Technical Development 
 
 | Script | What |
 |---|---|
-| `lifecycle.sh` | deploy or uninstall one Helm release: server-side dry run, then upgrade with rollback; the ORCE lifecycle node runs it |
-| `install-zone/install.sh` | install, upgrade, render or uninstall a cluster from its zone file, each release through `lifecycle.sh`: a participant zone (ten releases, the telemetry collectors last) or the demonstrator cluster (the observability backends); `telemetry-client-certs` copies each zone's client certificate |
+| `lifecycle.sh` | deploy or uninstall one Helm release: server-side dry run, then upgrade with rollback; the ORCE lifecycle node runs it. With `LIFECYCLE_PUBLISH_RECORD` the TRAIN publication step gates the deploy: `publish` proven before the dry run, `prune` after the release is ready; `lifecycle_test.sh` holds it to that against stubs |
+| `install-zone/install.sh` | install, upgrade, render or uninstall a cluster from its zone file, each release through `lifecycle.sh`: a participant zone (ten releases, the telemetry collectors last) or the demonstrator cluster (the observability backends); `telemetry-client-certs` copies each zone's client certificate; `attestation-material` verifies a zone's signed attestation material and delivers it to the zone's attester (cases: `install-zone/attestation-material_test.sh`) |
 | `dev/kind-cilium-up.sh` | the local kind cluster with Cilium chained (`cni.exclusive=false`) |
 | `dev/kind-cert-manager-up.sh` | cert-manager on kind (pinned), for the demonstrator role that shares the cluster |
 | `verify-umbrella/verify.sh` | evidence for the umbrella chart alone on kind |
+| `verify-train-allow-list/verify.sh` | the TRAIN allow list of the zone entry (ZT-18) on local Docker services: our TSPA image publishes a trust list naming one counter-connector; the listed one is served, an unlisted or withdrawn one refused, and every one refused while the TSPA is stopped ([TRAIN allow list](../docs/connector.md#train-allow-list-of-the-zone-entry-zt-18)) |
+| `verify-tsa-policy/verify.sh` | the TSA policy proof on kind: allow under bundle v1, deny under v2 without restart, refused bundles, rollback, decision log ([TSA policy evaluation](../docs/tsa-policy.md#proof)) |
+| `supplychain/publish-tsa-bundle.sh` | pack, sign, push and sign a Rego bundle for the TSA; prints its digest reference |
 | `verify-mesh-identity/verify.sh` | evidence that the mesh identities are SPIRE's, the whole zone on kind |
+| `verify-plane-separation/verify.sh` | executes the plane-separation allow matrix against an installed zone and attributes every refusal to its layer (network, mesh); `verify-plane-separation/plan.sh` the part that reads no cluster (rows, cross-check, probe plan, per-row decision), sourced; `verify-plane-separation/verify_test.sh` its offline cases |
+| `verify-atls-gateway/verify.sh` | two kind zones, each a participant zone through `install-zone` with the enrolment server (`ztd-estserver`), the attester (`ztd-cmcd`) and the attested-channel gateway (`ztd-atls-gateway`) built from the working tree and provisioned as the pipeline does: a call each way over the mutually attested channel with both ends' records compared, a plain-TLS stranger refused at the entry, the attester away and back, the configuration tampered and restored, and the TRAIN check with the resolver stand-in: both ways accepted, then each refusal with its code at both of zone B's roles ([docs/atls-gateway.md](../docs/atls-gateway.md)) |
+| `lib/` | sourced by the cluster proofs, never run: `proof.sh` (CI refusal, context guard, run directory, check accounting, redaction), `probe.sh` (placement, probes and outcome classes, denial log, Cilium reads, capture-rule lift, routing check), `doc-table.sh` (the heading-based reader of the architecture document's tables, shared with `check-plane-separation.sh`) |
 | `verify-cni-chaining-upgrade/verify.sh` | evidence that the CNI chain (Istio after Cilium) survives a Cilium upgrade, from the zones' version to the pin, on a disposable kind cluster |
 | `verify-observability/verify.sh` | evidence that the observability stack collects, carries, stores and alerts within 30 s; kind, or a zone with the demonstrator cluster |
 | `verify-observability/test-alert-rules.sh`, `check-rendered-images.sh` | the alert rules and the detection budget; the observability images pinned and licensed (no cluster, CI) |
@@ -19,6 +25,13 @@ Bash is the language for scripts under `scripts/` per the Technical Development 
 | `ci/check-charts.sh` | the chart quality gate: lint, render and (release) server dry-run of every chart; `ci/check-charts_test.sh` its cases |
 | `ci/check-policy-addresses.sh` | no address in a policy: renders the umbrella, `zone-policy` and `ztd-openbao` with every shipped zone file and the CI zone file and fails on any `ipBlock`, CIDR rule or address literal in a NetworkPolicy, CiliumNetworkPolicy or AuthorizationPolicy; `ci/check-policy-addresses_test.sh` its cases |
 | `ci/check-policy-l7-owner.sh` | one L7 owner per path: the same renderings, failing on any Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an `http`, `kafka`, `l7` or `l7proto` rule, `listener`, `serverNames`, `terminatingTLS`, `originatingTLS`), on any Cilium Envoy configuration and on any allow-matrix policy without its `ztd.facis.io/l7-owner`; `ci/check-policy-l7-owner_test.sh` its cases (the shared render path is `ci/render-zones.sh`) |
+| `train-publish/publish.sh` | publish an attested component's reference measurement into TRAIN through the TSPA before its rollout and prune it after; the read-back of the trust list is the proof, `publish_test.sh` the fast test |
+| `train-trust-list/reconcile.sh` | make a trust framework's TRAIN trust list follow `deployment/train/trust-lists/<framework>.json`: `validate` and `diff` for the pull request, `plan`, `apply` (PUT, PATCH, DELETE of the entries it marks as its own, read-back as the proof) and `verify` for drift; `reconcile_test.sh` the fast test |
+| `verify-train-trust-list/verify.sh` | evidence for the reconciliation against the real TSPA on kind: the repository's file applied, an issuer renamed and removed with the time to the read-back against the 300 s window, the publisher's entry untouched, conflict, tokens, zones refused without a zone manager |
+| `verify-train-publish/verify.sh` | evidence for the publication step against the real TSPA on kind: real measurement records, the publisher gating a stand-in's rollouts through the induced days of `matrix.tsv`, pod imageID equal to the published digest; `.github/workflows/train-publish.yml` runs it with the TSPA image cached |
+| `train-resolve/fake_tcr.py` | the Trust Content Resolver's resolve API as a stand-in over a real or stand-in trust list: pointers resolved through DNS or given, the entry whose lookup key equals the issuer returned as the TCR returns it; `--vc-unverified` and `--fail` induce what a verifier must refuse |
+| `train-resolve/resolve_test.sh` | the TRAIN resolution's fast cases: the publisher's entries in the TSPA stand-in, the resolver stand-in over them, the probe `cmd/train-resolve-probe` verifying peers with `internal/trainresolve`; accepted, cache, mismatch, no measurement, unknown zone, not published, zero values, rolling update, removal within the TTL, unverified credential, resolver failing or down |
+| `verify-train-resolve/verify.sh` | evidence for the TRAIN resolution against the real TSPA and name server on kind: the zones' PTR records, the publisher's entry under the peer's identity, every verdict with its reason code, the removal refused within the real 300 s window, the resolver down or failing; `.github/workflows/train-publish.yml` runs it with the TSPA image cached |
 
 ## Guard policy-hook proofs (`verify-policy-hook/`)
 
@@ -60,6 +73,91 @@ pull request that touches the hook, uploads the records as an artefact and write
 the job summary; those are the numbers of a Linux host. `envoy/` holds the three bootstrap
 templates the probe renders.
 
+## Attestation evidence provisioning (`attestation-provision/`)
+
+`attestation-provision/prove.sh` provisions every zone's mock attestation evidence from its file in
+`deployment/attestation/`, from zero: the pinned `cmcd`, `estserver` and `metatool`, a throwaway
+PKI, one `estserver` and one `cmcd` per zone as plain processes, and the gateway's startup check
+against each `cmcd`. It then changes one measurement and shows the evidence change, refuses
+reference values signed outside the metadata CA, shows that reference values signed with the
+`estserver`'s own key are refused by the other zone's `cmcd`, and that a `cmcd` started without its
+`estserver`, or without trust in its certificate, has no evidence that verifies. Needs Linux (it
+refuses to start elsewhere, exit status 125), go, jq and openssl; `--out DIR` keeps the records and
+logs. See [docs/attestation-provisioning.md](../docs/attestation-provisioning.md).
+
+`attestation-provision/sign.sh` is the signing step both that proof and the release pipeline run:
+for each zone file it renders, signs the reference values with CMC's `metatool` and the key it is
+given (`--key`, a file or `env://VAR`, an unencrypted ECDSA P-256 key that reaches `metatool` on
+standard input; `--cert`, `--ca`), verifies the result as delivery does, and leaves the zone's
+material under `--out DIR/<zone>/`. `sign.sh --build-tools DIR` builds the two tools it runs, which
+the pipeline does before any step holds the key. `attestation-provision/sign_test.sh` runs the step
+as the pipeline does and holds it to its refusals. The key's source in the pipeline, its check and
+the ceremony that creates one are `supplychain/metadata-key-source.sh`, `metadata-check-key.sh` and
+`metadata-key-ceremony.sh` (cases: `supplychain/metadata-keys_test.sh`).
+
+## Attested channel proofs (`atls-probe/`)
+
+Three scripts prove the behaviour of the attested channel (`internal/atls`) between separate
+processes and against real `cmcd` attesters. They run everything as plain processes on one machine
+— no container, no cluster: two `cmcd` (one per zone, built from the CMC version `go.mod` pins) and
+the probe `cmd/atls-probe`.
+
+| Script | Proves | Passes only when |
+|---|---|---|
+| `atls-probe/prove-mutual-handshake.sh` | Two processes complete a mutually attested handshake and derive the same channel binding | both records show an established channel with verdict `success`, each end saw the expected peer, and both hold the same 32-byte binding |
+| `atls-probe/prove-tampered-binding.sh` | A report bound to another TLS session is refused | a relay between client and server forwarded the attestation exchange, both ends refused with `ErrBindingMismatch`, and no application data crossed |
+| `atls-probe/prove-session-loss.sh` | Session loss is recorded: server killed, client killed, `cmcd` killed with a channel open and during a handshake, server frozen (half-open) | every scenario ran from an established channel and left its findings, with one reconnect attempt each |
+
+```sh
+scripts/atls-probe/prove-mutual-handshake.sh                   # writes the git-ignored .dev/atls-evidence/mutual-handshake/
+scripts/atls-probe/prove-tampered-binding.sh
+scripts/atls-probe/prove-session-loss.sh                       # about one minute
+scripts/atls-probe/prove-mutual-handshake.sh --out /tmp/run    # writes /tmp/run/mutual-handshake/ instead
+scripts/atls-probe/prove-mutual-handshake.sh --summary         # also writes the summary the repository keeps
+scripts/atls-probe/prove-mutual-handshake.sh --verify DIR      # runs nothing: checks what is already in DIR
+scripts/atls-probe/summary.sh [DIR]                            # the verdicts under DIR as a Markdown table
+```
+
+They need `go`, `git`, `jq` and bash 5. Each run:
+
+1. builds `cmcd` and the probe into a temporary directory;
+2. generates fresh fixtures there, valid for one hour — a CA, a certificate and key, signed
+   metadata and a `cmcd` configuration per zone — with the env-gated test
+   `TestWriteFixtures` of `internal/atls/atlstest` (`ATLS_FIXTURE_DIR`);
+3. starts one `cmcd` per zone on a free port and checks that each produces reports with metadata
+   that both verify (`TestCmcdReports`, `ATLS_FIXTURE_CMCD_CHECK`);
+4. runs the probe processes and checks the proof on their JSON records;
+5. writes the records, the logs, `environment.json` (commit, Go and CMC versions, date, host kind)
+   and `verdict.txt` to the output folder, and removes the temporary directory with its keys.
+
+The full output of a run never goes into the repository. With `--summary` a passing run also
+writes its summary to `docs/evidences/cmc-atls-channel-binding/<proof>/`: `verdict.txt` and
+`environment.json`, and `reconnect-findings.md` for the session-loss proof. `--verify DIR` checks
+the records when `DIR` is the full output of a run; on a folder that holds only the summary, such
+as the committed one, it checks the recorded verdict and says so.
+
+The scripts stop every process they started, also when interrupted. In the copied logs the
+temporary directory appears as `<work>` and the host name as `<host>`; private keys never leave the
+temporary directory.
+
+| Variable | Effect |
+|---|---|
+| `ATLS_HOST_KIND` | what `environment.json` records the run as: `local` (default), `ci` (default on GitHub Actions) or `target-cluster` |
+| `ATLS_CMCD_BIN` | use this `cmcd` binary instead of building one |
+| `ATLS_SESSION_LOSS_LIMIT` | seconds a surviving end is given to observe an error in `prove-session-loss.sh` (default 15) |
+| `ATLS_KEEP_WORK` | keep the temporary directory, keys included, for inspection |
+
+The summaries in the repository are produced by running the scripts locally with `--summary` and
+committing the result. The workflow `.github/workflows/atls-channel-binding.yml` re-runs them with
+`--out` outside the checkout to verify that the proofs reproduce, and uploads the full output of
+its run as the artefact `atls-channel-binding-evidence`; it never writes the committed evidence.
+
+`atls-probe/prove-isolation.sh` is the fourth proof: it regenerates the three text files under
+`docs/evidences/cmc-atls-channel-binding/wrapper-isolation/` (the import guard, the wrapper test
+run and the freeze of the exported API), or writes them to `--out DIR`. It needs `go`, `git` and
+`golangci-lint` (on `PATH`, or `GOLANGCI_LINT=`) and starts no `cmcd`.
+
+`lib.sh` holds what the three channel proofs share and is not run on its own.
 ## Token-store chart lifecycle and readiness (`verify-token-store/`)
 
 `verify.sh` proves the token-store chart's lifecycle and the service's readiness on a throwaway
@@ -81,18 +179,35 @@ the directory `scripts/tools/install.sh kind kubectl` installed to. The
 `Token store` workflow runs it on every change to the store, its image, its chart or the pinned
 images. Design: [Token store](../docs/token-store.md).
 
+## Token-store failure catalogue (`verify-token-store-failures/`)
+
+`verify.sh` proves the token store's failure matrix on a throwaway kind cluster: the store from the
+chart in runtime mode on PostgreSQL and OpenBao from the pinned images, the real connector from the
+working tree as the peer zone's issuer with one route registered through dynamic client
+registration, and the script as the guard, substituting and replay-checking with the forwarded
+client certificate the sidecar would set. One failure at a time: a caller and a target the routes
+refuse, a replay storm, PostgreSQL unreachable and PostgreSQL crash-recovered, OpenBao unreachable,
+the issuer down through a renewal, every token expired, a renewer that died holding its claim. Each
+row is recorded with the status, the reason code, the readiness words and the audit rows the
+design documents for it; recovery is the dependency coming back, and every statement the script
+ran against the database is listed. Records, `matrix.tsv` and the verdict go to `--out` (default
+the git-ignored `.dev/token-store-failures/`); the matrix is in its
+[README](verify-token-store-failures/README.md). Needs docker, helm, kind, kubectl, curl, jq and
+openssl. The `Token store` workflow runs it as its own job.
+
 ## Connector chart and registration path (`verify-connector/`)
 
 `verify.sh` proves the connector chart and its registration path on a throwaway kind cluster: both
 images built from the working tree, PostgreSQL and OpenBao from the pinned images with the
-connector's Secrets and transit key prepared; the token-store chart applying the schema and the
-connector chart installed and ready on all four checks; a client registered by a pod running
+connector's Secrets and transit key prepared; the connector chart installed, its hook applying the
+schema with the token-store image, and ready on all four checks; not ready (`schema_behind`) once
+the newest migration is reverted, and ready again after an upgrade whose hook applies it; a client registered by a pod running
 `connector register` out of the connector's image, with credentials of the right shape and the
 secret in no record; a registration the policy refuses, exit 1 with its specific error; exactly the
 two `registration.*` rows in `audit_event` and the two IF-01 events on the connector's stdout,
 correlated with the two requests; no secret, token or header in any record; the pod as its own
 ServiceAccount with the identity label and no restart; a clean drain; and an uninstall that leaves
-the schema empty. Records and the verdict go to `--out` (default the git-ignored
+the schema in place. Records and the verdict go to `--out` (default the git-ignored
 `.dev/connector-evidence/`). Needs docker, helm, kind, kubectl, curl and jq, and the pinned Istio CRDs
 for the chart's PeerAuthentication (`BIN=`'s `istio-crds/`, or fetched); `BIN=` as above. The
 `Connector` workflow runs it on every change to the connector, its image, either chart, the proof

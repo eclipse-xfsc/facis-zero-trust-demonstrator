@@ -1,0 +1,3 @@
+# The resolver is reached by Service name over the umbrella's lane, never by address.
+# expect: never an address
+train: {enabled: true, tcr: http://192.0.2.5:8080}

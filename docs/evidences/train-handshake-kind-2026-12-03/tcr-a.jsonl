@@ -1,0 +1,20 @@
+{"ts": 1796295596.4422448, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295606.442554, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295616.4433823, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295626.4437134, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295636.4436285, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295646.4436522, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295656.444778, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295666.4468462, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295676.444768, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295686.4453473, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295696.4454324, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295706.4461281, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295716.4449384, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295726.44558, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295736.444156, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295746.4441051, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295756.4465523, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295766.4439347, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295775.7129753, "method": "POST", "path": "/tcr/v1/resolve", "status": 200, "body": {"issuer": "spiffe://zone-b/gateway", "trustSchemePointers": ["zone-b"]}}
+{"ts": 1796295775.9020944, "method": "POST", "path": "/tcr/v1/resolve", "status": 200, "body": {"issuer": "spiffe://zone-b/gateway", "trustSchemePointers": ["zone-b"]}}
