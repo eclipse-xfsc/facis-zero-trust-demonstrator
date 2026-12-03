@@ -282,7 +282,16 @@ verification:
 # pods hold a mesh identity from their first start. The schema refuses the values this chart once
 # took for it (openbao.enabled and the rest of openbao.*, openbaoBootstrap, openbaoExternal), and
 # any other key under `openbao`: no release of a zone is placed on a node by its zone file.
+#
+# openbaoServiceTokens: the components of the zone that sign with OpenBao transit, one entry each
+# (name, transitMount, optional period). This chart renders nothing from it; the installer passes it
+# to ztd-openbao as bootstrap.serviceTokens, whose bootstrap issues each a transit engine pair, a
+# policy and a periodic token in the Secret ztd-openbao-<name> (docs/secrets.md, service tokens).
 # --------------------------------------------------------------------------------------------
+openbaoServiceTokens: []
+# - name: ocm-wallet          # Secret ztd-openbao-ocm-wallet, policy ztd-svc-ocm-wallet
+#   transitMount: ocm/zone-a  # the component's own transit engine
+#   period: 768h              # default
 
 # --------------------------------------------------------------------------------------------
 # Telemetry export (participant role; docs/adr/0017-central-observability-backends.md). A zone sends

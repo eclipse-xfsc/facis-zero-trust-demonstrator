@@ -19,9 +19,12 @@ of those two layers the *Kubernetes network policy layer*, a layer and not a res
 zones it is enforced by Cilium, through Kubernetes `NetworkPolicy` objects and, where a source is not
 a pod, `CiliumNetworkPolicy` objects. In this section *NetworkPolicy* names that layer. The
 management-plane components whose placement is not yet recorded, TRAIN (TCR and TSPA), the TSA
-policy engine and OCM, are drawn outside both zones under the same rule until their placement is
-decided; the four provisional rows of the allow matrix are theirs. A workload without an SVID or
-running an unsigned image cannot join or start. The demonstrator cluster (IONOS) is drawn as its own
+policy engine and OCM's verification service, are drawn outside both zones under the same rule until
+their placement is decided; the four provisional rows of the allow matrix are theirs. OCM's wallet
+lane (the organisation's signer, credential storage and credential retrieval, with its `did:web`
+document) is placed: it runs in each zone's management plane ([OCM wallet](ocm-wallet.md),
+ADR-0014), and the diagram will show it once the verification service is placed with it. A workload
+without an SVID or running an unsigned image cannot join or start. The demonstrator cluster (IONOS) is drawn as its own
 grouping outside both trust domains: it holds the observability backends, a recorded placement
 ([Observability placement](#observability-placement-zt-55-zt-26)), and each zone has one outward
 edge to it, from its management plane: the ZT-26 observability export. No edge leads from it into a
@@ -69,7 +72,7 @@ source — not who supplies the service; see the allow matrix below.
 | Policy Engine | TSA policy engine (Trust Services API) | Client-supplied | [External XFSC components](dependencies.md#external-xfsc-components) |
 | TRAIN | TCR (trust-list resolution); TSPA (trust-list publication) | Client-supplied | [External XFSC components](dependencies.md#external-xfsc-components); [TSPA in the ZT-35 flow](tspa-publish-api.md#3-what-tspa-is-in-the-zt-35-flow) |
 | SPIRE control plane | SPIRE server and its controller-manager | Project-built | [Workload identity](environments/osc.md#3-workload-identity) |
-| OCM | OCM W-Stack, used by the backend as the credential verification service | Client-supplied | [External XFSC components](dependencies.md#external-xfsc-components) |
+| OCM | OCM W-Stack: the wallet lane (signer, credential storage, credential retrieval, one release per organisation, in the zone's management plane) is packaged and run by the project from the published XFSC images; the verification service the backend calls is the next slice | Client-supplied software, project-packaged | [OCM wallet](ocm-wallet.md); [External XFSC components](dependencies.md#external-xfsc-components) |
 | Observability stack | the zone's OpenTelemetry collectors (the zone gateway and the node collectors); the backends on the demonstrator cluster: the receiving collector, Prometheus, Jaeger | Project-built | [Observability placement](#observability-placement-zt-55-zt-26); [ADR-0017](adr/0017-central-observability-backends.md); [Operations](environments/osc.md#operations) |
 | Attestation | cmcd, the per-zone CMC daemon, and its enrolment server (estserver) | Project-built | [Specifications](specifications.md); [trust boundary between the zones](environments/osc.md#7-the-trust-boundary-between-the-zones) |
 

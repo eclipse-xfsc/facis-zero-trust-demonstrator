@@ -77,6 +77,7 @@ declared derogation of the preferred stack first (`docs/workload-identity.md`).
 | `verification.enabled` | `true` | Post-install job that reads the layout back and fails the release if it is wrong |
 | `verification.image` | `curlimages/curl` by digest | Image of the verification job |
 | `openbao.*`, `openbaoBootstrap`, `openbaoExternal` | unset | Refused by the schema: the chart installs no OpenBao (below), and no zone file places the release `ztd-openbao` on a node |
+| `openbaoServiceTokens[]` | `[]` | Not rendered here: the installer passes it to `ztd-openbao` as `bootstrap.serviceTokens`, the components that sign with OpenBao transit (`name`, `transitMount`, `period`); see [Secrets, service tokens](../../../docs/secrets.md#service-tokens) |
 
 The chart installs no OpenBao. The secret store is the release `ztd-openbao`, the last of a zone,
 from [deployment/helm/ztd-openbao](../ztd-openbao/README.md); its placement, bootstrap, manual unseal

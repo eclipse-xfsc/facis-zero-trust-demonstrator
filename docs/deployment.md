@@ -55,6 +55,25 @@ hook-weight scheme and the evidence are in [Umbrella chart](umbrella-chart.md) a
 [Workload identity](workload-identity.md), and chart values are documented with each chart under
 `deployment/helm/`.
 
+### Components after the umbrella
+
+Each component installs into the plane the layout gives it, with its own chart and its own README
+under `deployment/helm/`. The OCM W-Stack wallet lane installs into the management plane: the
+zone's stores once, then one wallet per organisation of the zone. The zone file must already name
+the wallet's service token (`openbaoServiceTokens`, which the installer passes to `ztd-openbao`;
+[Secrets](secrets.md#service-tokens)), and the zone supplies the wallet's TLS certificate Secret:
+
+```bash
+helm upgrade --install ocm-backbone deployment/helm/ocm-backbone -n ztd-mgmt \
+  -f <zone values> --wait --wait-for-jobs
+helm upgrade --install ocm-wallet deployment/helm/ocm-wallet -n ztd-mgmt \
+  -f <zone values> --wait --wait-for-jobs
+```
+
+They uninstall in the reverse order; the backbone keeps its Cassandra claim across uninstalls by
+design. What the lane is, how the DID document is served and what survives a restart are in
+[OCM wallet](ocm-wallet.md) and the charts' READMEs under `deployment/helm/ocm-*/`.
+
 ### Admission policy from Git
 
 Gatekeeper, the provider and the policy catalogue install with `scripts/admission/install.sh`
