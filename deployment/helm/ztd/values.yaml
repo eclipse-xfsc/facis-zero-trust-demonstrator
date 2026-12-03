@@ -56,6 +56,61 @@ planes:
   namespaceLabels: {}
 
 # --------------------------------------------------------------------------------------------
+# Admission (ZT-02, ZT-36; deployment/admission). true labels the data-plane namespace
+# (planes.data.namespace) and every tenant entry of planes.extra (tenant: true, ZT-53) - never the
+# management plane, another extra plane namespace or a control-plane namespace - with
+# facis.ztd/admission-proof=true, which puts its
+# workloads under the Gatekeeper image policy: digest references, allowed repositories or the digest
+# allow-list, signature and attestations, naming. Gatekeeper and the provider must be installed and
+# the injected Istio proxy digest allow-listed first (admissionProvider.trust.allowedDigests, or
+# scripts/admission/install.sh ALLOWED_DIGESTS); run scripts/admission/preflight-data-plane.sh
+# <namespace> before turning it on. With the label, a Gatekeeper or provider outage denies admission
+# in the data plane (fail closed). Default off.
+#
+# install: true makes the zone installer install and upgrade the admission stack from this chart - as
+# a second release of it, `gatekeeper` in gatekeeper-system (the admission release, README.md) - with
+# the zone file's gatekeeper, admissionProvider and admissionPool values. Default off: a zone whose
+# admission stack is still installed by scripts/admission/install.sh is not touched; moving it over
+# is the migration in docs/umbrella-chart.md.
+# --------------------------------------------------------------------------------------------
+admission:
+  enforceDataPlane: false
+  install: false
+  # Who owns the admission policy objects (constraint templates, constraints, exemptions): helm -
+  # the admission release renders them (kind, IONOS) - or argocd - an Argo CD on the cluster keeps
+  # them from Git and the release renders none of them; the installer then waits for Argo CD's
+  # constraints to be enforced instead of applying them (zone A, zone B).
+  policy:
+    managedBy: helm
+    # true marks the policy objects helm.sh/resource-policy: keep, so that switching managedBy to
+    # argocd afterwards leaves them in place for Argo CD (the handoff in docs/umbrella-chart.md); the
+    # installer refuses that switch while the release holds a policy object without the mark.
+    keep: false
+
+# --------------------------------------------------------------------------------------------
+# The admission release only (admission.install, above). The zone installer sets every `enabled`
+# below and the two admissionPolicy switches - stage by stage on a first install, because the
+# constraints need the CRDs Gatekeeper generates from the templates - and adds Gatekeeper's values
+# from deployment/admission/gatekeeper-values.yaml and its image pins from scripts/tools/pins.env.
+# A zone file sets only the settings: gatekeeper.replicas, admissionProvider.* (the
+# deployment/helm/admission values: image digest, trust policy, replicas) and admissionPool.*.
+# With gatekeeper.enabled the chart renders the admission stack and nothing else; the chart refuses
+# any other admission part without it, so release ztd never renders one.
+# --------------------------------------------------------------------------------------------
+gatekeeper:
+  enabled: false
+admissionProvider:
+  enabled: false
+admissionPool:
+  enabled: false
+# The constraint templates and the exemptions (deployment/admission/templates, exemptions.yaml), and
+# the four constraints (deployment/admission/constraints), whose allowed repositories and digest
+# allow-list are admissionProvider.trust.repositories and .allowedDigests.
+admissionPolicy:
+  templates: false
+  constraints: false
+
+# --------------------------------------------------------------------------------------------
 # Mesh mode. ADR-0009 baselines Istio sidecar mode with Cilium as the CNI, superseding the ambient
 # baseline of ADR-0001 (the mesh cannot take SPIRE-issued identities under ambient). Ambient is
 # parked, not abandoned: the value stays accepted and the Cilium host-probe exception below still
@@ -68,6 +123,9 @@ planes:
 mesh:
   mode: sidecar
   revision: ""  # sidecar mode may pin an Istio revision (istio.io/rev) instead of the default injector
+  # Namespaces whose injected proxy runs another image than istiod's (namespace: image by digest);
+  # zone-policy's admission check admits that image there and nowhere else. Empty on most zones.
+  namespaceProxyImages: {}
 
 # --------------------------------------------------------------------------------------------
 # CNI-specific pieces. The openings whose source is an entity (the API server, the
@@ -218,11 +276,15 @@ networkPolicy:
 # the participant backend obtains its authorization from the connector (docs/keycloak.md).
 # --------------------------------------------------------------------------------------------
 allowMatrix:
+  # The PDP adapter is the guard chart's policy evaluator (deployment/helm/guard), the IF-05 caller.
   - name: pdp-adapter-to-tsa
-    from: { plane: data, podSelector: { app.kubernetes.io/name: pdp-adapter }, serviceAccount: pdp-adapter }
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-policy-evaluator }, serviceAccount: ztd-policy-evaluator }
     to: { plane: management, podSelector: { app.kubernetes.io/name: tsa-policy-engine }, serviceAccount: tsa-policy-engine }
     enforcedBy: mesh
     l7Owner: sidecar
+  # The aTLS gateway's lanes (IF-07, v0, not frozen): no chart runs the gateway yet, so the label and
+  # account below are the contract its chart takes on; until then no pod holds them and both lanes
+  # stay unused. They hold the ZT-55 design's Attestation and TRAIN (resolution) roles.
   - name: atls-gateway-to-cmcd
     from: { plane: data, podSelector: { app.kubernetes.io/name: atls-gateway }, serviceAccount: atls-gateway }
     to: { plane: management, podSelector: { app.kubernetes.io/name: cmcd }, serviceAccount: cmcd }
@@ -244,9 +306,38 @@ allowMatrix:
         - { port: 4318, protocol: TCP }
     enforcedBy: mesh  # export only, egress-restricted by the mesh (ZT-26)
     l7Owner: sidecar
-  - name: backend-to-verification-service
-    from: { plane: data, podSelector: { app.kubernetes.io/name: backend }, serviceAccount: backend }
-    to: { plane: management, podSelector: { app.kubernetes.io/name: verification-service }, serviceAccount: verification-service }
+  # The verification service's caller is the token store's presentation hook (IF-03), on its API
+  # port.
+  - name: token-store-to-verification-service
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-token-store, app.kubernetes.io/component: server }, serviceAccount: ztd-token-store }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: verification-service }
+      serviceAccount: verification-service
+      ports:
+        - { port: 8080, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  # The connector's and the token store's OpenBao lanes: transit, KV and the Kubernetes auth login
+  # (docs/secrets.md#kubernetes-auth), on the API port only.
+  - name: connector-to-openbao
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-connector }, serviceAccount: ztd-connector }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: openbao, component: server }
+      serviceAccount: ztd-openbao
+      ports:
+        - { port: 8200, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  - name: token-store-to-openbao
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-token-store, app.kubernetes.io/component: server }, serviceAccount: ztd-token-store }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: openbao, component: server }
+      serviceAccount: ztd-openbao
+      ports:
+        - { port: 8200, protocol: TCP }
     enforcedBy: mesh
     l7Owner: sidecar
 
@@ -370,3 +461,13 @@ observabilityBackends:
     prometheus: 10Gi
     jaeger: 10Gi
     logs: 10Gi
+
+# The namespace guard of a participant zone (deployment/helm/guard: Envoy with its ext_authz hook,
+# the policy evaluator, their STRICT mTLS, caller rules and network policy), installed by
+# scripts/install-zone/install.sh as release ztd-guard into guard.namespace when guard.install is
+# true. guard.values are the guard chart's values (deployment/helm/guard/README.md);
+# trustDomain comes from zone.trustDomain. The umbrella renders nothing from this block.
+guard:
+  install: false
+  namespace: ""
+  values: {}
