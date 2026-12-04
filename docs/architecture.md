@@ -102,9 +102,11 @@ layers; a denied row is denied at both.
 On the path of every permitted row the **mesh's L7 proxy** is the single L7 enforcement owner, and
 the NetworkPolicy layer is held to L3/L4 for that path. Under sidecar mode, the current baseline
 ([ADR-0009](adr/0009-service-mesh-mode-istio-sidecar-with-cilium.md)), that proxy is the
-destination's Envoy sidecar. Ambient mode is parked: the excursion that keeps it renderable deploys
-no waypoint, so no proxy owns L7 there and the record reads `none`; a return to ambient brings its
-waypoints and their owner value in its own change. A zone whose `mesh.mode` is `none` has no mesh
+destination's Envoy sidecar. Ambient mode runs on the IONOS demonstrator cluster only, under its
+declared derogation ([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md); parked with
+Cilium on the zones): it deploys no waypoint and ztunnel decides on L4 only, so no proxy owns L7
+there and the record reads `none` on both layers; waypoints and their owner value would come in
+their own change. A zone whose `mesh.mode` is `none` has no mesh
 layer and so no L7 proxy; it does not meet ZT-55's rule that both layers enforce the separation, and
 is outside this matrix. Two L7 decision points on one path would make the fail-closed behaviour
 ZT-55 depends on non-deterministic (SRS 2.3.3, Table 4: L7 policies must not be enforced by Istio
@@ -116,7 +118,8 @@ the path's row in the umbrella's `allowMatrix` (`sidecar` or `none`, required by
 `ztd.facis.io/l7-owner`: the NetworkPolicy pair the umbrella renders and the `AuthorizationPolicy`
 `allow-<row>` the `zone-policy` release renders from the same row, which the installer's coupling
 check keeps equal to the pair. The annotation reads `none` in a zone whose `mesh.mode` is `none` or
-the parked `ambient`. The other layer is held to L3/L4 at admission: the `zone-policy` rule
+`ambient` (the demonstrator cluster: there `zone-policy` runs without SPIRE and writes `none` on
+every `allow-<row>` and on its lane-port policies). The other layer is held to L3/L4 at admission: the `zone-policy` rule
 `l7-owner-is-the-mesh` refuses any Cilium policy in a plane namespace, and any cluster-wide one,
 that sends traffic to Cilium's L7 proxy (an HTTP, Kafka or generic L7 rule, a custom Envoy listener,
 an SNI allow-list, TLS termination or origination), and any Cilium Envoy configuration in a plane
@@ -139,7 +142,7 @@ row as uncovered until it exists.
 | PDP adapter → TSA policy engine (`pdp-adapter-to-tsa`) | Policy Engine | ALLOW (mTLS, named pair) | NetworkPolicy: ALLOW, L3/L4 only, the pod pair (`allow-pdp-adapter-to-tsa-egress`, `allow-pdp-adapter-to-tsa-ingress`); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per `mesh.mode`), mTLS, `allow-pdp-adapter-to-tsa` | `<trust domain>/ns/ztd-data/sa/pdp-adapter` | `@ZT-55 @BDD-ZT-055` |
 | aTLS gateway → TCR resolve (`atls-gateway-to-tcr`) | TRAIN (resolution) | ALLOW (named pair) | NetworkPolicy: ALLOW, L3/L4 only, the pod pair (`allow-atls-gateway-to-tcr-egress`, `allow-atls-gateway-to-tcr-ingress`); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per `mesh.mode`), mTLS, `allow-atls-gateway-to-tcr` | `<trust domain>/ns/ztd-data/sa/atls-gateway` | `@ZT-55 @BDD-ZT-055` |
 | aTLS gateway → cmcd (`atls-gateway-to-cmcd`) | Attestation (CMC) | ALLOW (named pair) | NetworkPolicy: ALLOW, L3/L4 only, the pod pair (`allow-atls-gateway-to-cmcd-egress`, `allow-atls-gateway-to-cmcd-ingress`); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per `mesh.mode`), mTLS, `allow-atls-gateway-to-cmcd` | `<trust domain>/ns/ztd-data/sa/atls-gateway` | `@ZT-55 @BDD-ZT-055` |
-| workloads → OTel collector (export only; `workloads-to-otel-collector`) | Observability stack | ALLOW (declared bypass, ZT-26) | NetworkPolicy: ALLOW, L3/L4 only, the pair (`allow-workloads-to-otel-collector-egress`, `allow-workloads-to-otel-collector-ingress`) from every data-plane pod, egress rule limiting the source to the collector's export ports 4317 and 4318 (ZT-26); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per `mesh.mode`), mTLS, `allow-workloads-to-otel-collector`, ports 4317 and 4318 | every identity of the namespace `ztd-data` (source namespace) | `@ZT-55 @BDD-ZT-055` |
+| workloads → OTel collector (export only; `workloads-to-otel-collector`) | Observability stack | ALLOW (declared bypass, ZT-26) | NetworkPolicy: ALLOW, L3/L4 only, the pair (`allow-workloads-to-otel-collector-egress`, `allow-workloads-to-otel-collector-ingress`) from every data-plane pod, egress rule limiting the source to the collector's export ports 4317 and 4318 (ZT-26); on the demonstrator cluster (ambient) the rule also opens the HBONE port 15008, and a ztunnel-enforced DENY `AuthorizationPolicy` (`zone-policy`) holds the lane to the export ports; mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per `mesh.mode`), mTLS, `allow-workloads-to-otel-collector`, ports 4317 and 4318 | every identity of the namespace `ztd-data` (source namespace) | `@ZT-55 @BDD-ZT-055` |
 | backend → verification service (`backend-to-verification-service`) | OCM | ALLOW (named pair) | NetworkPolicy: ALLOW, L3/L4 only, the pod pair (`allow-backend-to-verification-service-egress`, `allow-backend-to-verification-service-ingress`); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per `mesh.mode`), mTLS, `allow-backend-to-verification-service` | `<trust domain>/ns/ztd-data/sa/backend` | `@ZT-55 @BDD-ZT-055` |
 | any data-plane workload → TSPA (trust-list publication) | TRAIN (publication) | **DENY** | NetworkPolicy: DENY; mesh: DENY | none | `@ZT-55 @BDD-ZT-055` |
 | any data-plane workload → SPIRE server | SPIRE control plane | **DENY** | NetworkPolicy: DENY; mesh: DENY | none | `@ZT-55 @BDD-ZT-055` |
@@ -155,7 +158,18 @@ SPIRE and Istio control planes are not meshed
 entry of the umbrella's `intraPlanePairs` (none today), and a release whose own pods call one
 another declares those pairs in its own chart (`ztd-openbao`: its bootstrap Job and verification
 hook to its server). No policy at either layer names an address; CI renders every shipped zone and
-fails on one (`scripts/ci/check-policy-addresses.sh`).
+fails on one (`scripts/ci/check-policy-addresses.sh`). Under the reading of ZT-25 recorded in
+[Specification changes](specifications.md) (proposed on 2026-12-03; its approval by the Project
+Leader is pending, on the pull request), the check reports three
+openings outside the mesh's interactions as declared rather than failing, each a NetworkPolicy's
+`ipBlock` accepted only as an exact entry (policy name, namespace, annotations, pod selector,
+direction, the rule's ports and cidr) read against
+the zone's facts: under the IONOS cluster's CNI derogation
+([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md)) the API lane to the API server's
+addresses, each a `/32`, and the probe opening from `169.254.7.127/32`; and the observability export's
+declared bypass ([ADR-0017](adr/0017-central-observability-backends.md): the entry's listeners open
+to the zones' egress ranges on the demonstrator cluster, a participant zone's egress to the entry's
+`/32`).
 
 **Mesh authorization** — the default deny, how a pair is declared, the coupling check that keeps
 the two layers' rows equal, and how to read a denial — is described in
@@ -376,8 +390,8 @@ section does not claim otherwise. The mesh's proxies cannot be configured withou
 ([Workload identity](workload-identity.md#the-proxy)); no AuthorizationPolicy can govern it,
 because such a policy is enforced by the proxy of its destination and istiod runs without one; and
 whether istiod serves only clients it has authenticated is Istio's default behaviour, neither pinned in the zone's values nor proven by
-the evidence. It is declared in [Specifications](specifications.md) as a proposed reading of ZT-55,
-with its approval pending; the row that disposes it, with istiod's client authentication pinned
+the evidence. It is declared in [Specifications](specifications.md) as a reading of ZT-55,
+approved by the Project Leader on 2026-11-18; the row that disposes it, with istiod's client authentication pinned
 and proven, is left to a follow-up. istiod's CA answers on the same port and cannot be switched
 off; a certificate it issues is refused by every meshed peer, whose `ROOTCA` is SPIRE's bundle
 alone, as every run of the mesh identity proof shows (see `scripts/verify-mesh-identity/README.md`). The other three openings keep
@@ -398,6 +412,22 @@ The sources of the last three are not pods, so they are expressed as Cilium enti
 addresses ([Workload identity](workload-identity.md#openings-under-the-default-deny)). The sidecar
 reaches its SPIRE agent over a mounted socket and the agent reaches the kubelet over the host's
 loopback, so neither needs an opening.
+
+The IONOS demonstrator cluster is the exception
+([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md)): it runs the mesh in ambient mode
+on the provider's Calico without SPIRE, under the declared CNI derogation `calico-ambient`, so it has
+no identity control plane and no `identityServer` opening, and its openings are Kubernetes
+`NetworkPolicy` objects. `controlPlaneWebhooks` admits the provider's `konnectivity-agent` pods to
+istiod on 15017; `meshControlPlane` admits ztunnel, the xDS client in ambient mode, to istiod on
+15012, and the plane namespaces get no egress to istiod; the node's network namespace, which Istio
+SNATs to `169.254.7.127` (the kubelet's probes, and any host-network pod, which thereby bypasses the
+mesh), is admitted on every port into every meshed plane namespace, where host-network pods, and
+pods that could reach the node, enter its network namespace or remove their own capture rules (the
+Pod Security Standards `baseline` controls: privileged, `hostPID`, `hostIPC`, `hostPath`, an added
+capability outside `baseline`'s list, seccomp or AppArmor `Unconfined`, `procMount`, `hostProcess`,
+SELinux, unsafe sysctls, a host in a probe or a hook), are refused; `kubeApi` is an egress to the API
+server's addresses on its port. The proof is `scripts/verify-ambient-mesh/verify.sh`. No waypoint
+is installed there, so the allow matrix stays at L3/L4 on that cluster.
 
 ### Observability placement (ZT-55, ZT-26)
 

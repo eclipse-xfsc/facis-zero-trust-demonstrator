@@ -1,0 +1,7 @@
+# Refused by values.schema.json: the entry's source ranges (observabilityBackends.entry.sourceRanges)
+# are IPv4 CIDRs of prefix /16 to /32, never 0.0.0.0/0: the entry's listeners and its LoadBalancer open
+# to them (scripts/ci/check-policy-addresses.sh holds the same bound). The same file with a /16 renders.
+# expect: at '/observabilityBackends/entry/sourceRanges/0': '0.0.0.0/0' does not match
+observabilityBackends:
+  entry:
+    sourceRanges: ["0.0.0.0/0"]

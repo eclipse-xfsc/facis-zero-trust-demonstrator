@@ -6,8 +6,13 @@ SPIFFE principal (<trust domain>/ns/<namespace>/sa/<service account>), or every 
 source namespace when the source is a whole plane, on the destination's ports when the pair names
 any. Identities only: no path, method, host or address, so no rule here is an L7 rule. Each rule
 carries its pair's L7 owner (l7Owner, default sidecar) as the annotation ztd.facis.io/l7-owner: the
-place of record of the path's single L7 decision point, the destination's sidecar.
+place of record of the path's single L7 decision point, the destination's sidecar. In a zone without
+SPIRE (spire.enabled false: the demonstrator cluster in ambient mode, ADR-0018) the owner is none
+on every rule, whatever the pair says, as on the umbrella's policies under mesh.mode ambient: the
+chart admits no injected proxy there (noSidecarPolicy), no waypoint is deployed, and ztunnel
+enforces the rule on L4 only, so nothing takes an L7 decision.
 */ -}}
+{{- $sidecar := .Values.spire.enabled }}
 {{- $seen := dict }}
 {{- range .Values.pairs }}
 {{- if hasKey $seen .name }}
@@ -26,7 +31,7 @@ metadata:
     {{- include "zone-policy.labels" $ | nindent 4 }}
   annotations:
     ztd.facis.io/pair: {{ .name }}
-    ztd.facis.io/l7-owner: {{ .l7Owner | default "sidecar" | quote }}
+    ztd.facis.io/l7-owner: {{ ternary (.l7Owner | default "sidecar") "none" $sidecar | quote }}
 spec:
   selector:
     matchLabels:

@@ -4,8 +4,10 @@
 # too; each port field that sends traffic to Cilium's L7 proxy without a rule (listener, serverNames,
 # terminatingTLS, originatingTLS), and an Envoy configuration of Cilium, fail too; an allow-matrix policy whose owner annotation is removed fails, naming the policy, its namespace
 # and its kind, at both layers (a NetworkPolicy of the umbrella and an AuthorizationPolicy of
-# zone-policy); a dns rule passes; the clean renderings and the committed zone files pass. Every input is
-# written to a temporary directory.
+# zone-policy); a dns rule passes; the clean renderings and the committed zone files pass, the
+# demonstrator cluster's ambient render with every owner none; an owner other than the one the render's
+# mesh mode allows for its row fails (sidecar under ambient, none on a sidecar row under sidecar). Every
+# input is written to a temporary directory.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -64,7 +66,7 @@ for d in docs:
         planted = True'
 expect "a planted http rule fails, naming the policy, its namespace and the rule kind" 1 \
   'FAIL planted: ztd CiliumNetworkPolicy ztd-mgmt/allow-kube-api-egress: L7 rule http at spec\.egress\.0\.toPorts\.0\.rules\.http' \
-  --manifest planted "$work/http/ztd.yaml"
+  --manifest planted --mode sidecar "$work/http/ztd.yaml"
 
 # 2. A kafka rule in the second entry of a specs list, on a cluster-wide policy.
 mkdir -p "$work/kafka"
@@ -78,7 +80,7 @@ yaml.safe_dump({"apiVersion": "cilium.io/v2", "kind": "CiliumClusterwideNetworkP
 PY
 expect "a kafka rule in specs[1] of a cluster-wide policy fails" 1 \
   'FAIL planted: extra CiliumClusterwideNetworkPolicy <cluster>/planted-kafka: L7 rule kafka at specs\.1\.ingress\.0\.toPorts\.0\.rules\.kafka' \
-  --manifest planted "$work/kafka/extra.yaml"
+  --manifest planted --mode sidecar "$work/kafka/extra.yaml"
 
 # 3. A dns rule is not L7 enforcement on a meshed path: it passes.
 mkdir -p "$work/dns"
@@ -90,7 +92,7 @@ yaml.safe_dump({"apiVersion": "cilium.io/v2", "kind": "CiliumNetworkPolicy",
                open(sys.argv[1], "w"))
 PY
 expect "a dns rule passes" 0 "planted: 1 Cilium objects, 0 allow-matrix policies, none sends traffic to Cilium's L7 proxy" \
-  --manifest planted "$work/dns/extra.yaml"
+  --manifest planted --mode sidecar "$work/dns/extra.yaml"
 
 # 3b. Each port field that sends traffic to Cilium's proxy without an L7 rule, one per policy, and an
 # Envoy configuration of Cilium, namespaced and cluster-wide.
@@ -115,14 +117,14 @@ PY
 for k in listener serverNames terminatingTLS originatingTLS; do
   expect "the field $k without an L7 rule fails, naming the policy and the field" 1 \
     "FAIL planted: $k CiliumNetworkPolicy ztd-data/planted-${k,,}: redirect to Cilium's proxy $k at spec\.egress\.0\.toPorts\.0\.$k" \
-    --manifest planted "$work/proxy/$k.yaml"
+    --manifest planted --mode sidecar "$work/proxy/$k.yaml"
 done
 expect "a CiliumEnvoyConfig fails, naming it" 1 \
   'FAIL planted: CiliumEnvoyConfig CiliumEnvoyConfig ztd-mgmt/planted-envoy: an Envoy configuration of Cilium' \
-  --manifest planted "$work/proxy/CiliumEnvoyConfig.yaml"
+  --manifest planted --mode sidecar "$work/proxy/CiliumEnvoyConfig.yaml"
 expect "a CiliumClusterwideEnvoyConfig fails, naming it" 1 \
   'FAIL planted: CiliumClusterwideEnvoyConfig CiliumClusterwideEnvoyConfig <cluster>/planted-envoy: an Envoy configuration of Cilium' \
-  --manifest planted "$work/proxy/CiliumClusterwideEnvoyConfig.yaml"
+  --manifest planted --mode sidecar "$work/proxy/CiliumClusterwideEnvoyConfig.yaml"
 
 # 4. An owner annotation removed, at each layer.
 mkdir -p "$work/owner"
@@ -132,27 +134,78 @@ for d in named("NetworkPolicy", "allow-pdp-adapter-to-tsa-ingress"):
     planted = True'
 expect "a NetworkPolicy of a row without its owner fails, naming the policy, its namespace and its kind" 1 \
   'FAIL planted: ztd NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress: allow-matrix policy of pdp-adapter-to-tsa without the annotation ztd.facis.io/l7-owner' \
-  --manifest planted "$work/owner/ztd.yaml"
+  --manifest planted --mode sidecar "$work/owner/ztd.yaml"
 plant "$work/zone-policy.yaml" "$work/owner/zone-policy.yaml" '
 for d in named("AuthorizationPolicy", "allow-backend-to-verification-service"):
     d["metadata"]["annotations"].pop("ztd.facis.io/l7-owner")
     planted = True'
 expect "an AuthorizationPolicy of a pair without its owner fails" 1 \
   'FAIL planted: zone-policy AuthorizationPolicy ztd-mgmt/allow-backend-to-verification-service: allow-matrix policy of backend-to-verification-service without the annotation' \
-  --manifest planted "$work/owner/zone-policy.yaml"
+  --manifest planted --mode sidecar "$work/owner/zone-policy.yaml"
 plant "$work/zone-policy.yaml" "$work/owner/cilium-owner.yaml" '
 for d in named("AuthorizationPolicy", "allow-pdp-adapter-to-tsa"):
     d["metadata"]["annotations"]["ztd.facis.io/l7-owner"] = "cilium"
     planted = True'
 expect "an owner other than sidecar or none fails" 1 \
   "allow-pdp-adapter-to-tsa: allow-matrix policy of pdp-adapter-to-tsa names the L7 owner 'cilium'" \
-  --manifest planted "$work/owner/cilium-owner.yaml"
+  --manifest planted --mode sidecar "$work/owner/cilium-owner.yaml"
 
 # 5. The clean renderings, and the committed zone files and the CI zone file.
 expect "the clean renderings pass, listing each owner" 0 \
   'ztd-mgmt/allow-pdp-adapter-to-tsa \(pdp-adapter-to-tsa\): sidecar' \
-  --manifest clean "$work/ztd.yaml" "$work/zone-policy.yaml"
+  --manifest clean --mode sidecar "$work/ztd.yaml" "$work/zone-policy.yaml"
 expect "every committed zone file passes" 0 "no Cilium object of any zone sends traffic to Cilium's L7 proxy"
+
+# 6. The demonstrator cluster in ambient mode (zones/ionos.yaml, rendered with its overlay as the
+#    installer renders it): no sidecar, so every allow-matrix policy names none, the umbrella's, the
+#    pair rules of zone-policy and its lane-port policy alike.
+ionos=$root/deployment/helm/ztd/zones/ionos.yaml
+expect "the ambient zone passes, its pair rules owned by none" 0 \
+  'ionos.yaml: zone-policy AuthorizationPolicy ztd-mgmt/allow-pdp-adapter-to-tsa \(pdp-adapter-to-tsa\): none' "$ionos"
+expect "the ambient zone passes, its lane-port policy owned by none" 0 \
+  'ionos.yaml: zone-policy AuthorizationPolicy ztd-mgmt/lane-ports-workloads-to-otel-collector \(workloads-to-otel-collector\): none' "$ionos"
+expect "the ambient zone passes, the umbrella's lanes owned by none" 0 \
+  'ionos.yaml: ztd NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress \(pdp-adapter-to-tsa\): none' "$ionos"
+
+# 7. The owner the render's mode allows: under sidecar a row other than workloads-to-dns that records
+#    none fails, as does an ambient render read as a sidecar one; under ambient an allow-matrix
+#    policy, umbrella or zone-policy, that records sidecar fails; a mode the check does not know is
+#    refused.
+mkdir -p "$work/mode"
+plant "$work/ztd.yaml" "$work/mode/sidecar-none.yaml" '
+for d in named("NetworkPolicy", "allow-pdp-adapter-to-tsa-ingress"):
+    d["metadata"]["annotations"]["ztd.facis.io/l7-owner"] = "none"
+    planted = True'
+expect "a sidecar row that records none fails under mesh.mode sidecar" 1 \
+  "allow-pdp-adapter-to-tsa-ingress: allow-matrix policy of pdp-adapter-to-tsa names the L7 owner 'none', not 'sidecar' as its row does under mesh.mode sidecar" \
+  --manifest planted --mode sidecar "$work/mode/sidecar-none.yaml"
+helm template ztd "$root/deployment/helm/ztd" -n ztd-system -f "$ionos" \
+  -f "$root/deployment/helm/ztd/ci/ionos.overlay.yaml" >"$work/mode/ambient-ztd.yaml"
+ZONE_VALUES=$ionos ZONE_OVERLAY=$root/deployment/helm/ztd/ci/ionos.overlay.yaml RENDER_DIR=$work/mode/mesh \
+  "$root/scripts/install-zone/install.sh" render zone-policy >/dev/null
+cp "$work/mode/mesh/zone-policy.yaml" "$work/mode/ambient-zone-policy.yaml"
+expect "the ambient renderings pass under mesh.mode ambient" 0 \
+  'ztd-mgmt/allow-pdp-adapter-to-tsa \(pdp-adapter-to-tsa\): none' \
+  --manifest clean --mode ambient "$work/mode/ambient-ztd.yaml" "$work/mode/ambient-zone-policy.yaml"
+expect "the ambient renderings read as sidecar ones fail" 1 \
+  "names the L7 owner 'none', not 'sidecar' as its row does under mesh.mode sidecar" \
+  --manifest clean --mode sidecar "$work/mode/ambient-ztd.yaml"
+plant "$work/mode/ambient-ztd.yaml" "$work/mode/ambient-sidecar.yaml" '
+for d in named("NetworkPolicy", "allow-pdp-adapter-to-tsa-ingress"):
+    d["metadata"]["annotations"]["ztd.facis.io/l7-owner"] = "sidecar"
+    planted = True'
+expect "an allow-matrix NetworkPolicy that records sidecar fails under mesh.mode ambient" 1 \
+  "ambient-sidecar NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress: allow-matrix policy of pdp-adapter-to-tsa names the L7 owner 'sidecar', not 'none'" \
+  --manifest planted --mode ambient "$work/mode/ambient-sidecar.yaml"
+plant "$work/mode/ambient-zone-policy.yaml" "$work/mode/ambient-pair-sidecar.yaml" '
+for d in named("AuthorizationPolicy", "allow-pdp-adapter-to-tsa"):
+    d["metadata"]["annotations"]["ztd.facis.io/l7-owner"] = "sidecar"
+    planted = True'
+expect "a pair rule of zone-policy that records sidecar fails under mesh.mode ambient" 1 \
+  "AuthorizationPolicy ztd-mgmt/allow-pdp-adapter-to-tsa: allow-matrix policy of pdp-adapter-to-tsa names the L7 owner 'sidecar', not 'none'" \
+  --manifest planted --mode ambient "$work/mode/ambient-pair-sidecar.yaml"
+expect "an unknown mode is refused" 2 'usage:' --manifest planted --mode waypoint "$work/ztd.yaml"
+expect "a manifest without a mode is refused" 2 'usage:' --manifest planted "$work/ztd.yaml"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures case(s) failed"

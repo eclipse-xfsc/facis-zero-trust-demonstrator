@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The licence and pinning gate over the observability releases' rendered manifests, without a cluster
 # (CI). Renders the telemetry releases of a participant zone (deployment/helm/ztd/ci/values.yaml) and
-# the demonstrator role (deployment/helm/ztd/zones/ionos.yaml, with a documentation address as the
-# zones' egress range) through scripts/install-zone/install.sh, and fails when an image:
+# the demonstrator role (deployment/helm/ztd/zones/ionos.yaml with the documentation-range overlay
+# deployment/helm/ztd/ci/ionos.overlay.yaml: the umbrella and the backends' releases) through
+# scripts/install-zone/install.sh, and fails when an image:
 #   - is not pinned by digest (@sha256:<64 hex>);
 #   - is not in the list below, which names each accepted image repository with its licence
 #     (docs/dependencies.md, "Observability"); a new image is added here with its licence, reviewed;
@@ -12,14 +13,12 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-python3 - "$repo/deployment/helm/ztd/zones/ionos.yaml" "$work/ionos.yaml" <<'PY'
-import sys, yaml
-z = yaml.safe_load(open(sys.argv[1]))
-z["observabilityBackends"]["entry"]["sourceRanges"] = ["203.0.113.0/24"]
-yaml.safe_dump(z, open(sys.argv[2], "w"))
-PY
 RENDER_DIR="$work/zone" "$repo/scripts/install-zone/install.sh" render otel-node otel-gateway >/dev/null
-RENDER_DIR="$work/demonstrator" ZONE_VALUES="$work/ionos.yaml" "$repo/scripts/install-zone/install.sh" render >/dev/null
+# The demonstrator cluster also runs the ambient mesh (ADR-0018), whose Istio images are gated with
+# its render in CI (by digest); here its umbrella and the backends' releases.
+RENDER_DIR="$work/demonstrator" ZONE_VALUES="$repo/deployment/helm/ztd/zones/ionos.yaml" \
+  ZONE_OVERLAY="$repo/deployment/helm/ztd/ci/ionos.overlay.yaml" \
+  "$repo/scripts/install-zone/install.sh" render ztd telemetry-issuers otel-entry prometheus jaeger >/dev/null
 python3 - "$work" <<'PY'
 import glob, re, sys, yaml
 ACCEPTED = {

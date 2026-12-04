@@ -1,0 +1,19 @@
+# Refused by values.schema.json: under the CNI derogation calico-ambient (ADR-0018) each API endpoint
+# address in networkPolicy.kubeApi.cidrs is a single /32, never a range (here a /24): the lane is the
+# egress of every pod of the management-plane namespaces on the API ports. The file turns the
+# derogation on over the CI zone file with everything else it requires (mesh.mode ambient, Cilium off,
+# the webhook source pods), so the /24 is the one value refused; the same file with a /32 renders.
+# expect: at '/networkPolicy/kubeApi/cidrs/0': '192.0.2.0/24' does not match
+mesh:
+  mode: ambient
+cni:
+  cilium:
+    enabled: false
+  derogation: calico-ambient
+networkPolicy:
+  kubeApi:
+    cidrs: ["192.0.2.0/24"]
+  controlPlaneWebhooks:
+    fromPods:
+      - namespace: kube-system
+        podSelector: {k8s-app: konnectivity-agent}
