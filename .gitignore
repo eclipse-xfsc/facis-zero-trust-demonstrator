@@ -2,6 +2,8 @@
 /site/
 /dist/
 /bin/
+# The binary a local "go build ./services/connector" leaves behind
+/services/connector/connector
 *.test
 *.out
 __pycache__/
