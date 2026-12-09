@@ -4,7 +4,7 @@
 # linux/amd64 only: it is what CI runs on. Images are pinned by digest in pins.env, not installed here.
 #
 #   scripts/tools/install.sh [dir] [tool...]      tools: cosign syft grype gator gatekeeper-chart kind kubectl
-#                                                  cilium-crds istio-crds argocd-chart
+#                                                  cilium-crds istio-crds argocd-chart cilium-cli oras
 #                                                  (default: all)
 set -euo pipefail
 
@@ -14,7 +14,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dir="${1:-.tools/bin}"
 shift || true
 tools=("$@")
-[ ${#tools[@]} -gt 0 ] || tools=(cosign syft grype gator gatekeeper-chart kind kubectl)
+[ ${#tools[@]} -gt 0 ] || tools=(cosign syft grype gator gatekeeper-chart kind kubectl cilium-crds argocd-chart oras)
 mkdir -p "$dir"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -45,6 +45,11 @@ for tool in "${tools[@]}"; do
       tar -xzf "$work/gator.tgz" -C "$work" gator
       install -m 0755 "$work/gator" "$dir/gator"
       ;;
+    oras)
+      fetch "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz" "$ORAS_SHA256" oras.tgz
+      tar -xzf "$work/oras.tgz" -C "$work" oras
+      install -m 0755 "$work/oras" "$dir/oras"
+      ;;
     gatekeeper-chart)
       # The chart archive, verified, for `helm install <dir>/gatekeeper-<version>.tgz`.
       fetch "https://open-policy-agent.github.io/gatekeeper/charts/gatekeeper-${GATEKEEPER_CHART_VERSION}.tgz" "$GATEKEEPER_CHART_SHA256" gatekeeper.tgz
@@ -62,6 +67,11 @@ for tool in "${tools[@]}"; do
     kubectl)
       fetch "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" "$KUBECTL_SHA256" kubectl
       install -m 0755 "$work/kubectl" "$dir/kubectl"
+      ;;
+    cilium-cli)
+      fetch "https://github.com/cilium/cilium-cli/releases/download/${CILIUM_CLI_VERSION}/cilium-linux-amd64.tar.gz" "$CILIUM_CLI_SHA256" cilium.tgz
+      tar -xzf "$work/cilium.tgz" -C "$work" cilium
+      install -m 0755 "$work/cilium" "$dir/cilium"
       ;;
     cilium-crds)
       # The CRD manifests, verified, for `kubectl apply -f <dir>/cilium-crds/`.

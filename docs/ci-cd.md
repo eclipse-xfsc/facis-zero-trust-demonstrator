@@ -19,7 +19,8 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/sbom.yml` | schedule, release, manual, `candidate/**` push | Generates, checks and signs a CycloneDX SBOM for every release that lacks a verifying one, and attaches both |
 | `.github/workflows/docs.yml` | push to `main` affecting `docs/`, manual | Builds the MkDocs site and publishes it to the `gh-pages` branch |
 | `.github/workflows/workflow-hygiene.yml` | every pull request, manual | Fails the pull request when an action is not pinned to a commit or a token scope is too wide |
-| `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)); on a published release, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
+| `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)), the policy package against a local registry (see [Policy package](#policy-package)); on a published release, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
+| `.github/workflows/policy-publish.yml` | push to `main` touching the admission catalogue, manual | Packages the admission policy catalogue as one OCI artefact, pushes it to the policy registry, signs it by digest with the interim key and verifies the signature (see [Policy package](#policy-package)) |
 | `.github/workflows/release.yml` | manual, push to a `candidate/**` branch | Release candidate: the chart gate (see [Chart gate](#chart-gate)), then builds, pushes, signs and attests every image by digest and verifies each one (see [Image signing](#image-signing)); beside it the secrets baseline (see [Secrets](secrets.md#the-baseline-proof-tdr-bdd-08)) |
 | `.github/workflows/measurement-determinism.yml` | pull request and push to `main` touching the check, manual | Measures one fixture on a hosted runner, in a container, and on a deliberately divergent checkout, and requires the normalised measurement to be the same on all three |
 | `.github/workflows/token-store.yml` | pull requests touching the token store, the connector, the Participant, the Protected Resource (their services and their `cmd/` entry points), the shared `internal/` packages, the images of the token store, the connector, the Participant and the Protected Resource, the chart or the pinned images; pushes to `main`; manual | Runs the whole token path against a PostgreSQL and an OpenBao from the pinned images, once with opaque and once with signed access tokens, and fails on any skipped test: the schema migrations and queries, the store (replay check, acquisition and its recovery, substitution, renewal) with the real connector binary as the peer zone, the connector's conformance suite on the database stores, the shared packages, and the Participant and Protected Resource end to end through the real connector, their `cmd/` entry points included; then the chart's lifecycle (install, upgrade, uninstall) and the service's readiness against PostgreSQL and OpenBao on kind; the records are the run's artefact and the verdict goes to the job summary |
@@ -36,7 +37,7 @@ and nobody hand-rolls their own:
 | `Go tests` | Calls the shared `go-test.yml`, which runs the tests of every Go module it finds | yes |
 | `Go lint` | `golangci-lint run ./...`, with a pinned golangci-lint built by the Go version `go.mod` names | yes |
 | `Image build and scan` | Builds each context under `deployment/docker/` for `linux/amd64`, asserts the built image's OS, then scans it with Trivy for HIGH and CRITICAL vulnerabilities | yes |
-| `Chart lint and render` | `scripts/ci/check-charts.sh`: `helm lint` and a `helm template` render of every chart under `deployment/helm/` and `features/fixtures/charts/`, dependencies built from `Chart.lock`; then `scripts/ci/check-charts_test.sh`, the cases that hold the script to refusing a package when a chart fails | yes |
+| `Chart lint and render` | `scripts/ci/check-charts.sh`: `helm lint` and a `helm template` render of every chart under `deployment/helm/` and `features/fixtures/charts/`, dependencies built from `Chart.lock` and their archives checked against the sha256 committed in the chart's `dependencies.sha256` (`scripts/ci/verify-chart-dependencies.sh`); then `scripts/ci/check-charts_test.sh`, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, `zone-policy` and `ztd-openbao` render with every shipped zone file and the CI zone file (render path `scripts/ci/render-zones.sh`), each with its test: `scripts/ci/check-policy-addresses.sh`, no IP address in a policy (ZT-25), and `scripts/ci/check-policy-l7-owner.sh`, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an `http`, `kafka`, `l7` or `l7proto` rule, `listener`, `serverNames`, `terminatingTLS`, `originatingTLS`), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying its single L7 owner `ztd.facis.io/l7-owner` (SRS 2.3.3, Table 4; ADR-0009) | yes |
 | `Release charts` | On a published release only, once every other gate job of the workflow has passed: runs the chart gate with its server dry-run on a disposable cluster, packages the charts under `deployment/helm/` at the release version, attaches them to the release with their checksums and, when a registry is configured, pushes them as OCI chart artefacts — see [Chart release](#chart-release) | yes — a release whose gates fail ships no chart |
 
 ZT-13 requires Linux images. The pipeline reads the OS back off the built image with
@@ -121,6 +122,37 @@ a hand-edited child Application put back by its parent, and one `argocd_app_info
 disposable cluster is a change *merged* after the install reaching the cluster: that is the same
 reconciliation the self-heal exercises, and it is observed on the zones after a merge.
 
+The same job then proves the path from the registry ([Policy package](#policy-package), consumed as
+[Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)): the catalogue
+is published with the release scripts and an ephemeral key to a registry on the kind network, the
+zone is re-installed with `POLICY_REPOSITORY`, and every child reads the package by digest with the
+same content as the checkout; the lane the puller read it through goes to the registry's address and
+port only. Then what the puller must refuse and must apply: a tampered package
+published to the channel tag with another key is refused and the zone is unchanged; a release signed
+with the trusted key is applied and its change is in the cluster; the channel tag moved back to the
+older release is refused as a rollback; a stopped registry changes nothing. Each refusal is checked
+on the parent Application's annotations and Events, where a zone's operator reads it. Last, the zone
+is re-installed without `POLICY_REPOSITORY`: the puller, the repository and its lane are gone, and
+every child reads Git again with the checkout's catalogue.
+
+## Cilium upgrades
+
+The mesh relies on the Istio CNI plugin chained after Cilium on every node, and ADR-0001 and ADR-0009
+require that order to be checked again after every Cilium upgrade. The pipeline only renders, so the
+check is a proof run on a disposable kind cluster: `scripts/verify-cni-chaining-upgrade/verify.sh`
+installs the zone over Cilium at the zones' version, upgrades Cilium with `helm upgrade --reset-then-reuse-values` (the release's own values over the new chart's defaults),
+and checks before and after the upgrade the chain on every node, `cni-exclusive=false`, an allow-matrix
+lane served through the proxies and the default deny; after the upgrade also a pod created after it,
+which must hold a SPIRE-issued certificate for its own SPIFFE ID and be served on its lane
+([the proof](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/verify-cni-chaining-upgrade)).
+Run it, and keep its run directory with the change, whenever the pinned Cilium version
+(`CILIUM_CRDS_VERSION` in `scripts/tools/pins.env`, the default of `scripts/dev/kind-cilium-up.sh`) or
+the zones' version changes. On the participant clusters the provider upgrades Cilium; there the mesh
+identity proof detects the upgrade at its next run, failing when the running Cilium differs from the
+zone file's `cni.cilium.version`, and its chain section is the re-check after the recorded version is
+updated
+([OSC environment](environments/osc.md#1-cni-verify-the-providers-cilium)).
+
 ## Image signing
 
 The candidate job of `release.yml` builds every image under `deployment/docker/` for `linux/amd64`,
@@ -177,6 +209,61 @@ The interim key is replaced by the client key with the rest of the signing chain
 `release` environment; for the run that a published release starts — which runs on the tag — to reach
 it, the environment must admit the release tags (`v*`) as well as `main` and `candidate/*`. That is a
 repository setting; until it is applied, the monthly or a manual run signs new releases.
+
+## Policy package
+
+ZT-12 and ZT-37 want the admission policy distributed through a registry, as tarball packages over
+OCI, published by a GitHub Action from a repository only authorised maintainers write to. Git stays
+where the policy is authored and reviewed; the registry becomes where a zone is meant to read it
+from. `policy-publish.yml` is that action; the zone's side is the puller of
+[Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry), which verifies
+the signature before Argo CD applies anything, and a zone installed without a package repository
+keeps reading Git ([Admission reconciler](#admission-reconciler)).
+
+The package is the catalogue's cluster objects at their Git paths — `templates/`, `constraints/`
+(with its kustomization) and `exemptions.yaml`, nothing else — so an Application that reads the
+package names the path it names in Git, and the zone's repository prefix is still patched in by the
+consumer, never written into the package. `scripts/supplychain/policy-package.sh` builds it
+reproducibly: the same files give the same bytes, whatever the checkout's owner, times and modes, so
+the same commit publishes the same digest and the registry can be compared with Git.
+`scripts/supplychain/policy-publish.sh` then pushes it with ORAS as one layer of media type
+`application/vnd.oci.image.layer.v1.tar+gzip` — the one shape Argo CD reads from an `oci://` source,
+so the consumer needs no unpacking of its own — with the version, the commit and the source
+repository as manifest annotations, signs the manifest by digest with the profile of
+[Image signing](#image-signing) (interim key, no transparency log) and verifies the signature against
+the committed public key, and moves the channel tag `main` to the signed digest: the tag a zone's
+puller follows, since version tags have no order a consumer could pick the newest by. The last line
+it prints is the digest reference, the one thing a consumer pins: a tag can be moved to other
+content, a digest cannot, and the puller verifies what the tag points at, never the tag. The
+`created` annotation, the commit's time, is covered by the signature and orders the packages: a
+channel tag moved back to an older release is refused by the puller as a rollback.
+
+The workflow runs in the protected `release` environment, from `main` only — on a push that touches
+the catalogue, or by hand with a version; a manual run on any other ref fails in a first job that has
+no environment, so an unreviewed branch never reaches the key or the registry — and packages nothing
+until `gator verify` has passed on the catalogue and the signing key has been checked against the
+public key. The run is the log of the publication — who started it, who approved the environment,
+the digest in the run summary — and the annotations tie the artefact to its commit. The registry is
+the repository variable `POLICY_REGISTRY` (for example `harbor.example.org/facis/policy`) with the
+`POLICY_REGISTRY_USER` and `POLICY_REGISTRY_PASSWORD` secrets of a robot account, as
+`CHART_REGISTRY` is for the charts. The publish script hands that credential to ORAS and cosign
+through a Docker config private to the run, with no `docker login`: a login first asks the registry
+for a token with no scope, which a Harbor robot account granted its repositories by scope can be
+refused while the push itself is not. While no registry is configured the package goes to
+`ghcr.io/<owner>/<repository>/policy/admission` with the job token, where GHCR creates it private,
+so it is made public once in the package settings before a cluster can read it anonymously. The
+interim key is not the client trust chain; it is replaced by the client key and Harbor.
+
+`scripts/supplychain/policy-package_test.sh` holds the two scripts to this in the `policy-package`
+job, against a `registry:2` on the runner and ephemeral keys: the package holds the cluster objects
+and nothing else, two checkouts give the same bytes, a catalogue missing a member is refused, the
+artefact is one layer of the media type above, the same bytes published again are the same digest,
+pulling the signed digest back gives the bytes that were packaged, a signature by another key is
+refused, and a tampered package published to the same tag with another key moves the tag to a digest
+the trusted key never signed while the signed digest still verifies. Each refusal is checked for its
+reason, so a registry that cannot be reached is a failure, not a refusal. The registry asks for no
+credential, so the suite proves that the credential file the script writes is one the tools read,
+not that it authenticates; the first run against the policy registry proves that.
 
 ## Chart release
 

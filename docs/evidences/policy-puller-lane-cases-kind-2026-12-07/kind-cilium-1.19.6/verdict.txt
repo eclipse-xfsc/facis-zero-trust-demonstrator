@@ -1,0 +1,5 @@
+PASS  dns-port-missed: failed on dns-ports,every-address,registry and on nothing else (exit status 3)
+PASS  as-installed: every check passed (exit status 0)
+PASS  two-addresses: the pod found both addresses of the registry's name and connected to each
+PASS  another-policy: failed on other-host and on nothing else (exit status 1)
+exit status 0
