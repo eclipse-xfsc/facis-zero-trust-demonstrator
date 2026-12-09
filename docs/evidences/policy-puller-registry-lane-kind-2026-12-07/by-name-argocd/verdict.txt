@@ -1,0 +1,62 @@
+Cilium 1.20.2 in place of kube-proxy; cluster DNS: Service 53 -> pods 8053
+kube API lane: CiliumNetworkPolicy to the kube-apiserver entity, ports 443,6443
+PASS  deployment/admission/templates/ equal in the cluster
+PASS  deployment/admission/exemptions.yaml equal in the cluster
+PASS  deployment/admission/constraints/image-digest.yaml equal in the cluster
+PASS  deployment/admission/constraints/naming.yaml equal in the cluster
+PASS  deployment/admission/constraints/verified-images.yaml equal in the cluster
+PASS  allowed-repositories carries the zone's prefix registry.ztd.test/zone-e2e and nothing else differs
+PASS  k8sztdnaming/ztd-naming: '^(ztd|drift)-[a-z0-9-]+$' put back to '^ztd-[a-z0-9-]+$' after 1s (admission-constraints Synced/Healthy)
+PASS  drift check
+PASS  admission-templates sync policy put back by the parent
+PASS  release A published and signed: sha256:566530cebfd1fec78178ba366348cacfaefd5f63ba6fc0442dd51be7f7ab383c
+kube API lane: CiliumNetworkPolicy to the kube-apiserver entity, ports 443,6443
+registry lane of the puller: CiliumNetworkPolicy to ztd-gitops-registry by name, port 5000
+PASS  the parent follows release A
+PASS  the puller's lane goes to the registry's name and port only, and holds no address
+PASS  deployment/admission/templates/ equal in the cluster
+PASS  deployment/admission/exemptions.yaml equal in the cluster
+PASS  deployment/admission/constraints/image-digest.yaml equal in the cluster
+PASS  deployment/admission/constraints/naming.yaml equal in the cluster
+PASS  deployment/admission/constraints/verified-images.yaml equal in the cluster
+PASS  allowed-repositories carries the zone's prefix registry.ztd.test/zone-e2e and nothing else differs
+PASS  a pod with the puller's labels (app.kubernetes.io/instance=policy-puller,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=ztd-policy-puller) reaches the registry: 200 200 200 200 200 200 200 200 (every answer counts)
+PASS  a pod with the puller's labels does not reach another host on the registry's port: 000 000 000 000 000 000 000 000 (every answer counts)
+PASS  the other host answers a pod outside the namespace: 200 200 200 200 200 200 200 200 (every answer counts)
+PASS  the puller refused the tampered package
+PASS  the zone still reads release A
+PASS  the refusal is on the Application: unsigned: ADM-UNSIGNED: no valid signature by a trusted key for ztd-gitops-registry:5000/ztd/policy/admission@sha256:2872fa0b5442e121e3862bae702473bf77d42cb5edbce5f8008977bcdcef9b41
+PASS  a PolicyPackageRefused event was recorded
+PASS  the naming constraint is unchanged
+PASS  the puller applied release B
+PASS  every child reads release B
+PASS  the naming constraint in the cluster is release B's
+PASS  the refusal was cleared by the success
+PASS  <work>/release-b/templates/ equal in the cluster
+PASS  <work>/release-b/exemptions.yaml equal in the cluster
+PASS  <work>/release-b/constraints/image-digest.yaml equal in the cluster
+PASS  <work>/release-b/constraints/naming.yaml equal in the cluster
+PASS  <work>/release-b/constraints/verified-images.yaml equal in the cluster
+PASS  allowed-repositories carries the zone's prefix registry.ztd.test/zone-e2e and nothing else differs
+PASS  the puller refused the rollback
+PASS  the refusal names the rollback
+PASS  the zone still reads release B
+PASS  the puller reported the registry unavailable
+PASS  the unavailability is on the Application: registry ztd-gitops-registry:5000: Get "http://ztd-gitops-registry:5000/v2/ztd/policy/admission/manifests/main": dial tcp <address>: i/o timeout
+PASS  the zone still holds release B
+kube API lane: CiliumNetworkPolicy to the kube-apiserver entity, ports 443,6443
+PASS  the puller release is gone
+PASS  the CronJob, the repository Secret and the registry lane are gone
+PASS  the parent carries no package values
+PASS  admission-templates reads Git again: <REPO_URL>@ba0181ae96a46f91d36717ebacfa0ccb3f6d3a79 Synced/Healthy
+PASS  admission-exemptions reads Git again: <REPO_URL>@ba0181ae96a46f91d36717ebacfa0ccb3f6d3a79 Synced/Healthy
+PASS  admission-constraints reads Git again: <REPO_URL>@ba0181ae96a46f91d36717ebacfa0ccb3f6d3a79 Synced/Healthy
+PASS  the naming constraint is the checkout's again: release B went with the package
+PASS  deployment/admission/templates/ equal in the cluster
+PASS  deployment/admission/exemptions.yaml equal in the cluster
+PASS  deployment/admission/constraints/image-digest.yaml equal in the cluster
+PASS  deployment/admission/constraints/naming.yaml equal in the cluster
+PASS  deployment/admission/constraints/verified-images.yaml equal in the cluster
+PASS  allowed-repositories carries the zone's prefix registry.ztd.test/zone-e2e and nothing else differs
+every check passed
+exit status 0

@@ -1,0 +1,3 @@
+# The lane names the registry's addresses: every address is no restriction at all.
+# expect: egress.registryCIDRs: each entry is one address of the registry
+egress: {cilium: false, registryCIDRs: [0.0.0.0/0]}

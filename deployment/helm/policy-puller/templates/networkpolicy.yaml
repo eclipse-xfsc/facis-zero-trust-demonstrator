@@ -1,0 +1,66 @@
+{{- $e := .Values.egress }}
+{{- if $e.cilium }}
+# The namespace is default-deny (deployment/argocd/argocd-values.yaml) with lanes for every pod to
+# DNS and, written by the installer, to the API server. This lane is the puller's own: the registry
+# of package.repository, by its name, on its port, and nothing else. No address is written here
+# (ZT-25): Cilium learns the addresses of the name from the pod's own lookups, which this policy sends
+# through its DNS proxy, and opens those only. Applied with the namespace's policies: Cilium allows
+# their union. The namespace has no sidecar, so the TLS server name is not held to the registry's:
+# another name served at the registry's addresses is reachable on this port.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "puller.name" . }}-registry-egress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "puller.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "puller.selector" . | nindent 6 }}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: {{ $e.dns.namespace | quote }}
+            {{- range $k, $v := $e.dns.podSelector }}
+            k8s:{{ $k }}: {{ $v | quote }}
+            {{- end }}
+      toPorts:
+        - ports:
+            {{- range $e.dns.ports }}
+            - {port: {{ . | quote }}, protocol: ANY}
+            {{- end }}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: {{ include "puller.registryHost" . | quote }}
+      toPorts:
+        - ports: [{port: {{ $e.registryPort | quote }}, protocol: TCP}]
+{{- else }}
+# The namespace is default-deny (deployment/argocd/argocd-values.yaml) with lanes for every pod to
+# DNS and, written by the installer, to the API server. This lane is the puller's own: the registry,
+# on its port, at the addresses given and nothing else. The form for a CNI that is not Cilium, which
+# selects a destination outside the cluster by address only: kind's, with a test registry on its
+# network. No zone renders it (scripts/ci/check-policy-addresses.sh).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "puller.name" . }}-registry-egress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "puller.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "puller.selector" . | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range $e.registryCIDRs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        - { port: {{ $e.registryPort }}, protocol: TCP }
+{{- end }}

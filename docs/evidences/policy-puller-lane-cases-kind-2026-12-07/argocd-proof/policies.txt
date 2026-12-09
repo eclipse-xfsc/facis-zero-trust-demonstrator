@@ -1,0 +1,11 @@
+networkpolicy.networking.k8s.io/allow-controller-metrics-ingress
+networkpolicy.networking.k8s.io/allow-dns-egress
+networkpolicy.networking.k8s.io/allow-git-egress
+networkpolicy.networking.k8s.io/allow-intra-namespace-egress
+networkpolicy.networking.k8s.io/allow-policy-registry-egress
+networkpolicy.networking.k8s.io/allow-redis-ingress
+networkpolicy.networking.k8s.io/allow-repo-server-ingress
+networkpolicy.networking.k8s.io/allow-server-ingress
+networkpolicy.networking.k8s.io/default-deny
+ciliumnetworkpolicy.cilium.io/allow-kube-api-egress
+ciliumnetworkpolicy.cilium.io/ztd-policy-puller-registry-egress

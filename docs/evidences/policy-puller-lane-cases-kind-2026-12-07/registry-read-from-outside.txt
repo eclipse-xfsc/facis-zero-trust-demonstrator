@@ -1,0 +1,26 @@
+The registry a zone is to read, as it answers outside the zones: what a lane by name depends on.
+Read without credentials (the project is public) from a workstation, 2026-12-07T22:05:05Z.
+The registry's host is written <registry>, the package's repository <repository>.
+
+== the name: its addresses, in three lookups (dig +short); the three answers held the same address: yes
+A: 1, AAAA: 0, CNAME: 0
+A: 1, AAAA: 0, CNAME: 0
+A: 1, AAAA: 0, CNAME: 0
+
+== https://<registry>/v2/ without a token
+HTTP/1.1 401 Unauthorized
+Www-Authenticate: Bearer realm="https://<registry>/service/token",service="harbor-registry"
+TLS verification result: 0 (0 is verified)
+
+== a pull token from the realm above, without credentials
+token: received
+
+== the package published there in a rehearsal: its manifest, then its blobs without following a redirect
+tags: 2 (a package and its signature; none is the channel tag main)
+manifest: {"mediaType":"application/vnd.oci.image.manifest.v1+json","artifactType":"application/vnd.facis.ztd.policy.v1","layers":1}
+layer: HTTP 200, redirected to: ''
+config: HTTP 200, redirected to: ''
+signature-layer: HTTP 200, redirected to: ''
+
+== another port of the host: http://<registry>/ (80)
+HTTP 000, curl exit 28, time to the TCP connection 0.000000 (0 is no connection)
