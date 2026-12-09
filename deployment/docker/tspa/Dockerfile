@@ -32,6 +32,11 @@ RUN set -e; \
     if jar tf target/tspa-service.war | grep -q 'Vault/PrivateKey/.'; then echo 'the WAR carries the published key' >&2; exit 1; fi
 
 FROM tomcat:10.1.62-jdk21-temurin-jammy@sha256:47f597973609529f5ee73dcb91655aeeec4881bbc1f21937f0dde154c2429801
+# The Tomcat base ships glibc from before its Ubuntu security update (CVE-2026-136270), so its
+# packages are upgraded in place; --only-upgrade installs nothing the base does not already have.
+RUN apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends --only-upgrade libc-bin libc6 locales >/dev/null \
+ && rm -rf /var/lib/apt/lists/*
 RUN sed -i 's/port="8080"/port="16003"/' "${CATALINA_HOME}/conf/server.xml"
 COPY --from=builder /build/target/tspa-service.war /usr/local/tomcat/webapps/tspa-service.war
 CMD ["catalina.sh", "run"]
