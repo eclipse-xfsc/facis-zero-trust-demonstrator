@@ -1,0 +1,19 @@
+start: 2026-12-07T22:13:27Z
+the lane ztd-policy-puller-registry-egress in argocd, created 2026-12-07T22:08:45Z: to <registry> 443/TCP; the namespace holds 5 policies (policies.txt)
+== read from the cluster
+PASS  lane: one name on one TCP port (<registry> 443/TCP), no other destination, no address
+PASS  repository: the lane's name and port are the registry of the CronJob's --repository (<registry>, 443)
+PASS  labels: the CronJob's pods carry the labels the lane selects (app.kubernetes.io/instance=policy-puller, app.kubernetes.io/name=ztd-policy-puller)
+PASS  dns-ports: the cluster DNS pods listen on 8053; the lane's DNS rule names 53,8053
+NOTE  puller: left out (--no-application)
+== cases (5 requests each, a second apart; pods curl:8.10.1)
+PASS  control-registry: a pod no policy holds (default), to the registry: connected 5 of 5 [curl exit 60, TLS not verified (result 18)]
+PASS  control-host: a pod no policy holds, to the other host on port 443: connected 5 of 5 [curl exit 60, TLS not verified (result 18)]
+PASS  control-port: a pod no policy holds, to the registry on port 80: connected 5 of 5 [HTTP 404]
+PASS  registry: a pod with the puller's labels, to the registry: connected 5 of 5 [curl exit 60, TLS not verified (result 18)]
+FAIL  other-host: a pod with the puller's labels, to the other host on port 443: connected 5 of 5, wanted none [curl exit 60, TLS not verified (result 18)]
+PASS  other-port: a pod with the puller's labels, to the registry on port 80: connected 0 of 5 [curl exit 28]
+PASS  not-the-puller: a pod with other labels in argocd, to the registry: connected 0 of 5 [curl exit 28]
+PASS  every-address: the name resolved in the pod to 2 IPv4 address(es); a pod with the puller's labels connected to each (5 of 5, 5 of 5) [curl exit 60, TLS not verified (result 18)]
+end: 2026-12-07T22:15:11Z
+1 check(s) failed

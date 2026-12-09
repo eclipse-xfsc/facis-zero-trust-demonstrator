@@ -1,0 +1,3 @@
+# Under Cilium the lane is by name: a registry given by address has no name to open.
+# expect: package.repository names the registry by address
+package: {repository: 192.0.2.10/facis/policy/admission}

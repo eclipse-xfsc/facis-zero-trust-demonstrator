@@ -1,0 +1,3 @@
+# Port 0 opens every port of the registry's addresses.
+# expect: egress.registryPort must be one TCP port
+egress: {registryPort: 0}

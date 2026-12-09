@@ -1,0 +1,28 @@
+{
+  "proof": "policy-puller-registry-lane-cases",
+  "cluster": "kind, Cilium 1.20.2 as a zone has it",
+  "commit": "c1ca3b8840171f2a5ebc5f6bcfa1bb158da99844",
+  "tree": "clean",
+  "kubernetes": "v1.35.8",
+  "kubectl": "v1.37.2",
+  "cilium": "v1.20.2",
+  "ciliumConfig": {
+    "bpf-lb-sock": "false",
+    "bpf-lb-sock-hostns-only": "true",
+    "enable-l7-proxy": "true",
+    "enable-policy": "default",
+    "kube-proxy-replacement": "true",
+    "routing-mode": "tunnel"
+  },
+  "curlImage": "docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b",
+  "registry": {
+    "scheme": "https",
+    "port": "443",
+    "otherPort": "80"
+  },
+  "laneCreated": "2026-12-07T22:08:45Z",
+  "controlNamespace": "default",
+  "requestsPerPod": 5,
+  "pullerCheck": false,
+  "finishedAt": "2026-12-07T22:13:26Z"
+}

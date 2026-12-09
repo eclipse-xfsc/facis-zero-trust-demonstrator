@@ -153,7 +153,8 @@ The same job then proves the path from the registry ([Policy package](#policy-pa
 [Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)): the catalogue
 is published with the release scripts and an ephemeral key to a registry on the kind network, the
 zone is re-installed with `POLICY_REPOSITORY`, and every child reads the package by digest with the
-same content as the checkout. Then what the puller must refuse and must apply: a tampered package
+same content as the checkout; the lane the puller read it through goes to the registry's address and
+port only. Then what the puller must refuse and must apply: a tampered package
 published to the channel tag with another key is refused and the zone is unchanged; a release signed
 with the trusted key is applied and its change is in the cluster; the channel tag moved back to the
 older release is refused as a rollback; a stopped registry changes nothing. Each refusal is checked

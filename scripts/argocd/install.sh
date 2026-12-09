@@ -12,7 +12,8 @@
 #   [REPO_URL=https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator.git] [REVISION=main] \
 #   [CILIUM=1 | KUBE_API_CIDRS=a/32,b/32] [KUBE_API_PORTS=443,6443] [NAMESPACE_LABELS="key=value ..."] \
 #   [POLICY_REPOSITORY=<host/path> PULLER_IMAGE=<repository@sha256:...> [POLICY_TAG=main] \
-#    [TRUST_KEY=docs/contracts/keys/interim-cosign.pub] [PLAIN_HTTP_REGISTRY=host:port]] \
+#    [TRUST_KEY=docs/contracts/keys/interim-cosign.pub] [PLAIN_HTTP_REGISTRY=host:port] \
+#    [POLICY_REGISTRY_CIDRS=a/32,b/32]] \
 #   scripts/argocd/install.sh
 #
 # With POLICY_REPOSITORY the zone reads the admission policy from the package published there (ZT-12,
@@ -36,6 +37,12 @@
 # runs in it; on a Gardener cluster that is apiserver-proxy.networking.gardener.cloud/inject=disable, so
 # the pods reach the API server through the kubernetes Service, inside the lane, and not through a
 # node-local proxy outside it.
+#
+# The puller's lane to the registry follows the same zone fact, and reaches the registry only. With
+# CILIUM=1 it is by the registry's name (a CiliumNetworkPolicy, toFQDNs): no address is written, and
+# the addresses the name resolves to are the only ones open. Elsewhere POLICY_REGISTRY_CIDRS, required
+# with POLICY_REPOSITORY, gives the registry's addresses, one /32 each, and the lane goes to those
+# (kind's CNI, with a test registry on its network).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -61,6 +68,15 @@ if [ -n "$policy_repository" ]; then
   policy_host="${policy_repository%%/*}"
   policy_port=443
   case "$policy_host" in *:*) policy_port="${policy_host##*:}" ;; esac
+  # The puller's lane to it: by name under Cilium, by the addresses given elsewhere, never open.
+  if [ -n "${CILIUM:-}" ] && [ -n "${POLICY_REGISTRY_CIDRS:-}" ]; then
+    echo "POLICY_REGISTRY_CIDRS is the puller's lane where the CNI is not Cilium: with CILIUM=1 the lane is by the registry's name" >&2
+    exit 2
+  fi
+  if [ -z "${CILIUM:-}" ] && [ -z "${POLICY_REGISTRY_CIDRS:-}" ]; then
+    echo "set POLICY_REGISTRY_CIDRS (the registry's addresses, one /32 each) with POLICY_REPOSITORY where the CNI is not Cilium; CILIUM=1 opens the lane by the registry's name" >&2
+    exit 2
+  fi
 fi
 
 echo "== Trusted repository"
@@ -276,6 +292,14 @@ POLICY
     --set package.repository="$policy_repository" --set package.tag="$policy_tag"
     --set egress.registryPort="$policy_port" --set-file trust.publicKeys="$trust_key")
   [ -z "${PLAIN_HTTP_REGISTRY:-}" ] || puller_values+=(--set insecurePlainHTTPRegistry="$PLAIN_HTTP_REGISTRY")
+  # The puller's own lane, to the registry only: by its name under Cilium, by its addresses elsewhere.
+  if [ -n "${CILIUM:-}" ]; then
+    puller_values+=(--set egress.cilium=true)
+    echo "registry lane of the puller: CiliumNetworkPolicy to ${policy_host%%:*} by name, port $policy_port"
+  else
+    puller_values+=(--set "egress.registryCIDRs={$POLICY_REGISTRY_CIDRS}")
+    echo "registry lane of the puller: NetworkPolicy to $POLICY_REGISTRY_CIDRS, port $policy_port"
+  fi
   helm upgrade --install policy-puller deployment/helm/policy-puller -n "$ns" "${puller_values[@]}" --wait --timeout 3m >/dev/null
   job="ztd-policy-puller-install-$(date +%s)"
   kubectl -n "$ns" create job --from=cronjob/ztd-policy-puller "$job" >/dev/null
