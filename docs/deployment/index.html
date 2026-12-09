@@ -363,6 +363,11 @@ scripts/argocd/install.sh
 next reconciliation, a constraint edited in the cluster is put back, and the sync status is exported
 as metrics. The layout, the lanes it needs and how it is operated are in
 <a href="../deployment/argocd/README.md">deployment/argocd/README.md</a>.</p>
+<p>To read the policy from the registry instead (ZT-12), where the publication workflow pushes it as a
+signed package, add <code>POLICY_REPOSITORY=&lt;registry host&gt;/&lt;path of the package&gt;</code> and
+<code>PULLER_IMAGE=&lt;policy-puller image&gt;@sha256:&lt;digest&gt;</code>: the installer adds the puller that verifies
+each package's signature before Argo CD reads it by digest
+(<a href="../deployment/argocd/README.md#policy-from-the-registry">Policy from the registry</a>).</p>
 <h3 id="through-the-orce-workflow">Through the ORCE workflow<a class="headerlink" href="#through-the-orce-workflow" title="Permanent link">&para;</a></h3>
 <p>The same install, redeploy and uninstall run through ORCE with zero manual steps: a
 <code>POST /lifecycle</code> command (<a href="../api-docs/">IF-08</a>) that the <code>ztd-lifecycle</code> node validates, checks

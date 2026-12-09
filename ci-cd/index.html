@@ -497,6 +497,17 @@ a hand-edited child Application put back by its parent, and one <code>argocd_app
 <code>sync_status="Synced"</code> per Application in the controller's metrics. What it cannot prove on a
 disposable cluster is a change <em>merged</em> after the install reaching the cluster: that is the same
 reconciliation the self-heal exercises, and it is observed on the zones after a merge.</p>
+<p>The same job then proves the path from the registry (<a href="#policy-package">Policy package</a>, consumed as
+<a href="../deployment/argocd/README.md#policy-from-the-registry">Policy from the registry</a>): the catalogue
+is published with the release scripts and an ephemeral key to a registry on the kind network, the
+zone is re-installed with <code>POLICY_REPOSITORY</code>, and every child reads the package by digest with the
+same content as the checkout. Then what the puller must refuse and must apply: a tampered package
+published to the channel tag with another key is refused and the zone is unchanged; a release signed
+with the trusted key is applied and its change is in the cluster; the channel tag moved back to the
+older release is refused as a rollback; a stopped registry changes nothing. Each refusal is checked
+on the parent Application's annotations and Events, where a zone's operator reads it. Last, the zone
+is re-installed without <code>POLICY_REPOSITORY</code>: the puller, the repository and its lane are gone, and
+every child reads Git again with the checkout's catalogue.</p>
 <h2 id="cilium-upgrades">Cilium upgrades<a class="headerlink" href="#cilium-upgrades" title="Permanent link">&para;</a></h2>
 <p>The mesh relies on the Istio CNI plugin chained after Cilium on every node, and ADR-0001 and ADR-0009
 require that order to be checked again after every Cilium upgrade. The pipeline only renders, so the
@@ -565,9 +576,10 @@ repository setting; until it is applied, the monthly or a manual run signs new r
 <p>ZT-12 and ZT-37 want the admission policy distributed through a registry, as tarball packages over
 OCI, published by a GitHub Action from a repository only authorised maintainers write to. Git stays
 where the policy is authored and reviewed; the registry becomes where a zone is meant to read it
-from. <code>policy-publish.yml</code> is that action; the zone's side, a reconciler that reads the registry and
-verifies the signature before it applies anything, is the step after this one, and until it lands
-the zones keep reading Git (<a href="#admission-reconciler">Admission reconciler</a>).</p>
+from. <code>policy-publish.yml</code> is that action; the zone's side is the puller of
+<a href="../deployment/argocd/README.md#policy-from-the-registry">Policy from the registry</a>, which verifies
+the signature before Argo CD applies anything, and a zone installed without a package repository
+keeps reading Git (<a href="#admission-reconciler">Admission reconciler</a>).</p>
 <p>The package is the catalogue's cluster objects at their Git paths — <code>templates/</code>, <code>constraints/</code>
 (with its kustomization) and <code>exemptions.yaml</code>, nothing else — so an Application that reads the
 package names the path it names in Git, and the zone's repository prefix is still patched in by the
@@ -579,8 +591,12 @@ the same commit publishes the same digest and the registry can be compared with 
 so the consumer needs no unpacking of its own — with the version, the commit and the source
 repository as manifest annotations, signs the manifest by digest with the profile of
 <a href="#image-signing">Image signing</a> (interim key, no transparency log) and verifies the signature against
-the committed public key. The last line it prints is the digest reference, the one thing a consumer
-pins: a tag can be moved to other content, a digest cannot.</p>
+the committed public key, and moves the channel tag <code>main</code> to the signed digest: the tag a zone's
+puller follows, since version tags have no order a consumer could pick the newest by. The last line
+it prints is the digest reference, the one thing a consumer pins: a tag can be moved to other
+content, a digest cannot, and the puller verifies what the tag points at, never the tag. The
+<code>created</code> annotation, the commit's time, is covered by the signature and orders the packages: a
+channel tag moved back to an older release is refused by the puller as a rollback.</p>
 <p>The workflow runs in the protected <code>release</code> environment, from <code>main</code> only — on a push that touches
 the catalogue, or by hand with a version; a manual run on any other ref fails in a first job that has
 no environment, so an unreviewed branch never reaches the key or the registry — and packages nothing
