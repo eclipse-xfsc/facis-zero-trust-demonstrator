@@ -1,0 +1,40 @@
+---
+# Source: policy-puller/templates/networkpolicy.yaml
+# The namespace is default-deny (deployment/argocd/argocd-values.yaml) with lanes for every pod to
+# DNS and, written by the installer, to the API server. This lane is the puller's own: the registry
+# of package.repository, by its name, on its port, and nothing else. No address is written here
+# (ZT-25): Cilium learns the addresses of the name from the pod's own lookups, which this policy sends
+# through its DNS proxy, and opens those only. Applied with the namespace's policies: Cilium allows
+# their union. The namespace has no sidecar, so the TLS server name is not held to the registry's:
+# another name served at the registry's addresses is reachable on this port.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ztd-policy-puller-registry-egress
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: ztd-policy-puller
+    app.kubernetes.io/instance: policy-puller
+    app.kubernetes.io/managed-by: Helm
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ztd-policy-puller
+      app.kubernetes.io/instance: policy-puller
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+            - {port: "8053", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: "registry.puller-lane.test"
+      toPorts:
+        - ports: [{port: "5000", protocol: TCP}]
+
