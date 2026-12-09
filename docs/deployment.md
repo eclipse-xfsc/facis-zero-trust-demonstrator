@@ -75,7 +75,8 @@ as metrics. The layout, the lanes it needs and how it is operated are in
 To read the policy from the registry instead (ZT-12), where the publication workflow pushes it as a
 signed package, add `POLICY_REPOSITORY=<registry host>/<path of the package>` and
 `PULLER_IMAGE=<policy-puller image>@sha256:<digest>`: the installer adds the puller that verifies
-each package's signature before Argo CD reads it by digest
+each package's signature before Argo CD reads it by digest, with a lane to the registry only (by its
+name under `CILIUM=1`)
 ([Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)).
 
 ### Through the ORCE workflow

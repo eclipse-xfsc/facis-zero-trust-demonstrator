@@ -79,10 +79,14 @@ last refusal, cleared by the next success), and an Event per change or failure
 (`PolicyPackageApplied`, `PolicyPackageRefused`, `PolicyPackageUnavailable`).
 
 The puller runs with a ServiceAccount that may `get` and `patch` the one parent Application and
-create Events, and reaches the registry through its own egress lane (the registry's port, any
-address, as the repo server's Git lane); the lanes to the API server and to DNS it shares with the
-namespace. The repo server reads the package over its existing HTTPS lane; a test registry on another
-port gets a lane from the installer.
+create Events, and reaches the registry through its own egress lane: the registry, on its port, and
+nothing else. Under Cilium (`CILIUM=1`) the lane is by the registry's name, a CiliumNetworkPolicy
+(`toFQDNs`) that writes no address and opens the ones the name resolves to, learnt from the puller's
+own lookups through Cilium's DNS proxy; elsewhere it goes to the addresses given as
+`POLICY_REGISTRY_CIDRS`, one `/32` each (kind's CNI, with a test registry on its network). The chart
+refuses to render a lane to every address. The lanes to the API server and to DNS the puller shares
+with the namespace. The repo server reads the package over its existing HTTPS lane, to any address as
+for Git; a test registry on another port gets a lane from the installer.
 
 The package is a second source, not a replacement of the chart: the parent still renders
 `deployment/helm/admission-gitops` from Git, so the layout of the children is changed by a pull
@@ -114,6 +118,7 @@ the umbrella chart is, with these lanes:
 | egress, within the namespace | `allow-intra-namespace-egress` | the same, from the other side |
 | egress, DNS | `allow-dns-egress` | to CoreDNS in `kube-system`, ports 53 and 8053 |
 | egress, Git | `allow-git-egress` | the repo server only, HTTPS only, anywhere: the repository is on a public host |
+| egress, the registry | `ztd-policy-puller-registry-egress`, from the puller's chart | the puller only, the registry's port only, on a zone that reads the package: by the registry's name under Cilium, to the addresses of `POLICY_REGISTRY_CIDRS` elsewhere |
 | egress, the Kubernetes API | written by the installer | under Cilium (`CILIUM=1`) a CiliumNetworkPolicy to the `kube-apiserver` entity, the only form that selects the API server there; elsewhere a NetworkPolicy to the addresses given (`KUBE_API_CIDRS`: the endpoint of the `kubernetes` Service and its cluster address; kind's CNI enforces policy and needs it, as the e2e script shows). Both open `KUBE_API_PORTS` (default `443,6443`: the Service port and the endpoint port, as the umbrella's lane). On a cluster with Cilium the installer refuses to run without a lane |
 
 On a Gardener cluster the namespace also carries `apiserver-proxy.networking.gardener.cloud/inject=disable`,
@@ -159,7 +164,9 @@ scripts/argocd/install.sh
 
 `POLICY_REPOSITORY` is the repository `policy-publish.yml` pushes to (`POLICY_REGISTRY/admission`);
 `POLICY_TAG` (default `main`) the channel tag, `TRUST_KEY` (default the committed interim public key)
-the key the package must be signed by. The installer declares the repository to Argo CD, installs the
+the key the package must be signed by. Where the CNI is not Cilium, `POLICY_REGISTRY_CIDRS` (the
+registry's addresses, one `/32` each) is required as well: the puller's lane goes to those, since
+only Cilium can open it by name. The installer declares the repository to Argo CD, installs the
 puller, runs it once and finishes only when every child reads the package at the verified digest; a
 re-run keeps the digest the zone follows. Without `POLICY_REPOSITORY` the children read Git, and a
 zone that read the package goes back to Git.
@@ -175,6 +182,18 @@ zone that read the package goes back to Git.
 - **Pulling now, and what was pulled:** `kubectl -n argocd create job --from=cronjob/ztd-policy-puller pull-now`
   runs the puller without waiting for the schedule; `kubectl -n argocd describe application ztd-admission`
   shows the digest followed, when it was verified, the last refusal and the puller's Events.
+- **The puller's lane, on the zone itself:** `scripts/argocd/lane-cases.sh` reads the lane as it is
+  in the cluster and then asks from short-lived curl pods. A pod with the puller's labels must
+  connect to the registry by its name, and to every address that name resolves to; it must not
+  connect to another host on the same port, nor to another port of the registry, and a pod without
+  those labels must not connect to the registry. Controls in a namespace no policy holds show that
+  what was refused was there to be reached. It also reads that the lane names one registry and no
+  address, that its DNS rule names the port the cluster DNS pods listen on, and that the puller
+  itself has read the registry since the lane was created. Run it after the first install with
+  `POLICY_REPOSITORY`, and after a change to the namespace's policies:
+  `KUBE_CONTEXT=<context> OTHER_HOST=<a public host> OTHER_PORT=80 CLUSTER_NAME=<what to call the zone> scripts/argocd/lane-cases.sh --out <dir>`.
+  The pods live for under a minute each and nothing else is changed. The record writes the two
+  hosts and every address as placeholders, so the directory can be committed.
 - **Break-glass:** `kubectl -n argocd scale statefulset argocd-application-controller --replicas 0`
   stops reconciliation at once and removes nothing; `--replicas 1` resumes it, and the next
   reconciliation reverts whatever was changed meanwhile.
@@ -192,12 +211,32 @@ zone that read the package goes back to Git.
   Application put back by the parent, and the sync status in the metrics. Then the package: the
   catalogue published with the release scripts and an ephemeral key to a registry on the kind
   network, the zone re-installed with `POLICY_REPOSITORY`, every child reading the package by digest
-  with the same content; a tampered package at the channel tag refused and the zone unchanged; a
+  with the same content, the puller's lane going to the registry and its port only, and pods with
+  the puller's labels reaching the registry and not another host on the same network and port (on
+  kind's CNI once it holds the pod: the first request of a new pod passes whatever the policies
+  say; on Cilium from the first request); a
+  tampered package at the channel tag refused and the zone unchanged; a
   release signed with the trusted key applied, with its change visible in the cluster; the channel
   tag moved back to the older release refused as a rollback; a stopped registry changing nothing;
   and the zone re-installed without `POLICY_REPOSITORY` reading Git again with nothing of the
   package left. The `admission-gitops` job of `.github/workflows/ci.yml` runs it against the revision under
-  test, fetched from the repository it came from.
+  test, fetched from the repository it came from, on kind's own CNI: the lanes to the API server and
+  to the registry are then by address. `CNI=cilium` runs the same proof on Cilium as a zone has it
+  (in place of kube-proxy, the cluster DNS pods on 8053 behind the Service's 53) with the installer
+  given `CILIUM=1`: the API server as an entity and the registry by its name, the lanes a zone gets.
+- The puller's lane by name, case by case, on kind with Cilium as a zone has it: a pod with the
+  puller's labels reaches the registry by its name and port, and neither another host, nor another
+  port, nor the registry without those labels; and under a lane whose DNS rule misses the port the
+  DNS pods listen on, not the registry either
+  ([record](../../docs/evidences/policy-puller-registry-lane-kind-2026-12-07/README.md), eight cases).
+- `scripts/argocd/lane-cases-kind.sh`: the proof of `scripts/argocd/lane-cases.sh`, on kind with
+  Cilium as a zone has it and a registry over HTTPS on 443 at a name with two addresses. The cases
+  pass on the lane as the chart renders it, with both addresses reached; they fail on `dns-ports`,
+  `registry` and `every-address` under a lane whose DNS rule misses the port the DNS pods listen
+  on; and they fail on `other-host` once a second policy opens another host to the puller's labels.
+  `CNI=cilium LANE_CASES_OUT=<dir> scripts/argocd/kind-e2e.sh` runs the same cases where the puller
+  itself has read a package through the lane. Neither is run by CI
+  ([record](../../docs/evidences/policy-puller-lane-cases-kind-2026-12-07/README.md)).
 - `go test ./cmd/policypuller`: the puller against a registry and an API server in the test: a
   verified package applied, one already followed not written again, another key's signature, no
   signature, an older package, a missing `created`, a manifest that is not a policy package and an

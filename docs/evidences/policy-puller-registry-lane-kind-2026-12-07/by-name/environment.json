@@ -1,0 +1,13 @@
+{
+  "proof": "policy-puller-registry-lane",
+  "commit": "873731faa7c098d6f9155f3d43decb7d8eb18e42",
+  "tree": "clean",
+  "nodeImage": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "ciliumChart": "1.20.2",
+  "curlImage": "docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b",
+  "registryImage": "registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373",
+  "kind": "v0.33.0",
+  "helm": "v4.3.2+g8346aaa",
+  "kubectl": "v1.37.2",
+  "host": "Darwin arm64"
+}

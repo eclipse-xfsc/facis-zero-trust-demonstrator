@@ -4,6 +4,9 @@ image:
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 package:
   repository: registry.example.org/facis/policy/admission
+# The lane a zone renders: the registry by its name.
+egress:
+  cilium: true
 argocd:
   namespace: default
 trust:
