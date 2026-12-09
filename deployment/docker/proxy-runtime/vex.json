@@ -1,8 +1,8 @@
 {
   "@context": "https://openvex.dev/ns/v0.2.0",
-  "@id": "https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/vex/istio-1.31.4",
+  "@id": "https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/vex/istio-1.31.5",
   "author": "FACIS Zero Trust Demonstrator",
-  "timestamp": "2026-11-16T17:26:46.048567+00:00",
+  "timestamp": "2026-12-08T16:40:44.353278+00:00",
   "version": 1,
   "statements": [
     {
@@ -11,11 +11,11 @@
       },
       "products": [
         {
-          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261105193526-a079f649cbcb"
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
         }
       ],
       "status": "fixed",
-      "status_notes": "This exact module revision is the upstream Istio 1.31.4 release, a079f649cbcb984cd8d9330699e165b89ff1f6a1, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.2.4: https://istio.io/latest/news/releases/1.2.x/announcing-1.2.4/"
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.2.4: https://istio.io/latest/news/releases/1.2.x/announcing-1.2.4/"
     },
     {
       "vulnerability": {
@@ -23,11 +23,11 @@
       },
       "products": [
         {
-          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261105193526-a079f649cbcb"
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
         }
       ],
       "status": "fixed",
-      "status_notes": "This exact module revision is the upstream Istio 1.31.4 release, a079f649cbcb984cd8d9330699e165b89ff1f6a1, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.11.1: https://istio.io/latest/news/security/istio-security-2021-008/"
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.11.1: https://istio.io/latest/news/security/istio-security-2021-008/"
     },
     {
       "vulnerability": {
@@ -35,11 +35,11 @@
       },
       "products": [
         {
-          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261105193526-a079f649cbcb"
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
         }
       ],
       "status": "fixed",
-      "status_notes": "This exact module revision is the upstream Istio 1.31.4 release, a079f649cbcb984cd8d9330699e165b89ff1f6a1, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.11.1: https://istio.io/latest/news/security/istio-security-2021-008/"
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.11.1: https://istio.io/latest/news/security/istio-security-2021-008/"
     },
     {
       "vulnerability": {
@@ -47,11 +47,71 @@
       },
       "products": [
         {
-          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261105193526-a079f649cbcb"
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
         }
       ],
       "status": "fixed",
-      "status_notes": "This exact module revision is the upstream Istio 1.31.4 release, a079f649cbcb984cd8d9330699e165b89ff1f6a1, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.13.1: https://istio.io/latest/news/security/istio-security-2022-003/"
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner treats its v0 pseudo-version as an old release. Upstream records the fix in 1.13.1: https://istio.io/latest/news/security/istio-security-2022-003/"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-145366"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner compares its v0 pseudo-version, dated 1 December 2026, with the later commit that fixed the main branch. Upstream records the fix in 1.31.5: https://istio.io/latest/news/security/istio-security-2026-010/"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-145368"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner compares its v0 pseudo-version, dated 1 December 2026, with the later commit that fixed the main branch. Upstream records the fix in 1.31.5: https://istio.io/latest/news/security/istio-security-2026-010/"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-145370"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner compares its v0 pseudo-version, dated 1 December 2026, with the later commit that fixed the main branch. Upstream records the fix in 1.31.5: https://istio.io/latest/news/security/istio-security-2026-010/"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-145371"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner compares its v0 pseudo-version, dated 1 December 2026, with the later commit that fixed the main branch. Upstream records the fix in 1.31.5: https://istio.io/latest/news/security/istio-security-2026-010/"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-145372"
+      },
+      "products": [
+        {
+          "@id": "pkg:golang/istio.io/istio@v0.0.0-20261201190947-410a6f8663ca"
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "This exact module revision is the upstream Istio 1.31.5 release, 410a6f8663ca5b037432b1bde1046247c7cb1b2b, confirmed by its release tag and pilot-agent version output. The scanner compares its v0 pseudo-version, dated 1 December 2026, with the later commit that fixed the main branch. Upstream records the fix in 1.31.5: https://istio.io/latest/news/security/istio-security-2026-010/"
     }
   ]
 }
