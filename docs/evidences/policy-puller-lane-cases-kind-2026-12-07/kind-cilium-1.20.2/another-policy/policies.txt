@@ -1,0 +1,5 @@
+networkpolicy.networking.k8s.io/allow-dns-egress
+networkpolicy.networking.k8s.io/allow-intra-namespace-egress
+networkpolicy.networking.k8s.io/default-deny
+ciliumnetworkpolicy.cilium.io/ztd-lane-cases-opens-another-host
+ciliumnetworkpolicy.cilium.io/ztd-policy-puller-registry-egress

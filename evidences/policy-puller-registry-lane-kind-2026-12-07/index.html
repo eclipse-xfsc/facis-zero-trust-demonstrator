@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>The policy puller's lane to the registry: by name under Cilium, by address elsewhere, on kind - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "The policy puller\u0027s lane to the registry: by name under Cilium, by address elsewhere, on kind";
+        var mkdocs_page_input_path = "evidences/policy-puller-registry-lane-kind-2026-12-07/README.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">The policy puller's lane to the registry: by name under Cilium, by address elsewhere, on kind</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/policy-puller-registry-lane-kind-2026-12-07/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="the-policy-pullers-lane-to-the-registry-by-name-under-cilium-by-address-elsewhere-on-kind">The policy puller's lane to the registry: by name under Cilium, by address elsewhere, on kind<a class="headerlink" href="#the-policy-pullers-lane-to-the-registry-by-name-under-cilium-by-address-elsewhere-on-kind" title="Permanent link">&para;</a></h1>
+<p>Runs of 2026-12-07, 18:39 to 18:50 UTC, on a workstation (Apple silicon; <code>kindest/node</code> v1.35.8,
+Cilium 1.20.2 and 1.19.6, Helm 4.3.2, kind v0.33.0, kubectl 1.37.2), at commit <code>873731fa</code> (tree
+clean). They replace the runs of 16:46 to 16:57 UTC recorded here before, which left three things
+unshown: the puller itself under Cilium, the DNS port a zone has, and a request the by-address lane
+must not answer.</p>
+<p>Until commit <code>3779e09a</code> the chart of the policy puller (<code>deployment/helm/policy-puller</code>) opened the
+puller's egress to every address on the registry's port (<code>ipBlock 0.0.0.0/0</code>). The lane now reaches
+the registry and nothing else, in one of two forms, and the chart refuses to render one to every
+address:</p>
+<table>
+<thead>
+<tr>
+<th>Form of the lane</th>
+<th>Where</th>
+<th>What the chart renders</th>
+<th>Proof</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>by name, <code>egress.cilium</code></td>
+<td>a zone, installed with <code>CILIUM=1</code></td>
+<td>a CiliumNetworkPolicy to the host of <code>package.repository</code> (<code>toFQDNs</code>), with the pod's DNS through Cilium's DNS proxy; no address</td>
+<td><a href="lane-cases.sh"><code>lane-cases.sh</code></a>, records in <code>by-name/</code></td>
+<td>8 cases passed, 18:39:34 to 18:42:30 UTC</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td>the same cases on Cilium 1.19.6, the version the zones run, records in <code>by-name-cilium-1.19.6/</code></td>
+<td>8 cases passed, 18:44:37 to 18:47:33 UTC</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td><code>CNI=cilium scripts/argocd/kind-e2e.sh</code>: the whole install and the puller itself, verdict in <code>by-name-argocd/</code></td>
+<td>55 checks passed, 18:44:37 to 18:50:10 UTC</td>
+</tr>
+<tr>
+<td>by address, <code>egress.registryCIDRs</code></td>
+<td>a CNI that is not Cilium: kind's, with a test registry</td>
+<td>a NetworkPolicy to the registry's addresses, one <code>/32</code> each</td>
+<td><code>scripts/argocd/kind-e2e.sh</code>, verdict in <code>by-address/</code></td>
+<td>55 checks passed, 18:39:01 to 18:44:20 UTC</td>
+</tr>
+</tbody>
+</table>
+<p>Reproduce:</p>
+<pre><code>[CILIUM_VERSION=1.19.6] docs/evidences/policy-puller-registry-lane-kind-2026-12-07/lane-cases.sh . &lt;dir&gt;
+BIN=&lt;dir with kind kubectl oras cosign and the two charts&gt; REPO_URL=&lt;git url&gt; REVISION=&lt;commit&gt; [CNI=cilium] scripts/argocd/kind-e2e.sh
+scripts/ci/check-policy-addresses.sh
+scripts/ci/check-charts.sh deployment/helm/policy-puller
+</code></pre>
+<h2 id="why-by-name-on-a-zone">Why by name on a zone<a class="headerlink" href="#why-by-name-on-a-zone" title="Permanent link">&para;</a></h2>
+<p><code>scripts/ci/check-policy-addresses.sh</code> (ZT-25: no address in a policy) scans the chart as CI renders
+it, and failed on the lane twice, on the key and on the address
+(<code>check-policy-addresses-before.txt</code>, the tree before <code>3779e09a</code>, exit status 1):</p>
+<pre><code>FAIL deployment/helm/policy-puller: chart-policy-puller-values NetworkPolicy default/ztd-policy-puller-registry-egress: key ipBlock at spec.egress.0.to.0.ipBlock
+FAIL deployment/helm/policy-puller: chart-policy-puller-values NetworkPolicy default/ztd-policy-puller-registry-egress: address 0.0.0.0/0 at spec.egress.0.to.0.ipBlock.cidr
+</code></pre>
+<p>The registry's own address in place of <code>0.0.0.0/0</code> would fail on the same key. By name the lane
+writes no address, and the check passes (<code>check-policy-addresses-after.txt</code>, exit status 0):</p>
+<pre><code>deployment/helm/policy-puller: 1 policies, no undeclared address
+</code></pre>
+<p>The by-address form stays in the template for a CNI that selects a destination outside the cluster
+by address only. <code>ci/values.yaml</code> renders the by-name form, so the renders the check scans carry no
+address.</p>
+<h2 id="cilium-as-a-zone-has-it">Cilium as a zone has it<a class="headerlink" href="#cilium-as-a-zone-has-it" title="Permanent link">&para;</a></h2>
+<p>Read on both participant zones on 2026-12-07 (18:07 and 18:19 UTC, read only), and what the kind
+clusters of the by-name proofs were given to match:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A zone</th>
+<th>The kind clusters here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kube-proxy</td>
+<td>none: Cilium replaces it (<code>kube-proxy-replacement=true</code>)</td>
+<td>none (<code>kubeProxyMode: none</code>), <code>kubeProxyReplacement=true</code></td>
+</tr>
+<tr>
+<td>where a pod's packet to a Service is translated</td>
+<td>on its way out of the pod (<code>bpf-lb-sock=false</code>, <code>bpf-lb-sock-hostns-only=true</code>)</td>
+<td>the same two values (<code>socketLB.hostNamespaceOnly=true</code>)</td>
+</tr>
+<tr>
+<td><code>routing-mode</code>, <code>enable-l7-proxy</code>, <code>enable-policy</code></td>
+<td><code>tunnel</code>, <code>true</code>, <code>default</code></td>
+<td>the same (<code>by-name/cilium-config.txt</code>)</td>
+</tr>
+<tr>
+<td>cluster DNS</td>
+<td>Service port 53, the pods listen on 8053</td>
+<td>the same over UDP: CoreDNS moved to 8053 behind the Service's 53. Over TCP the Service still pointed at the pods' 53 in these runs, found and corrected afterwards (<a href="../policy-puller-lane-cases-kind-2026-12-07/#found-on-the-way">lane cases record</a>)</td>
+</tr>
+<tr>
+<td>Cilium</td>
+<td>1.19.6, the provider's build</td>
+<td>the upstream chart: 1.20.2 (the repository's pin) and 1.19.6</td>
+</tr>
+</tbody>
+</table>
+<p>The DNS port matters to the lane. Cilium translates the Service's address to a DNS pod before it
+applies the policy, so the rule that sends the puller's lookups through the DNS proxy has to name the
+port the pods listen on: 8053 on a zone, not 53. The first case below shows what a rule that misses
+it does.</p>
+<h2 id="by-name-case-by-case">By name, case by case<a class="headerlink" href="#by-name-case-by-case" title="Permanent link">&para;</a></h2>
+<p><a href="lane-cases.sh"><code>lane-cases.sh</code></a> creates such a cluster and two registries on kind's network, each
+under a DNS name of its own: the registry (port 5000, and its debug listener on 5001 as "another
+port") and another host (port 5000). A namespace <code>argocd</code> gets the three namespace policies of
+<code>deployment/argocd/argocd-values.yaml</code> a puller pod lives under (default deny, the lane within the
+namespace, the DNS lane; <code>by-name/namespace-policies.yaml</code>) and the lane as the chart renders it for
+that registry (<code>by-name/lane.yaml</code>: it names <code>registry.puller-lane.test</code> and holds no address). One
+pod per case then asks for one URL with curl as soon as it starts, 10 s to connect:</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>The pod</th>
+<th>Asks for</th>
+<th>Wanted</th>
+<th>Got</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dns-port-missed</code></td>
+<td>the puller's labels, in <code>argocd</code>, under a lane whose DNS rule names 53 only (<code>by-name/lane-dns-53-only.yaml</code>)</td>
+<td>the registry by name, port 5000</td>
+<td>no answer</td>
+<td>no connection after 10 s (curl exit 28)</td>
+</tr>
+<tr>
+<td><code>registry</code></td>
+<td>the puller's labels, in <code>argocd</code>, under the chart's lane (DNS rule: 53 and 8053), as every case from here on</td>
+<td>the registry by name, port 5000</td>
+<td>an answer</td>
+<td>HTTP 200</td>
+</tr>
+<tr>
+<td><code>other-host</code></td>
+<td>the puller's labels, in <code>argocd</code></td>
+<td>the other host, port 5000</td>
+<td>no answer</td>
+<td>no connection after 10 s (curl exit 28)</td>
+</tr>
+<tr>
+<td><code>other-port</code></td>
+<td>the puller's labels, in <code>argocd</code></td>
+<td>the registry by name, port 5001</td>
+<td>no answer</td>
+<td>no connection after 10 s (curl exit 28)</td>
+</tr>
+<tr>
+<td><code>not-the-puller</code></td>
+<td>other labels, in <code>argocd</code></td>
+<td>the registry by name, port 5000</td>
+<td>no answer</td>
+<td>no connection after 10 s (curl exit 28)</td>
+</tr>
+<tr>
+<td><code>control-host</code></td>
+<td>no policy, in <code>default</code></td>
+<td>the other host, port 5000</td>
+<td>an answer</td>
+<td>HTTP 200</td>
+</tr>
+<tr>
+<td><code>control-port</code></td>
+<td>no policy, in <code>default</code></td>
+<td>the registry, port 5001</td>
+<td>an answer</td>
+<td>HTTP 200</td>
+</tr>
+<tr>
+<td><code>registry-again</code></td>
+<td>the puller's labels, in <code>argocd</code></td>
+<td>the registry by name, port 5000</td>
+<td>an answer</td>
+<td>HTTP 200</td>
+</tr>
+</tbody>
+</table>
+<p>The two controls show that what the puller's pod could not reach was there to be reached. Each
+request without an answer failed at the connection, not at the lookup (curl: <code>Failed to connect to
+&lt;name&gt; port &lt;port&gt; after 10002 ms</code>): the lookup is answered, and the connection is held.</p>
+<p><code>dns-port-missed</code> runs first, before any lookup of the registry's name has passed the DNS proxy. Its
+lane differs from the chart's in one value, <code>egress.dns.ports</code> without 8053. The pod's lookup then
+reaches a DNS pod on 8053 through the namespace's DNS lane, which opens that port; the lane's own
+rule, on 53, never sees it; Cilium learns no address for the registry's name; and the connection to
+the registry is held like any other. With the chart's lane in place of it, the next pod reaches the
+registry. The runs recorded here before were on a cluster whose DNS pods listen on 53: they did not
+exercise 8053, the port that counts on a zone.</p>
+<p>The cases gave the same eight verdicts on Cilium 1.19.6 (<code>by-name-cilium-1.19.6/</code>; its lane and
+policy files are byte for byte those of <code>by-name/</code>). <code>transcript.txt</code> has each case with curl's own
+words, <code>environment.json</code> the commit and the versions.</p>
+<h2 id="by-name-the-puller-itself">By name, the puller itself<a class="headerlink" href="#by-name-the-puller-itself" title="Permanent link">&para;</a></h2>
+<p><code>CNI=cilium scripts/argocd/kind-e2e.sh</code> runs the Argo CD proof on the same kind of cluster, and hands
+the installer <code>CILIUM=1</code> as on a zone. The installer then wrote the two lanes a zone gets
+(<code>by-name-argocd/verdict.txt</code>):</p>
+<pre><code>kube API lane: CiliumNetworkPolicy to the kube-apiserver entity, ports 443,6443
+registry lane of the puller: CiliumNetworkPolicy to ztd-gitops-registry by name, port 5000
+</code></pre>
+<p>and ran the puller once: release A was read from the registry, verified and applied through that
+lane (<code>the parent follows release A</code>). The proof read the lane in the cluster (<code>the puller's lane
+goes to the registry's name and port only, and holds no address</code>) and went on as it does on kind's
+CNI: the tampered package refused, release B applied, the rollback refused, a stopped registry
+reported. Three checks are new, in both runs of the proof: pods with the labels of the puller's own
+pods ask the registry and then another registry on the same network and port, eight times each, a
+second apart, and a pod outside the namespace asks the other one.</p>
+<pre><code>(the labels are left out here)
+PASS  a pod with the puller's labels (...) reaches the registry: 200 200 200 200 200 200 200 200 (every answer counts)
+PASS  a pod with the puller's labels does not reach another host on the registry's port: 000 000 000 000 000 000 000 000 (every answer counts)
+PASS  the other host answers a pod outside the namespace: 200 200 200 200 200 200 200 200 (every answer counts)
+</code></pre>
+<h2 id="by-address-in-the-argo-cd-proof">By address, in the Argo CD proof<a class="headerlink" href="#by-address-in-the-argo-cd-proof" title="Permanent link">&para;</a></h2>
+<p>Without <code>CNI</code>, the proof runs on kind's own CNI, which selects the registry by address: the installer
+is handed the registry's address on kind's network (<code>POLICY_REGISTRY_CIDRS</code>), and the proof reads the
+lane in the cluster (<code>the puller's lane goes to the registry's address and port only</code>: one <code>/32</code>,
+port 5000/TCP). Through that lane the puller does what the proof asks of it
+(<code>by-address/verdict.txt</code>: 55 passed, none failed).</p>
+<p>The three new checks found something about kind's CNI, not about the lane:</p>
+<pre><code>PASS  a pod with the puller's labels (...) reaches the registry: 200 200 200 200 200 200 200 200 (the last three count)
+PASS  a pod with the puller's labels does not reach another host on the registry's port: 200 000 000 000 000 000 000 000 (the last three count)
+PASS  the other host answers a pod outside the namespace: 200 200 200 200 200 200 200 200 (the last three count)
+</code></pre>
+<p>The first request of a new pod reached the other host. kind's CNI starts to hold a pod a moment
+after the pod starts, and until then the pod's packets pass whatever the policies say:
+<code>by-address/kind-cni-start-window.txt</code> has one pod per line asking every second on a cluster with
+nothing but the namespace's policies and the lane, and a pod with other labels reaches the registry
+the same way with its first request. From the second or third request on the lane holds. The proof
+therefore judges kind's CNI on the last three of the eight answers, and Cilium, which let no first
+request through in any run here, on all eight. A first version of the check, one request per pod as
+soon as it started, failed on kind's CNI for this reason (<code>reached another host on the registry's
+port: '200'</code>).</p>
+<h2 id="what-differed-from-the-ci-job">What differed from the CI job<a class="headerlink" href="#what-differed-from-the-ci-job" title="Permanent link">&para;</a></h2>
+<p>On this machine the puller image was built for <code>linux/arm64</code> (the kind node's architecture; CI builds
+<code>linux/amd64</code>), the host's cosign and oras stood in for the pinned Linux ones outside the publishing
+container, the package's <code>tar</code> ran in an <code>ubuntu:24.04</code> container, and <code>sed -i</code> and <code>paste</code> were
+given the arguments their BSD forms want. Argo CD fetched the integration candidate the commits sit
+on (<code>ba0181ae</code>), since they were on no remote: <code>deployment/admission</code> and
+<code>deployment/helm/admission-gitops</code>, the two paths the cluster reads from Git and the proof compares
+with the checkout, are the same in both
+(<code>git diff --quiet ba0181ae 873731fa -- deployment/admission deployment/helm/admission-gitops</code>).
+In the two verdicts the repository URL is written <code>&lt;REPO_URL&gt;</code>, an address on kind's network
+<code>&lt;address&gt;</code> and the run's temporary directory <code>&lt;work&gt;</code>.</p>
+<p><code>REVISION</code> was the full commit, as CI gives it, and the proof needs it so. Given the commit as eight
+characters, it fails two checks of its last step, on Cilium and on kind's CNI alike (53 of 55, at
+18:19 and at 20:35 UTC), and the lane has no part in it: the step wants each child's revision as the
+forty-character commit, and Argo CD reports an abbreviated revision in full only when its repo server
+has just checked the commit out. When the repo server answers from its manifest cache, whose key holds
+the revision as it was given, the Application reports it as given. Which one a child shows depends on
+which came last. <a href="argocd-revision-form.txt"><code>argocd-revision-form.txt</code></a> has every run of the day with
+what it was given and what it printed, and a hard and a normal refresh of each child beside the repo
+server's log.</p>
+<h2 id="the-chart-gate">The chart gate<a class="headerlink" href="#the-chart-gate" title="Permanent link">&para;</a></h2>
+<p><code>scripts/ci/check-charts.sh --server-dry-run deployment/helm/policy-puller</code>, against the API server of
+a kind cluster with Cilium's CRDs, as CI's gate cluster has them (16:52:08 UTC, at <code>3779e09a</code>; the
+chart's templates, values and <code>ci/</code> have not changed since):</p>
+<pre><code>policy-puller 0.1.0 (deployment/helm/policy-puller)
+  ok    helm lint
+  ok    helm template
+  ok    helm install --dry-run=server
+  ok    runtime chart boundaries
+  ok    refuses lane-to-every-address
+  ok    refuses no-lane
+  ok    refuses port-zero
+  ok    refuses registry-by-address
+  ok    refuses two-forms
+  ok    refuses wider-block
+every chart passed
+</code></pre>
+<p>The six refusals are <code>deployment/helm/policy-puller/ci/refused/</code>: a lane to <code>0.0.0.0/0</code>, a block wider
+than one address, neither form, both forms, a registry given by address where the lane is by name,
+and port 0.</p>
+<h2 id="what-it-does-not-show">What it does not show<a class="headerlink" href="#what-it-does-not-show" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A zone. Neither participant zone runs the puller (both read the policy from Git), and nothing was
+  installed on one. The zones run their provider's build of Cilium 1.19.6; the cases ran on the
+  upstream chart of that version.</li>
+<li>A registry on a public host: HTTPS on 443, a name that may resolve to several addresses, or to
+  another one while a run lasts. Here each registry has one name and one address, speaks plain HTTP
+  on 5000, and a request lasts a few seconds.</li>
+<li>The TLS server name. By name the lane opens the addresses the registry's name resolves to, and the
+  namespace has no sidecar to hold the server name: another name served at those addresses is
+  reachable on that port. Not exercised: each name here has an address of its own.</li>
+<li>How long kind's CNI takes to hold a new pod on another machine. Here it was one to two seconds, and
+  the proof judges the answers from about the fifth second on; a runner was not tried.</li>
+<li>The repo server's lanes, which this change leaves as they were: HTTPS to any address (Git on a
+  public host, and the package), and a test registry's port from the installer.</li>
+<li>CI: the branch has no pull request, so no workflow ran on it. The <code>admission-gitops</code> job runs the
+  proof on kind's CNI; <code>CNI=cilium</code> is not in a workflow and ran on this workstation only.</li>
+</ul>
+<p>The records: <code>by-name/</code> and <code>by-name-cilium-1.19.6/</code> (<code>transcript.txt</code>, <code>verdict.txt</code>,
+<code>cilium-config.txt</code>, <code>environment.json</code>; in <code>by-name/</code> also <code>lane.yaml</code>, <code>lane-dns-53-only.yaml</code>,
+<code>namespace-policies.yaml</code> and <code>policies-in-cluster.txt</code>); <code>by-name-argocd/verdict.txt</code>;
+<code>by-address/verdict.txt</code> and <code>kind-cni-start-window.txt</code>; <code>argocd-revision-form.txt</code>; and the two
+outputs of <code>scripts/ci/check-policy-addresses.sh</code>, before and after. No secret is in any of them: the Argo CD
+proof signs with keys generated for the run.</p>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
