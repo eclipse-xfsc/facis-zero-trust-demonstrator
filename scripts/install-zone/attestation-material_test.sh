@@ -234,7 +234,7 @@ z["atlsGateway"] = {"install": True, "namespace": "ztd-data", "values": {
     "image": {"repository": "registry.example/atls-gateway", "digest": "sha256:" + "0" * 64}, "tlsSecret": "atls-gateway-tls",
     "trustCaCert": "-----BEGIN CERTIFICATE-----\nzone\n-----END CERTIFICATE-----\n",
     "ingress": {"enabled": True, "peerIdentity": "spiffe://zone-b/gateway", "upstream": {"name": "echo", "port": 8080},
-                "service": {"type": "ClusterIP", "port": 443}, "sourceRanges": ["10.0.0.0/8"]}}}
+                "service": {"type": "ClusterIP", "port": 443}, "sourceRanges": ["192.0.2.10/32"]}}}
 yaml.safe_dump(z, open(sys.argv[2], "w"), sort_keys=False)
 z["atlsGateway"]["values"]["attestation"] = {"metadataCaCert": "-----BEGIN CERTIFICATE-----\nthe zone file's own\n-----END CERTIFICATE-----\n"}
 yaml.safe_dump(z, open(sys.argv[3], "w"), sort_keys=False)
