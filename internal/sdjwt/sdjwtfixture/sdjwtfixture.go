@@ -27,10 +27,13 @@ type Claim struct {
 // IssueOptions describes the credential to issue.
 type IssueOptions struct {
 	IssuerKey *ecdsa.PrivateKey
-	Kid       string
-	Issuer    string
-	VCT       string
-	JTI       string // optional
+	// Signer signs instead of IssuerKey when set (e.g. transit.Client.Sign bound to a pinned key
+	// version); exactly one of the two is set.
+	Signer jose.SignFunc
+	Kid    string
+	Issuer string
+	VCT    string
+	JTI    string // optional
 	// Claims are the credential's claims; those named in Disclosable become selectively
 	// disclosable (an _sd digest plus a disclosure), the rest are written in the clear.
 	Claims      []Claim
@@ -53,7 +56,7 @@ type Issued struct {
 // Issue signs an SD-JWT VC. The returned string ends with a tilde and carries every disclosure;
 // Present chooses which of them to reveal.
 func Issue(ctx context.Context, o IssueOptions) (Issued, error) {
-	if o.IssuerKey == nil || o.Holder == nil || o.Kid == "" || o.Issuer == "" || o.VCT == "" {
+	if (o.IssuerKey == nil) == (o.Signer == nil) || o.Holder == nil || o.Kid == "" || o.Issuer == "" || o.VCT == "" {
 		return Issued{}, errors.New("sdjwtfixture: issue options incomplete")
 	}
 	random := o.Rand
@@ -107,7 +110,11 @@ func Issue(ctx context.Context, o IssueOptions) (Issued, error) {
 	if err != nil {
 		return Issued{}, err
 	}
-	jwt, err := jose.Sign(ctx, jose.Header{Typ: sdjwt.TypIssuer, Kid: o.Kid}, raw, signer(o.IssuerKey))
+	sign := o.Signer
+	if sign == nil {
+		sign = signer(o.IssuerKey)
+	}
+	jwt, err := jose.Sign(ctx, jose.Header{Typ: sdjwt.TypIssuer, Kid: o.Kid}, raw, sign)
 	if err != nil {
 		return Issued{}, err
 	}
