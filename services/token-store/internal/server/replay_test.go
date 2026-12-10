@@ -42,7 +42,9 @@ func (headerCaller) Authenticate(r *http.Request) (meshcaller.Caller, error) {
 	return meshcaller.Caller{SPIFFEID: id}, nil
 }
 
-func replayServer(t *testing.T, buf *testsupport.Buffer) (*Server, string) {
+// replayServer starts a store that answers the replay check. Each setting is applied to the store
+// before it starts serving, so before anything else reads what it changes.
+func replayServer(t *testing.T, buf *testsupport.Buffer, settings ...func(*Server)) (*Server, string) {
 	t.Helper()
 	dbURL := testDatabaseURL(t)
 	migrate(t, dbURL)
@@ -52,6 +54,9 @@ func replayServer(t *testing.T, buf *testsupport.Buffer) (*Server, string) {
 	s, err := New(context.Background(), cfg, testLogger(buf))
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, set := range settings {
+		set(s)
 	}
 	startServer(t, s)
 	return s, "http://" + s.Addr().String() + "/internal/replay-check"
@@ -121,8 +126,11 @@ func TestReplayCheck_CallerMustBeListed(t *testing.T) {
 
 func TestReplayCheck_RefusesWhatTheContractRefuses(t *testing.T) {
 	var buf testsupport.Buffer
-	_, url := replayServer(t, &buf)
+	// The store's clock stands at the test's now. A proof carries whole seconds, so iat 31 s ahead is
+	// only 30 s and a fraction ahead of that instant: against a running clock, a request that came
+	// later than that fraction would find it inside the window.
 	now := time.Now()
+	_, url := replayServer(t, &buf, func(s *Server) { s.now = func() time.Time { return now } })
 	with := func(k string, v any) map[string]any {
 		m := proofUse("j-"+k+fmt.Sprint(v), now)
 		m[k] = v
