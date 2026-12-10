@@ -23,7 +23,8 @@ items the client's instance still needs are listed in scripts/train-resolve/READ
   fake_tcr.py --port PORT --tspa URL [--pointer DOMAIN=FRAMEWORK]... [--dns-server HOST [--dns-port N] [--dns-tcp]]
               [--vc-unverified] [--fail STATUS] [--log FILE]
 
-Binds 127.0.0.1 only. Every request is appended as a JSON line to --log.
+Binds 127.0.0.1 unless --bind says otherwise (0.0.0.0 when run as a pod). Every request is appended as a
+JSON line to --log.
 """
 import argparse, json, subprocess, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,6 +36,7 @@ LOG_LOCK = threading.Lock()   # handler threads append whole lines, one at a tim
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--bind", default="127.0.0.1", help="address to listen on: 127.0.0.1 by default, 0.0.0.0 inside a pod")
     ap.add_argument("--tspa", required=True, help="base URL of the TSPA up to its context path, e.g. http://127.0.0.1:16003/tspa-service")
     ap.add_argument("--pointer", action="append", default=[], metavar="DOMAIN=FRAMEWORK", help="static pointer resolution, instead of DNS")
     ap.add_argument("--dns-server", help="name server dig asks for the PTR record of a pointer")
@@ -51,7 +53,7 @@ def main():
         d, fw = p.split("=", 1)
         static[d.rstrip(".")] = fw.rstrip(".")
     Handler.args, Handler.static = args, static
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    srv = ThreadingHTTPServer((args.bind, args.port), Handler)
     srv.daemon_threads = True
     try:
         srv.serve_forever()
