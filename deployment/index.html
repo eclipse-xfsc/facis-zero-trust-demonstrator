@@ -62,6 +62,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#installing-a-zone">Installing a zone</a>
         <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#components-after-the-umbrella">Components after the umbrella</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#admission-policy-from-git">Admission policy from Git</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#through-the-orce-workflow">Through the ORCE workflow</a>
@@ -351,6 +353,16 @@ from what the cluster baseline recorded; the charts have no defaults for it. The
 hook-weight scheme and the evidence are in <a href="../umbrella-chart/">Umbrella chart</a> and
 <a href="../workload-identity/">Workload identity</a>, and chart values are documented with each chart under
 <code>deployment/helm/</code>.</p>
+<h3 id="components-after-the-umbrella">Components after the umbrella<a class="headerlink" href="#components-after-the-umbrella" title="Permanent link">&para;</a></h3>
+<p>Each component installs into the plane the layout gives it, with its own chart and its own README
+under <code>deployment/helm/</code>. The first is the TRAIN DNS zone manager, into the management plane:</p>
+<pre><code class="language-bash">helm upgrade --install train-zone-manager deployment/helm/train-zone-manager -n ztd-mgmt \
+  -f &lt;zone values&gt; --wait --wait-for-jobs
+</code></pre>
+<p>It needs the plane's egress lane to the Kubernetes API (<code>networkPolicy.kubeApi</code> in the zone file)
+for the hook that records the zone's DS, and a zone with a load balancer for its public address;
+what it installs, how its keys survive a reinstall and how the delegation records are derived are in
+the chart's README under <code>deployment/helm/train-zone-manager/</code> and in <a href="../train-dns/">TRAIN DNS zone</a>.</p>
 <h3 id="admission-policy-from-git">Admission policy from Git<a class="headerlink" href="#admission-policy-from-git" title="Permanent link">&para;</a></h3>
 <p>Gatekeeper, the provider and the policy catalogue install with <code>scripts/admission/install.sh</code>
 (<a href="../deployment/admission/README.md">deployment/admission</a>). From then on the catalogue is kept equal

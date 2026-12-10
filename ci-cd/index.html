@@ -399,6 +399,16 @@ and nobody hand-rolls their own:</p>
 <td>On a published release only, once every other gate job of the workflow has passed: runs the chart gate with its server dry-run on a disposable cluster, packages the charts under <code>deployment/helm/</code> at the release version, attaches them to the release with their checksums and, when a registry is configured, pushes them as OCI chart artefacts — see <a href="#chart-release">Chart release</a></td>
 <td>yes — a release whose gates fail ships no chart</td>
 </tr>
+<tr>
+<td><code>TRAIN zone manager image</code></td>
+<td><code>scripts/train-zone-manager/image_test.sh</code>, through the <code>@image</code> regression feature: the zone manager image is built from its pinned upstream commit with its patches and driven in Docker through first start, restart and re-sign, each case with its negative half (see <code>deployment/docker/train-zone-manager/</code>)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>TRAIN zone manager chart (kind)</code></td>
+<td><code>scripts/train-zone-manager/chart_test.sh</code>, through the <code>@chart</code> regression feature: the chart is installed on a throwaway kind cluster laid out like a zone and driven through install, reinstall on kept volumes, restore from backup, re-sign, ports and planes, each case with its negative half (see <code>deployment/helm/train-zone-manager/</code>)</td>
+<td>yes</td>
+</tr>
 </tbody>
 </table>
 <p>ZT-13 requires Linux images. The pipeline reads the OS back off the built image with
@@ -692,10 +702,13 @@ for the secret. The token does not expire; deleting that Secret revokes it.</p>
 <h2 id="image-scan-exceptions">Image scan exceptions<a class="headerlink" href="#image-scan-exceptions" title="Permanent link">&para;</a></h2>
 <p>Every image is scanned and a HIGH or CRITICAL finding fails the build. When a finding sits in an
 upstream component that this project cannot fix in its own layer, a <code>scan-exception.json</code> next to
-the image's Dockerfile may exclude named paths from the gate. It must carry an expiry date, the
-reason and the tracking of the upstream fix; the job prints it into the run summary and fails the
-build once it has expired. The ORCE image carries one for the upstream ORCE runtime and kubectl,
-expiring 16 December 2026; the bundled Helm stays under the gate.</p>
+the image's Dockerfile may exclude named paths from the gate, or, with <code>ignoreUnfixed</code>, the
+findings a distribution base records no fix for (Trivy's <code>--ignore-unfixed</code>). It must carry an
+expiry date, the reason and the tracking of the upstream fix; the job prints it into the run summary
+and fails the build once it has expired. The ORCE image carries one for the upstream ORCE runtime and
+kubectl, expiring 16 December 2026; the bundled Helm stays under the gate. The TRAIN zone manager
+image carries one for the Debian packages of its base that Debian has no fix for, expiring
+18 December 2026.</p>
 <h2 id="repository-protection-and-least-privilege">Repository protection and least privilege<a class="headerlink" href="#repository-protection-and-least-privilege" title="Permanent link">&para;</a></h2>
 <p>The demonstrator applies its own zero-trust posture to the delivery machine (ZT-56): nothing reaches
 <code>main</code> unreviewed, and no pipeline holds a credential wider than the job in front of it needs.</p>
