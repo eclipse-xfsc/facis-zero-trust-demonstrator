@@ -47,6 +47,8 @@ and nobody hand-rolls their own:
 | `Chart lint and render` | `scripts/ci/check-charts.sh`: `helm lint` and a `helm template` render of every chart under `deployment/helm/` and `features/fixtures/charts/`, dependencies built from `Chart.lock` and their archives checked against the sha256 committed in the chart's `dependencies.sha256` (`scripts/ci/verify-chart-dependencies.sh`; the archive of a `file://` dependency, packaged from the checkout, has no stable digest and is exempt); then `scripts/ci/check-charts_test.sh`, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, `zone-policy` and `ztd-openbao` render with every shipped zone file and the CI zone file (render path `scripts/ci/render-zones.sh`), each with its test: `scripts/ci/check-policy-addresses.sh`, no IP address in a policy (ZT-25) other than the Connector gateway's two declared hops outside the mesh (egress to the peer zone's entry, the entry's public ingress), also over every other chart rendered with its `ci/values.yaml` and each `ci/<variant>-values.yaml`, and `scripts/ci/check-policy-l7-owner.sh`, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an `http`, `kafka`, `l7` or `l7proto` rule, `listener`, `serverNames`, `terminatingTLS`, `originatingTLS`), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying its single L7 owner `ztd.facis.io/l7-owner`, and every Connector route policy of `deployment/helm/connector-gateway` the owner of its hop (SRS 2.3.3, Table 4; ADR-0009) | yes |
 | `Release set` | `scripts/supplychain/release-set_test.sh`: the cases that hold the release's set check to refusing a set with a piece missing or at another version, and to listing every artefact with its digest — see [Release](#release) | yes |
 | `Release charts` | On a release published by hand only, once every other gate job of the workflow has passed: runs the chart gate with its server dry-run on a disposable cluster, packages the charts under `deployment/helm/` at the release version, attaches them to the release with their checksums and, when a registry is configured, pushes them as OCI chart artefacts — see [Chart release](#chart-release). A release the release workflow creates carries its charts already | yes — a release whose gates fail ships no chart |
+| `TRAIN zone manager image` | `scripts/train-zone-manager/image_test.sh`, through the `@image` regression feature: the zone manager image is built from its pinned upstream commit with its patches and driven in Docker through first start, restart and re-sign, each case with its negative half (see `deployment/docker/train-zone-manager/`) | yes |
+| `TRAIN zone manager chart (kind)` | `scripts/train-zone-manager/chart_test.sh`, through the `@chart` regression feature: the chart is installed on a throwaway kind cluster laid out like a zone and driven through install, reinstall on kept volumes, restore from backup, re-sign, ports and planes, each case with its negative half (see `deployment/helm/train-zone-manager/`) | yes |
 
 ZT-13 requires Linux images. The pipeline reads the OS back off the built image with
 `docker image inspect` and fails if it is anything but `linux/amd64`, rather than trusting the
@@ -641,12 +643,15 @@ admission label are never counted as outside admission, whatever the job passes.
 
 Every image is scanned and a HIGH or CRITICAL finding fails the build. When a finding sits in an
 upstream component that this project cannot fix in its own layer, a `scan-exception.json` next to
-the image's Dockerfile may exclude named paths from the gate. It must carry an expiry date, the
-reason and the tracking of the upstream fix; the job prints it into the run summary and fails the
-build once it has expired. The ORCE image carries one for the upstream ORCE runtime and kubectl, expiring 18 December 2026;
-the Helm it builds from source is back under the gate. The TSPA image carries one for the
-dependencies of the upstream TRAIN trust-framework manager inside its WAR, expiring the same day; the
-Tomcat it runs on and its operating system packages stay under the gate.
+the image's Dockerfile may exclude named paths from the gate, or, with `ignoreUnfixed`, the
+findings a distribution base records no fix for (Trivy's `--ignore-unfixed`). It must carry an
+expiry date, the reason and the tracking of the upstream fix; the job prints it into the run summary
+and fails the build once it has expired. The ORCE image carries one for the upstream ORCE runtime and
+kubectl, expiring 18 December 2026; the Helm it builds from source is back under the gate. The TSPA
+image carries one for the dependencies of the upstream TRAIN trust-framework manager inside its WAR,
+expiring the same day; the Tomcat it runs on and its operating system packages stay under the gate.
+The TRAIN zone manager image carries one for the Debian packages of its base that Debian has no fix
+for, expiring 18 December 2026.
 
 ## Repository protection and least privilege
 
