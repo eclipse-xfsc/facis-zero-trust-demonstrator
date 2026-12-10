@@ -643,7 +643,6 @@ spec:
           args:
             - serve
             - --issuer=https://connector.zone-b.verify.invalid
-            - --zone=b
             - --signing-key=$connector_key
             - --signing-key-version=1
             - --registration-endpoint=$register_url
@@ -659,6 +658,7 @@ spec:
             - --vp-scope-map-file=/etc/connector/scopes.json
             - --access-token-lifespan=$token_lifespan
             - --drain-delay=0s
+            - --zone=b
           env:
             - name: CONNECTOR_DATABASE_URL
               valueFrom: {secretKeyRef: {name: connector-database, key: url}}
