@@ -292,11 +292,12 @@ def main():
     global log_path
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--bind", default="127.0.0.1", help="address to listen on: 127.0.0.1 by default, 0.0.0.0 inside a pod")
     ap.add_argument("--log")
     a = ap.parse_args()
     log_path = a.log
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
-    print(f"fake-tspa listening on 127.0.0.1:{a.port}", file=sys.stderr, flush=True)
+    srv = ThreadingHTTPServer((a.bind, a.port), Handler)
+    print(f"fake-tspa listening on {a.bind}:{a.port}", file=sys.stderr, flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

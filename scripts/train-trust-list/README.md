@@ -66,7 +66,7 @@ run, `last/` the requests sent, the lists read and the VC. The same line is prin
 
 | Field | Meaning |
 |---|---|
-| `action`, `outcome` | `plan`/`apply`/`verify`; `planned`, `applied`, `converged` (nothing to write), `verified`, or why not: `drift` (verify: the list differs), `conflict`, `unowned-entry`, `duplicate-entry`, `list-missing`, `token-failed`, `write-rejected` (400, 401, 403), `write-unconfirmed` (200 with an empty body), `target-missing` (404 on a write), `transport-failure`, `tspa-error`, `not-converged` (the read-back still differs), `zones-not-published` |
+| `action`, `outcome` | `plan`/`apply`/`verify`; `planned`, `applied`, `converged` (nothing to write), `verified`, or why not: `drift` (verify: the list differs), `conflict`, `unowned-entry`, `duplicate-entry`, `list-missing`, `token-failed`, `write-rejected` (400, 401, 403), `write-unconfirmed` (200 with an empty body), `target-missing` (404 on a write), `transport-failure`, `tspa-error`, `not-converged` (the read-back still differs), `zones-not-published`, `lease-deadline` (`TRAIN_WRITE_DEADLINE`, epoch seconds the train-writer sets from its lease, has passed: no write was started) |
 | `source` | the file's path and sha256, the commit that last touched it and whether it had uncommitted changes (null outside a repository) |
 | `plan` | the plan `apply` executed (for a failed read-back, the plan the read-back still showed): ids created, replaced, unchanged; UUIDs deleted; conflicts with the key and the entries holding it; duplicates; unowned entries; `converged` |
 | `writes` | each write's method, UUID, status and the sha256 of the answer, in order |
