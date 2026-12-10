@@ -181,6 +181,14 @@ pub_uuid=$(sed -n 's/^EVENT_JSON=//p' "$work/pub.out" | tail -1 | jq -r .uuid)
 check "the publisher's entry is in the list (three entries)" [ "$(entries)" = 3 ]
 pub_before=$(entry "$pub_uuid")
 
+echo "## the writer's write deadline passed: no write starts"
+w=$(writes_in_log)
+TRAIN_WRITE_DEADLINE=$(( $(date +%s) - 1 )) run late apply "$work/v2.json"
+check "past the deadline: exit 1, outcome lease-deadline" bash -c "[ '$rc' = 1 ] && [ '$(field late .outcome)' = lease-deadline ]"
+check "past the deadline: no write reached the TSPA" [ "$(writes_in_log)" = "$w" ]
+TRAIN_WRITE_DEADLINE=soon run baddl apply "$work/v2.json"
+check "a deadline that is not epoch seconds: exit 2" [ "$rc" = 2 ]
+
 echo "## a renamed issuer: a PATCH of the same entry"
 run a2 apply "$work/v2.json"
 check "renamed issuer: exit 0, applied" bash -c "[ '$rc' = 0 ] && [ '$(field a2 .outcome)' = applied ]"
