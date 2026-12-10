@@ -1,0 +1,9 @@
+PASS  dns-port-missed: no answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 000 exit=28 Failed to connect to registry.puller-lane.test port 5000 after 10002 ms: Could not connect to server]
+PASS  registry: answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 200 exit=0 ]
+PASS  other-host: no answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://other.puller-lane.test:5000/v2/: 000 exit=28 Failed to connect to other.puller-lane.test port 5000 after 10001 ms: Could not connect to server]
+PASS  other-port: no answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5001/debug/health: 000 exit=28 Failed to connect to registry.puller-lane.test port 5001 after 10002 ms: Could not connect to server]
+PASS  not-the-puller: no answer [app.kubernetes.io/name=not-the-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 000 exit=28 Failed to connect to registry.puller-lane.test port 5000 after 10001 ms: Could not connect to server]
+PASS  control-host: answer [app.kubernetes.io/name=control in default -> http://other.puller-lane.test:5000/v2/: 200 exit=0 ]
+PASS  control-port: answer [app.kubernetes.io/name=control in default -> http://registry.puller-lane.test:5001/debug/health: 200 exit=0 ]
+PASS  registry-again: answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 200 exit=0 ]
+exit status 0

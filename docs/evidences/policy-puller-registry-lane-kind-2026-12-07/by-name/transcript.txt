@@ -1,0 +1,20 @@
+start: 2026-12-07T18:39:34Z
+== kind with Cilium 1.20.2, two registries on its network
+Cilium: bpf-lb-sock=false bpf-lb-sock-hostns-only=true enable-l7-proxy=true enable-policy=default kube-proxy-replacement=true routing-mode=tunnel 
+cluster DNS: Service 53 -> pods 8053; kube-proxy DaemonSets: 0
+the registry registry.puller-lane.test (5000, and 5001 as another port); another host other.puller-lane.test (5000), at another address
+== the namespace's policies and the puller's lane
+networkpolicy.networking.k8s.io/allow-dns-egress networkpolicy.networking.k8s.io/allow-intra-namespace-egress networkpolicy.networking.k8s.io/default-deny ciliumnetworkpolicy.cilium.io/ztd-policy-puller-registry-egress 
+the lane: CiliumNetworkPolicy registry.puller-lane.test; an address in it: 0
+== cases
+PASS  dns-port-missed: no answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 000 exit=28 Failed to connect to registry.puller-lane.test port 5000 after 10002 ms: Could not connect to server]
+the lane's DNS rule now names the ports 53,8053
+PASS  registry: answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 200 exit=0 ]
+PASS  other-host: no answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://other.puller-lane.test:5000/v2/: 000 exit=28 Failed to connect to other.puller-lane.test port 5000 after 10001 ms: Could not connect to server]
+PASS  other-port: no answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5001/debug/health: 000 exit=28 Failed to connect to registry.puller-lane.test port 5001 after 10002 ms: Could not connect to server]
+PASS  not-the-puller: no answer [app.kubernetes.io/name=not-the-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 000 exit=28 Failed to connect to registry.puller-lane.test port 5000 after 10001 ms: Could not connect to server]
+PASS  control-host: answer [app.kubernetes.io/name=control in default -> http://other.puller-lane.test:5000/v2/: 200 exit=0 ]
+PASS  control-port: answer [app.kubernetes.io/name=control in default -> http://registry.puller-lane.test:5001/debug/health: 200 exit=0 ]
+PASS  registry-again: answer [app.kubernetes.io/name=ztd-policy-puller,app.kubernetes.io/instance=policy-puller in argocd -> http://registry.puller-lane.test:5000/v2/: 200 exit=0 ]
+end: 2026-12-07T18:42:30Z
+every case passed
