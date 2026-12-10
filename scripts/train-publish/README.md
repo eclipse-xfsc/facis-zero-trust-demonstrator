@@ -17,7 +17,9 @@ wrote, publishes its value, and proves the publication by reading the trust list
 |---|---|---|
 | `publish --record FILE` | the entry with the **union** of the values already there and the record's, so a rolling update is accepted on both versions | the entry exists once, its lookup key is the record's, its values are exactly the union, its image digest is the record's |
 | `prune --record FILE` | the entry with the record's value **alone**, once the rollout has converged | the same, with the single value |
+| `prune --record FILE --keep FILE` | the entry with the two records' values and digests only (the second the previous record of a rollout, same zone, component and lookup key), so values neither names leave without the kept one ever leaving | the same, with the two values |
 | `verify --record FILE` | nothing | the record's value is published under the record's lookup key |
+| `remove --record FILE` | a `DELETE` of the record's entry (the component no longer runs in the zone); nothing when it is already absent, or when another writer removed it since the read (`404`) | no entry carries the record's UUID |
 
 The entry's UUID is a UUID v5 of the zone and the component, the same on every run: the first
 publication is a `PUT`, every later one a `PATCH` of that entry. The measurement rides in
@@ -65,7 +67,7 @@ printed to stdout as `EVENT_JSON=<json>`, the line form `scripts/lifecycle.sh` r
 
 | Field | Meaning |
 |---|---|
-| `action`, `outcome` | `publish`/`prune`/`verify`; `published`, `pruned`, `verified`, or why not: `list-missing` (no trust list), `token-failed`, `write-rejected` (400, 401, 403), `write-unconfirmed` (200 with an empty body: the TSPA did not run the write), `target-missing` (404 on the write), `transport-failure`, `tspa-error`, `duplicate-entry` (the list needs repair), `not-published` (the read-back differs) |
+| `action`, `outcome` | `publish`/`prune`/`verify`/`remove`; `published`, `pruned`, `verified`, `removed`, or why not: `list-missing` (no trust list), `token-failed`, `write-rejected` (400, 401, 403), `write-unconfirmed` (200 with an empty body: the TSPA did not run the write), `target-missing` (404 on the write), `transport-failure`, `tspa-error`, `duplicate-entry` (the list needs repair), `not-published` (the read-back differs), `not-removed` (the entry is still read back), `lease-deadline` (`TRAIN_WRITE_DEADLINE`, epoch seconds the train-writer sets from its lease, has passed: no write was started) |
 | `uuid`, `serviceTypeIdentifier`, `image` | the entry, its lookup key and the image the value was measured for |
 | `before`, `after` | the `TEEM-sha256` values found before and written (or expected) after |
 | `tspa.method`, `tspa.status`, `tspa.bodySha256` | the write as the TSPA answered it |
@@ -80,7 +82,8 @@ before calling anything.
 scripts/train-publish/publish_test.sh
 ```
 
-`fake_tspa.py` stands in for the TSPA with the write semantics read from its source: every entry
+`fake_tspa.py` stands in for the TSPA with the write semantics read from its source (loopback
+only unless `--bind` says otherwise, `0.0.0.0` when run as a pod): every entry
 validated against the real entry schema (`tsp-schema.json`; types and required fields are all it
 constrains), create-only `PUT`, `PATCH` with a matching UUID, `404` without a list, `200` with an empty body for an unusable
 token, `401` malformed, `403` without `enrolltf`, and a token endpoint that hands out a token with

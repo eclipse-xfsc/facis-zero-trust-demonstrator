@@ -9,14 +9,16 @@
 # this script adds for traceability and the verifier ignores; both lists follow the same set rule.
 # `publish` writes the union of the values already there and the new one, so a rolling update is
 # accepted on both versions; `prune` writes the new one alone once the rollout has converged;
-# `verify` reads back without writing. The HTTP status is not the proof: after every write the
+# `verify` reads back without writing; `remove` deletes the entry (the component no longer runs in the
+# zone) and proves it absent. The HTTP status is not the proof: after every write the
 # trust list is read again and the entry, its lookup key and its values are asserted
 # (docs/tspa-publish-api.md, 2 and 7.1). Any doubt is a failure, and a failure before a rollout
 # is meant to stop it.
 #
 #   scripts/train-publish/publish.sh publish --record FILE [--out DIR]
-#   scripts/train-publish/publish.sh prune   --record FILE [--out DIR]
+#   scripts/train-publish/publish.sh prune   --record FILE [--keep FILE] [--out DIR]
 #   scripts/train-publish/publish.sh verify  --record FILE [--out DIR]
+#   scripts/train-publish/publish.sh remove  --record FILE [--out DIR]
 #
 # Environment:
 #   TSPA_URL             base URL of the TSPA up to its context path, e.g. http://host:16003/tspa-service
@@ -24,6 +26,8 @@
 #   OIDC_TOKEN_URL       token endpoint for client_credentials; with OIDC_CLIENT_ID and OIDC_CLIENT_SECRET
 #   TSPA_TOKEN_FILE      instead of the three above: a file holding a bearer token already obtained
 #   TRAIN_PUBLISH_TIMEOUT   seconds per HTTP call (default 30)
+#   TRAIN_WRITE_DEADLINE    epoch seconds: no write starts at or after it (outcome lease-deadline); set by
+#                           the train-writer from its lease (scripts/train-writer, "One writer")
 #   TRAIN_PUBLISH_TEMPLATE  the entry template (default entry.tmpl.json next to this script)
 #
 # Output: one JSON line per run appended to <out>/publications.jsonl and printed to stdout as
@@ -44,22 +48,23 @@ die() { local code=$1; shift; say "$*"; exit "$code"; }
 
 action=${1:-}
 [ $# -gt 0 ] && shift
-record=""; out=.dev/train-publish
+record=""; keep=""; out=.dev/train-publish
 while [ $# -gt 0 ]; do
   case "$1" in
-    --record|--out) if [ $# -lt 2 ] || [ -z "$2" ]; then die 2 "$1 needs a value"; fi ;;
+    --record|--keep|--out) if [ $# -lt 2 ] || [ -z "$2" ]; then die 2 "$1 needs a value"; fi ;;
   esac
   case "$1" in
     --record) record=$2; shift 2 ;;
+    --keep) keep=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) die 2 "unknown argument: $1" ;;
   esac
 done
 case "$action" in
-  publish|prune|verify) ;;
+  publish|prune|verify|remove) ;;
   ""|-h|--help) usage; exit 0 ;;
-  *) die 2 "unknown action '$action': publish, prune or verify" ;;
+  *) die 2 "unknown action '$action': publish, prune, verify or remove" ;;
 esac
 for tool in curl jq python3 sha256sum; do
   command -v "$tool" >/dev/null || die 2 "$tool is required"
@@ -77,7 +82,13 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # ---- the record -------------------------------------------------------------------------------
-jq -e '
+# --keep (prune only): a second record of the same component whose value and digest the prune keeps
+# beside the record's, the previous record of a rollout (scripts/train-writer, D18).
+if [ -n "$keep" ]; then
+  [ "$action" = prune ] || die 2 "--keep is for prune only"
+  [ -f "$keep" ] || die 2 "--keep FILE must exist"
+fi
+valid() { jq -e '
   (.component | type == "string" and test("^[a-z][a-z0-9-]{0,62}$")) and
   (.zone | type == "string" and test("^[a-z][a-z0-9-]{0,62}$")) and
   (.serviceTypeIdentifier | type == "string" and length > 0) and
@@ -92,8 +103,15 @@ jq -e '
   ((keys - ["component", "zone", "serviceTypeIdentifier", "image", "measurement", "source"]) == []) and
   ((.measurement | keys) - ["type", "value", "configSha256", "rootfsSha256"] == []) and
   ((.source | keys) - ["commit", "tool", "producedAt"] == [])
-' "$record" >/dev/null 2>&1 \
-  || die 2 "record does not match docs/contracts/measurement-record.v1.schema.json: $record"
+' "$1" >/dev/null 2>&1; }
+valid "$record" || die 2 "record does not match docs/contracts/measurement-record.v1.schema.json: $record"
+keep_value=""; keep_digest=""
+if [ -n "$keep" ]; then
+  valid "$keep" || die 2 "record does not match docs/contracts/measurement-record.v1.schema.json: $keep"
+  [ "$(jq -c '[.zone, .component, .serviceTypeIdentifier]' "$keep")" = "$(jq -c '[.zone, .component, .serviceTypeIdentifier]' "$record")" ] \
+    || die 2 "--keep names another zone, component or serviceTypeIdentifier than --record"
+  keep_value=$(jq -r .measurement.value "$keep"); keep_digest=$(jq -r '.image | sub("^[^@]*@"; "")' "$keep")
+fi
 component=$(jq -r .component "$record")
 zone=$(jq -r .zone "$record")
 sti=$(jq -r .serviceTypeIdentifier "$record")
@@ -132,6 +150,15 @@ fail() {  # fail <outcome> <message>: record the failure and exit 1
 }
 jstr() { jq -cn --arg v "$1" '$v'; }
 sha() { sha256sum "$1" | cut -c1-64; }
+
+# ---- the write deadline (the train-writer's lease) --------------------------------------------
+case "${TRAIN_WRITE_DEADLINE:-}" in
+  ""|[0-9]*) ;;
+  *) die 2 "TRAIN_WRITE_DEADLINE must be epoch seconds" ;;
+esac
+deadline_ok() {  # true while no deadline is set, or now is before it (whole seconds: never late)
+  [ -z "${TRAIN_WRITE_DEADLINE:-}" ] || [ "$(date +%s)" -lt "${TRAIN_WRITE_DEADLINE%.*}" ]
+}
 
 # ---- the token (never printed, never on a command line) ---------------------------------------
 auth="$work/auth.h"
@@ -185,11 +212,14 @@ prepare() {  # read the list, find the entry, decide the values and the method, 
   case "$action" in
     publish) after=$(jq -cn --argjson b "$before" --arg v "$value" '($b + [$v]) | unique')
              digests_after=$(jq -cn --argjson b "$digests_before" --arg d "$digest" '($b + [$d]) | unique') ;;
-    prune)   after=$(jq -cn --arg v "$value" '[$v]'); digests_after=$(jq -cn --arg d "$digest" '[$d]') ;;
+    prune)   after=$(jq -cn --arg v "$value" --arg k "$keep_value" '[$v, $k | select(. != "")] | unique')
+             digests_after=$(jq -cn --arg d "$digest" --arg k "$keep_digest" '[$d, $k | select(. != "")] | unique') ;;
     verify)  after=$before; digests_after=$digests_before ;;
+    remove)  after='[]'; digests_after='[]' ;;
   esac
   if [ "$count" = 1 ]; then m=PATCH; else m=PUT; fi
-  [ "$action" = verify ] && return 0
+  if [ "$action" = remove ]; then if [ "$count" = 1 ]; then m=DELETE; else m=""; fi; fi
+  [ "$action" = verify ] || [ "$action" = remove ] && return 0
   local start
   start=$(jq -r '.[0].TSPServices.TSPService[0].StatusStartingTime // empty' "$work/entry-before.json")
   [ -n "$start" ] || start=$(now)
@@ -206,19 +236,35 @@ prepare() {  # read the list, find the entry, decide the values and the method, 
     | .TSPServices.TSPService[0].StatusStartingTime = $start
     | {TrustServiceProvider: .}' "$template" > "$out/last/request.json"
 }
-write() {  # write PUT|PATCH: sets code and method; the body lands in last/response.txt
-  local m=$1 url
-  if [ "$m" = PATCH ]; then url="$api/$fw/trust-list/tsp/$uuid"; else url="$api/$fw/trust-list/tsp"; fi
+write() {  # write PUT|PATCH|DELETE: sets code and method; the body lands in last/response.txt
+  local m=$1 url args=()
+  if [ "$m" = PUT ]; then url="$api/$fw/trust-list/tsp"; else url="$api/$fw/trust-list/tsp/$uuid"; fi
+  [ "$m" = DELETE ] || args=(-H 'Content-Type: application/json' --data-binary @"$out/last/request.json")
   method=$(jstr "$m")
+  # The deadline is checked last, immediately before the send: nothing slow in between.
+  deadline_ok || fail lease-deadline "the writer's write deadline passed before the $m; no write started"
   code=$(curl -sS --max-time "$timeout_s" -o "$out/last/response.txt" -w '%{http_code}' -X "$m" \
-      -H 'Content-Type: application/json' -H @"$auth" --data-binary @"$out/last/request.json" "$url" 2>"$work/curl.err") \
+      -H @"$auth" ${args[@]+"${args[@]}"} "$url" 2>"$work/curl.err") \
     || fail transport-failure "TSPA unreachable on $m: $(head -c 200 "$work/curl.err")"
   status=$code
   bodysha=$(jstr "$(sha "$out/last/response.txt")")
 }
 
 prepare
-if [ "$action" != verify ]; then
+if [ "$action" = remove ]; then
+  # Already absent: nothing to write, the read-back below proves it. A 404 on the DELETE is an entry
+  # another writer removed since the read: the same.
+  if [ -n "$m" ]; then
+    write DELETE
+    case "$code" in
+      200|201) [ -s "$out/last/response.txt" ] || fail write-unconfirmed "TSPA answered $code with an empty body on DELETE: the write did not run (the token was not usable), nothing was removed" ;;
+      404) ;;
+      401|403) fail write-rejected "TSPA refused the DELETE with $code: the token lacks the enrolltf realm role, or is invalid" ;;
+      400) fail write-rejected "TSPA rejected the DELETE with 400: $(head -c 300 "$out/last/response.txt" | tr '\n' ' ')" ;;
+      *) fail tspa-error "TSPA answered $code on DELETE" ;;
+    esac
+  fi
+elif [ "$action" != verify ]; then
   write "$m"
   # The read decided between PUT and PATCH a moment ago; a writer racing us can make it stale (the
   # entry appeared, or vanished). Once, as docs/tspa-publish-api.md 7.1 asks, start again from the
@@ -250,6 +296,15 @@ read_list "$out/last/list-after.json" || fail transport-failure "TSPA unreachabl
 listsha=$(jstr "$(sha "$out/last/list-after.json")")
 entry_of "$out/last/list-after.json" "$work/entry-after.json"
 count=$(jq length "$work/entry-after.json")
+if [ "$action" = remove ]; then
+  [ "$count" = 0 ] || fail not-removed "read-back: $count entries with UUID $uuid remain"
+  if vc=$(curl -sS --max-time "$timeout_s" -o "$out/last/vc.json" -w '%{http_code}' "$api/$fw/vc/trust-list" 2>/dev/null) && [ "$vc" = 200 ]; then
+    h=$(jq -r '.credentialSubject.hash // empty' "$out/last/vc.json" 2>/dev/null || true)
+    [ -n "$h" ] && vchash=$(jstr "$h")
+  fi
+  emit removed; say "removed $zone/$component ($uuid)"
+  exit 0
+fi
 [ "$count" = 1 ] || fail not-published "read-back: $count entries with UUID $uuid (expected exactly one)"
 got_sti=$(jq -r '.[0].TSPServices.TSPService[0].ServiceTypeIdentifier // empty' "$work/entry-after.json")
 [ "$got_sti" = "$sti" ] || fail not-published "read-back: ServiceTypeIdentifier is '$got_sti', not '$sti'; the TCR would never find this entry"
