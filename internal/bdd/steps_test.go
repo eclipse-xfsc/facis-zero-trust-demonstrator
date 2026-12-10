@@ -225,6 +225,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	registerAttestedGateway(ctx, dryRun)
 	registerAPIDockProofs(ctx, dryRun)
 	registerObservabilityProof(ctx, dryRun)
+	registerZoneManager(ctx)
 	registerPending(ctx)
 }
 
