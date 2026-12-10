@@ -2,6 +2,9 @@ package statuslist_test
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -502,3 +505,39 @@ func TestZeroListAndErrors(t *testing.T) {
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestParse_SignedThroughSignFunc: a list signed by a SignFunc (as a service signs through transit)
+// parses against the issuer's public key; giving both Key and Signer, or neither, is refused.
+func TestParse_SignedThroughSignFunc(t *testing.T) {
+	o := options()
+	keyed := o.Key
+	o.Key = nil
+	o.Signer = func(_ context.Context, in []byte) ([]byte, error) {
+		digest := sha256.Sum256(in)
+		r, s, err := ecdsa.Sign(rand.Reader, keyed, digest[:])
+		if err != nil {
+			return nil, err
+		}
+		sig := make([]byte, 64)
+		r.FillBytes(sig[:32])
+		s.FillBytes(sig[32:])
+		return sig, nil
+	}
+	l, err := statuslist.Parse(sign(t, o), trust(), issuer, uri, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s, err := l.At(42); err != nil || s != statuslist.Invalid {
+		t.Fatalf("entry 42: %v %v", s, err)
+	}
+	both := options()
+	both.Signer = o.Signer
+	if _, err := statuslistfixture.Sign(context.Background(), both); err == nil {
+		t.Fatal("Key and Signer together accepted")
+	}
+	neither := o
+	neither.Signer = nil
+	if _, err := statuslistfixture.Sign(context.Background(), neither); err == nil {
+		t.Fatal("no signer accepted")
+	}
+}
