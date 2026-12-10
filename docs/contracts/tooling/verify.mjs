@@ -70,8 +70,8 @@ const schemas = new Map(); // stem -> { file, id }
 for (const file of schemaFiles) {
   const schema = readJSON(file);
   // The mock attestation format is fixed by ADR 0011 and versioned with the pinned CMC commit, not as an interface.
-  if (file.startsWith(contracts) && path.basename(file) !== 'mock-attestation.schema.json' && !/\/v1\//.test(schema.$id ?? '') && !/\.v1\.schema\.json$/.test(schema.$id ?? '')) {
-    fail(`${rel(file)}: $id must carry v1`);
+  if (file.startsWith(contracts) && path.basename(file) !== 'mock-attestation.schema.json' && !/\/v[0-9]+\//.test(schema.$id ?? '') && !/\.v[0-9]+\.schema\.json$/.test(schema.$id ?? '')) {
+    fail(`${rel(file)}: $id must carry its version (v1, v2, ...)`);
   }
   ajv.addSchema(schema);
   schemas.set(path.basename(file, '.schema.json'), { file, id: schema.$id });
@@ -325,7 +325,8 @@ function checkRefs(node, doc, dir, where, keys = []) {
         if (target === undefined) fail(`${where}: $ref ${value} at ${at}: chain ends at a missing entry`);
       }
     } else if (key === 'x-facis-message-schema') {
-      checkSchemaRef(String(value), doc, dir, `${where}#/${[...keys, key].map(escapePointer).join('/')}`);
+      // One schema, or a list of the schemas a message may follow (IF-01 v2 streams v1 and v2 events).
+      for (const ref of [value].flat()) checkSchemaRef(String(ref), doc, dir, `${where}#/${[...keys, key].map(escapePointer).join('/')}`);
     } else {
       checkRefs(value, doc, dir, where, [...keys, key]);
     }

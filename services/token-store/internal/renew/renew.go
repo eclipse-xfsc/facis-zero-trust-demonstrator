@@ -79,7 +79,9 @@ func (w *Worker) Run(ctx context.Context) {
 		case <-orphans.C:
 			sctx, cancel := context.WithTimeout(ctx, orphanTimeout)
 			if n, err := w.Acquirer.SweepOrphans(sctx); err != nil && ctx.Err() == nil {
-				w.log().WarnContext(ctx, "orphan sweep failed", "deleted", n)
+				w.log().WarnContext(ctx, "orphan sweep failed", "deleted", n, "err", err)
+			} else if n > 0 {
+				w.log().InfoContext(ctx, "upstream token values swept", "deleted", n)
 			}
 			cancel()
 		}

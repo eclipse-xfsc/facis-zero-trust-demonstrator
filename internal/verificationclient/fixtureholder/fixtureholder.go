@@ -7,11 +7,9 @@ package fixtureholder
 import (
 	"context"
 	"crypto/ecdsa"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -90,19 +88,7 @@ func Load(credentialFile, keyFile string, now time.Time) (Holder, error) {
 // req.ClientID. It presents only when the request's one credential query asks for an SD-JWT VC of
 // the held type: a holder does not hand its credential to a request for something else.
 func (h Holder) Present(ctx context.Context, req oid4vp.Request) (string, error) {
-	if h.key == nil || req.Nonce == "" || req.ClientID == "" {
-		return "", ErrNotAsked
-	}
-	var query struct {
-		Credentials []struct {
-			Format string `json:"format"`
-			Meta   struct {
-				VCT []string `json:"vct_values"`
-			} `json:"meta"`
-		} `json:"credentials"`
-	}
-	if json.Unmarshal(req.DCQL, &query) != nil || len(query.Credentials) != 1 ||
-		query.Credentials[0].Format != sdjwt.TypIssuer || !slices.Contains(query.Credentials[0].Meta.VCT, h.vct) {
+	if h.key == nil || !verificationclient.Asks(req, h.vct) {
 		return "", ErrNotAsked
 	}
 	now := time.Now

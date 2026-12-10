@@ -89,6 +89,26 @@ type Holder interface {
 	Present(ctx context.Context, req oid4vp.Request) (vpToken string, err error)
 }
 
+// Asks reports whether req is a request a holder of one SD-JWT VC of type vct answers: it names a
+// nonce and a client id, and its DCQL query has exactly one credential query, of format dc+sd-jwt,
+// whose vct_values include vct. A holder does not hand its credential to a request for something
+// else.
+func Asks(req oid4vp.Request, vct string) bool {
+	if req.Nonce == "" || req.ClientID == "" {
+		return false
+	}
+	var query struct {
+		Credentials []struct {
+			Format string `json:"format"`
+			Meta   struct {
+				VCT []string `json:"vct_values"`
+			} `json:"meta"`
+		} `json:"credentials"`
+	}
+	return json.Unmarshal(req.DCQL, &query) == nil && len(query.Credentials) == 1 &&
+		query.Credentials[0].Format == sdjwt.TypIssuer && slices.Contains(query.Credentials[0].Meta.VCT, vct)
+}
+
 // Client is an OutcomeSource backed by a verification service and a Holder. Safe for concurrent
 // use when its Holder is. It must not be copied once it has been used.
 type Client struct {

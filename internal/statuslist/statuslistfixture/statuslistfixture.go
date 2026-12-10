@@ -1,5 +1,5 @@
-// Package statuslistfixture signs Token Status List tokens with a process key, for tests and
-// fixtures.
+// Package statuslistfixture signs Token Status List tokens: with a process key, for tests and
+// fixtures, or with any jose.SignFunc (an OpenBao transit key in a service).
 package statuslistfixture
 
 import (
@@ -19,7 +19,10 @@ import (
 
 // Options describes the list to sign.
 type Options struct {
-	Key     *ecdsa.PrivateKey
+	Key *ecdsa.PrivateKey
+	// Signer signs instead of Key when set (e.g. transit.Client.Sign bound to a pinned key version);
+	// exactly one of the two is given.
+	Signer  jose.SignFunc
 	Kid     string
 	Issuer  string
 	Subject string // the URI the list is served at
@@ -34,7 +37,7 @@ type Options struct {
 
 // Sign returns the compact status-list JWT.
 func Sign(ctx context.Context, o Options) (string, error) {
-	if o.Key == nil || o.Kid == "" || o.Issuer == "" || o.Subject == "" || o.Size <= 0 {
+	if (o.Key == nil) == (o.Signer == nil) || o.Kid == "" || o.Issuer == "" || o.Subject == "" || o.Size <= 0 {
 		return "", errors.New("statuslistfixture: options incomplete")
 	}
 	if o.Bits != 1 && o.Bits != 2 && o.Bits != 4 && o.Bits != 8 {
@@ -76,15 +79,19 @@ func Sign(ctx context.Context, o Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return jose.Sign(ctx, jose.Header{Typ: statuslist.Typ, Kid: o.Kid}, raw, func(_ context.Context, in []byte) ([]byte, error) {
-		digest := sha256.Sum256(in)
-		r, s, err := ecdsa.Sign(rand.Reader, o.Key, digest[:])
-		if err != nil {
-			return nil, err
+	sign := o.Signer
+	if sign == nil {
+		sign = func(_ context.Context, in []byte) ([]byte, error) {
+			digest := sha256.Sum256(in)
+			r, s, err := ecdsa.Sign(rand.Reader, o.Key, digest[:])
+			if err != nil {
+				return nil, err
+			}
+			sig := make([]byte, 64)
+			r.FillBytes(sig[:32])
+			s.FillBytes(sig[32:])
+			return sig, nil
 		}
-		sig := make([]byte, 64)
-		r.FillBytes(sig[:32])
-		s.FillBytes(sig[32:])
-		return sig, nil
-	})
+	}
+	return jose.Sign(ctx, jose.Header{Typ: statuslist.Typ, Kid: o.Kid}, raw, sign)
 }
