@@ -32,3 +32,9 @@ whose shared dependencies are raised to the repository's pinned versions, with t
 
 `trace-echo/` builds the observability proof's instrumented echo (`tools/trace-echo`), which is never
 part of a zone; it is built, scanned and signed with the others.
+
+`train-zone-manager/` is the one context that is not a service in `services/`: the upstream TRAIN DNS
+zone manager, built from a pinned commit of `eclipse-xfsc/train-dns-trust-zone-manager` with the
+patches in its `patches/` directory applied on top, because the image as shipped neither starts nor
+serves its zone after a restart. Its cases, positive and negative, run in
+`scripts/train-zone-manager/image_test.sh`.
