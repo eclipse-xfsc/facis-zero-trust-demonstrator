@@ -3,7 +3,7 @@
 # semantics (create-only PUT, PATCH with matching UUID, 404 without a list, 200 with an empty body
 # when the token is unusable, 401 malformed, 403 without enrolltf). Each case is one thing the
 # publisher must get right before a rollout is gated on it: no list, first publication as PUT,
-# second as PATCH with the union, verify, prune, a wrong secret, a token without the role, a token
+# second as PATCH with the union, verify, prune, remove (and its refusals), a wrong secret, a token without the role, a token
 # the TSPA ignores, stable UUIDs, an unreachable TSPA, bad records, missing configuration, and no
 # secret in any output. Needs bash 5, curl, jq, python3 and sha256sum; no network beyond localhost.
 #
@@ -54,7 +54,7 @@ run() {  # run <name> <action> <record>: publish.sh with its own --out; rc, stdo
 event() { sed -n 's/^EVENT_JSON=//p' "$work/$1.out" | tail -1; }
 field() { event "$1" | jq -r "$2"; }
 fieldc() { event "$1" | jq -c "$2"; }
-writes() { jq -r 'select((.method == "PUT" or .method == "PATCH") and (.path | test("/trust-list/tsp"))) | .method' "$work/requests.jsonl" 2>/dev/null | wc -l; }
+writes() { jq -r 'select((.method == "PUT" or .method == "PATCH") and (.path | test("/trust-list/tsp"))) | .method' "$work/requests.jsonl" 2>/dev/null | wc -l | tr -d ' '; }
 list() { curl -sS "$TSPA_URL/tspa/v1/$TSPA_FRAMEWORK/trust-list"; }   # the framework of the moment, so the race cases read theirs
 entries() { list | jq '[.TrustServiceStatusList.TrustServiceProviderList.TrustServiceProvider // [] | .[]] | length'; }
 teems() {  # teems <uuid>: the TEEM values of that entry, sorted
@@ -91,7 +91,7 @@ uuid=$(field p1 .uuid)
 check "first publication: one entry in the list" [ "$(entries)" = 1 ]
 check "first publication: the list carries v1" [ "$(teems "$uuid")" = "[\"$v1\"]" ]
 check "first publication: the list carries the image digest" [ "$(digests "$uuid")" = "[\"$(digest_of_record "$work/r1.json")\"]" ]
-check "first publication: one evidence line" [ "$(wc -l < "$work/out-p1/publications.jsonl")" = 1 ]
+check "first publication: one evidence line" [ "$(wc -l < "$work/out-p1/publications.jsonl" | tr -d ' ')" = 1 ]
 check "first publication: stdout is the one EVENT_JSON line" [ "$(grep -c . "$work/p1.out")" = 1 ] 
 check "first publication: stdout starts with EVENT_JSON=" grep -q '^EVENT_JSON=' "$work/p1.out"
 check "first publication: readBack.listSha256 is a sha256" bash -c "[[ \"\$(sed -n 's/^EVENT_JSON=//p' '$work/p1.out' | jq -r .readBack.listSha256)\" =~ ^[0-9a-f]{64}\$ ]]"
@@ -249,6 +249,54 @@ TRAIN_PUBLISH_TEMPLATE="$work/broken.tmpl.json" run badtmpl publish "$work/r4.js
 check "a template missing a required field: exit 1" [ "$rc" = 1 ]
 check "a template missing a required field: outcome write-rejected (400 from the schema)" [ "$(field badtmpl .outcome)" = write-rejected ]
 check "a template missing a required field: list unchanged" [ "$(teems "$uuid")" = "[\"$v2\"]" ]
+
+echo "## remove: the component no longer runs in the zone"
+n=$(entries)
+OIDC_CLIENT_ID=ghost run rmghost remove "$work/r2.json"
+check "remove with a token the TSPA ignores: exit 1" [ "$rc" = 1 ]
+check "remove with a token the TSPA ignores: outcome write-unconfirmed" [ "$(field rmghost .outcome)" = write-unconfirmed ]
+check "remove with a token the TSPA ignores: the entry stays" [ "$(teems "$uuid")" = "[\"$v2\"]" ]
+OIDC_CLIENT_ID=weak run rmweak remove "$work/r2.json"
+check "remove without enrolltf: exit 1, write-rejected, status 403" [ "$rc:$(field rmweak .outcome):$(field rmweak .tspa.status)" = 1:write-rejected:403 ]
+check "remove without enrolltf: the entry stays" [ "$(teems "$uuid")" = "[\"$v2\"]" ]
+TSPA_URL="http://127.0.0.1:1/tspa-service" run rmdown remove "$work/r2.json"
+check "remove, unreachable TSPA: exit 1, transport-failure" [ "$rc:$(field rmdown .outcome)" = 1:transport-failure ]
+run rm1 remove "$work/r2.json"
+check "remove: exit 0" [ "$rc" = 0 ]
+check "remove: outcome removed, by a DELETE of the entry" [ "$(field rm1 .outcome):$(field rm1 .tspa.method):$(field rm1 .uuid)" = "removed:DELETE:$uuid" ]
+check "remove: the entry is gone, the other zone's stays" [ "$(teems "$uuid"):$(entries)" = "[]:$((n - 1))" ]
+check "remove: before recorded, after empty" [ "$(fieldc rm1 .before):$(fieldc rm1 .after)" = "[\"$v2\"]:[]" ]
+run rm2 remove "$work/r2.json"
+check "remove of an absent entry: exit 0, removed, nothing written" [ "$rc:$(field rm2 .outcome):$(field rm2 .tspa.method)" = 0:removed:null ]
+w=$(jq -r 'select(.method == "DELETE")' "$work/requests.jsonl" | jq -s length)
+run rmbad remove "$work/bad-image.json"
+check "remove with a refused record: exit 2, no request" [ "$rc:$(jq -r 'select(.method == "DELETE")' "$work/requests.jsonl" | jq -s length)" = "2:$w" ]
+
+echo "## prune keeping a second record (the previous of a rollout)"
+record "$work/k1.json" b connector k1; record "$work/k2.json" b connector k2; record "$work/k3.json" b connector k3
+for r in k1 k2 k3; do run "kp-$r" publish "$work/$r.json"; done
+kv() { jq -r .measurement.value "$work/$1.json"; }
+check "three values published (k1 stray, k2 previous, k3 current)" [ "$(teems "$uuid")" = "$(jq -cn --arg a "$(kv k1)" --arg b "$(kv k2)" --arg c "$(kv k3)" '[$a,$b,$c] | unique')" ]
+set +e; "$here/publish.sh" prune --record "$work/k3.json" --keep "$work/k2.json" --out "$work/out-pk" >"$work/pk.out" 2>"$work/pk.err"; rc=$?; set -e
+check "prune --keep: exit 0, pruned" [ "$rc:$(field pk .outcome)" = 0:pruned ]
+check "prune --keep: the stray value gone, the kept and the current stay" [ "$(teems "$uuid")" = "$(jq -cn --arg b "$(kv k2)" --arg c "$(kv k3)" '[$b,$c] | unique')" ]
+check "prune --keep: both digests stay" [ "$(digests "$uuid")" = "$(jq -cn --arg b "$(digest_of_record "$work/k2.json")" --arg c "$(digest_of_record "$work/k3.json")" '[$b,$c] | unique')" ]
+set +e; "$here/publish.sh" prune --record "$work/k3.json" --keep "$work/ra.json" --out "$work/out-pk2" >/dev/null 2>&1; rc=$?; set -e
+check "prune --keep with another zone's record: exit 2" [ "$rc" = 2 ]
+set +e; "$here/publish.sh" publish --record "$work/k3.json" --keep "$work/k2.json" --out "$work/out-pk3" >/dev/null 2>&1; rc=$?; set -e
+check "--keep with publish: exit 2" [ "$rc" = 2 ]
+run pkback prune "$work/r2.json"
+
+echo "## the writer's write deadline passed: no write starts"
+w=$(writes)
+TRAIN_WRITE_DEADLINE=$(( $(date +%s) - 1 )) run late publish "$work/r3.json"
+check "publish past the deadline: exit 1, outcome lease-deadline, no write" [ "$rc:$(field late .outcome):$(writes)" = "1:lease-deadline:$w" ]
+TRAIN_WRITE_DEADLINE=$(( $(date +%s) - 1 )) run laterm remove "$work/r2.json"
+check "remove past the deadline: exit 1, outcome lease-deadline, the entry stays" [ "$rc:$(field laterm .outcome)" = "1:lease-deadline" ] 
+TRAIN_WRITE_DEADLINE=$(( $(date +%s) + 600 )) run early verify "$work/r2.json"
+check "a deadline still ahead: verify runs" [ "$rc" = 0 ]
+TRAIN_WRITE_DEADLINE=soon run baddl publish "$work/r3.json"
+check "a deadline that is not epoch seconds: exit 2" [ "$rc" = 2 ]
 
 echo "## nothing secret in any output"
 leaks=$(grep -rl -e "$secret" -e enrolltf-token -e plain-token -e ghost-token "$work"/out-* "$work"/*.out "$work"/*.err "$work/requests.jsonl" 2>/dev/null | grep -v -E '/(fake\.err|token\.txt)$' || true)

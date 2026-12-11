@@ -48,7 +48,7 @@ def matches(pattern, data):
 
 def schema_errors(node, data, at="$", out=None):
     """The keywords the contract uses: type, const, enum, required, properties, additionalProperties,
-    pattern, minLength, maxLength, minItems, uniqueItems, items, format (uri)."""
+    pattern, minLength, maxLength, minItems, maxItems, uniqueItems, items, format (uri)."""
     out = [] if out is None else out
     if "const" in node and json.dumps(data, sort_keys=True) != json.dumps(node["const"], sort_keys=True):
         out.append(f"{at}: must be {json.dumps(node['const'])}")
@@ -84,6 +84,8 @@ def schema_errors(node, data, at="$", out=None):
     if isinstance(data, list):
         if "minItems" in node and len(data) < node["minItems"]:
             out.append(f"{at}: fewer than {node['minItems']} items")
+        if "maxItems" in node and len(data) > node["maxItems"]:
+            out.append(f"{at}: more than {node['maxItems']} items")
         if node.get("uniqueItems"):
             seen = [json.dumps(x, sort_keys=True) for x in data]
             if len(set(seen)) != len(seen):

@@ -31,6 +31,8 @@
 #   TRAIN_DNS_SERVER     with --with-zones: the name server dig asks for the PTR records
 #   TRAIN_DNS_PORT       its port (default 53); TRAIN_DNS_TCP=1 asks over TCP (a port-forward carries TCP only)
 #   TRAIN_TRUST_LIST_TIMEOUT   seconds per HTTP call (default 30)
+#   TRAIN_WRITE_DEADLINE       epoch seconds: no write starts at or after it (outcome lease-deadline); set by
+#                              the train-writer from its lease (scripts/train-writer, "One writer")
 #   TRAIN_TRUST_LIST_TEMPLATE  the entry template (default entry.tmpl.json next to this script)
 #
 # The framework is the file's; TSPA_FRAMEWORK is not read. Output: one JSON line per run appended
@@ -153,6 +155,15 @@ fail() {  # fail <outcome> <message>: record the failure and exit 1
   exit 1
 }
 
+# ---- the write deadline (the train-writer's lease) --------------------------------------------
+case "${TRAIN_WRITE_DEADLINE:-}" in
+  ""|[0-9]*) ;;
+  *) die 2 "TRAIN_WRITE_DEADLINE must be epoch seconds" ;;
+esac
+deadline_ok() {  # true while no deadline is set, or now is before it (whole seconds: never late)
+  [ -z "${TRAIN_WRITE_DEADLINE:-}" ] || [ "$(date +%s)" -lt "${TRAIN_WRITE_DEADLINE%.*}" ]
+}
+
 # ---- the token (apply only; never printed, never on a command line) --------------------------
 auth="$work/auth.h"
 token() {
@@ -221,6 +232,8 @@ write() {  # write <method> <uuid> <body-file|-> : sets code; records the write
   esac
   local args=(-sS --max-time "$timeout_s" -o "$work/response.txt" -w '%{http_code}' -X "$m" -H @"$auth" "$url")
   [ "$bodyfile" != - ] && args+=(-H 'Content-Type: application/json' --data-binary @"$bodyfile")
+  # The deadline is checked last, immediately before the send: nothing slow in between.
+  deadline_ok || fail lease-deadline "the writer's write deadline passed before $m $uid; no write started"
   code=$(curl "${args[@]}" 2>"$work/curl.err") || { writes=$(jq -c --arg m "$m" --arg u "$uid" '. + [{method: $m, uuid: $u, status: null}]' <<<"$writes"); fail transport-failure "TSPA unreachable on $m $uid: $(head -c 200 "$work/curl.err")"; }
   writes=$(jq -c --arg m "$m" --arg u "$uid" --argjson s "$code" --arg b "$(sha "$work/response.txt")" '. + [{method: $m, uuid: $u, status: $s, bodySha256: $b}]' <<<"$writes")
   cp "$work/response.txt" "$out/last/response-$m-$uid.txt"
@@ -297,6 +310,7 @@ if [ "$with_zones" = 1 ]; then
   [ "${TRAIN_DNS_TCP:-}" = 1 ] && dig_opts+=(+tcp)
   jq -cn --arg fw "$fw" '{schemes: [$fw]}' > "$out/last/request-trustframework.json"
   for d in $(jq -r '.zones[]' <<<"$plan_json"); do
+    deadline_ok || fail lease-deadline "the writer's write deadline passed before PUT /trustframework/$d; no write started"
     zcode=$(curl -sS --max-time "$timeout_s" -o "$out/last/response-trustframework-$d.txt" -w '%{http_code}' -X PUT \
         -H 'Content-Type: application/json' -H @"$auth" --data-binary @"$out/last/request-trustframework.json" "$api/trustframework/$d" 2>"$work/curl.err") \
       || { zones_json=$(jq -c --arg d "$d" '.calls += [{zone: $d, status: null}]' <<<"$zones_json"); fail transport-failure "TSPA unreachable on PUT /trustframework/$d: $(head -c 200 "$work/curl.err")"; }
