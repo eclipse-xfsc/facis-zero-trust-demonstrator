@@ -1,0 +1,3 @@
+# The allow rules name each caller under the zone's trust domain: without it there is no rule to render.
+# expect: trustDomain must be the zone's SPIFFE trust domain
+mesh: {enabled: true}

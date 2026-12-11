@@ -1,0 +1,81 @@
+{
+  "zone": "zone-b",
+  "context": "zerotrust-b",
+  "trustDomain": "zone-b.trust.facis.cloud",
+  "run": "20261208T170915Z-14947",
+  "started": "2026-12-08T17:09:15Z",
+  "ended": "2026-12-08T17:14:46Z (the record's last write)",
+  "result": {
+    "pass": 41,
+    "fail": 0
+  },
+  "proof": "scripts/verify-connector-routing/verify.sh",
+  "inputs": {
+    "ROLE": "ingress",
+    "entry": "ztd-m3-b/ztd-edge",
+    "DECLARED_FILE": "scripts/verify-connector-routing/declared/zone-b.txt",
+    "TSPA_FRAMEWORK": "trust.facis.cloud",
+    "DIRECT_TARGETS": [
+      "ztd-m3-b/ztd-connector:8080",
+      "ztd-m3-b/ztd-guard:8080",
+      "ztd-m3-b/ztd-participant:8080",
+      "ztd-m3-b/ztd-protected-resource:8080",
+      "ztd-m3-b/ztd-token-store:8080"
+    ],
+    "outsideAddress": "the same as in the November records; masked"
+  },
+  "commit": "ccec0e888ffd6d36d0381227ca70ed726edfc875",
+  "commitNote": "a local merge, not pushed: d20501ca (the wallet lane's record) with the integration candidate ba0181ae; both parents are published, and `git merge-tree --write-tree d20501ca ba0181ae` reproduces its tree, 8e050780f55fc3bc45d1588b1cb31d70188d8ffb, conflict-free",
+  "parents": {
+    "d20501ca": "d20501cae5d61c2c620150df6e9a0704eafa648a",
+    "ba0181ae": "ba0181ae96a46f91d36717ebacfa0ccb3f6d3a79"
+  },
+  "workingTree": {
+    "state": "modified",
+    "readAt": "2026-12-08T17:08:52Z, by git status --short, 23 s before the run started",
+    "modified": [
+      "cmd/sdjwt-fixture/main.go",
+      "cmd/sdjwt-fixture/main_test.go",
+      "deployment/helm/token-store/README.md",
+      "deployment/helm/verification-service/templates/_helpers.tpl",
+      "deployment/helm/verification-service/templates/deployment.yaml",
+      "deployment/helm/verification-service/values.yaml",
+      "docs/secrets.md",
+      "docs/token-store.md",
+      "docs/verification-service.md",
+      "internal/transit/transit.go",
+      "internal/transit/transit_test.go",
+      "internal/verificationclient/fixtureholder/fixtureholder.go",
+      "internal/verificationclient/verificationclient.go",
+      "scripts/verify-token-path-zone/README.md",
+      "scripts/verify-token-path-zone/verify.sh",
+      "services/token-store/acquire.go",
+      "services/token-store/internal/acquire/config.go",
+      "services/token-store/internal/acquire/config_test.go",
+      "services/token-store/internal/acquire/config_verification_test.go",
+      "services/token-store/serve.go",
+      "services/verification-service/main.go"
+    ],
+    "untracked": [
+      "deployment/helm/verification-service/ci/kubernetes-auth-values.yaml",
+      "deployment/helm/verification-service/ci/refused/",
+      "internal/verificationclient/transitholder/",
+      "scripts/verify-wallet-presentation/",
+      "services/verification-service/openbao_test.go"
+    ],
+    "what": "the wallet presentation work in progress (transit holder, sdjwt-fixture issue, the verification service's Kubernetes auth, its kind proof); none of it is deployed on zone B",
+    "proofInputsUnchanged": true,
+    "proofInputs": {
+      "scripts/verify-connector-routing/verify.sh": "0c0996bf43b3a20f1ade0749b757a35b3ce31813",
+      "scripts/verify-connector-routing/declared/zone-b.txt": "3d1436239bbaedc4e107b5add8b70d0eaf94d83b",
+      "deployment/helm/ztd/zones/zone-b.yaml": "528d045fd611e301b5eec3b256c74e15c90a6ed7"
+    },
+    "proofInputsNote": "git blob ids at the commit, the same in the merged tree; no path under scripts/verify-connector-routing/, scripts/lib/ or deployment/helm/ztd/zones/ was modified in the working tree. zone-b.yaml at the commit is the merge of its two parents' versions (a13cb4d8 and e4f7ebca). The branch that carries this record has a later verify.sh and zone-b.yaml (from the integration candidate it is built on): re-running the proof from it is not the run recorded here"
+  },
+  "tree": "8e050780f55fc3bc45d1588b1cb31d70188d8ffb",
+  "objects": {
+    "before": "route-check-objects-before.txt",
+    "after": "route-check-objects-after.txt",
+    "what": "pods, service accounts, NetworkPolicies and CiliumNetworkPolicies of every namespace, as namespace/kind/name, listed before the proof created its stand-ins and after it removed them; the two lists are identical (338 lines)"
+  }
+}

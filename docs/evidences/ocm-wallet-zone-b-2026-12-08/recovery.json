@@ -1,0 +1,107 @@
+{
+  "head": "a0a3162ec19e3e13c57013b9ba19a45105225ed6",
+  "branch": "ops/openbao-recover-wallet-mode",
+  "uncommittedChanges": false,
+  "started": "2026-12-08T12:30:06.925918+00:00",
+  "mode": "run",
+  "variant": "--wallet-service-token",
+  "status": "PASS",
+  "events": [
+    {
+      "time": "2026-12-08T12:30:08.178979+00:00",
+      "step": "wallet-policy-read",
+      "policySha256": "bf838cdcd64e280b"
+    },
+    {
+      "time": "2026-12-08T12:30:12.745437+00:00",
+      "step": "zone-b-identity-configuration-and-health-verified"
+    },
+    {
+      "time": "2026-12-08T12:30:13.254872+00:00",
+      "step": "approved-temporary-listener-setting-applied"
+    },
+    {
+      "time": "2026-12-08T12:30:14.379992+00:00",
+      "step": "owned-openbao-pod-restart-requested"
+    },
+    {
+      "time": "2026-12-08T12:30:40.135088+00:00",
+      "step": "replacement-openbao-pod-unsealed-and-ready"
+    },
+    {
+      "time": "2026-12-08T12:30:42.504580+00:00",
+      "step": "temporary-administrator-created"
+    },
+    {
+      "time": "2026-12-08T12:30:48.449729+00:00",
+      "step": "wallet-secret-created",
+      "secret": "ztd-mgmt/ztd-openbao-ocm-wallet"
+    },
+    {
+      "time": "2026-12-08T12:30:48.865395+00:00",
+      "step": "wallet-secret-verified",
+      "policySha256": "bf838cdcd64e280b"
+    },
+    {
+      "time": "2026-12-08T12:30:48.865912+00:00",
+      "step": "wallet-service-token-issued",
+      "engines": [
+        "ocm/zone-b",
+        "ocm/zone-b-storage"
+      ],
+      "policy": "ztd-svc-ocm-wallet",
+      "policySha256": "bf838cdcd64e280b",
+      "secret": "ztd-mgmt/ztd-openbao-ocm-wallet",
+      "period": "768h",
+      "renewable": true
+    },
+    {
+      "time": "2026-12-08T12:30:51.706992+00:00",
+      "step": "wallet-service-token-verified-and-renewed",
+      "policies": [
+        "ztd-svc-ocm-wallet"
+      ],
+      "orphan": true,
+      "periodSeconds": 2764800,
+      "leaseSecondsAfterRenewal": 2764800,
+      "deniedPaths": 9
+    },
+    {
+      "time": "2026-12-08T12:30:52.763478+00:00",
+      "step": "temporary-administrator-revoked-and-refused"
+    },
+    {
+      "time": "2026-12-08T12:30:53.731981+00:00",
+      "step": "original-configmap-restored"
+    },
+    {
+      "time": "2026-12-08T12:30:54.774346+00:00",
+      "step": "owned-openbao-pod-restart-requested"
+    },
+    {
+      "time": "2026-12-08T12:31:17.836319+00:00",
+      "step": "replacement-openbao-pod-unsealed-and-ready"
+    },
+    {
+      "time": "2026-12-08T12:31:21.247104+00:00",
+      "step": "wallet-service-token-verified-and-renewed",
+      "policies": [
+        "ztd-svc-ocm-wallet"
+      ],
+      "orphan": true,
+      "periodSeconds": 2764800,
+      "leaseSecondsAfterRenewal": 2764800,
+      "deniedPaths": 9
+    },
+    {
+      "time": "2026-12-08T12:31:21.745018+00:00",
+      "step": "wallet-secret-verified",
+      "policySha256": "bf838cdcd64e280b"
+    },
+    {
+      "time": "2026-12-08T12:31:21.745738+00:00",
+      "step": "original-configuration-health-and-endpoint-restored"
+    }
+  ],
+  "finished": "2026-12-08T12:31:21.755102+00:00"
+}
