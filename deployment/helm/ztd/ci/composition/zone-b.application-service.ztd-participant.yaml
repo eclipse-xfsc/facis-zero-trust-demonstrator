@@ -1,0 +1,24 @@
+# The composition's zone B: the guarded Participant (deployment/helm/application-service), the upstream
+# of the zone's entry (zone-b.ztd-edge.yaml), installed in atlsGateway.namespace of zone-b.yaml beside it.
+# It admits ztd-edge by pod and by principal on the hop entry-to-upstream (connectorRoute), so the
+# composed render checks both sides of that hop as one path. Render-only: placeholder digest, no
+# address and no real material; never deploy it.
+name: ztd-participant
+image:
+  repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/participant
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+serviceAccount:
+  create: true
+  name: ztd-participant
+identity:
+  spireManagedIdentity: true
+networkPolicy:
+  ingressFrom: []
+# The trust domain of the composition's ztd-edge (zone-b.ztd-edge.yaml).
+trustDomain: kind.facis-ztd.local
+callers:
+  - {namespace: ztd-m3-b, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: ztd-m3-b, serviceAccount: ztd-edge}

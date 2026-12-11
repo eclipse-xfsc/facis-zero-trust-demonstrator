@@ -1,0 +1,3 @@
+# The broadcast address is no peer.
+# expect: ingress.sourceRanges: 255.255.255.255/32 is in 240.0.0.0/4 (reserved, with the broadcast address 255.255.255.255)
+ingress: {sourceRanges: [255.255.255.255/32]}

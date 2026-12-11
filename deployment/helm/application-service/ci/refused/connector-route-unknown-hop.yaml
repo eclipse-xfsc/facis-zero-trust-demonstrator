@@ -1,0 +1,9 @@
+# A hop the chart does not serve: only entry-to-upstream is accepted.
+# expect: connectorRoute.hop "gateway-to-peer" is not a hop of this chart; the accepted hops: entry-to-upstream
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: gateway-to-peer
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

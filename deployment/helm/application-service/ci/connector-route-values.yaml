@@ -1,0 +1,10 @@
+# Render-only: the service as the upstream of the Participant's entry (connectorRoute, hop
+# entry-to-upstream), layered on ci/values.yaml. The CI renders run in namespace default, so the
+# entry's principal is there too. Placeholder trust domain; never deployed.
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

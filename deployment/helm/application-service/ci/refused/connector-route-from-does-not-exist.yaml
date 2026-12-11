@@ -1,0 +1,10 @@
+# The entry's pods by DoesNotExist on a label no pod carries: it matches every pod of the namespace,
+# which the -entry NetworkPolicy would admit on the port, although the selector is not empty.
+# expect: connectorRoute.from must be a bare podSelector peer that selects by a non-empty matchLabels only
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchExpressions: [{key: zz, operator: DoesNotExist}]}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

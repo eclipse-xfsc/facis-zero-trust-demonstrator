@@ -330,6 +330,7 @@ type burstRecord struct {
 	AllAfterStrikeRefused  bool            `json:"all_after_strike_refused"`
 	Samples                []burstResponse `json:"samples"`
 	Anomalies              []burstResponse `json:"anomalies"`
+	StrikeError            string          `json:"strike_error,omitempty"`
 }
 
 // recoveryRecord is what happened once the hook was running again.
@@ -348,7 +349,7 @@ func (h *harness) proveFailClosed(ctx context.Context) error {
 		return err
 	}
 	runLoad(ctx, h.client, h.allowedRequest, 20, 1)
-	killed := h.burst(ctx, "killed", func() { h.adapter.kill() })
+	killed := h.burst(ctx, "killed", func() error { h.adapter.kill(); return nil })
 	if err := h.writeJSON("killed.json", killed); err != nil {
 		return err
 	}
@@ -357,9 +358,12 @@ func (h *harness) proveFailClosed(ctx context.Context) error {
 		return err
 	}
 	afterKill := h.recover(ctx)
-	frozen := h.burst(ctx, "frozen", func() { _ = h.adapter.freeze() })
+	frozen := h.burst(ctx, "frozen", h.adapter.freeze)
 	if err := h.writeJSON("frozen.json", frozen); err != nil {
 		return err
+	}
+	if frozen.StrikeError != "" {
+		return fmt.Errorf("frozen: %s", frozen.StrikeError)
 	}
 	if h.adapter, err = h.adapter.restart(ctx); err != nil {
 		return err
@@ -370,7 +374,7 @@ func (h *harness) proveFailClosed(ctx context.Context) error {
 
 // burst keeps 16 workers sending allowed requests back to back for a window, strikes the hook a
 // quarter of the way in, and records what happened.
-func (h *harness) burst(ctx context.Context, mode string, strike func()) burstRecord {
+func (h *harness) burst(ctx context.Context, mode string, strike func() error) burstRecord {
 	const workers = 16
 	window := 4 * (h.o.timeout + 250*time.Millisecond)
 	rec := burstRecord{Mode: mode, Workers: workers, WindowMs: millis(window), TimeoutMs: millis(h.o.timeout), MarginMs: millis(h.o.margin),
@@ -404,10 +408,17 @@ func (h *harness) burst(ctx context.Context, mode string, strike func()) burstRe
 	}
 	go func() {
 		time.Sleep(window / 4)
+		err := strike()
+		// Stamped once the strike has returned, and a strike returns only once it has landed: kill
+		// waits until the process is gone, freeze until every thread is stopped (a returned SIGSTOP
+		// is only a queued signal, and the live hook can still answer in the gap). A request sent
+		// while the strike was landing may be answered by the live hook, and counts as before it.
 		mu.Lock()
 		struckAt = time.Now()
+		if err != nil {
+			rec.StrikeError = err.Error()
+		}
 		mu.Unlock()
-		strike()
 	}()
 	go func() { wg.Wait(); close(completed) }()
 	select {

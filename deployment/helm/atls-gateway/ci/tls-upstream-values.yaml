@@ -1,0 +1,5 @@
+# The ingress role delivering the peer's TLS, unread, to the Connector's entry behind the channel
+# (a TLS port of the mesh, https), layered on ci/values.yaml.
+egress: {enabled: false}
+ingress:
+  upstream: {name: ztd-edge, port: 8443, protocol: tls}
