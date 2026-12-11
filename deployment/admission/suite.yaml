@@ -53,6 +53,28 @@ tests:
         assertions:
           - violations: 1
             message: ADM-NOT-DIGEST
+      - name: compliant daemonset
+        object: tests/daemonset-compliant.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: no
+      - name: daemonset template tag
+        object: tests/daemonset-tag.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: 1
+            message: ADM-NOT-DIGEST
+      - name: daemonset template init container tag
+        object: tests/daemonset-init-tag.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: 1
+            message: ADM-NOT-DIGEST
+      - name: daemonset in an unlabelled namespace not in scope
+        object: tests/daemonset-unlabelled-namespace.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: no
       - name: unlabelled namespace not in scope
         object: tests/pod-unlabelled-namespace.yaml
         inventory: [tests/namespaces.yaml]
@@ -85,6 +107,22 @@ tests:
         assertions:
           - violations: 1
             message: ADM-REGISTRY-DENIED
+      - name: compliant daemonset
+        object: tests/daemonset-compliant.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: no
+      - name: daemonset template other registry
+        object: tests/daemonset-other-registry.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: 1
+            message: ADM-REGISTRY-DENIED
+      - name: daemonset in an unlabelled namespace not in scope
+        object: tests/daemonset-unlabelled-namespace.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: no
       - name: tag from the allowed repository
         object: tests/pod-tag.yaml
         inventory: [tests/namespaces.yaml]
@@ -121,6 +159,22 @@ tests:
         assertions:
           - violations: 1
             message: ADM-NAME-INVALID
+      - name: compliant daemonset
+        object: tests/daemonset-compliant.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: no
+      - name: daemonset name
+        object: tests/daemonset-bad-name.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: 1
+            message: ADM-NAME-INVALID
+      - name: daemonset in an unlabelled namespace not in scope
+        object: tests/daemonset-unlabelled-namespace.yaml
+        inventory: [tests/namespaces.yaml]
+        assertions:
+          - violations: no
       - name: unlabelled namespace not in scope
         object: tests/pod-unlabelled-namespace.yaml
         inventory: [tests/namespaces.yaml]
