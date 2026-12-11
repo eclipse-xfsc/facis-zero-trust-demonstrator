@@ -1,0 +1,27 @@
+# The composition's zone B: the zone's entry (deployment/helm/connector-gateway, ingress role) behind
+# the attested channel, with the TRAIN allow list, installed in atlsGateway.namespace of zone-b.yaml.
+# Render-only.
+name: ztd-edge
+trustDomain: kind.facis-ztd.local
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  service: {type: ClusterIP}
+  upstream: {name: ztd-participant, port: 8080}
+  behindChannel: {enabled: true}
+  peerAllowList:
+    enabled: true
+    image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    zone: b
+    tspaUrl: http://tspa.ztd-train.svc.cluster.local:16003/tspa-service/tspa/v1
+    framework: facis-ztd.example
+    issuerDid: did:web:tspa.example
+    clientCaCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+    egress:
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-train}}
+            podSelector: {matchLabels: {app.kubernetes.io/name: tspa}}
+        ports: [{protocol: TCP, port: 16003}]

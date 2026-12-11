@@ -1,0 +1,9 @@
+# In the channel mode a connection must end before the attested channel under it is cut (15 min, less
+# the route's 30 s), or a request in flight at the cut gets a 503 although the entry processed it.
+# expect: egress.peer.maxConnectionDuration must be below 14m30s in the channel mode
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+    maxConnectionDuration: 14m30s

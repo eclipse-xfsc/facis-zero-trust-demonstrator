@@ -348,7 +348,7 @@ scrape them ([Observability](#observability), below).
 Each run writes its record (`evidence.md`, `environment.json`) to a run directory outside the
 repository, `ZTD_EVIDENCE_DIR` when set, else a new directory under
 `${XDG_STATE_HOME:-$HOME/.local/state}/ztd/verify-mesh-identity/<context>/`, and prints that
-directory as its last line; every IPv4 address of the cluster is written as `<address>` in it. The
+directory as its last line; every IPv4 and IPv6 address of the cluster is written as `<address>` in it. The
 repository holds no record of a run: a record is proof of a state at a time and goes with the task
 that asked for it. What a run shows, section by section, is in
 `scripts/verify-mesh-identity/README.md`.
@@ -434,6 +434,77 @@ the software they are running, and that evidence is bound to the TLS connection 
 
 **Verify:** run the successful journey end to end from zone A, then the tampered-measurement
 journey, and confirm the second one aborts the handshake before any application traffic flows.
+
+### The attested channel between the zones
+
+The composition of the Connector's zone gateway with the attested-channel gateway
+([Through the attested channel](../architecture.md#through-the-attested-channel)) is rendered by the
+charts and proven on two kind zones (`scripts/verify-connector-channel/`, record
+[connector-channel-kind-2026-11-30](../evidences/connector-channel-kind-2026-11-30/README.md)), not yet installed here. The zone files hold the attested gateway's block
+with `install: false` and its namespace: zone A `ztd-data`, beside the zone gateway; zone B `ztd-m3-b`,
+beside its entry `ztd-edge`. At the rollout these values move, each given at install and never
+committed:
+
+| Zone | Today | After the rollout |
+|---|---|---|
+| B | the zone's public address is `ztd-edge`'s Service (`LoadBalancer`, kept on uninstall); `ztd-edge-tls` carries an IP subject alternative name only | the attested ingress's Service (`ztd-atls-gateway-ingress`) has its own public address, fixed with `ingress.service.loadBalancerIP`, and `ingress.sourceRanges` = zone A's egress address; `externalTrafficPolicy: Local` with one ingress pod on every node (`ingress.perNode`); `ztd-edge-tls` also carries the DNS name `ztd-edge.ztd-m3-b.svc.cluster.local`, which the zone gateway then checks; `ztd-edge` takes `ingress.behindChannel` and a `ClusterIP` Service, and its old address is released (the IP subject alternative name of that address is dropped at the certificate's next reissue) |
+| A | `egress.peer.address` of the zone gateway's release (`ztd-connector-gateway`) is zone B's entry address | `egress.peer.address` of the attested gateway's egress is zone B's attested ingress address; the zone gateway takes `egress.channel.enabled` and `egress.peer.serverName` (the entry's name, `ztd-edge.ztd-m3-b.svc.cluster.local`) instead |
+
+The order, agreed with the attested gateway's owner:
+
+1. Zone B reissues `ztd-edge-tls` with the DNS subject alternative name
+   `ztd-edge.ztd-m3-b.svc.cluster.local`, keeping its IP subject alternative name, which the zone gateway
+   checks until the cutover (step 5).
+2. Zone B installs the attested gateway (ingress) in `ztd-m3-b` with its own fixed address
+   (`ingress.service.loadBalancerIP`) and `ingress.sourceRanges` set to zone A's egress address, never
+   `0.0.0.0/0`: the ingress has 8 handshake slots, and each silent connection holds one for up to 10 s, so
+   an open entry is delayed or refused by anyone who connects and sends nothing (the chart refuses a range
+   wider than /16, a range with host bits set and one in a range no peer's address is in). The Service
+   carries the same ranges as `loadBalancerSourceRanges`, applied to the peer's own address; the pod's
+   network lane (`ztd-atls-gateway-entry`) applies them again to the address the pod sees. The Service keeps `externalTrafficPolicy: Local`, so the pod sees zone A's egress
+   address, and the release sets `ingress.perNode`: zone B's balancer sends connections to every node,
+   and under `Local` a node without a ready ingress pod drops them, so the ingress runs as a DaemonSet with
+   one pod on every node, its update starting a node's new pod before it stops the old one. The attested
+   gateway's owner tested both on the zone before choosing `Local` with one pod per node; the chart refuses
+   `Cluster` for the ingress, which rewrites the source of a connection that crossed nodes to the node's
+   address. Before step 3, a ready ingress pod runs on every zone B node.
+3. Zone A installs the attested gateway (egress) in `ztd-data` with that address. The zone gateway stays
+   in its direct mode: it is not switched yet. While `ztd-edge` is direct, its Service has only port 443
+   and its `ztd-edge-entry` lane admits only an address range; the port 8443 and the lane for the attested
+   ingress exist only with `ingress.behindChannel`, so a zone gateway switched now would get no answer.
+4. The channel is proven without the entry, with the zone gateway and `ztd-edge` still direct. A
+   connection from an admitted caller (`egress.callers`) to the attested egress must record `established`
+   with `mutual_attestation` on both ends, zone A's egress and zone B's ingress, with the same binding:
+   that is the pass condition. The caller gets no answer, and the connection closes after 10 s; that is
+   expected at this step, not a failure: the ingress pod's sidecar (`ztd-m3-b` is meshed) accepts the
+   ingress's connection to its upstream, has no route to `ztd-edge:8443` while the entry is direct, and
+   gives up at its 10 s connect timeout (the sidecar's counters show connections to `PassthroughCluster`
+   with the flags `UF,URX` and 0 bytes). Without a sidecar in the path the ingress would record `refused`
+   with `upstream_unavailable` instead, which is not zone B's case. This was observed on kind with the mesh
+   (an upstream Service shaped as zone B's direct `ztd-edge`: an empty answer after 10.0 s, twice; 200
+   again once the Service was restored), not yet on the zones. Repeat until every ingress pod has its
+   record, check that a connection from outside `ingress.sourceRanges` is refused at the balancer, and
+   measure the handshake time on the zones.
+5. The cutover, in an agreed window: zone B moves `ztd-edge` to `ingress.behindChannel` (`ClusterIP`, its
+   old address released), and zone A switches the zone gateway to its channel mode
+   (`egress.channel.enabled`, `egress.peer.serverName` set), one right after the other.
+6. A → B is proven end to end on the zones: a call through every zone B node is answered. On failure,
+   both are reverted.
+
+From step 5 there is no direct path to fall back on: the rollback is reverting both releases' values, in
+this order. Zone B reverts `ztd-edge` to its direct mode; its `LoadBalancer` Service gets a new public
+address, since the old one was released at step 5 and the chart has no value that fixes the entry's
+address. Zone B then reissues `ztd-edge-tls` with the IP subject alternative name of that new address. Only
+then does zone A revert the zone gateway, with `egress.peer.address` set to the new address: in its direct
+mode with `egress.peer.serverName` unset, as in its values before the cutover, the zone gateway accepts the
+entry's certificate only with an IP subject alternative name equal to `egress.peer.address`, so against a
+certificate that names the released address it refuses every call.
+After a successful cutover nothing checks the old IP subject alternative name any more; it is dropped at the
+certificate's next reissue. Steps 1 to 4 leave the direct path as it is.
+
+A transition mode, in which the entry keeps its public address and also admits the attested ingress on
+8443 so that the direct path stays during the proof, was considered and set aside: it needs a new mode of
+the `connector-gateway` chart and its own proof.
 
 ## Teardown
 

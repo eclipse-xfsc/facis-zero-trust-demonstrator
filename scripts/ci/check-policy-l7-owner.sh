@@ -15,9 +15,27 @@
 #     Cilium's Envoy proxy; the charts render none);
 #   - a rendered allow-matrix policy (a NetworkPolicy annotated ztd.facis.io/allow-matrix, or an
 #     AuthorizationPolicy annotated ztd.facis.io/pair) without the annotation ztd.facis.io/l7-owner, or with
-#     a value other than sidecar or none.
+#     a value other than sidecar or none;
+#   - a route policy of the connector-gateway or atls-gateway chart (annotated ztd.facis.io/connector-route,
+#     rendered with its ci/values.yaml and with each ci/<variant>-values.yaml layered on it) without its hop
+#     (ztd.facis.io/connector-hop) or whose ztd.facis.io/l7-owner is not the hop's owner: caller-to-gateway
+#     and entry-to-upstream sidecar (the destination's sidecar decides), gateway-to-peer and
+#     outside-to-entry none (no proxy of the zone decides; docs/architecture.md, Zero Trust Connector routing),
+#     and in the attested-channel composition gateway-to-channel and channel-to-entry sidecar;
+#   - across the releases of one rendering (the composition: both charts of a zone in one namespace), a path
+#     that carries two L7 owners: a route NetworkPolicy's rule from or to pods by podSelector is the path
+#     (namespace, source pods' labels, destination pods' labels, port), and every route policy that opens
+#     it must name the same owner;
+#   - a release in a channel mode (a route policy annotated ztd.facis.io/connector-mode) that renders a
+#     hop leaving the mesh, gateway-to-peer or outside-to-entry, naming the release and the policy;
+#   - an attested ingress whose upstream protocol (ztd.facis.io/upstream-protocol, tcp or tls) does not
+#     match the upstream Service's port in the same rendering: tcp-… for tcp, tls-… or https… for tls,
+#     never with appProtocol http.
 # Each finding names the zone file, the release, the policy's kind, namespace and name, and what it found.
 # On success it lists every rendered allow-matrix policy with its owner.
+# Besides the zone files, it checks the composed render of each zone of the attested-channel composition
+# (deployment/helm/ztd/ci/composition/, render_composition of scripts/ci/render-zones.sh): the zone's
+# releases, the attested gateway and the Connector gateway beside it.
 # The zone's admission rule l7-owner-is-the-mesh (zone-policy) refuses the same fields on the cluster,
 # and every Envoy configuration in a plane namespace or cluster-wide, whoever applies them; this check
 # proves that the charts themselves render none.
@@ -52,7 +70,11 @@ L7 = ("http", "kafka", "l7", "l7proto")
 PROXY = ("listener", "serverNames", "terminatingTLS", "originatingTLS")
 DIRECTIONS = ("ingress", "egress", "ingressDeny", "egressDeny")
 OWNERS = {"sidecar", "none"}
+HOPS = {"caller-to-gateway": "sidecar", "gateway-to-peer": "none", "outside-to-entry": "none",
+        "entry-to-upstream": "sidecar", "gateway-to-channel": "sidecar", "channel-to-entry": "sidecar"}
+OUT_OF_MESH = {"gateway-to-peer", "outside-to-entry"}
 cilium = matrix = bad = 0
+routes, services = [], []   # (release, name, kind, namespace, annotations, spec); Service documents
 for f in files:
     release = f.rsplit("/", 1)[-1].removesuffix(".yaml")
     try:
@@ -91,6 +113,10 @@ for f in files:
             print(f"FAIL {label}: {release} {name}: an Envoy configuration of Cilium (it sends Service traffic to Cilium's proxy)")
             bad += 1
         annotations = meta.get("annotations") or {}
+        if kind == "Service":
+            services.append(d)
+        if "ztd.facis.io/connector-route" in annotations:
+            routes.append((release, name, kind, meta.get("namespace"), annotations, d.get("spec") or {}))
         if kind in ("NetworkPolicy", "AuthorizationPolicy") and (
                 "ztd.facis.io/allow-matrix" in annotations or "ztd.facis.io/pair" in annotations):
             matrix += 1
@@ -104,6 +130,69 @@ for f in files:
                 bad += 1
             else:
                 print(f"OWNER {label}: {release} {name} ({row}): {owner}")
+        if "ztd.facis.io/connector-route" in annotations:
+            matrix += 1
+            hop = annotations.get("ztd.facis.io/connector-hop")
+            owner = annotations.get("ztd.facis.io/l7-owner")
+            if hop not in HOPS:
+                print(f"FAIL {label}: {release} {name}: Connector route policy without a known hop ({hop!r})")
+                bad += 1
+            elif owner != HOPS[hop]:
+                print(f"FAIL {label}: {release} {name}: Connector route policy of the hop {hop} names the L7 owner {owner!r}, not {HOPS[hop]}")
+                bad += 1
+            else:
+                print(f"OWNER {label}: {release} {name} ({hop}): {owner}")
+# The composition across releases: a channel mode leaves the mesh nowhere; one owner per path.
+channel = {r: a["ztd.facis.io/connector-mode"] for r, _, _, _, a, _ in routes if a.get("ztd.facis.io/connector-mode")}
+for release, name, kind, ns, a, spec in routes:
+    hop = a.get("ztd.facis.io/connector-hop")
+    if release in channel and hop in OUT_OF_MESH:
+        print(f"FAIL {label}: {release} {name}: the hop {hop} leaves the mesh, rendered in the {channel[release]} mode")
+        bad += 1
+def labels(sel):
+    return tuple(sorted(((sel or {}).get("matchLabels") or {}).items()))
+paths = {}
+for release, name, kind, ns, a, spec in routes:
+    if kind != "NetworkPolicy":
+        continue
+    own = labels(spec.get("podSelector"))
+    for direction, peers in (("ingress", "from"), ("egress", "to")):
+        for rule in spec.get(direction) or []:
+            for peer in (rule or {}).get(peers) or []:
+                if not isinstance(peer, dict) or set(peer) != {"podSelector"}:
+                    continue
+                other = labels(peer["podSelector"])
+                src, dst = (other, own) if direction == "ingress" else (own, other)
+                for port in (rule or {}).get("ports") or []:
+                    key = (ns, src, dst, str((port or {}).get("port")))
+                    paths.setdefault(key, []).append((a.get("ztd.facis.io/l7-owner"), f"{release} {name}"))
+for (ns, src, dst, port), owners in sorted(paths.items()):
+    if len({o for o, _ in owners}) > 1:
+        print(f"FAIL {label}: the path {ns} {dict(src)} -> {dict(dst)} port {port} has more than one L7 owner: "
+              + ", ".join(f"{who} says {o!r}" for o, who in owners))
+        bad += 1
+for release, name, kind, ns, a, spec in routes:
+    want = a.get("ztd.facis.io/upstream-protocol")
+    if kind != "NetworkPolicy" or not want:
+        continue
+    for rule in spec.get("egress") or []:
+        for peer in (rule or {}).get("to") or []:
+            upstream = (((peer or {}).get("podSelector") or {}).get("matchLabels") or {}).get("app.kubernetes.io/name")
+            ports = {str((p or {}).get("port")) for p in (rule or {}).get("ports") or []}
+            for svc in services:
+                m = svc.get("metadata") or {}
+                if m.get("name") != upstream or m.get("namespace") != ns:
+                    continue
+                for sp in (svc.get("spec") or {}).get("ports") or []:
+                    if str(sp.get("port")) not in ports:
+                        continue
+                    pname, app = str(sp.get("name") or ""), str(sp.get("appProtocol") or "")
+                    ok = (pname.startswith("tcp") if want == "tcp" else pname.startswith(("tls", "https"))) \
+                        and not app.startswith(("http", "grpc"))
+                    if not ok:
+                        print(f"FAIL {label}: {release} {name}: the upstream Service {ns}/{upstream} port {sp.get('port')} "
+                              f"is named {pname!r}{f' (appProtocol {app})' if app else ''}, not a {want} port of the mesh")
+                        bad += 1
 print(f"{cilium} Cilium objects, {matrix} allow-matrix policies")
 sys.exit(1 if bad else 0)
 PY
@@ -132,6 +221,8 @@ case ${1:-} in -*) echo "unknown option: $1" >&2; exit 2;; esac
 
 zones=("$@")
 [ ${#zones[@]} -gt 0 ] || mapfile -t zones < <(default_zones "$umbrella")
+compositions=()
+[ $# -gt 0 ] || mapfile -t compositions < <(composition_zones "$umbrella")
 
 failures=0
 for zone in "${zones[@]}"; do
@@ -142,6 +233,29 @@ for zone in "${zones[@]}"; do
     failures=$((failures + 1)); continue
   fi
   report "$label" " (mesh.mode $render_mode, rendered by $render_releases)" "${render_files[@]}" || failures=$((failures + 1))
+done
+# The composed render of each zone of the attested-channel composition: the releases of the zone with
+# the attested gateway and the Connector gateway beside it, checked together (one owner per path).
+for zone in ${compositions[@]+"${compositions[@]}"}; do
+  label=${zone#"$root"/}
+  if ! render_composition "$root" "$zone" "$work/$(printf '%s' "$label" | tr '/' '_')"; then
+    echo "FAIL $label: $render_error"
+    failures=$((failures + 1)); continue
+  fi
+  report "$label" " (composition, rendered by $render_releases)" "${render_files[@]}" || failures=$((failures + 1))
+done
+# The two gateway charts, one rendering per role (their CI values and each variant layered on them):
+# the Connector's zone gateway and the attested-channel gateway annotate their hops the same way.
+for chart in connector-gateway atls-gateway; do
+  gw=$root/deployment/helm/$chart
+  for values in "$gw"/ci/values.yaml "$gw"/ci/*-values.yaml; do
+    label=${values#"$root"/}; extra=()
+    [ "$values" = "$gw/ci/values.yaml" ] || extra=(-f "$values")
+    if ! helm template "$chart" "$gw" -n ztd-data -f "$gw/ci/values.yaml" ${extra[@]+"${extra[@]}"} >"$work/gateway.yaml" 2>"$work/gateway.err"; then
+      echo "FAIL $label: $(head -1 "$work/gateway.err")"; failures=$((failures + 1)); continue
+    fi
+    report "$label" " ($chart)" "$work/gateway.yaml" || failures=$((failures + 1))
+  done
 done
 if [ "$failures" -gt 0 ]; then
   echo "$failures zone file(s) render a Cilium object that sends traffic to Cilium's L7 proxy, or an allow-matrix policy without its L7 owner" >&2

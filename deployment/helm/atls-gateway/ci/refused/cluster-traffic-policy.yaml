@@ -1,0 +1,5 @@
+# Cluster rewrites the source of a connection that crossed nodes to a node's address, which the
+# entry's lane would then have to admit; the ingress keeps the peer's address with Local.
+# expect: ingress.service.externalTrafficPolicy must be Local
+ingress:
+  service: {type: LoadBalancer, externalTrafficPolicy: Cluster}

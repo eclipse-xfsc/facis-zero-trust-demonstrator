@@ -9,8 +9,10 @@ import (
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -166,5 +168,53 @@ func TestEchoAndDiff(t *testing.T) {
 		if !strings.Contains(d, want+"\n") {
 			t.Errorf("diff lacks %q:\n%s", want, d)
 		}
+	}
+}
+
+func TestProcState(t *testing.T) {
+	for line, want := range map[string]byte{
+		"4242 (policy-hook-pr) T 1 4242 ...":  'T',
+		"4242 (a) b) (c) S 1 4242 ...":        'S',
+		"4243 (policy hook) t 1 4242 0 0 ...": 't',
+	} {
+		if got, ok := procState([]byte(line)); !ok || got != want {
+			t.Errorf("procState(%q) = %q, %v; want %q", line, got, ok, want)
+		}
+	}
+	for _, line := range []string{"", "4242 policy-hook", "4242 (policy-hook)"} {
+		if _, ok := procState([]byte(line)); ok {
+			t.Errorf("procState(%q) found a state in a malformed line", line)
+		}
+	}
+}
+
+// waitStopped returns only once a SIGSTOP has landed, and fails with the pid and the deadline when
+// the process keeps running.
+func TestWaitStopped(t *testing.T) {
+	cmd := exec.Command("sleep", "30")
+	if err := cmd.Start(); err != nil {
+		t.Skipf("cannot start sleep: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = cmd.Process.Signal(syscall.SIGCONT)
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
+	pid := cmd.Process.Pid
+	if stopped, err := isStopped(pid); err != nil || stopped {
+		t.Fatalf("a running process: isStopped = %v, %v", stopped, err)
+	}
+	err := waitStopped(pid, 50*time.Millisecond)
+	if err == nil || !strings.Contains(err.Error(), strconv.Itoa(pid)) || !strings.Contains(err.Error(), "had not stopped after 50ms") {
+		t.Fatalf("a running process: waitStopped = %v, want the pid and the deadline", err)
+	}
+	if err := cmd.Process.Signal(syscall.SIGSTOP); err != nil {
+		t.Fatal(err)
+	}
+	if err := waitStopped(pid, stopDeadline); err != nil {
+		t.Fatalf("a stopped process: %v", err)
+	}
+	if stopped, err := isStopped(pid); err != nil || !stopped {
+		t.Fatalf("after waitStopped: isStopped = %v, %v", stopped, err)
 	}
 }

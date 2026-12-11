@@ -1,0 +1,3 @@
+# In the channel mode the peer entry is checked by name only: no server name, no route.
+# expect: egress.peer.serverName is required in the channel mode
+egress: {channel: {enabled: true}, peer: {address: ""}}
