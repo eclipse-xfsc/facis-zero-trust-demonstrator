@@ -1,0 +1,4 @@
+# The release lays a default deny over every pod of the edge's namespace: in kube-system that would
+# cut off the cluster's resolver.
+# expect: edge.namespace must be a namespace of the edge's own
+edge: {namespace: kube-system}

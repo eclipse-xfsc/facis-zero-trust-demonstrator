@@ -1,0 +1,4 @@
+# A role's policy is written under the role's name, never over the bootstrap's own.
+# expect: is taken
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, roles: [{name: ztd-verify, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

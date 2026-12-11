@@ -1,0 +1,80 @@
+NAME                                   READY   STATUS      RESTARTS        AGE
+ocm-cassandra-0                        2/2     Running     0               5m41s
+ocm-nats-78f96b9649-cnj78              2/2     Running     0               5m41s
+ocm-wallet-key-2lzbd                   0/2     Completed   0               2m56s
+ocm-wallet-publisher-rsrgf             0/2     Completed   0               2m39s
+ocm-wallet-retrieval-695497755-mkc7l   2/2     Running     0               3m59s
+ocm-wallet-signer-66b95f558c-hlxth     4/4     Running     0               3m59s
+ocm-wallet-storage-7f8f65f856-fb57m    2/2     Running     3 (3m25s ago)   3m59s
+ztd-openbao-0                          2/2     Running     0               5m51s
+ztd-openbao-bootstrap-0a6e7749-pmfj2   0/2     Completed   0               6m17s
+ztd-verify-openbao-tq2t4               0/2     Completed   0               6m8s
+
+NAME                                   READY   STATUS    RESTARTS   AGE
+pod/ocm-wallet-edge-5b8cb99955-kn46b   1/1     Running   0          3m59s
+
+NAME                      TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/ocm-wallet-edge   ClusterIP   10.96.215.69   <none>        443/TCP   3m59s
+
+NAME                                  DATA   AGE
+configmap/istio-ca-crl                1      4m
+configmap/istio-ca-root-cert          1      4m
+configmap/kube-root-ca.crt            1      4m
+configmap/ocm-wallet-edge             1      3m59s
+configmap/ocm-wallet-edge-documents   2      3m59s
+
+NAME                                                      POD-SELECTOR                                                                                               AGE
+networkpolicy.networking.k8s.io/ocm-wallet-default-deny   <none>                                                                                                     3m59s
+networkpolicy.networking.k8s.io/ocm-wallet-edge           app.kubernetes.io/component=edge,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet   3m59s
+
+NAME                                            AGE     VALID
+ciliumnetworkpolicy.cilium.io/ocm-wallet-edge   3m59s   True
+
+NAME                                                  CREATED AT
+role.rbac.authorization.k8s.io/ocm-wallet-publisher   2026-12-07T11:05:03Z
+
+NAME                                                         ROLE                        AGE
+rolebinding.rbac.authorization.k8s.io/ocm-wallet-publisher   Role/ocm-wallet-publisher   3m59s
+
+NAME                                                                              ACTION   AGE
+authorizationpolicy.security.istio.io/allow-atls-gateway-to-cmcd                  ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-atls-gateway-to-tcr                   ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-cmcd-to-estserver                     ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-connector-to-openbao                  ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-ocm-cassandra-keyspace-to-node        ALLOW    5m41s
+authorizationpolicy.security.istio.io/allow-ocm-wallet-storage-to-engine          ALLOW    3m59s
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-cassandra               ALLOW    3m59s
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-nats                    ALLOW    3m59s
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-openbao                 ALLOW    3m59s
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-signer                  ALLOW    3m59s
+authorizationpolicy.security.istio.io/allow-pdp-adapter-to-tsa                    ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-token-store-to-openbao                ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-token-store-to-verification-service   ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-train-writer-to-openbao               ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-workloads-to-otel-collector           ALLOW    8m40s
+authorizationpolicy.security.istio.io/allow-ztd-openbao-bootstrap-to-server       ALLOW    8m26s
+authorizationpolicy.security.istio.io/allow-ztd-verify-openbao-to-server          ALLOW    8m26s
+
+NAME                                                        MODE     AGE
+peerauthentication.security.istio.io/ocm-wallet-retrieval   STRICT   3m59s
+peerauthentication.security.istio.io/ocm-wallet-signer      STRICT   3m59s
+peerauthentication.security.istio.io/ocm-wallet-storage     STRICT   3m59s
+
+NAME                                                 ACTION   AGE
+authorizationpolicy.security.istio.io/default-deny            8m40s
+
+NAME                                           MODE     AGE
+peerauthentication.security.istio.io/default   STRICT   8m40s
+
+NAME        	NAMESPACE   	REVISION	UPDATED                               	STATUS  	CHART             	APP VERSION                           
+cilium      	kube-system 	1       	2026-12-07 09:57:00.60589 -0100 -0100 	deployed	cilium-1.20.2     	1.20.2                                
+istio-base  	istio-system	3       	2026-12-07 10:02:28.245515 -0100 -0100	deployed	base-1.31.4       	1.31.4                                
+istio-cni   	istio-system	3       	2026-12-07 10:02:31.432386 -0100 -0100	deployed	cni-1.31.4        	1.31.4                                
+istiod      	istio-system	3       	2026-12-07 10:02:30.383545 -0100 -0100	deployed	istiod-1.31.4     	1.31.4                                
+ocm-backbone	ztd-mgmt    	1       	2026-12-07 10:03:21.81358 -0100 -0100 	deployed	ocm-backbone-0.1.0	cassandra-5.0.5-nats-2.12.1           
+ocm-wallet  	ztd-mgmt    	2       	2026-12-07 10:05:03.294183 -0100 -0100	deployed	ocm-wallet-0.1.0  	signer-2.3.9-storage-1.3.3-retrieval-1
+spire       	spire-system	3       	2026-12-07 10:02:18.667641 -0100 -0100	deployed	spire-0.30.2      	1.15.3                                
+spire-crds  	spire-system	3       	2026-12-07 10:02:17.783687 -0100 -0100	deployed	spire-crds-0.6.1  	0.0.1                                 
+zone-policy 	istio-system	3       	2026-12-07 10:02:32.236267 -0100 -0100	deployed	zone-policy-0.4.0 	0.1.0                                 
+ztd         	ztd-system  	3       	2026-12-07 10:02:11.737295 -0100 -0100	deployed	ztd-0.4.0         	0.1.0                                 
+ztd-openbao 	ztd-mgmt    	4       	2026-12-07 10:02:45.097755 -0100 -0100	deployed	ztd-openbao-0.2.0 	2.5.4                                 

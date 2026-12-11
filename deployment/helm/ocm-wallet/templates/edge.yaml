@@ -1,0 +1,185 @@
+{{- /*
+The edge: nginx serving exactly two static files over TLS for tenant.host on 8443, the DID document
+and the JWKS, from a ConfigMap; every other path is 404. It runs in its own namespace
+(edge.namespace), outside the planes, the mesh and SPIRE: it holds no token, has no way into the
+cluster and no egress at all. The publisher Job (publisher.yaml) is the only writer of the
+ConfigMap, which this template creates without data and never touches again, so an upgrade whose
+publication fails keeps serving the pair published before. A plain 8080 answers the probes.
+
+With edge.serviceOnly the release renders the Service and the namespace's network policies and
+nothing else: the address exists before the DNS record and the certificate do, and nginx does not
+start without the certificate.
+*/ -}}
+{{- define "wallet.edgeConf" -}}
+server_tokens off;
+server {
+  listen 8080;
+  location = /healthz { return 200 "ok\n"; add_header Content-Type text/plain; }
+  location / { return 404; }
+}
+server {
+  listen 8443 ssl;
+  http2 on;
+  server_name {{ .Values.tenant.host }};
+  ssl_certificate /etc/nginx/tls/tls.crt;
+  ssl_certificate_key /etc/nginx/tls/tls.key;
+  ssl_protocols TLSv1.3;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  types { }
+  default_type application/json;
+  # A pair that is not published yet answers 404, as every other path does.
+  location = /.well-known/did.json { alias /srv/documents/did.json; }
+  location = /.well-known/jwks.json { alias /srv/documents/jwks.json; }
+  location / { return 404; }
+}
+{{- end -}}
+{{- $c := dict "Release" .Release "Values" .Values "Chart" .Chart "component" "edge" -}}
+{{- $ns := .Values.edge.namespace -}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+  {{- with .Values.edge.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.edge.service.type }}
+  {{- if and (eq .Values.edge.service.type "LoadBalancer") .Values.edge.service.loadBalancerIP }}
+  loadBalancerIP: {{ .Values.edge.service.loadBalancerIP | quote }}
+  {{- end }}
+  {{- if ne .Values.edge.service.type "ClusterIP" }}
+  externalTrafficPolicy: {{ .Values.edge.service.externalTrafficPolicy }}
+  {{- end }}
+  selector:
+    {{- include "wallet.selector" $c | nindent 4 }}
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
+      {{- if and (ne .Values.edge.service.type "ClusterIP") .Values.edge.service.nodePort }}
+      nodePort: {{ .Values.edge.service.nodePort }}
+      {{- end }}
+{{- if not .Values.edge.serviceOnly }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+data:
+  default.conf: |
+    {{- include "wallet.edgeConf" . | nindent 4 }}
+---
+# The published pair. No data here, on purpose: the publisher Job owns the two files, and a
+# template that named them would put an upgrade's rendering over what is being served.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wallet.documents" . }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "wallet.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      # No identity label and no mesh annotation: the pod is outside SPIRE and the mesh.
+      labels:
+        {{- include "wallet.labels" . | nindent 8 }}
+        app.kubernetes.io/component: edge
+      annotations:
+        checksum/config: {{ include "wallet.edgeConf" . | sha256sum | trunc 16 | quote }}
+    spec:
+      serviceAccountName: {{ include "wallet.component" $c }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: edge
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "edge") | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: health
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.edge | nindent 12 }}
+          securityContext:
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+              readOnly: true
+            # The whole volume, not a subPath: the kubelet then swaps both files at once when the
+            # ConfigMap changes, and nginx reads the new pair without a restart.
+            - name: documents
+              mountPath: /srv/documents
+              readOnly: true
+            - name: tls
+              mountPath: /etc/nginx/tls
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "wallet.component" $c }}
+        - name: documents
+          configMap:
+            name: {{ include "wallet.documents" . }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.edge.tls.existingSecret | quote }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+{{- end }}

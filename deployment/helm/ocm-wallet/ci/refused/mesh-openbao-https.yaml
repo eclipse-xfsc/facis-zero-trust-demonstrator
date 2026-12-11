@@ -1,0 +1,5 @@
+# An OpenBao outside the zone's mesh is not supported on a meshed zone.
+# expect: openbao.address must be http:// with mesh.enabled
+mesh: {enabled: true}
+trustDomain: zone-a.ztd.test
+openbao: {address: "https://bao.example.org:8200"}

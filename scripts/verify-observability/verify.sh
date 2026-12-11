@@ -715,8 +715,10 @@ kd -n "$NSB" rollout status deploy/prometheus-server --timeout=180s >>"$LOG" 2>&
 prom_ready() { probe curl -sf http://prometheus-server/-/ready; }
 until_true 120 prom_ready || true
 after=$(pqv "count_over_time(up{job=\"spire-server\",zone=\"$ZONE\",ztd_source=\"collector\"}[1m] @ $mark)")
-if [ -n "$before" ] && [ "${before:-0}" -gt 0 ] && [ "$after" = "$before" ]; then
-  record metrics-survive-restart passed "$before samples of the minute before the restart, the same after it"
+# Remote write can still deliver a sample of that minute after the first count, so the count may grow;
+# a lost sample makes it shrink.
+if [ -n "$before" ] && [ "${before:-0}" -gt 0 ] && [ "${after:-0}" -ge "$before" ]; then
+  record metrics-survive-restart passed "$before samples of the minute before the restart, $after after it (none lost)"
 else record metrics-survive-restart failed "before $before, after $after"; fi
 
 # ---------------------------------------------------------------- key material

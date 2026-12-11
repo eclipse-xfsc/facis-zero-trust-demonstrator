@@ -1,0 +1,234 @@
+{{- /*
+The signer and its engine in one pod. The engine (the W-Stack's OpenBao plugin) is the only
+container that holds the token; it listens on 50051 for the signer next to it and for the storage
+service, which signs through it too. The signer serves the DID document, the JWKS and the signing
+endpoints on 8080 and answers the lane's signing requests on NATS.
+*/ -}}
+{{- include "wallet.validate" . -}}
+{{- /*
+Under the mesh the engine reaches OpenBao through a translator in its own pod. The engine lists a
+transit engine's keys with the HTTP method LIST, and a mesh sidecar answers a method it does not
+know with 400 before OpenBao sees it (the caller's and OpenBao's both parse the port as HTTP, which
+the upstream OpenBao chart declares). OpenBao answers GET with ?list=true the same way, so nginx on
+the pod's loopback rewrites that one method and passes every other request, the token header
+included, as it came: no size limit of its own (OpenBao keeps its own) and nothing buffered, so no
+request or response body, which may be the plaintext of a transit call, is written to a file.
+*/ -}}
+{{- define "wallet.openbaoListConf" -}}
+{{- $upstream := .Values.openbao.address | toString | trimPrefix "http://" -}}
+server_tokens off;
+map $request_method $bao_method {
+  default $request_method;
+  LIST GET;
+}
+server {
+  listen 127.0.0.1:8201;
+  access_log off;
+  client_max_body_size 0;
+  location / {
+    if ($request_method = LIST) { rewrite ^ $uri?list=true break; }
+    proxy_http_version 1.1;
+    proxy_method $bao_method;
+    proxy_set_header Host {{ $upstream | quote }};
+    proxy_set_header Connection "";
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_pass http://{{ $upstream }};
+  }
+}
+{{- end -}}
+{{- if not .Values.edge.serviceOnly }}
+{{- $c := dict "Release" .Release "Values" .Values "Chart" .Chart "component" "signer" -}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: signer
+spec:
+  selector:
+    {{- include "wallet.selector" $c | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      # Opaque to a mesh sidecar: the publisher Job sends the tenant's host name as the Host header, which
+      # names no route of the mesh, and a caller's sidecar would send such a request on in the clear.
+      appProtocol: tcp
+    - name: crypto
+      port: 50051
+      targetPort: 50051  # by number: the port is declared on the sidecar init container
+{{- if .Values.mesh.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wallet.component" $c }}-openbao
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: signer
+data:
+  default.conf: |
+    {{- include "wallet.openbaoListConf" . | nindent 4 }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: signer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "wallet.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "wallet.podLabels" $c | nindent 8 }}
+      {{- if .Values.mesh.enabled }}
+      annotations:
+        checksum/openbao-list: {{ include "wallet.openbaoListConf" . | sha256sum | trunc 16 | quote }}
+        {{- include "wallet.meshAnnotations" . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "wallet.component" $c }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      # The engine is a native sidecar: it starts first and must answer on 50051 before the signer
+      # starts, so the signer and the storage service never dial an engine that is not there yet.
+      initContainers:
+        {{- if .Values.mesh.enabled }}
+        # The LIST translator, a native sidecar before the engine, which lists keys as it serves.
+        - name: openbao-list
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "edge") | quote }}
+          imagePullPolicy: IfNotPresent
+          restartPolicy: Always
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "nc -z 127.0.0.1 8201"]
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "nc -z 127.0.0.1 8201"]
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.edge | nindent 12 }}
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: openbao-list
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+              readOnly: true
+            - name: openbao-list-tmp
+              mountPath: /tmp
+        {{- end }}
+        - name: engine
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "vaultPlugin") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: CRYPTO_PROVIDER_HASHICORP_VAULT_ADDRESS
+              value: 0.0.0.0:50051
+            # The upstream plugin reads this misspelt name (viper key VAULT_ADRESS); do not "fix" it.
+            - name: VAULT_ADRESS
+              value: {{ ternary "http://127.0.0.1:8201" .Values.openbao.address .Values.mesh.enabled | quote }}
+            - name: VAULT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.openbao.existingSecret | quote }}
+                  key: {{ .Values.openbao.secretKey | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+          restartPolicy: Always
+          ports:
+            - name: crypto
+              containerPort: 50051
+          startupProbe:
+            tcpSocket:
+              port: crypto
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: crypto
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: crypto
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.vaultPlugin | nindent 12 }}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+      containers:
+        - name: signer
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "signer") | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: HTTP_HOST
+              value: 0.0.0.0
+            - name: HTTP_PORT
+              value: "8080"
+            - name: METRICS_ADDR
+              value: ":2112"
+            - name: CRYPTO_GRPC_ADDR
+              value: 127.0.0.1:50051
+            - name: ENGINE_TIMEOUT
+              value: "60"
+            - name: PROTOCOL
+              value: nats
+            - name: NATS_HOST
+              value: {{ .Values.backbone.natsUrl | quote }}
+            - name: NATS_TOPIC
+              value: {{ printf "%s.signer" (include "wallet.prefix" .) | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 2112
+          readinessProbe:
+            httpGet:
+              path: /readiness
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /liveness
+              port: http
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.signer | nindent 12 }}
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+      {{- if .Values.mesh.enabled }}
+      volumes:
+        - name: openbao-list
+          configMap:
+            name: {{ include "wallet.component" $c }}-openbao
+        - name: openbao-list-tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+      {{- end }}
+{{- end }}

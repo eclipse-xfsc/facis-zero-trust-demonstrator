@@ -1,0 +1,3 @@
+# The publisher runs one step after the key Job, still inside the platform band.
+# expect: hooks.weight must be 40 to 58
+hooks: {weight: 59}
