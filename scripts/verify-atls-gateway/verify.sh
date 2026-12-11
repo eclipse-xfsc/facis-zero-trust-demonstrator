@@ -413,8 +413,17 @@ for z in "${zones[@]}"; do
     exit "$failures"
   fi
   for role in ingress egress; do
+    # Both roles run under the shared account atls-gateway, the principal the lane to cmcd admits: a
+    # role started only if that lane (atls-gateway-to-cmcd) carried its startup check.
+    accounts=$(k "$z" -n ztd-data get pods -l "app.kubernetes.io/name=atls-gateway,app.kubernetes.io/component=$role" \
+      -o jsonpath='{range .items[*]}{.spec.serviceAccountName}{"\n"}{end}' 2>/dev/null | sort -u | tr '\n' ' ')
+    if [ "$accounts" = "atls-gateway " ]; then
+      pass "zone $z $role: the role's pods run under the shared account atls-gateway"
+    else
+      fail "zone $z $role: the role's pods run under '${accounts% }', not atls-gateway alone"
+    fi
     if await "$z" "$role" '.decision == "started" and .reason == "evidence_verified"' 120; then
-      pass "zone $z $role: the startup check verified the zone's own evidence against Git before serving"
+      pass "zone $z $role: the startup check verified the zone's own evidence against Git before serving (over the lane atls-gateway-to-cmcd)"
     else
       fail "zone $z $role: no startup decision recorded: $(events "$z" "$role" | tail -3)"
     fi
@@ -498,7 +507,8 @@ kind: Service
 metadata: {name: ztd-echo}
 spec: {selector: {app.kubernetes.io/name: ztd-echo}, ports: [{name: tcp-http, port: 8080, targetPort: 8080}]}
 ---
-# The echo admits the gateway's ingress only (the mesh default deny admits nothing else).
+# The echo admits the gateway's account, sa/atls-gateway, shared by both roles (the mesh default deny
+# admits nothing else); the egress role opens no connection to it.
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata: {name: ztd-echo-from-gateway}
