@@ -1,0 +1,3 @@
+# Neither form: the chart does not fall back to a lane to every address.
+# expect: the chart opens no lane to every address
+egress: {cilium: false}

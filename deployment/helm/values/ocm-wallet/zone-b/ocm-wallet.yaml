@@ -1,0 +1,33 @@
+# ocm-wallet (deployment/helm/ocm-wallet) on zone B: the zone's one wallet, did:web under the zone's
+# own name. Before the install: the Secret ztd-openbao-ocm-wallet in ztd-mgmt (the wallet's OpenBao
+# token, issued by the recovery of docs/secrets.md on this zone, which was bootstrapped earlier),
+# the release ocm-backbone, the namespace ztd-wallet (created by hand, without a label), and, for
+# everything but the Service-first step, the certificate Secret named below in ztd-wallet (the zone
+# owner's: a public certificate for tenant.host).
+tenant:
+  id: zone-b                                  # key wallet-zone-b in the engine ocm/zone-b (zones/zone-b.yaml, openbaoServiceTokens)
+  host: wallet.zone-b.trust.facis.cloud       # did:web:wallet.zone-b.trust.facis.cloud
+images:
+  signer: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/signer, digest: "sha256:e22095d7e0d9f210603470b230858b99e3edcecd69293d644653e635298e99cd"}   # 2.3.9
+  vaultPlugin: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/crypto-provider-hashicorp-vault-plugin, digest: "sha256:9d47f3a05babe7677e4cdf4e2f1dd8fcbcecbf635cef5fe7ecfa0b12c00372d7"}   # 2.0.6
+  storage: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/storage-service, digest: "sha256:ae4711dec65739f9c4a9523ced4f7311be2205a4333195b4994335a8f9dda06d"}   # 1.3.3
+  retrieval: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/credential-retrieval-service, digest: "sha256:60bdcc01691ff2bcaed263c2c3f19cc6124f8480997b20b4ccfd21b93120b680"}   # 1.1.7
+  edge: {repository: docker.io/nginxinc/nginx-unprivileged, digest: "sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6"}   # 1.29-alpine
+  hook: {repository: docker.io/curlimages/curl, digest: "sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b"}   # 8.10.1
+  publisher: {repository: docker.io/library/python, digest: "sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"}   # 3.13-slim
+openbao:
+  existingSecret: ztd-openbao-ocm-wallet
+edge:
+  # The zone provisions Services of type LoadBalancer (zone fact zone.loadBalancer.type: cloud); the
+  # address is the provider's, read after the Service-first step for the DNS record.
+  service:
+    type: LoadBalancer
+  tls:
+    existingSecret: ocm-wallet-edge-tls
+mesh:
+  enabled: true
+trustDomain: zone-b.trust.facis.cloud         # zone fact zone.trustDomain
+networkPolicy:
+  cilium: true                                # zone fact cni.cilium.enabled
+  kubeApi:
+    ports: [443]                              # zone fact networkPolicy.kubeApi.ports

@@ -1,0 +1,4 @@
+# The edge runs outside the planes, so never in the release namespace (a plane namespace on a zone;
+# the gate renders into `default`).
+# expect: edge.namespace must not be the release namespace
+edge: {namespace: default}

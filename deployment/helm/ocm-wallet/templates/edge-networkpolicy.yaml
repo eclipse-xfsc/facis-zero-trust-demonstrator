@@ -1,0 +1,99 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $edge := dict "Release" .Release "component" "edge" -}}
+{{- $ns := .Values.edge.namespace -}}
+{{- $in := .Values.networkPolicy.edgeIngress -}}
+---
+# The edge's namespace is not a plane namespace, so the umbrella lays no default deny over it: the
+# release brings it. Nothing in, nothing out, for every pod of the namespace; the edge's own policy
+# then opens its TLS port and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "%s-default-deny" .Release.Name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# The edge: its TLS port in, nothing out (not even the resolver: it calls nobody).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "wallet.component" $edge }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "wallet.selector" $edge | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress: []
+  {{- if or $in.cidrs $in.inCluster (not .Values.networkPolicy.cilium) }}
+  ingress:
+    {{- if or $in.cidrs $in.inCluster }}
+    # A zone that narrows the world lists its CIDRs (an ipBlock never matches a Cilium-managed
+    # pod); inCluster names pods that resolve the DID over the cluster network (kind).
+    - from:
+        {{- range $in.cidrs }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+        {{- with $in.inCluster }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports:
+        - { port: 8443, protocol: TCP }
+    {{- end }}
+    {{- if and (not $in.cidrs) (not .Values.networkPolicy.cilium) }}
+    # The world, on a CNI other than Cilium: a NetworkPolicy can name it only by address, which no
+    # policy of the lane carries, so the rule names the port and no peer. That admits every source,
+    # pods included, as an any-address ipBlock does on such a CNI. With Cilium the world is admitted
+    # by entity, below, and no pod is unless inCluster names it.
+    - ports:
+        - { port: 8443, protocol: TCP }
+    {{- end }}
+  {{- else }}
+  ingress: []
+  {{- end }}
+{{- if .Values.networkPolicy.cilium }}
+---
+# With Cilium the world is an entity, not an address, and so are the cluster's nodes: a request a
+# LoadBalancer or NodePort lands on another node arrives source-translated to that node, and so
+# does a pod of the cluster that resolves the DID by its public address. This admits the TLS port
+# from the node entities, and from the world when edgeIngress.cidrs is empty, the default; a zone
+# that narrows the world gets its CIDRs here instead of the world entity (Cilium policies are
+# additive).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "wallet.component" $edge }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "wallet.selector" $edge | nindent 6 }}
+  ingress:
+    - fromEntities: [remote-node, host]
+      toPorts:
+        - ports:
+            - { port: "8443", protocol: TCP }
+    {{- if not $in.cidrs }}
+    - fromEntities: [world]
+      toPorts:
+        - ports:
+            - { port: "8443", protocol: TCP }
+    {{- else }}
+    - fromCIDRSet:
+        {{- range $in.cidrs }}
+        - cidr: {{ . | quote }}
+        {{- end }}
+      toPorts:
+        - ports:
+            - { port: "8443", protocol: TCP }
+    {{- end }}
+{{- end }}
+{{- end }}

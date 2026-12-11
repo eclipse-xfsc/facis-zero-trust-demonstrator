@@ -1,0 +1,3 @@
+# An entry that is not an address and a prefix length would only be refused by the API server.
+# expect: networkPolicy.edgeIngress.cidrs entries must be CIDRs
+networkPolicy: {edgeIngress: {cidrs: ["/"]}}

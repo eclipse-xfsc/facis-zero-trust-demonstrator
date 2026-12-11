@@ -1,0 +1,6 @@
+bpf-lb-sock=false
+bpf-lb-sock-hostns-only=true
+enable-l7-proxy=true
+enable-policy=default
+kube-proxy-replacement=true
+routing-mode=tunnel

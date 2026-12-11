@@ -1,0 +1,37 @@
+{
+  "zone": "zone-b",
+  "context": "zerotrust-b",
+  "trustDomain": "zone-b.trust.facis.cloud",
+  "kubernetes": "v1.34.7",
+  "commit": "190a745318e318c27251a1ddbd872dcbb7a3fef6",
+  "releases": [
+    {
+      "name": "ocm-backbone",
+      "namespace": "ztd-mgmt",
+      "chart": "ocm-backbone-0.1.0",
+      "revision": "1",
+      "status": "deployed",
+      "images": {
+        "ocm-nats/nats": "docker.io/library/nats@sha256:b3f2bd84176ae7bd0afa9c48a00f06d7d0818ff4aaee898e4172e0b8340e5816",
+        "ocm-cassandra/cassandra": "docker.io/library/cassandra@sha256:8b55dd41d5d1220e11eb8cf80f26ab655c21f7cf271ca4a7577c1da7d9221624"
+      }
+    },
+    {
+      "name": "ocm-wallet",
+      "namespace": "ztd-mgmt",
+      "chart": "ocm-wallet-0.1.0",
+      "revision": "2",
+      "status": "deployed",
+      "images": {
+        "ocm-wallet-retrieval/retrieval": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/credential-retrieval-service@sha256:60bdcc01691ff2bcaed263c2c3f19cc6124f8480997b20b4ccfd21b93120b680",
+        "ocm-wallet-signer/signer": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/signer@sha256:e22095d7e0d9f210603470b230858b99e3edcecd69293d644653e635298e99cd",
+        "ocm-wallet-storage/storage": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/storage-service@sha256:ae4711dec65739f9c4a9523ced4f7311be2205a4333195b4994335a8f9dda06d",
+        "ocm-wallet-edge/edge": "docker.io/nginxinc/nginx-unprivileged@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6"
+      }
+    }
+  ],
+  "recovery": {
+    "script_commit": "a0a3162e",
+    "policy_sha256": "bf838cdcd64e280b"
+  }
+}
