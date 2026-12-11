@@ -1,0 +1,3 @@
+# A string would be true whatever it says.
+# expect: mesh.enabled must be a boolean
+mesh: {enabled: "false"}

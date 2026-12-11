@@ -1,0 +1,3 @@
+# The Cilium variant, layered on values.yaml: the edge takes the world by entity, not by address.
+networkPolicy:
+  cilium: true

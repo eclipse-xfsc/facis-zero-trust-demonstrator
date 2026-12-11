@@ -1,0 +1,4 @@
+# The mesh variant, layered on values.yaml: the allow rules and the meshed Jobs render.
+mesh:
+  enabled: true
+trustDomain: zone-a.ztd.test

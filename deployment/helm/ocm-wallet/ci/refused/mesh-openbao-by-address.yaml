@@ -1,0 +1,5 @@
+# A sidecar routes by name: a call to an address would leave in the clear.
+# expect: openbao.address must name the zone's OpenBao Service with mesh.enabled
+mesh: {enabled: true}
+trustDomain: zone-a.ztd.test
+openbao: {address: "http://10.0.0.5:8200"}

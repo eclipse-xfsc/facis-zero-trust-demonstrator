@@ -1,0 +1,193 @@
+# The tenant: the organisation this release is the wallet of. `id` names it inside the zone (the
+# tenant id of the W-Stack APIs and the label on every pod); `host` is the public name of its
+# did:web document, so the DID is did:web:<host> and the document is served at
+# https://<host>/.well-known/did.json; `key` is the transit key the document lists (default
+# wallet-<id>) and `transitMount` the OpenBao transit engine that holds it (default ocm/<id>): the
+# engine the ztd-openbao bootstrap created for this release's service token (the zone file's
+# openbaoServiceTokens, docs/secrets.md). A DID document lists every key of its engine,
+# so an engine is one identity and is never shared between releases.
+tenant:
+  id: ""
+  host: ""
+  key: ""
+  transitMount: ""
+
+# Every image by digest only - the chart refuses a tag. The W-Stack images from the XFSC Harbor on
+# the client's registry host, the edge, the hook and the publisher images from Docker Hub (tags in
+# the comments). The edge image, nginx, also runs the signer's LIST translator under the mesh; its
+# probes need sh and nc in the image (the alpine variant has both). The publisher image is a
+# Python 3 (its script uses the standard library only).
+images:
+  signer:
+    repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/signer                                    # 2.3.9
+    digest: ""
+  vaultPlugin:
+    repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/crypto-provider-hashicorp-vault-plugin   # 2.0.6
+    digest: ""
+  storage:
+    repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/storage-service                   # 1.3.3
+    digest: ""
+  retrieval:
+    repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/credential-retrieval-service      # 1.1.7
+    digest: ""
+  edge:
+    repository: docker.io/nginxinc/nginx-unprivileged                                                 # 1.29-alpine
+    digest: ""
+  hook:
+    repository: docker.io/curlimages/curl                                                             # 8.10.1
+    digest: ""
+  publisher:
+    repository: docker.io/library/python                                                              # 3.13-slim
+    digest: ""
+
+# The zone's OpenBao and this release's token: the Secret the umbrella's bootstrap wrote for the
+# matching serviceTokens entry (ztd-openbao-<name>, key openbao-token). Only the signer's engine
+# container, the key Job, the renewal CronJob and the publisher Job (which reads the engine's
+# public keys) read it, and under the mesh the signer's LIST translator passes it on as a request
+# header; the chart never carries a token.
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  existingSecret: ""
+  secretKey: openbao-token
+
+# The zone's stores (ocm-backbone in the same namespace). The keyspace is the one the W-Stack
+# migrations are written for. `credentialsSecret` names a Secret with `username` and `password`
+# for a Cassandra with authentication on; empty (the backbone's default authenticator admits every
+# connection) sends no credentials. The chart never carries a password.
+backbone:
+  natsUrl: nats://ocm-nats:4222
+  cassandraHosts: ocm-cassandra:9042
+  keyspace: ocm
+  credentialsSecret: ""
+
+# NATS subjects, prefixed per tenant so two releases on one backbone never consume each other's
+# messages: <prefix>.offering (offers for this wallet), <prefix>.storage (store requests),
+# <prefix>.signer (signing requests). Default prefix: tenant.id.
+messaging:
+  prefix: ""
+
+# The edge: nginx on TLS 8443 serving two static files, /.well-known/did.json and
+# /.well-known/jwks.json, and nothing else. It runs in `namespace`, its own, outside the planes: a
+# namespace without a plane label and without sidecar injection, which exists before the install
+# (the chart does not create it, and refuses a system namespace or one that carries such a label) and in which the release lays its own default deny. The files come
+# from a ConfigMap the publisher Job fills after every install and upgrade: it asks the signer for
+# both with the tenant's identity headers, checks them against the engine's public keys and writes
+# them together; when that fails the edge keeps the pair published before. The certificate is a
+# kubernetes.io/tls Secret the zone supplies in that namespace (tls.crt, tls.key) for `tenant.host`;
+# the chart issues none, and nginx does not start without it. `serviceOnly: true` therefore renders
+# the Service and the namespace's network policies alone: the first step on a zone, which gives the
+# address the DNS record and the certificate need; the install proper follows with it false. It is
+# refused on a wallet that is already installed, where it would remove everything but the Service.
+# LoadBalancer where the zone has one, NodePort or ClusterIP on kind.
+edge:
+  namespace: ztd-wallet
+  serviceOnly: false
+  service:
+    type: ClusterIP
+    nodePort: null
+    loadBalancerIP: ""
+    externalTrafficPolicy: Cluster
+    annotations: {}
+  tls:
+    existingSecret: ""
+
+# The retrieval service: where the wallet lives and how it trusts issuers. `trustedCAConfigMap`
+# names a ConfigMap with a `ca.crt` bundle the service trusts in addition to the system roots (the
+# zone's own CA while certificates are self-issued); `disableTLS` is the upstream's development
+# switch and stays off.
+retrieval:
+  country: DE
+  region: EU
+  disableTLS: false
+  trustedCAConfigMap: ""
+
+# Mesh layer: with the zone's sidecar mesh, PeerAuthentication STRICT for every workload of the
+# release namespace and the allow rules of the release's pairs, each caller by its SPIFFE identity
+# under `trustDomain` (the zone fact zone.trustDomain): inside the release, to the zone's OpenBao
+# (the pods `networkPolicy.openbaoSelector` selects) and to the zone's stores. Every pod there is
+# then annotated for a native sidecar, with which the key, renewal and publisher Jobs complete, and
+# the signer reaches OpenBao through its LIST translator. The edge is outside the mesh either way. For a zone
+# whose mesh.mode is sidecar; off on a cluster without the mesh. Left off on a meshed zone, the
+# lane's calls are refused by the mesh default deny.
+mesh:
+  enabled: false
+trustDomain: ""
+
+# Every pod of the release namespace carries the SPIRE-managed-identity label the zone's policy
+# selects (its SPIFFE ID ends in its own ServiceAccount, <release>-<component>); the edge's does not.
+identity:
+  spireManagedIdentity: true
+
+# Network layer. The umbrella's default deny covers the release namespace; this chart opens, per
+# pod, only what the lane needs: the signer to OpenBao, the three services to NATS and Cassandra,
+# the storage service to the signer's engine, the publisher Job to OpenBao, the signer and the
+# Kubernetes API (with `cilium` by the kube-apiserver entity; without it through the umbrella's
+# networkPolicy.kubeApi lane), and the retrieval service to the issuers it fetches from
+# (`issuerEgress`: CIDRs on 443, or pod/namespace selectors inside the cluster). `openbaoSelector`
+# selects the zone's OpenBao pods in this namespace. Inside the namespace these policies narrow
+# nothing while the umbrella's intra-plane lane is on (networkPolicy.intraPlane, the default): they
+# take effect for traffic from outside the namespace and in a zone that turns that lane off.
+# In the edge's namespace the release lays a default deny over every pod and opens the edge's TLS
+# port, with no egress at all. `edgeIngress.cidrs` is empty by default: the document is public, and
+# the port takes the world without a policy of the lane naming an address (ZT-25): with `cilium` by
+# entity (the world and the nodes, no pod), without it by a rule that names the port and no peer
+# (every source, pods included). A zone that narrows the world lists its CIDRs there, also rendered
+# as a CIDR set with `cilium`: those are addresses in a policy, which the repository's address
+# check refuses, so a zone that does it records why. `edgeIngress.inCluster` names pods admitted
+# over the cluster network (NetworkPolicyPeer objects with selectors): for kind, where a pod
+# resolves the DID through the edge's Service; on a zone a pod reaches the public address and
+# arrives as a node.
+# `kubeApi.ports` is the port the API server listens on behind the `kubernetes` Service (the
+# zone's networkPolicy.kubeApi.ports: 6443 on kind, 443 on zone B): with `cilium` the publisher's
+# lane opens the Service port 443 and these ports only.
+networkPolicy:
+  enabled: true
+  cilium: false
+  kubeApi:
+    ports: [6443]
+  openbaoSelector:
+    app.kubernetes.io/name: openbao
+    component: server
+  edgeIngress:
+    cidrs: []
+    inCluster: []   # e.g. [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/component: retrieval}}}]
+  issuerEgress:
+    cidrs: []
+    port: 443
+    peers: []   # NetworkPolicyPeer objects, e.g. [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-wallet}}, podSelector: {matchLabels: {app.kubernetes.io/component: edge}}}]
+
+# The release renews its own OpenBao token once a day (renew-self); the token's period is 768 h by
+# default, so a missed day or two is harmless.
+tokenRenewal:
+  schedule: "17 3 * * *"
+
+# Hooks on the umbrella's hook-weight scheme (docs/umbrella-chart.md): the key Job runs in the
+# platform band, 40 to 59, after the pods of an install or upgrade are up, and the publisher Job
+# one step after it (so `weight` is 40 to 58).
+hooks:
+  weight: 45
+
+logLevel: info
+
+resources:
+  signer:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+  vaultPlugin:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  storage:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  retrieval:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  edge:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+  hook:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+  publisher:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 96Mi }
