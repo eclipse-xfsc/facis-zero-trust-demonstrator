@@ -104,6 +104,10 @@ step "Umbrella: the zone layout with its default deny and the API lane"
 # else is installed. Its values schema rejects keys it does not know, so only its own CI values and
 # the API lane are passed.
 scripts/secrets/kind-api-lane.sh > "$work/api-lane.yaml"
+# Its dependencies (Gatekeeper and the admission charts, off in its CI values) are declared in its
+# Chart.yaml and are not in the repository: built from its Chart.lock, as the other kind scripts do.
+helm repo add ztd-gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true
+helm dependency build "$umbrella" >/dev/null
 helm upgrade --install ztd "$umbrella" -n ztd-system --create-namespace -f "$umbrella/ci/values.yaml" \
   -f "$work/api-lane.yaml" --wait --wait-for-jobs --timeout 5m >/dev/null
 note "umbrella installed: $(kubectl get ns "$mgmt" -o jsonpath='{.metadata.labels.ztd\.facis\.io/plane}') plane $mgmt, $(kubectl get ns "$data" -o jsonpath='{.metadata.labels.ztd\.facis\.io/plane}') plane $data"
