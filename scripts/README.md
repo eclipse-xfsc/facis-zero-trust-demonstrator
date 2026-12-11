@@ -6,7 +6,7 @@ Bash is the language for scripts under `scripts/` per the Technical Development 
 
 | Script | What |
 |---|---|
-| `lifecycle.sh` | deploy or uninstall one Helm release: server-side dry run, then upgrade with rollback; the ORCE lifecycle node runs it |
+| `lifecycle.sh` | deploy or uninstall one Helm release: server-side dry run, then upgrade with rollback; the ORCE lifecycle node runs it. With `LIFECYCLE_PUBLISH_RECORD` the TRAIN publication step gates the deploy: `publish` proven before the dry run, `prune` after the release is ready; `lifecycle_test.sh` holds it to that against stubs |
 | `install-zone/install.sh` | install, upgrade, render or uninstall a cluster from its zone file, each release through `lifecycle.sh`: a participant zone (ten releases, the telemetry collectors last) or the demonstrator cluster (the observability backends); `telemetry-client-certs` copies each zone's client certificate |
 | `dev/kind-cilium-up.sh` | the local kind cluster with Cilium chained (`cni.exclusive=false`) |
 | `dev/kind-cert-manager-up.sh` | cert-manager on kind (pinned), for the demonstrator role that shares the cluster |
@@ -19,6 +19,8 @@ Bash is the language for scripts under `scripts/` per the Technical Development 
 | `ci/check-charts.sh` | the chart quality gate: lint, render and (release) server dry-run of every chart; `ci/check-charts_test.sh` its cases |
 | `ci/check-policy-addresses.sh` | no address in a policy: renders the umbrella, `zone-policy` and `ztd-openbao` with every shipped zone file and the CI zone file and fails on any `ipBlock`, CIDR rule or address literal in a NetworkPolicy, CiliumNetworkPolicy or AuthorizationPolicy; `ci/check-policy-addresses_test.sh` its cases |
 | `ci/check-policy-l7-owner.sh` | one L7 owner per path: the same renderings, failing on any Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an `http`, `kafka`, `l7` or `l7proto` rule, `listener`, `serverNames`, `terminatingTLS`, `originatingTLS`), on any Cilium Envoy configuration and on any allow-matrix policy without its `ztd.facis.io/l7-owner`; `ci/check-policy-l7-owner_test.sh` its cases (the shared render path is `ci/render-zones.sh`) |
+| `train-publish/publish.sh` | publish an attested component's reference measurement into TRAIN through the TSPA before its rollout and prune it after; the read-back of the trust list is the proof, `publish_test.sh` the fast test |
+| `verify-train-publish/verify.sh` | evidence for the publication step against the real TSPA on kind: real measurement records, the publisher gating a stand-in's rollouts through the induced days of `matrix.tsv`, pod imageID equal to the published digest; `.github/workflows/train-publish.yml` runs it with the TSPA image cached |
 
 ## Guard policy-hook proofs (`verify-policy-hook/`)
 
