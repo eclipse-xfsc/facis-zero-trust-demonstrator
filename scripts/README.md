@@ -12,6 +12,11 @@ Bash is the language for scripts under `scripts/` per the Technical Development 
 | `dev/kind-cert-manager-up.sh` | cert-manager on kind (pinned), for the demonstrator role that shares the cluster |
 | `verify-umbrella/verify.sh` | evidence for the umbrella chart alone on kind |
 | `verify-mesh-identity/verify.sh` | evidence that the mesh identities are SPIRE's, the whole zone on kind |
+| `check-crypto-baseline.sh` | the cryptographic register (`docs/crypto-baseline.md`) against the repository: accepted mechanisms, the text each row quotes, and a scan of the Go code and the deployment configuration for the patterns the page lists; it cannot find a missing row |
+| `verify-crypto-baseline/verify.sh` | the keys and certificates the configuration generates: the admission provider's certificates, the SPIRE server's rendered CA key type, and a Keycloak container upgraded from its default keys by the chart's realm |
+| `verify-tls13/verify.sh` | the public-ingress TLS scenario (behind TDR-BDD-07) against a Traefik on kind: it fails on the controller as its chart installs it, which accepts TLS 1.2, and passes once `deployment/ingress/traefik-tls-options.yaml` is applied |
+| `verify-access-runner/verify.sh` | the privileged-operations runner on kind with a Keycloak over TLS: every operation, every refusal and real-time grant expiry (`docs/privileged-access.md`) |
+| `verify-orce-errors/verify.sh` | a malformed lifecycle command against a container of the ORCE image (`ORCE_IMAGE`), with this checkout's flow and settings: a JSON refusal, the error object in the flow context, and no log line that is not a JSON record |
 | `verify-cni-chaining-upgrade/verify.sh` | evidence that the CNI chain (Istio after Cilium) survives a Cilium upgrade, from the zones' version to the pin, on a disposable kind cluster |
 | `verify-observability/verify.sh` | evidence that the observability stack collects, carries, stores and alerts within 30 s; kind, or a zone with the demonstrator cluster |
 | `verify-observability/test-alert-rules.sh`, `check-rendered-images.sh` | the alert rules and the detection budget; the observability images pinned and licensed (no cluster, CI) |
