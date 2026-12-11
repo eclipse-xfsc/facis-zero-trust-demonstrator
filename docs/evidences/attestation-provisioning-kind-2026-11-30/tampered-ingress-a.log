@@ -1,0 +1,3 @@
+time="2026-11-30T20:01:02Z" level=info msg="SUCCESS: Verification for Prover ztd-cmcd-5c4dc6dd6-rshtj (2026-11-30T20:01:02.079394633Z)" service=ar
+connector-gateway: startup check of zone zone-a: component atls-gateway: verified c410ce59e2941e318504ca94c02d1fc402078c06c4ee64d2708f2fd6351383c0, configured e247fa13e2ef619c95391b7f816ecf226686cdde22b56736442fe6242fbe4fd1
+{"role":"ingress","decision":"refused","reason":"evidence_rejected"}

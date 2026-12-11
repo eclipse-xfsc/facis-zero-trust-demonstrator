@@ -1,0 +1,3 @@
+# The TRAIN check needs the resolver's origin.
+# expect: train.tcr must be the resolver's origin
+train: {enabled: true}

@@ -1,0 +1,155 @@
+{{- $v := .Values }}
+{{- if not (regexMatch "^ztd-[a-z0-9-]+$" $v.name) }}{{ fail "name must match ^ztd-[a-z0-9-]+$ (the zone's naming rule)" }}{{ end }}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" $v.image.digest) }}{{ fail "image.digest must be a sha256 digest" }}{{ end }}
+{{- if not $v.materialSecret }}{{ fail "materialSecret is required: the zone's measurement log, metadata CA and enrolment server certificate" }}{{ end }}
+{{- if not (regexMatch "^https://[a-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._-]+$" (toString $v.metadataUrl)) }}{{ fail "metadataUrl must be the https URL of the zone's enrolment server's metadata folder" }}{{ end }}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" (toString $v.wait.image.digest)) }}{{ fail "wait.image.digest must be a sha256 digest" }}{{ end }}
+{{- $p := toString $v.port }}
+{{- if or (not (regexMatch "^[1-9][0-9]{0,4}$" $p)) (gt (atoi $p) 65535) }}{{ fail "port must be one TCP port, 1-65535" }}{{ end }}
+{{- if hasKey $v.podAnnotations "proxy.istio.io/config" }}{{ fail "podAnnotations: proxy.istio.io/config is refused at admission in a plane namespace (zone-policy)" }}{{ end }}
+{{- $sel := dict "app.kubernetes.io/name" "cmcd" }}
+{{- /* cmcd v0.9.15's configuration (cmcd/config.go): the gRPC API on every pod address, the software
+driver measuring the container log, the signed metadata fetched from the zone's enrolment server, the
+metadata CA as the only root, the writable state under /var/cmcd.
+
+The trust split. CMC has one list of roots, rootCas, for both the metadata fetch over HTTPS and the
+verification of evidence, its own and its peer's, and takes any certificate under one of them as a
+metadata signer. The enrolment server's TLS certificate therefore never enters rootCas. cmcd adds the
+system pool instead (allowSystemCerts), which it uses for its HTTPS clients only and never for
+verification, and the system pool is made that one certificate: SSL_CERT_FILE names it and
+SSL_CERT_DIR a directory that does not exist, so the public roots of the image are not read either. The key that
+serves the metadata can then never sign metadata this cmcd accepts.
+
+The enrolment server enrols nothing here: the software driver creates its own key, and the address
+below has nothing listening. */}}
+{{- $cfg := dict "cmcAddr" (printf "0.0.0.0:%s" $p) "api" "grpc" "drivers" (list "sw") "hashAlg" "SHA-256" "ctr" true "ctrDriver" "sw" "ctrLog" "/etc/cmcd/material/measurements.json" "metadata" (list $v.metadataUrl) "rootCas" (list "/etc/cmcd/material/metadata-ca.pem") "allowSystemCerts" true "storage" "/var/cmcd/storage" "cache" "/var/cmcd/cache" "peerCache" "/var/cmcd/peer-cache" "endorsementMode" "direct" "vendorCache" "/var/cmcd/vendor-cache" "enrollmentMode" "est" "enrollmentAddr" "https://127.0.0.1:1/never-contacted" "logLevel" $v.logLevel }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cmcd
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+data:
+  cmcd.json: |
+    {{- toPrettyJson $cfg | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{ toJson $sel }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{ toJson $sel }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cmcd
+        app.kubernetes.io/component: attester
+        app.kubernetes.io/part-of: facis-zero-trust-demonstrator
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        ztd.facis.io/config-sha256: {{ toPrettyJson $cfg | sha256sum }}
+        sidecar.istio.io/nativeSidecar: "true"
+        {{- with $v.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: cmcd
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with $v.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      # cmcd fetches its metadata once, when it starts, and starts all the same without it: its evidence
+      # would then never verify. It starts only once the enrolment server answers with the metadata,
+      # over the same TLS trust cmcd itself is given; the native sidecar is already up by then.
+      initContainers:
+        - name: wait-for-metadata
+          image: "{{ $v.wait.image.repository }}@{{ $v.wait.image.digest }}"
+          command: ["sh", "-c"]
+          args:
+            - |
+              until curl -sf --max-time 5 --cacert /etc/cmcd/material/estserver-ca.pem -o /dev/null "$URL/manifest.json"; do
+                echo "waiting for the zone's metadata at $URL"; sleep 2
+              done
+          env: [{name: URL, value: {{ $v.metadataUrl | quote }}}]
+          volumeMounts:
+            - {name: material, mountPath: /etc/cmcd/material, readOnly: true}
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      containers:
+        - name: cmcd
+          image: "{{ $v.image.repository }}@{{ $v.image.digest }}"
+          args: ["--config", "/etc/cmcd/cmcd.json"]
+          env:
+            - {name: SSL_CERT_FILE, value: /etc/cmcd/material/estserver-ca.pem}
+            - {name: SSL_CERT_DIR, value: /var/cmcd/no-system-roots}
+          ports: [{name: grpc, containerPort: {{ $v.port }}}]
+          readinessProbe:
+            tcpSocket: {port: grpc}
+          volumeMounts:
+            - {name: config, mountPath: /etc/cmcd/cmcd.json, subPath: cmcd.json, readOnly: true}
+            - {name: material, mountPath: /etc/cmcd/material, readOnly: true}
+            - {name: state, mountPath: /var/cmcd}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: config
+          configMap: {name: {{ $v.name }}}
+        - name: material
+          secret:
+            secretName: {{ $v.materialSecret }}
+            defaultMode: 0440
+            items:
+              - {key: measurements.json, path: measurements.json}
+              - {key: metadata-ca.pem, path: metadata-ca.pem}
+              - {key: estserver-ca.pem, path: estserver-ca.pem}
+        - name: state
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cmcd
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector: {{ toJson $sel }}
+  ports:
+    - name: grpc
+      port: {{ $v.port }}
+      targetPort: {{ $v.port }}
+      protocol: TCP
+---
+# Mesh mutual TLS on every port: the gateway reaches cmcd through its sidecar, under the mesh's
+# identity rule of the lane atls-gateway-to-cmcd (zone-policy renders the allow rule).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector: {matchLabels: {{ toJson $sel }}}
+  mtls: {mode: STRICT}

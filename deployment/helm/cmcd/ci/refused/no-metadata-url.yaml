@@ -1,0 +1,3 @@
+# Without the enrolment server's address cmcd has no metadata to fetch.
+# expect: metadataUrl must be the https URL
+metadataUrl: ""

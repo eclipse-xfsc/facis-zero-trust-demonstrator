@@ -1,0 +1,7 @@
+{"role":"ingress","decision":"started","reason":"evidence_verified"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"c5527dd5742b9df77c0a3de31e925d2dd87f20fa845bb5f5fa9650500aeb1d42","tlsVersion":772}
+{"role":"ingress","decision":"refused","reason":"atls: peer certificate identity rejected"}
+{"role":"ingress","decision":"refused","reason":"atls: handshake timed out"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"fdf04abf8b14d98178df5033604ce4c995f230db21ec55c3b17dd142f9cc82a1","tlsVersion":772}
+{"role":"ingress","decision":"refused","reason":"atls: handshake timed out"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"086e1accb76a4dd5fe6700f97cb13a6e81a7189e715a29ea377845e1d77fa364","tlsVersion":772}
