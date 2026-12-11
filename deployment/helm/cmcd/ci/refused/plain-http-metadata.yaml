@@ -1,0 +1,3 @@
+# The metadata is fetched over TLS only.
+# expect: metadataUrl must be the https URL
+metadataUrl: http://estserver.ztd-mgmt.svc.cluster.local:9000/metadata-signed

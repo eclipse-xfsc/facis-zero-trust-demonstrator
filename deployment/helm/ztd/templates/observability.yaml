@@ -1,3 +1,5 @@
+{{- /* Release ztd only; the admission release renders admission-policy.yaml and the admission subcharts. */ -}}
+{{- if not .Values.gatekeeper.enabled }}
 {{- /*
 The observability paths (docs/adr/0017-central-observability-backends.md, docs/umbrella-chart.md).
 
@@ -286,5 +288,6 @@ spec:
             - port: {{ .port | quote }}
               protocol: TCP
             {{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
