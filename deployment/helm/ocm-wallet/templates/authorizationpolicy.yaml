@@ -1,0 +1,59 @@
+{{- include "wallet.validate" . -}}
+{{- if and .Values.mesh.enabled (not .Values.edge.serviceOnly) }}
+{{- /*
+The release's pairs at the mesh layer. The zone-policy release denies every mesh request by default
+(an empty ALLOW policy in the mesh root namespace), so the release brings the allow rules its pods
+need, each caller by its own SPIFFE identity (<trust domain>/ns/<namespace>/sa/<release>-<component>):
+inside the release, the publisher Job and the retrieval service to the signer's HTTP port and the
+storage service to its engine; to the zone's OpenBao, the signer, the key and renewal Jobs (one
+account) and the publisher Job, which reads the engine's public keys; to the zone's stores (ocm-backbone, in this namespace), the three services to NATS and the storage
+and retrieval services to Cassandra. Identities and ports only: no path, method, host or address;
+the L7 owner of each is the destination's sidecar. No rule admits the storage and retrieval APIs:
+the lane talks to them over NATS, and nothing in the zone calls them.
+
+The edge is not in the mesh and has no rule here: it runs in its own namespace without a sidecar,
+serves two static files, and calls nobody. The publisher's update of the edge's ConfigMap goes to
+the Kubernetes API, which is not a mesh pair either (its Role decides, publisher.yaml).
+*/ -}}
+{{- $td := .Values.trustDomain }}
+{{- $ns := .Release.Namespace }}
+{{- $rel := .Release.Name }}
+{{- $root := . }}
+{{- $signer := include "wallet.selector" (dict "Release" .Release "component" "signer") }}
+{{- $backbone := "app.kubernetes.io/name: ocm-backbone\napp.kubernetes.io/component: %s" }}
+{{- $pairs := list
+  (dict "name" "to-signer" "selector" $signer "callers" (list "publisher" "retrieval") "port" "8080")
+  (dict "name" "storage-to-engine" "selector" $signer "callers" (list "storage") "port" "50051")
+  (dict "name" "to-openbao" "selector" (toYaml .Values.networkPolicy.openbaoSelector) "callers" (list "signer" "key" "publisher") "port" "8200")
+  (dict "name" "to-nats" "selector" (printf $backbone "nats") "callers" (list "signer" "storage" "retrieval") "port" "4222")
+  (dict "name" "to-cassandra" "selector" (printf $backbone "cassandra") "callers" (list "storage" "retrieval") "port" "9042")
+}}
+{{- range $pair := $pairs }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ printf "allow-%s-%s" $rel $pair.name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "wallet.labels" $root | nindent 4 }}
+  annotations:
+    ztd.facis.io/pair: {{ printf "%s-%s" $rel $pair.name }}
+    ztd.facis.io/l7-owner: sidecar
+spec:
+  selector:
+    matchLabels:
+      {{- $pair.selector | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              {{- range $c := $pair.callers }}
+              - {{ printf "%s/ns/%s/sa/%s-%s" $td $ns $rel $c | quote }}
+              {{- end }}
+      to:
+        - operation:
+            ports: [{{ $pair.port | quote }}]
+{{- end }}
+{{- end }}

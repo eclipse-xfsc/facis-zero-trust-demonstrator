@@ -22,11 +22,16 @@ verify-token, state = initialized | configured):
                                      with kubernetesAuth: enable auth/kubernetes/, configure it, write
                                      each role's policy and role, record the configuration's hash
                                      (key kubernetes-auth)
-  state=configured, root present  -> revoke the root token if it is still valid, then remove it
+  state=initialized (continued)   -> two transit engines (MOUNT, MOUNT-storage), a policy and a
+                                     periodic token per entry of bootstrap.serviceTokens, each
+                                     token in its own Secret
+  state=configured, root present  -> issue the service tokens still missing, then revoke the root
+                                     token if it is still valid and remove it
   state=configured, kubernetes-auth differs from the rendered configuration
                                   -> fail: the root token is gone; an administrator applies it
                                      (docs/secrets.md#kubernetes-auth)
-  state=configured                -> renew the verification token; done
+  state=configured                -> renew the verification token, check and renew every service
+                                     token (fail if one is missing or expired); done
 
 Credentials reach curl through header and body files in a memory volume, never through the command
 line or the log; the log names states and HTTP codes only. The Job needs the Kubernetes API: under
@@ -48,6 +53,7 @@ no sidecar) under the Cilium lane below. The native sidecar exits with the boots
 {{- if and .Values.external.address (not .Values.external.verifyTokenSecret) }}
 {{- fail "external.address needs external.verifyTokenSecret, the Secret holding the verification token" }}
 {{- end }}
+{{- include "ztd-openbao.validateServiceTokens" . }}
 {{- if not (or $bundled .Values.external.address) }}
 {{- fail "nothing to install or verify: set openbao.server.enabled (the bundled server) or external.address (an existing OpenBao)" }}
 {{- end }}
@@ -64,6 +70,15 @@ no sidecar) under the Cilium lane below. The native sidecar exits with the boots
 {{- end }}
 {{- if and $auth.enabled (not $auth.roles) }}
 {{- fail "kubernetesAuth.enabled needs at least one role" }}
+{{- end }}
+{{- /* a role's policy is written under the role's name: never over a policy the bootstrap or OpenBao owns, never twice */}}
+{{- $roleNames := dict }}
+{{- range $auth.roles }}
+{{- if or (has .name (list "default" "root" "ztd-verify")) (hasPrefix "ztd-svc-" .name) }}
+{{- fail (printf "kubernetesAuth.roles: the name %q is taken (default, root, ztd-verify and ztd-svc-* are OpenBao's and the bootstrap's own policies)" .name) }}
+{{- end }}
+{{- if hasKey $roleNames .name }}{{- fail (printf "kubernetesAuth.roles: the name %q appears twice" .name) }}{{- end }}
+{{- $_ := set $roleNames .name true }}
 {{- end }}
 {{- $ns := .Values.managementNamespace }}
 {{- /* the upstream chart's fullname: the release name when it contains "openbao", else <release>-openbao */}}
@@ -92,8 +107,9 @@ metadata:
     {{- include "ztd-openbao.labels" . | nindent 4 }}
 ---
 # Create cannot be limited to one name (Kubernetes RBAC has no resourceNames for create), so the Job
-# may create any Secret in the management namespace; it may read and change only its own. It may
-# read the server's StatefulSet and pod, by name, to wait for the pod of the current revision.
+# may create any Secret in the management namespace; it may read and change only its own and the
+# service-token Secrets it issues. It may read the server's StatefulSet and pod, by name, to wait for
+# the pod of the current revision.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -107,7 +123,7 @@ rules:
     verbs: ["create"]
   - apiGroups: [""]
     resources: ["secrets"]
-    resourceNames: [{{ $name | quote }}]
+    resourceNames: [{{ $name | quote }}{{ range .Values.bootstrap.serviceTokens }}, {{ printf "ztd-openbao-%s" .name | quote }}{{ end }}]
     verbs: ["get", "patch"]
   - apiGroups: ["apps"]
     resources: ["statefulsets"]

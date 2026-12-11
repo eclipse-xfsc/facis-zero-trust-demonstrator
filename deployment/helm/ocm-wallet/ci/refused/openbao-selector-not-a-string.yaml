@@ -1,0 +1,3 @@
+# Label values are strings; anything else would only be refused by the API server.
+# expect: networkPolicy.openbaoSelector.flag must be a string
+networkPolicy: {openbaoSelector: {flag: true}}

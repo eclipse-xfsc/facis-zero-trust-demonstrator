@@ -2,7 +2,8 @@
 
 - **Status:** Accepted for the format decision and for what is published into TRAIN. Two dependent
   items remain open: how the verifier derives a peer's trust-list key, and the client's TSPA
-  instance (see Open items).
+  instance (see Open items). The carrier of decision 4.2 was confirmed by the client's technical
+  team on 30 November 2026.
 - **Date:** 2026-09-22
 - **Deciders:** Delivery team, from the mock-attestation format spike (2026-09-17 to 2026-09-18),
   the TSPA publish-API verification (2026-09-16 to 2026-09-18) and the trust-list traversal

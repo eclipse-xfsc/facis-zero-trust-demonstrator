@@ -25,7 +25,8 @@ cilium:
 # the zone-policy release denies every mesh request by default, so the bootstrap Job
 # (spiffe://<trust domain>/ns/<management namespace>/sa/ztd-openbao-bootstrap) and the verification
 # hook (.../sa/ztd-verify-openbao) are admitted to the server on its API port by their SPIFFE
-# identities, and no other identity reaches it. Without a mesh (the secrets baseline on kind's own
+# identities, and this release admits no other identity to it (another caller: its own chart, as
+# the OCM wallet's). Without a mesh (the secrets baseline on kind's own
 # CNI, scripts/secrets/baseline.sh) nothing is rendered: there is no AuthorizationPolicy CRD there.
 # The trust domain is required when mode is not none.
 mesh:
@@ -81,8 +82,22 @@ openbao:
 # the whole of these values, so an upgrade that may restart the server (sealed) runs it again and
 # unseals the server; an unchanged upgrade renders the same name. A restart the lifecycle does not
 # cause leaves the server sealed until scripts/secrets/unseal.sh is run (docs/secrets.md).
+#
+# serviceTokens (zone fact: openbaoServiceTokens): the components that sign with OpenBao transit, one
+# entry each. For every entry the bootstrap enables two transit engines, `transitMount` (the
+# component's identity keys) and `transitMount`-storage (its data keys: encryption too), writes the
+# policy `ztd-svc-<name>` limited to those two (key export is denied in both, the per-key config in
+# the identity engine) and issues a periodic orphan token into the Secret `ztd-openbao-<name>` (key
+# `openbao-token`) of the management namespace, which the component's chart mounts. Tokens are issued
+# while the root token still exists, so an entry added to a zone that is already bootstrapped needs
+# the recovery in docs/secrets.md once; every later run checks and renews them. Bundled server only.
+# Names: lowercase letters, digits and hyphens; "bootstrap" is taken.
 bootstrap:
   image: docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b
+  serviceTokens: []
+  # - name: ocm-wallet          # Secret ztd-openbao-ocm-wallet, policy ztd-svc-ocm-wallet
+  #   transitMount: ocm/zone-a  # the component's own transit engine
+  #   period: 768h              # renewed daily by the component itself and by every bootstrap run (default)
 
 # The Kubernetes auth method (docs/secrets.md#kubernetes-auth): workloads log in with a projected,
 # audience-bound service-account token instead of holding an OpenBao token. Off by default. With it

@@ -1,0 +1,3 @@
+# The publisher's lane to the API server names its ports: an empty list would open every port.
+# expect: networkPolicy.kubeApi.ports must list the API server's ports
+networkPolicy: {cilium: true, kubeApi: {ports: []}}

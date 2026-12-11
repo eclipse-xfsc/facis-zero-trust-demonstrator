@@ -2,8 +2,6 @@
 /site/
 /dist/
 /bin/
-# The binary a local "go build ./services/connector" leaves behind
-/services/connector/connector
 *.test
 *.out
 __pycache__/
@@ -40,3 +38,9 @@ kubeconfig*
 # Pinned tools installed by scripts/tools/install.sh
 .tools/
 /scripts/verify-tspa-api/bodies/
+
+# the connector binary built in place by go build
+/services/connector/connector
+
+# Python bytecode from the scripts
+__pycache__/

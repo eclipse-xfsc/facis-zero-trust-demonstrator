@@ -287,6 +287,19 @@ jobs:
       - name: Run the inspector cases
         run: bash scripts/verify-train-dns/verify_test.sh
 
+  # The OCM wallet's publisher (deployment/helm/ocm-wallet/files/publish.py): what it checks before it
+  # writes the did:web document and the JWKS, and that a pair that does not check out is never
+  # written. Seconds, standard library only; the lane itself runs on kind in ocm-wallet.yml.
+  wallet-publisher:
+    name: OCM wallet publisher
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Run the wallet publisher's cases (what it checks before it writes)
+        run: python3 scripts/verify-ocm-wallet/publish_test.py
+
   # The whole admission catalogue in a real Gatekeeper: a kind cluster with Gatekeeper (pinned chart,
   # cache off), the provider and a local registry of test images signed with the release script and
   # an ephemeral key. Includes provider-down, Gatekeeper-down and trust-removal cases.

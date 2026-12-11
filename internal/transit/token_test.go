@@ -64,10 +64,24 @@ func setup(t *testing.T, lease int, jwt string) (*KubernetesAuth, *fakeLogin, st
 	}
 	var clock atomic.Int64
 	clock.Store(time.Date(2026, 11, 21, 0, 0, 0, 0, time.UTC).UnixNano())
-	now = func() time.Time { return time.Unix(0, clock.Load()) }
-	t.Cleanup(func() { now = time.Now })
-	return &KubernetesAuth{Addr: srv.URL, Role: "r", JWTFile: file}, f, file,
-		func(d time.Duration) { clock.Add(int64(d)) }
+	k := &KubernetesAuth{Addr: srv.URL, Role: "r", JWTFile: file,
+		now: func() time.Time { return time.Unix(0, clock.Load()) }}
+	// Cleanups run last-registered first: no login outlives the test, the server or the JWT file.
+	t.Cleanup(func() { settle(t, k) })
+	return k, f, file, func(d time.Duration) { clock.Add(int64(d)) }
+}
+
+// waiting is a context that reports when Token first asks for Done, which it does only to wait for
+// a login.
+type waiting struct {
+	context.Context
+	once   sync.Once
+	called chan struct{}
+}
+
+func (w *waiting) Done() <-chan struct{} {
+	w.once.Do(func() { close(w.called) })
+	return w.Context.Done()
 }
 
 // settle waits until no background login runs.
@@ -245,9 +259,22 @@ func TestKubernetesAuthExpiryJoinsBackgroundRenewal(t *testing.T) {
 	}
 	<-f.arrived
 	advance(30 * time.Second) // expired meanwhile
-	done := make(chan string)
-	go func() { tok, _ := k.Token(ctx); done <- tok }()
+	w := &waiting{Context: ctx, called: make(chan struct{})}
+	done := make(chan string, 1)
+	go func() { tok, _ := k.Token(w); done <- tok }()
+	select {
+	case <-w.called: // the caller waits, and the renewal is still held: it can only have joined it
+	case tok := <-done:
+		close(f.hold)
+		t.Fatalf("an expired token's caller did not wait: %q", tok)
+	}
+	k.mu.Lock()
+	started := k.started
+	k.mu.Unlock()
 	close(f.hold)
+	if started != 2 {
+		t.Fatalf("%d logins started: the expired caller did not join the renewal", started)
+	}
 	if tok := <-done; tok != "tok-2" || f.logins.Load() != 2 {
 		t.Fatalf("got %q after %d logins, want tok-2 after 2", tok, f.logins.Load())
 	}

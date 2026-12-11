@@ -98,8 +98,9 @@ the endpoint ready and the mesh routes to it. Its state lives in the Kubernetes 
 | initialised, no Secret | fails: it never re-initialises |
 | sealed | unseals with the stored key |
 | `state=initialized` | enables kv-v2 and transit, creates the fixture transit key `ztd-fixture` and the fixture KV value `secret/ztd-fixture/canary`, the policy `ztd-verify` and a periodic verification token (768 h); checks the token; sets `state=configured` |
-| `state=configured`, root token still present | revokes it if it is still valid, then removes it from the Secret |
-| `state=configured` | renews the verification token and exits |
+| `state=initialized`, continued | for every entry of `bootstrap.serviceTokens`: enables that entry's two transit engines (`<transitMount>` and `<transitMount>-storage`), writes its policy and issues its periodic token into its own Secret (see [Service tokens](#service-tokens)) |
+| `state=configured`, root token still present | issues the service tokens still missing, then revokes the root token if it is still valid and removes it from the Secret |
+| `state=configured` | renews the verification token, checks and renews every service token (fails if one is missing or expired), and exits |
 
 After a successful run the Secret holds the unseal key, the verification token and the state; the root
 token is revoked. Credentials reach `curl` through header and body files in a memory volume, never on
@@ -125,7 +126,8 @@ The `ztd-verify` policy can read `sys/mounts/*`, read `secret/data/ztd-fixture/*
 `ztd-fixture` transit key, and look up and renew itself. Nothing else.
 
 The Job's Role may create Secrets in the management namespace — Kubernetes RBAC cannot limit `create`
-to one name — and may read and patch only `ztd-openbao-bootstrap`. It may also read, by name, the
+to one name — and may read and patch only `ztd-openbao-bootstrap` and the service-token Secrets it
+issues (below). It may also read, by name, the
 StatefulSet `ztd-openbao` and the pod `ztd-openbao-0`: before it asks the server anything, the Job
 waits until that pod runs the StatefulSet's update revision, so that on an upgrade it never unseals
 the pod being replaced (still listed by the Service) and leaves the new one sealed.
@@ -136,20 +138,146 @@ opens that lane itself, as a `CiliumNetworkPolicy` to the `kube-apiserver` entit
 only (the zone fact `cni.cilium.enabled`). With another CNI the umbrella's `networkPolicy.kubeApi`
 lane must be open (on kind, `scripts/secrets/kind-api-lane.sh` prints it from the live cluster).
 
+### Service tokens
+
+A component that signs with OpenBao transit (the OCM wallet's signer is the first) gets its own
+engine, policy and token from the bootstrap, declared in the zone file, which the installer passes to
+the release as `bootstrap.serviceTokens`:
+
+```yaml
+openbaoServiceTokens:
+  - name: ocm-wallet          # Secret ztd-openbao-ocm-wallet, policy ztd-svc-ocm-wallet
+    transitMount: ocm/zone-a  # the component's own transit engine
+    period: 768h              # default
+```
+
+For each entry the bootstrap enables two transit engines, `transitMount` and `transitMount-storage`
+(left alone when they exist; engines cannot nest, so the second is a sibling), writes the policy
+`ztd-svc-<name>` and issues a periodic orphan token with it into the Secret `ztd-openbao-<name>`
+(key `openbao-token`) of the management namespace; the component's chart mounts that Secret and
+never sees any other token. The policy allows, on the identity engine: listing, reading, creating
+and updating keys, signing and verifying; reading the engine's mount configuration and the mount
+table (the signer lists both); on the storage engine the same plus encryption and decryption (the
+W-Stack's storage service keeps one symmetric key per account there, which must never appear in the
+DID document); and looking up and renewing the token itself. Key export is denied explicitly in
+both engines, and the per-key configuration in the identity engine, so the identity key can never
+be made exportable or deletable (the storage service sets the configuration of the data keys it
+creates); on the identity engine the token may create, read and use keys but never rotate, trim or
+import them. Nothing outside the two engines (`secret/`, `transit/`, another component's engine,
+`sys/`) is reachable. Two components never share an engine: a DID document lists every key of its
+engine, so an engine is one identity.
+
+The entries must be distinct (names, engines, and no engine that is another entry's `-storage`
+engine), must not name a reserved or shared engine (`transit`, `secret`, `sys`, `auth`, `identity`,
+`cubbyhole`), and need the bundled server: with `external.address` nothing would issue them, so the
+chart refuses the combination.
+
+Tokens are periodic orphan tokens without the `default` policy (the policy names `lookup-self`,
+`renew-self`, `revoke-self` and `capabilities-self` itself), issued while the root token exists
+(`state=initialized`); every later bootstrap run checks that the stored token answers and carries
+the policy `ztd-svc-<name>` (a foreign token in the Secret is not accepted), renews it, and fails
+rather than replaces it when OpenBao does not answer. A token minted but not stored is revoked
+before the Job dies. The Secret also records `policy-sha256`, the hash of the policy text the token
+was issued under: when a chart version changes the policy and the root token is gone, the bootstrap
+fails with a message naming the recovery instead of renewing a token under the stale policy. An
+entry **added to a zone that is already bootstrapped** therefore needs the recovery below once: the
+bootstrap fails with "service token … is missing, expired or not ours … and the root token is gone"
+until a root token is put back. A rebuilt environment needs nothing: the entries are values, and the
+first bootstrap issues them all.
+
+On a meshed zone the server admits only the release's own pairs (the bootstrap and the verification
+hook, above): a component that calls it with its service token needs its own pair to the server
+declared as well. The OCM wallet lane brings its own with `mesh.enabled`
+([OCM wallet](ocm-wallet.md#on-a-meshed-zone)).
+
+**Recovery (new or expired service token, expired verification token).** The bootstrap needs a
+root token again: generate one with the unseal key, write it to the `root-token` key of the Secret
+`ztd-openbao-bootstrap`, and run the bootstrap (an install with a changed `openbaoServiceTokens`
+runs it; with unchanged values, delete the Job `ztd-openbao-bootstrap-<hash>` first, since an
+upgrade with the same values runs no Job). The Job issues what is missing, renews what exists and
+revokes and removes the root token. Then restart the component's pods, which read their token at
+start. For the verification token alone the manual route still works: issue a new periodic token
+with the `ztd-verify` policy and write it to `verify-token`.
+
+OpenBao 2.5 refuses root generation with the unseal key as shipped (`bao operator generate-root
+-init` answers 405, unsupported operation): the listener option
+`disable_unauthed_generate_root_endpoints` has to be `false` while the token is generated. The
+server reads its configuration at start only, so the recovery costs **two restarts** of the server,
+each followed by `scripts/secrets/unseal.sh`; while the server is down or sealed, every component
+that calls it (the connector, the token store, the wallet's signer) fails its OpenBao calls. Do it
+outside a demonstration or a running proof. In the management namespace:
+
+1. **Open root generation.** In the ConfigMap `ztd-openbao-config`, key
+   `extraconfig-from-values.hcl`, add the line `disable_unauthed_generate_root_endpoints = false`
+   to the `listener "tcp"` block (`kubectl get configmap … -o json`, edit, `kubectl apply -f -`).
+   Delete the pod `ztd-openbao-0` and run `scripts/secrets/unseal.sh`. Check: the first command
+   of step 2 no longer answers 405.
+2. **Generate the root token.** In the pod: `bao operator generate-root -init -format=json` gives a
+   nonce and a one-time password; `bao operator generate-root -nonce=<nonce> -format=json -` takes
+   the unseal key on standard input (from the Secret's `unseal-key`, as `unseal.sh` reads it) and
+   gives the encoded token; the root token is the encoded token XOR the one-time password,
+   computed locally from the two answers so that neither reaches a command line (the CLI's
+   `-decode` with `-otp` does the same and takes both as arguments). Write it to the Secret's
+   `root-token` key from a file or standard input (`kubectl patch secret ztd-openbao-bootstrap
+   --type merge --patch-file /dev/stdin`), never as an argument. Check: the Secret lists
+   `root-token`.
+3. **Take the line out of the ConfigMap again, before any `helm upgrade`.** The release owns that
+   field: with the hand edit still in place the upgrade stops on a field-manager conflict
+   (`conflict occurred while applying object …/ztd-openbao-config`), its rollback fails on the
+   same conflict, and the release is left failed, with a bootstrap Job that has not succeeded. If
+   that happened, put the ConfigMap back, delete that Job (`ztd-openbao-bootstrap-<hash>`) and run
+   the install again.
+4. **Run the install** with the new `openbaoServiceTokens` entry (`scripts/install-zone/install.sh
+   install`). Check: the bootstrap Job's log reports `service token <name> issued` and `root token
+   revoked and removed`, the Secret `ztd-openbao-<name>` exists, and `ztd-openbao-bootstrap` no
+   longer lists `root-token`.
+5. **Close root generation.** Delete the pod once more and unseal it: until this restart the
+   running server still accepts root generation with the unseal key. Check:
+   `bao operator generate-root -init` answers 405 again.
+
+Between steps 2 and 4 a root token sits in the bootstrap Secret beside the unseal key, on a server
+that accepts root generation with that key: keep the window short and do not stop there. To back
+out before step 4, revoke the token (`bao token revoke -self` with it), remove `root-token` from
+the Secret, take the line out of the ConfigMap, and restart and unseal the server.
+
+`scripts/verify-ocm-wallet/mesh.sh` runs the five steps on a kind zone with their checks, by way of
+the refused install of step 3 ([record](evidences/ocm-wallet-mesh-kind-2026-12-07/README.md)); the
+back-out is not part of that run. The participant zones
+have run their recoveries so far with a reviewed recovery procedure (`openbao_recover.py`), which
+makes the same listener change.
+
+On a participant zone the wallet's token is not issued by these five steps, which put a root token
+into the bootstrap Secret: that procedure's script has a mode for it,
+`openbao_recover.py run --approved-zone-b-recovery --wallet-service-token` (the script is kept on the
+recovery's own branch and is reviewed there before each use; it is not part of this tree). A temporary
+administrator creates the two engines, the policy and the token and writes the Secret
+`ztd-openbao-ocm-wallet` with the hash this chart renders for the zone file's entry, checks and
+renews the token, and is revoked; the release's next upgrade finds the Secret's hash equal to its
+own and issues nothing. The mode refuses names that exist and removes what it created when it
+fails. It is bound to one name and mount (`ocm-wallet`, `ocm/zone-b`): the zone file's entry must
+be the same. Zone B ran it on 8 December 2026 ([record](evidences/ocm-wallet-zone-b-2026-12-08/README.md)).
+
+**Removing an entry.** Deleting an entry from `openbaoServiceTokens` does not revoke its token or
+delete its policy, engines or Secret (the chart cannot without the root token). Decommission by hand
+with the recovery's root token: revoke the token, delete the policy and the Secret, and, only when
+the identity is retired for good, disable the two engines.
+
 ### Verification
 
 The `platform`-band hook `ztd-verify-openbao` runs after every install and upgrade, in the management
 namespace, with the verification token from a Secret volume and no Kubernetes API access. It fails the
 release unless the server is initialised and unsealed, `secret/` is KV version 2 and `transit/` is
 transit; with the bundled server it also reads the fixture value (printing a 12-character hash of it,
-never the value) and round-trips the fixture transit key. It renews the token, so the token does not
-expire while the release is upgraded or verified at least once every 32 days. The Job stays until the
+never the value), round-trips the fixture transit key and checks that every service token's two
+engines exist. It renews the verification token, so that token does not expire while the release is
+upgraded or verified at least once every 32 days. The hook never holds a service token: each
+component renews its own (the wallet chart's daily `<release>-renew` CronJob), and every bootstrap
+run checks and renews them too. The Job stays until the
 next run replaces it, so its log can be collected (`kubectl -n ztd-mgmt logs job/ztd-verify-openbao
 -c verify`).
 
-**Token expiry.** If the verification token expires, the hook fails. Recovery: generate a root token
-with the unseal key (`bao operator generate-root`), issue a new periodic token with the `ztd-verify`
-policy, write it to the Secret's `verify-token`, and revoke the root token again.
+**Token expiry.** If the verification token expires, the hook fails; if a service token expires, the
+bootstrap does. Recovery: see [Service tokens](#service-tokens).
 
 ### Kubernetes auth
 
@@ -274,7 +402,7 @@ Anyone who can read Secrets in the management namespace can unseal the store and
 
 | Release | Binding | Grant | Reach |
 | --- | --- | --- | --- |
-| `ztd-openbao` | Role and RoleBinding `ztd-openbao-bootstrap` (ServiceAccount `ztd-openbao-bootstrap`) | `get` and `patch` on `ztd-openbao-bootstrap` by name, `create` on Secrets of `ztd-mgmt` | the bootstrap Secret, by name; Kubernetes cannot limit `create` to a name |
+| `ztd-openbao` | Role and RoleBinding `ztd-openbao-bootstrap` (ServiceAccount `ztd-openbao-bootstrap`) | `get` and `patch` on `ztd-openbao-bootstrap` and the service-token Secrets `ztd-openbao-<name>` by name, `create` on Secrets of `ztd-mgmt` | the bootstrap Secret and the service-token Secrets, by name; Kubernetes cannot limit `create` to a name |
 | `istiod` | ClusterRole `istiod-clusterrole-istio-system` (ServiceAccount `istiod` of `istio-system`) | `get`, `list`, `watch` on Secrets in every namespace | every Secret of the cluster, the bootstrap Secret included: istiod reads the TLS credentials of gateways and the kubeconfigs of remote clusters |
 | `istiod` | ClusterRole `istio-reader-clusterrole-istio-system` (ServiceAccount `istio-reader-service-account` of `istio-system`) | `get`, `list`, `watch` on Secrets in every namespace | every Secret of the cluster; the account exists for multi-cluster discovery, which a zone does not use |
 | `istiod` | ClusterRole `istiod-gateway-controller-istio-system` (ServiceAccount `istiod`) | `create`, `patch`, `update` on Deployments in every namespace | indirect: a Deployment created in `ztd-mgmt` could mount the Secret |

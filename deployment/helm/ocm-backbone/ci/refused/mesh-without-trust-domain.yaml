@@ -1,0 +1,3 @@
+# The keyspace Job's allow rule names its identity under the zone's trust domain.
+# expect: trustDomain must be the zone's SPIFFE trust domain
+mesh: {enabled: true}

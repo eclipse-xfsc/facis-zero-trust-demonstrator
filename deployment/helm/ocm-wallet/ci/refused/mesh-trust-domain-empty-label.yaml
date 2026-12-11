@@ -1,0 +1,4 @@
+# The zone's own schema refuses an empty label; so does the chart.
+# expect: trustDomain must be the zone's SPIFFE trust domain
+mesh: {enabled: true}
+trustDomain: a..b
