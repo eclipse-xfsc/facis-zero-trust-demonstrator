@@ -55,6 +55,7 @@ nav:
   - Evidence:
       - "Mesh mode, upstream state: about": evidences/mesh-mode-upstream-state/README.md
       - "Mesh mode, upstream state: record": evidences/mesh-mode-upstream-state/upstream-state.md
+      - "Ambient mesh, demonstrator cluster: 2026-11-23": evidences/ambient-mesh-demonstrator/2026-11-23.md
   - Architecture decisions:
       - Overview: adr/index.md
       - Decision ledger: adr/decision-ledger.md
@@ -70,6 +71,7 @@ nav:
       - 0014 OCM W-Stack packaged by the demonstrator: adr/0014-ocm-wstack-packaged-by-the-demonstrator.md
       - 0016 OAuth2 library: adr/0016-oauth2-library-behind-the-connector-provider-contract.md
       - 0017 Central observability backends: adr/0017-central-observability-backends.md
+      - 0018 Service mesh on the demonstrator cluster: adr/0018-service-mesh-on-the-demonstrator-cluster.md
 
 markdown_extensions:
   - admonition

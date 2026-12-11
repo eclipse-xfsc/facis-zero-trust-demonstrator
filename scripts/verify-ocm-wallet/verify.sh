@@ -632,7 +632,7 @@ fi
 # The repository's policy checks on the two mesh renders: no address in a policy, and one L7 owner on
 # every rule that declares a pair (the checks' own runs cover the charts' default renders only).
 if scripts/ci/check-policy-addresses.sh --manifest ocm-mesh "$work/mesh.yaml" "$work/mesh-backbone.yaml" >"$work/policy.log" 2>&1 \
-   && scripts/ci/check-policy-l7-owner.sh --manifest ocm-mesh "$work/mesh.yaml" "$work/mesh-backbone.yaml" >>"$work/policy.log" 2>&1; then
+   && scripts/ci/check-policy-l7-owner.sh --manifest ocm-mesh --mode sidecar "$work/mesh.yaml" "$work/mesh-backbone.yaml" >>"$work/policy.log" 2>&1; then
   pass "7d the mesh variants carry no address in a policy and one L7 owner on each of their $(cat "$work/mesh.yaml" "$work/mesh-backbone.yaml" | grep -c 'ztd.facis.io/pair:') allow rules"
 else
   fail "7d a policy check does not pass the mesh variants (its FAIL lines, or the end of its output when it stopped for another reason):"

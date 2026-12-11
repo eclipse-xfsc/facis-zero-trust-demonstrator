@@ -1,8 +1,11 @@
-# Refused by values.schema.json: the demonstrator cluster runs no mesh (zone.role demonstrator needs
-# mesh.mode none).
+# Refused by values.schema.json: the demonstrator cluster refuses sidecar mode (zone.role demonstrator
+# allows mesh.mode none or ambient, ADR-0018). The file sets mesh.mode sidecar explicitly; the umbrella's
+# default is sidecar too.
 # expect: /mesh/mode
 zone:
   role: demonstrator
+mesh:
+  mode: sidecar
 observabilityBackends:
   entry:
     zones:

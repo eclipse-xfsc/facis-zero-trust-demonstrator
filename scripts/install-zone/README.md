@@ -1,12 +1,15 @@
 # install-zone
 
-Installs one cluster of the demonstrator from its zone file. The zone file's `zone.role` chooses the
-sequence: a **participant zone** (the default; zone A, zone B, kind) or the **demonstrator cluster**
-(IONOS; see [The demonstrator role](#the-demonstrator-role)). A participant zone is installed, from an
-empty cluster that already runs its CNI, as ten Helm releases in a fixed order, each through the
-deployment lifecycle step
+Installs one cluster of the demonstrator from its zone file. The zone file's `zone.role` and
+`mesh.mode` choose the sequence: a **participant zone** (the default; zone A, zone B, kind) on the
+sidecar path or the ambient path, or the **demonstrator cluster** (IONOS; see
+[The demonstrator role](#the-demonstrator-role)), without a mesh or, on IONOS, in ambient mode. Each
+release goes, from an empty cluster that already runs its CNI, through the deployment lifecycle step
 (`scripts/lifecycle.sh`: a server-side dry run, then `helm upgrade --install --wait` with rollback
-on failure), each waiting on the previous:
+on failure), each waiting on the previous.
+
+**The sidecar path** (`mesh.mode: sidecar` or absent: the participant zones and the kind zone,
+ADR-0009), ten releases:
 
 | # | Release | Namespace | Chart | Values |
 |---|---|---|---|---|
@@ -20,6 +23,19 @@ on failure), each waiting on the previous:
 | 8 | `ztd-openbao` | the management namespace (`ztd-mgmt`) | `deployment/helm/ztd-openbao`, its `openbao` 0.28.3 dependency built from `Chart.lock` | chart defaults + zone facts; also waits for its Jobs, which reach the server through the release's own allow rules |
 | 9 | `otel-node` | `ztd-otel-node` | `opentelemetry-collector` 0.176.1 (pinned in `scripts/tools/pins.env`) | `deployment/helm/values/otel-node.yaml` + derived values |
 | 10 | `otel-gateway` | the management namespace | `opentelemetry-collector` 0.176.1 | `deployment/helm/values/otel-gateway.yaml` + derived values |
+
+**The ambient path** (`mesh.mode: ambient`: the demonstrator cluster on its provider's Calico,
+without SPIRE, [ADR-0018](../../docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md)), six
+releases, with Istio from its own pin and no SPIRE or OpenBao release:
+
+| # | Release | Namespace | Chart | Values |
+|---|---|---|---|---|
+| 1 | `ztd` | `ztd-system` | `deployment/helm/ztd` (the umbrella, under the CNI derogation `calico-ambient`) | the zone file |
+| 2 | `istio-base` | `istio-system` | `base` 1.31.4, Istio release archive | `deployment/helm/values/istio-base.yaml` |
+| 3 | `istiod` | `istio-system` | `istiod` 1.31.4 (ambient profile, istiod's own CA) | `deployment/helm/values/istiod-ambient.yaml` + zone facts |
+| 4 | `istio-cni` | `istio-system` | `cni` 1.31.4 (ambient on, chained behind the cluster's CNI) | `deployment/helm/values/istio-cni-ambient.yaml` |
+| 5 | `ztunnel` | `istio-system` | `ztunnel` 1.31.4 (`manifests/charts/ztunnel` of the same archive) | `deployment/helm/values/ztunnel.yaml` |
+| 6 | `zone-policy` | `istio-system` | `deployment/helm/zone-policy` with `spire.enabled: false` | chart defaults + zone facts (the allow matrix and the plane namespaces as `lanePorts`, and the pairs and plane namespaces as on the sidecar path): the STRICT `PeerAuthentication`, the lane-port `AuthorizationPolicy`s, the admission policy `no-sidecar-in-planes`, the mesh default deny with one allow rule per pair, and the denial log; nothing of SPIRE |
 
 The umbrella creates every namespace the later releases install into; the lifecycle step never
 creates one. `ztd-openbao` and the zone gateway come after istiod and the registration rule of
@@ -53,6 +69,7 @@ scripts/install-zone/install.sh install
 | Variable | Default | Meaning |
 |---|---|---|
 | `ZONE_VALUES` | `deployment/helm/ztd/ci/values.yaml` | the zone file |
+| `ZONE_OVERLAY` | unset | a second file deep-merged over the zone file (its lists replace the zone file's): CI renders `zones/ionos.yaml` with `deployment/helm/ztd/ci/ionos.overlay.yaml`. It may set `networkPolicy.kubeApi.cidrs` and `observabilityBackends.entry.sourceRanges` only (`overlay-keys.py`, which the policy checks' render path runs too); an overlay that sets any other key, `mesh.mode` among them, that holds a key with a `.` in it, or that holds more than one YAML document is refused before anything is rendered |
 | `KUBE_CONTEXT` | `kind-ztd` | the kubectl context of the zone's cluster |
 | `STEP_TIMEOUT` | `10m` | the timeout of each release |
 | `RENDER_DIR` | unset | with `render`, write each release's manifest there |
@@ -60,26 +77,28 @@ scripts/install-zone/install.sh install
 | `TELEMETRY_ZONES` | unset | demonstrator role: `<zone>=<context>[,...]`, the zones whose client certificate `telemetry-client-certs` copies |
 | `TELEMETRY_ZONE_MGMT_NAMESPACE` | `ztd-mgmt` | demonstrator role: the zones' management namespace for that copy |
 
-- **`install`** first renders all the role's releases (or the named ones) with their zone facts, so
-  a missing fact or a failed coupling (below) stops the run before anything is installed, and prints
-  the pairs coupling's verdict; then installs them in order. It stops at the first release
+- **`install`** first renders all the releases of the role and path (or the named ones) with their
+  zone facts, so a missing fact or a failed coupling (below) stops the run before anything is
+  installed, and prints the pairs coupling's verdict; then installs them in order. It stops at the first release
   that does not reach a ready state, exits non-zero and names the release and the lifecycle step's
   error; the failed release is rolled back. It exits 0 only when every pod in the plane and
   control-plane namespaces is Ready (finished Job pods aside). With release names it installs only
   those, in plan order, and judges each by its own release.
 - **Idempotent.** Run again, it upgrades every release in place with identical manifests.
 - **`render`** renders every release, or only the ones named; a name that is not one of the role's
-  releases (participant: `ztd`, `spire-crds`, `spire`, `istio-base`, `istiod`, `istio-cni`,
-  `zone-policy`, `ztd-openbao`, `otel-node`, `otel-gateway`)
+  and path's releases (participant, sidecar: `ztd`, `spire-crds`, `spire`, `istio-base`, `istiod`,
+  `istio-cni`, `zone-policy`, `ztd-openbao`, `otel-node`, `otel-gateway`; ambient: `ztd`,
+  `istio-base`, `istiod`, `istio-cni`, `ztunnel`, `zone-policy`; the demonstrator cluster: below)
   stops it with a non-zero exit and the list of valid names, before anything is rendered.
-- **`plan`** lists the role's steps without touching a cluster; `install` against an unreachable
+- **`plan`** prints the role and the selected path and lists its steps without touching a cluster; `install` against an unreachable
   cluster prints the same list and refuses to continue, changing nothing.
 - Every command first checks that the zone file exists, and stops with `zone file not found:
   <path>` and a non-zero exit when it does not. `help` (or `-h`, `--help`) prints the usage and
   exits 0; any other word prints the usage and `unknown command '<word>'` on stderr and exits 2.
-- **`uninstall`** removes the releases in reverse order (`otel-gateway`, `otel-node`, `ztd-openbao`, `zone-policy`, `istio-cni`,
-  `istiod`, `istio-base`, `spire`, `spire-crds`, then the umbrella, which takes the namespaces, the
-  OpenBao volume and its bootstrap Secret with it) and
+- **`uninstall`** removes the releases in reverse order (sidecar: `otel-gateway`, `otel-node`,
+  `ztd-openbao`, `zone-policy`, `istio-cni`, `istiod`, `istio-base`, `spire`, `spire-crds`, then the
+  umbrella, which takes the namespaces, the OpenBao volume and its bootstrap Secret with it; ambient:
+  `zone-policy`, `ztunnel`, `istio-cni`, `istiod`, `istio-base`, then the umbrella) and
   removes the CRDs each release owned, including the ones Istio's `base` chart marks to be kept by
   Helm. Delete the workloads in the plane namespaces first: a pod that still mounts the SPIFFE CSI
   volume when the driver goes holds its namespace in `Terminating`.
@@ -93,11 +112,19 @@ except the umbrella:
 
 | # | Release | Chart | Values |
 |---|---|---|---|
-| 1 | `ztd-demonstrator` (in `ztd-system`) | `deployment/helm/ztd`, demonstrator role: the backends' namespace and its policies only | the zone file |
+| 1 | `ztd-demonstrator` (in `ztd-system`; `ztd` in ambient mode, below) | `deployment/helm/ztd`, demonstrator role: the backends' namespace and its policies only | the zone file |
 | 2 | `telemetry-issuers` | `deployment/helm/telemetry-issuers` (cert-manager resources) | zone facts: the zones, the server name |
 | 3 | `otel-entry` | `opentelemetry-collector` 0.176.1 | `deployment/helm/values/otel-entry.yaml` + derived values: one mutual-TLS listener and its pipelines per zone, one log file per zone on the volume `otel-entry-logs`, the Service's ports and source ranges |
 | 4 | `prometheus` | `prometheus` 29.37.0 | `deployment/helm/values/prometheus.yaml` + zone facts (retention, size bound, volume, storage class) + one silent-zone rule per zone |
 | 5 | `jaeger` | `jaeger` 4.16.1 | `deployment/helm/values/jaeger.yaml` + derived values (volume) |
+
+With `mesh.mode: ambient` (IONOS, [ADR-0018](../../docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md))
+the demonstrator cluster also runs the ambient mesh: the ambient path's six releases come first,
+its umbrella named `ztd` (the release the IONOS cluster holds, so an install upgrades it in place),
+rendering the plane namespaces and openings of the ambient path as well as the backends' namespace,
+then `istio-base`, `istiod`, `istio-cni`, `ztunnel` and `zone-policy`, then releases 2 to 5 above.
+`ztd-demonstrator` is the name without a mesh only, where on kind the demonstrator shares the cluster
+with the kind zone's `ztd`. `mesh.mode` is `none` or `ambient` there, never `sidecar`.
 
 Then, when `TELEMETRY_ZONES` names the zones, the step **`telemetry-client-certs`** (also a command of
 its own): for each `<zone>=<context>` it waits for the zone's client certificate, and creates or
@@ -165,34 +192,56 @@ carries a key under `openbao` is refused by the umbrella's values schema before 
 
 ## What the installer accepts
 
-The installer installs sidecar mode with the default, unrevisioned istiod (release 5) and the Istio
-CNI plugin with ambient off (release 6, `deployment/helm/values/istio-cni.yaml`). Of the zone
-file's mesh settings it therefore accepts only:
+The installer installs the default, unrevisioned istiod, in sidecar mode (the sidecar path, with
+the Istio CNI plugin with ambient off) or in ambient mode (the ambient path, with ztunnel). Of the
+zone file's mesh settings it therefore accepts only:
 
 | Key | Accepted |
 |---|---|
-| `mesh.mode` | `sidecar`, or absent (the umbrella's default is sidecar) |
+| `mesh.mode` | `sidecar`, or absent (the umbrella's default is sidecar), or `ambient` |
 | `mesh.revision` | empty, or absent |
 
-`plan`, `render` and `install` refuse any other value before anything is fetched, rendered or
-installed, exit non-zero and name the key, its value and the reason, for example:
+`plan`, `render`, `install` and `uninstall` refuse any other value before anything is fetched,
+rendered or installed, exit non-zero and name the key, its value and the reason, for example:
 
 ```text
-install-zone: the zone file sets mesh.revision "canary", but this installer installs the default, unrevisioned istiod in sidecar mode only; a revisioned mesh needs its own installer support
+install-zone: the zone file sets mesh.revision "canary" with mesh.mode "ambient", but this installer installs the default, unrevisioned istiod in sidecar mode (the zones) or in ambient mode (ADR-0018) only; a revisioned mesh needs its own installer support
 ```
 
-A revisioned or ambient zone would otherwise be labelled by the umbrella for an injector that is
-never installed, and the install would report success with no proxy in any plane namespace. A zone
-without a mesh (`mesh.mode: none`, such as the IONOS zone) is not installed by this installer: it
-installs the umbrella alone through `scripts/lifecycle.sh`. CI runs both refusals (a revision, and
-ambient) against copies of the kind zone file.
+A revisioned zone would otherwise be labelled by the umbrella for an injector that is never
+installed, and the install would report success with no proxy in any plane namespace. A
+participant zone without a mesh (`mesh.mode: none`) is not installed by this installer: it installs
+the umbrella alone through `scripts/lifecycle.sh`. The demonstrator role takes `none` or `ambient`. CI runs the refusals (a revision in either mode, and an unknown
+mode) against copies of the kind zone file.
+
+On the sidecar path the installer also refuses a `zone-policy` whose proxy image or status port
+differs from istiod's (the admission policy would refuse every injected pod). The ambient path
+injects no proxy and renders no admission policy, so that check does not run there.
+
+## The demonstrator cluster: the local zone copy
+
+`deployment/helm/ztd/zones/ionos.yaml` keeps the API endpoint addresses out of the repository
+(`networkPolicy.kubeApi.cidrs: []`), and the umbrella refuses the derogated zone without them. The
+operator installs from a local, uncommitted copy of the file with the two addresses filled in:
+
+```bash
+mkdir -p .dev && cp deployment/helm/ztd/zones/ionos.yaml .dev/ionos.local.yaml   # .dev/ is git-ignored; add the two /32 cidrs and the zones' egress ranges
+ZONE_VALUES=.dev/ionos.local.yaml KUBE_CONTEXT=<ionos-context> \
+  scripts/install-zone/install.sh install
+```
+
+Then `scripts/verify-ambient-mesh/verify.sh` proves the mesh (`docs/environments/ionos.md`). CI
+renders the committed file with `ZONE_OVERLAY=deployment/helm/ztd/ci/ionos.overlay.yaml`, whose
+API addresses and zones' egress range are from the documentation ranges of RFC 5737.
 
 ## The facts a zone file must carry
 
 The umbrella reads the whole file (`deployment/helm/ztd/zones/README.md`). Where the mesh runs, it
 must also state `zone.trustDomain` (a name under the DNS zone delegated to the trust framework, one per zone), the API lane
 (`networkPolicy.kubeApi.enabled: true` with its port), `cni.cilium.enabled: true` with
-`cni.cilium.version` (the Cilium version the zone is verified against), a
+`cni.cilium.version` (the Cilium version the zone is verified against) (or, for the ambient zone
+without SPIRE, the declared derogation `cni.derogation: calico-ambient` with the API addresses and
+the webhook source pods), a
 `zone.kubernetesVersion` of 1.33 or later, the control-plane namespaces in `planes.extra` and the
 openings. The other releases read these zone facts from the umbrella's defaults
 (`deployment/helm/ztd/values.yaml`) with the zone file deep-merged on top, the zone file winning, so a
@@ -205,10 +254,10 @@ by the zone file:
 | `spire` | `global.spire.trustDomain`, `global.spire.caSubject.commonName` | `zone.trustDomain` |
 | `spire` | `global.spire.clusterName` | `zone.name` |
 | `spire` | `global.spire.persistence.storageClass` | `zone.storageClass` |
-| `istiod` | `meshConfig.trustDomain` | `zone.trustDomain` |
-| `zone-policy` | `trustDomain` | `zone.trustDomain` |
-| `zone-policy` | `planes.management.namespace`, `planes.data.namespace` | `planes.management.namespace`, `planes.data.namespace` |
-| `zone-policy` | `pairs` | `allowMatrix` followed by `intraPlanePairs`, each row in the pair shape of `zone-policy` (below) |
+| `istiod` | `meshConfig.trustDomain` | `zone.trustDomain` (both paths) |
+| `zone-policy` | `trustDomain` | `zone.trustDomain` (both paths; the ambient path also sets the literal `spire.enabled: false`, and `lanePorts.allowMatrix`, `lanePorts.namespaces.management`, `lanePorts.namespaces.data` from `allowMatrix`, `planes.management.namespace`, `planes.data.namespace`) |
+| `zone-policy` | `planes.management.namespace`, `planes.data.namespace` | `planes.management.namespace`, `planes.data.namespace` (both paths) |
+| `zone-policy` | `pairs` | `allowMatrix` followed by `intraPlanePairs`, each row in the pair shape of `zone-policy` (below; both paths) |
 | `ztd-openbao` | `managementNamespace`, `openbao.global.namespace` (and its release namespace) | `planes.management.namespace` |
 | `ztd-openbao` | `openbao.server.dataStorage.storageClass` | `zone.storageClass` |
 | `ztd-openbao` | `cilium.enabled` | `cni.cilium.enabled` |
@@ -272,6 +321,9 @@ charts come from `https://spiffe.github.io/helm-charts-hardened/` and are checke
 sha256. The Istio 1.31 charts are not in Istio's Helm repository or OCI registry; they come from
 the release archive `istio-1.31.1-linux-amd64.tar.gz`, checked against its published sha256. An
 upgrade changes a version and its digest here and reruns `scripts/verify-mesh-identity/verify.sh`.
+The ambient path has its own pin, `ISTIO_AMBIENT_VERSION` 1.31.4 (the release of the security
+advisory of 6 Nov 2026) with `ISTIO_AMBIENT_ARCHIVE_SHA256`; the zones keep 1.31.1 until their own
+upgrade. An upgrade of the ambient pin reruns `scripts/verify-ambient-mesh/verify.sh`.
 
 ## Tools
 

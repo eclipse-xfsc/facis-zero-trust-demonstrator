@@ -1,0 +1,7 @@
+# Refused by values.schema.json: an entry source range wider than /16 (here a /8) is refused like
+# 0.0.0.0/0 (observabilityBackends.entry.sourceRanges, prefix /16 to /32). The same file with a /16
+# renders.
+# expect: at '/observabilityBackends/entry/sourceRanges/0': '10.0.0.0/8' does not match
+observabilityBackends:
+  entry:
+    sourceRanges: ["10.0.0.0/8"]

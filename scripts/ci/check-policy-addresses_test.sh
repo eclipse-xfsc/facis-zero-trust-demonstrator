@@ -4,7 +4,12 @@
 # the umbrella, an ipBlock to the API server's address) is reported, naming the zone file and the
 # policy; an address with a port, an IPv6 address starting with "::" and Istio's negated block keys
 # (notIpBlocks, notRemoteIpBlocks) fail, while host names and SPIFFE principals pass; the committed
-# zone files pass. Every input is written to a temporary directory.
+# zone files pass; the demonstrator cluster's declared addresses pass, and an address anywhere else
+# in its rendering fails, whatever its annotations, and a declared address in a rule of other ports or
+# in a policy of another pod selector than the chart's fails too; an overlay that sets more than the
+# two address keys, writes one as a dotted key, brings a key in by a merge key or holds a second
+# document is refused by the check and by the installer; --overlay without --zone is refused; a
+# missing render overlay fails its zone. Every input is written to a temporary directory.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -119,6 +124,287 @@ expect "a host name with a port and a SPIFFE principal pass" 0 'planted: 2 polic
 
 # 4. The committed zone files and the CI zone file.
 expect "every committed zone file passes" 0 'no policy of any zone names an address'
+
+# 5. The declared addresses. The demonstrator cluster's zone file, rendered with its overlay as the
+#    installer renders it, passes with the API lane and the probe opening under its derogation and the
+#    entry's source ranges reported as DECLARED, and exactly those. Each declared entry is an exact
+#    (release, namespace, name, annotations, podSelector, direction, the rule's ports, cidr) read
+#    against the zone facts, so an address anywhere
+#    else fails, whatever its annotations: a planted ipBlock in an allow-matrix lane; one in a
+#    derogated opening that names no address (controlPlaneWebhooks); an except list in a declared
+#    one; a declared-bypass annotation on an allow-matrix policy; the same annotations on an
+#    AuthorizationPolicy; 0.0.0.0/0 under a declared-bypass or a probe annotation in a policy of
+#    another name (the security review's repro), as the probe opening's cidr, as an extra egress entry
+#    of the API lane and among the entry's source ranges; an ingress ipBlock on the egress-only API
+#    lane; a second, port-less rule of the API lane, an extra port, an endPort and another
+#    podSelector there; ports on the probe opening, whose rule names none (every port, ADR-0018); the
+#    entry's ingress without its listeners' ports or to every pod; the API lane copied into a
+#    data-plane namespace; the entry's ingress read against a participant zone; a rendered manifest
+#    checked without its zone file; and a participant's export egress on another port or from every
+#    pod of its namespace.
+ionos=$root/deployment/helm/ztd/zones/ionos.yaml
+overlay=$root/deployment/helm/ztd/ci/ionos.overlay.yaml
+facts=(--zone "$ionos" --overlay "$overlay")
+expect "the demonstrator cluster passes, its API lane declared under the derogation" 0 \
+  "DECLARED [^ ]*ionos.yaml: ztd NetworkPolicy ztd-mgmt/allow-kube-api-egress: key ipBlock at spec\.egress\.0\.to\.0\.ipBlock, declared opening kubeApi under the derogation calico-ambient" \
+  "$ionos"
+expect "the demonstrator cluster passes, its probe opening declared under the derogation" 0 \
+  "DECLARED [^ ]*ionos.yaml: ztd NetworkPolicy ztd-data/allow-ambient-hostprobes: address 169\.254\.7\.127/32 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr" \
+  "$ionos"
+expect "the demonstrator cluster passes, the entry's source ranges declared as the observability bypass" 0 \
+  "DECLARED [^ ]*ionos.yaml: ztd NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: key ipBlock .*declared bypass observability-export" \
+  "$ionos"
+# The exact DECLARED set of the demonstrator cluster: no more, no fewer.
+"$check" "$ionos" >"$work/log" 2>&1 || true
+sed -n 's/^DECLARED [^ ]*ionos\.yaml: \(.*\), declared .*/\1/p' "$work/log" | sort >"$work/declared"
+sort >"$work/declared.want" <<'WANT'
+ztd NetworkPolicy istio-system/allow-kube-api-egress: address 192.0.2.10/32 at spec.egress.0.to.0.ipBlock.cidr
+ztd NetworkPolicy istio-system/allow-kube-api-egress: address 192.0.2.11/32 at spec.egress.0.to.1.ipBlock.cidr
+ztd NetworkPolicy istio-system/allow-kube-api-egress: key ipBlock at spec.egress.0.to.0.ipBlock
+ztd NetworkPolicy istio-system/allow-kube-api-egress: key ipBlock at spec.egress.0.to.1.ipBlock
+ztd NetworkPolicy ztd-data/allow-ambient-hostprobes: address 169.254.7.127/32 at spec.ingress.0.from.0.ipBlock.cidr
+ztd NetworkPolicy ztd-data/allow-ambient-hostprobes: key ipBlock at spec.ingress.0.from.0.ipBlock
+ztd NetworkPolicy ztd-mgmt/allow-ambient-hostprobes: address 169.254.7.127/32 at spec.ingress.0.from.0.ipBlock.cidr
+ztd NetworkPolicy ztd-mgmt/allow-ambient-hostprobes: key ipBlock at spec.ingress.0.from.0.ipBlock
+ztd NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 192.0.2.10/32 at spec.egress.0.to.0.ipBlock.cidr
+ztd NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 192.0.2.11/32 at spec.egress.0.to.1.ipBlock.cidr
+ztd NetworkPolicy ztd-mgmt/allow-kube-api-egress: key ipBlock at spec.egress.0.to.0.ipBlock
+ztd NetworkPolicy ztd-mgmt/allow-kube-api-egress: key ipBlock at spec.egress.0.to.1.ipBlock
+ztd NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: address 198.51.100.0/24 at spec.ingress.0.from.0.ipBlock.cidr
+ztd NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: key ipBlock at spec.ingress.0.from.0.ipBlock
+WANT
+if cmp -s "$work/declared" "$work/declared.want"; then echo "ok    the demonstrator cluster declares exactly its API lane, its probe openings and the entry's source range"
+else
+  diff "$work/declared.want" "$work/declared" >"$work/log" || true
+  fail "the demonstrator cluster declares exactly its API lane, its probe openings and the entry's source range" "the DECLARED set differs (< wanted, > got)"
+fi
+
+mkdir -p "$work/ionos"
+helm template ztd "$root/deployment/helm/ztd" -n ztd-system -f "$ionos" -f "$overlay" >"$work/ionos/ztd.yaml"
+# plant <case>: the ionos rendering of the release ztd with one case planted, into $work/<case>/ztd.yaml.
+plant() {
+  mkdir -p "$work/$1"
+  python3 - "$work/ionos/ztd.yaml" "$work/$1/ztd.yaml" "$1" <<'PY'
+import copy, sys, yaml
+src, out, case = sys.argv[1:]
+docs = [d for d in yaml.safe_load_all(open(src)) if d]
+def find(kind, ns, name):
+    for d in docs:
+        if d["kind"] == kind and d["metadata"].get("namespace") == ns and d["metadata"]["name"] == name:
+            return d
+    sys.exit(f"the test found no {kind} {ns}/{name} to plant in")
+def policy(ns, name, annotations, ingress=None, egress=None):
+    spec = {"podSelector": {}, "policyTypes": [t for t, r in (("Ingress", ingress), ("Egress", egress)) if r]}
+    if ingress:
+        spec["ingress"] = ingress
+    if egress:
+        spec["egress"] = egress
+    docs.append({"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
+                 "metadata": {"name": name, "namespace": ns, "annotations": annotations}, "spec": spec})
+WIDE = {"ipBlock": {"cidr": "0.0.0.0/0"}}
+if case == "lane":
+    find("NetworkPolicy", "ztd-mgmt", "allow-pdp-adapter-to-tsa-ingress")["spec"]["ingress"][0]["from"].append({"ipBlock": {"cidr": "10.0.0.0/8"}})
+elif case == "webhook":
+    find("NetworkPolicy", "istio-system", "allow-control-plane-webhooks-istiod")["spec"]["ingress"][0]["from"].append({"ipBlock": {"cidr": "10.0.0.0/8"}})
+elif case == "except":
+    find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")["spec"]["egress"][0]["to"][0]["ipBlock"]["except"] = ["192.0.2.12/32"]
+elif case == "matrix-bypass":
+    d = find("NetworkPolicy", "ztd-mgmt", "allow-pdp-adapter-to-tsa-ingress")
+    d["metadata"]["annotations"]["ztd.facis.io/declared-bypass"] = "observability-export"
+    d["spec"]["ingress"][0]["from"].append({"ipBlock": {"cidr": "10.0.0.0/8"}})
+elif case == "authorization":
+    docs.append({"apiVersion": "security.istio.io/v1", "kind": "AuthorizationPolicy",
+                 "metadata": {"name": "planted", "namespace": "ztd-mgmt", "annotations": {
+                     "ztd.facis.io/derogation": "calico-ambient", "ztd.facis.io/declared-opening": "kubeApi",
+                     "ztd.facis.io/declared-bypass": "observability-export"}},
+                 "spec": {"action": "ALLOW", "rules": [{"from": [{"source": {"ipBlocks": ["10.0.0.0/8"]}}]}]}})
+elif case == "wide-bypass":
+    policy("ztd-data", "anything", {"ztd.facis.io/declared-bypass": "observability-export"},
+           ingress=[{"from": [WIDE]}], egress=[{"to": [WIDE]}])
+elif case == "wide-probe-name":
+    policy("ztd-mgmt", "probes-wide", {"ztd.facis.io/derogation": "calico-ambient",
+                                       "ztd.facis.io/declared-opening": "ambientHostProbes"}, ingress=[{"from": [WIDE]}])
+elif case == "wide-probe":
+    find("NetworkPolicy", "ztd-data", "allow-ambient-hostprobes")["spec"]["ingress"][0]["from"][0]["ipBlock"]["cidr"] = "0.0.0.0/0"
+elif case == "api-wide":
+    find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")["spec"]["egress"][0]["to"].append(WIDE)
+elif case == "api-ingress":
+    d = find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")
+    d["spec"]["policyTypes"].append("Ingress")
+    d["spec"]["ingress"] = [{"from": [{"ipBlock": {"cidr": "10.0.0.0/8"}}]}]
+elif case == "entry-wide":
+    find("NetworkPolicy", "ztd-observability", "allow-telemetry-entry-ingress")["spec"]["ingress"][0]["from"].append(WIDE)
+elif case == "api-no-ports":
+    find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")["spec"]["egress"].append({"to": [{"ipBlock": {"cidr": "192.0.2.10/32"}}]})
+elif case == "api-other-port":
+    find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")["spec"]["egress"][0]["ports"].append({"port": 22, "protocol": "TCP"})
+elif case == "api-end-port":
+    find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")["spec"]["egress"][0]["ports"][0]["endPort"] = 65535
+elif case == "api-selector":
+    find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress")["spec"]["podSelector"] = {"matchLabels": {"app": "x"}}
+elif case == "probe-ports":
+    find("NetworkPolicy", "ztd-data", "allow-ambient-hostprobes")["spec"]["ingress"][0]["ports"] = [{"port": 8080, "protocol": "TCP"}]
+elif case == "entry-no-ports":
+    del find("NetworkPolicy", "ztd-observability", "allow-telemetry-entry-ingress")["spec"]["ingress"][0]["ports"]
+elif case == "entry-selector":
+    find("NetworkPolicy", "ztd-observability", "allow-telemetry-entry-ingress")["spec"]["podSelector"] = {}
+elif case == "api-foreign-ns":
+    d = copy.deepcopy(find("NetworkPolicy", "ztd-mgmt", "allow-kube-api-egress"))
+    d["metadata"]["namespace"] = "ztd-data"
+    docs.append(d)
+else:
+    sys.exit(f"unknown case {case}")
+yaml.safe_dump_all(docs, open(out, "w"), sort_keys=False)
+PY
+}
+# planted <case> <title> <pattern>: the case fails against the demonstrator cluster's facts.
+planted() {
+  plant "$1"
+  expect "$2" 1 "$3" --manifest planted "${facts[@]}" "$work/$1/ztd.yaml"
+}
+F='FAIL planted: ztd'
+planted lane "an ipBlock planted in an allow-matrix lane of the demonstrator cluster fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress: key ipBlock"
+planted webhook "an ipBlock in a derogated opening that names no address fails" \
+  "$F NetworkPolicy istio-system/allow-control-plane-webhooks-istiod: key ipBlock"
+planted except "an except list in the declared API lane fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 192\.0\.2\.12/32 at spec\.egress\.0\.to\.0\.ipBlock\.except\.0"
+planted matrix-bypass "a declared-bypass annotation on an allow-matrix policy declares nothing" \
+  "$F NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress: key ipBlock"
+planted authorization "the declaring annotations on an AuthorizationPolicy declare nothing" \
+  "$F AuthorizationPolicy ztd-mgmt/planted: key ipBlocks"
+planted wide-bypass "0.0.0.0/0 both ways in a data-plane policy of another name under the bypass annotation fails" \
+  "$F NetworkPolicy ztd-data/anything: address 0\.0\.0\.0/0 at spec\.egress\.0\.to\.0\.ipBlock\.cidr"
+planted wide-probe-name "0.0.0.0/0 under the probe opening's annotations in a policy of another name fails" \
+  "$F NetworkPolicy ztd-mgmt/probes-wide: address 0\.0\.0\.0/0 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr"
+planted wide-probe "0.0.0.0/0 as the probe opening's cidr fails" \
+  "$F NetworkPolicy ztd-data/allow-ambient-hostprobes: address 0\.0\.0\.0/0 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr"
+planted api-wide "an extra 0.0.0.0/0 egress entry in the declared API lane fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 0\.0\.0\.0/0 at spec\.egress\.0\.to\.2\.ipBlock\.cidr"
+planted api-ingress "an ingress ipBlock on the egress-only API lane fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 10\.0\.0\.0/8 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr"
+planted entry-wide "0.0.0.0/0 among the entry's source ranges fails" \
+  "$F NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: address 0\.0\.0\.0/0 at spec\.ingress\.0\.from\.1\.ipBlock\.cidr"
+planted api-no-ports "a second egress rule of the API lane to an API address on every port fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 192\.0\.2\.10/32 at spec\.egress\.1\.to\.0\.ipBlock\.cidr"
+planted api-other-port "the API lane on a port beside networkPolicy.kubeApi.ports fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 192\.0\.2\.10/32 at spec\.egress\.0\.to\.0\.ipBlock\.cidr"
+planted api-end-port "the API lane widened to a port range (endPort) fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: address 192\.0\.2\.10/32 at spec\.egress\.0\.to\.0\.ipBlock\.cidr"
+planted api-selector "the API lane with another podSelector than the chart's fails" \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: key ipBlock at spec\.egress\.0\.to\.0\.ipBlock"
+planted probe-ports "the probe opening's rule naming ports is not the chart's (it is on every port, ADR-0018) and fails" \
+  "$F NetworkPolicy ztd-data/allow-ambient-hostprobes: address 169\.254\.7\.127/32 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr"
+planted entry-no-ports "the entry's ingress on every port, not its listeners, fails" \
+  "$F NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: address 198\.51\.100\.0/24 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr"
+planted entry-selector "the entry's ingress to every pod of the namespace, not the entry's, fails" \
+  "$F NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: address 198\.51\.100\.0/24 at spec\.ingress\.0\.from\.0\.ipBlock\.cidr"
+planted api-foreign-ns "the API lane copied into a data-plane namespace fails there" \
+  "$F NetworkPolicy ztd-data/allow-kube-api-egress: key ipBlock at spec\.egress\.0\.to\.0\.ipBlock"
+expect "the entry's ingress read against a participant zone's facts fails" 1 \
+  "$F NetworkPolicy ztd-observability/allow-telemetry-entry-ingress: address 198\.51\.100\.0/24" \
+  --manifest planted --zone "$root/deployment/helm/ztd/zones/zone-a.yaml" "$work/ionos/ztd.yaml"
+expect "the demonstrator cluster's rendering checked without its zone file declares nothing" 1 \
+  "$F NetworkPolicy ztd-mgmt/allow-kube-api-egress: key ipBlock" --manifest planted "$work/ionos/ztd.yaml"
+expect "the same rendering with its zone facts and no planted address passes" 0 \
+  'planted: [0-9]+ policies, no address but the declared ones' --manifest planted "${facts[@]}" "$work/ionos/ztd.yaml"
+
+# A participant zone's export egress to the entry's address (a /32, telemetryExport.entry.address) is
+# declared against its own facts, and fails against the demonstrator cluster's or with another address.
+mkdir -p "$work/participant"
+python3 - "$root/deployment/helm/ztd/zones/zone-a.yaml" "$work/participant/zone.yaml" <<'PY'
+import sys, yaml
+zone = yaml.safe_load(open(sys.argv[1]))
+zone["telemetryExport"]["entry"]["address"] = "192.0.2.20/32"
+yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
+PY
+helm template ztd "$root/deployment/helm/ztd" -n ztd-system -f "$work/participant/zone.yaml" >"$work/participant/ztd.yaml"
+expect "a participant zone's export egress to the entry's /32 is declared against its own facts" 0 \
+  "DECLARED planted: ztd NetworkPolicy ztd-mgmt/allow-telemetry-export-egress: address 192\.0\.2\.20/32 at spec\.egress\.0\.to\.0\.ipBlock\.cidr, declared bypass observability-export" \
+  --manifest planted --zone "$work/participant/zone.yaml" "$work/participant/ztd.yaml"
+expect "the same export egress read against the demonstrator cluster's facts fails" 1 \
+  "$F NetworkPolicy ztd-mgmt/allow-telemetry-export-egress: address 192\.0\.2\.20/32" \
+  --manifest planted "${facts[@]}" "$work/participant/ztd.yaml"
+# exportcase <name> <python statement on d, the export policy>: the participant rendering of the release
+# ztd with it changed, into $work/participant/<name>/ztd.yaml.
+exportcase() {
+  mkdir -p "$work/participant/$1"
+  python3 - "$work/participant/ztd.yaml" "$work/participant/$1/ztd.yaml" "$2" <<'PY'
+import sys, yaml
+src, out, change = sys.argv[1:]
+docs = [d for d in yaml.safe_load_all(open(src)) if d]
+d = next(x for x in docs if x["kind"] == "NetworkPolicy" and x["metadata"]["name"] == "allow-telemetry-export-egress")
+exec(change)
+yaml.safe_dump_all(docs, open(out, "w"), sort_keys=False)
+PY
+}
+exportcase other-port 'd["spec"]["egress"][0]["ports"] = [{"port": 4318, "protocol": "TCP"}]'
+expect "an export egress on another port than the entry's fails" 1 \
+  "$F NetworkPolicy ztd-mgmt/allow-telemetry-export-egress: address 192\.0\.2\.20/32" \
+  --manifest planted --zone "$work/participant/zone.yaml" "$work/participant/other-port/ztd.yaml"
+exportcase selector 'd["spec"]["podSelector"] = {}'
+expect "an export egress from every pod of the namespace, not the gateway's, fails" 1 \
+  "$F NetworkPolicy ztd-mgmt/allow-telemetry-export-egress: address 192\.0\.2\.20/32" \
+  --manifest planted --zone "$work/participant/zone.yaml" "$work/participant/selector/ztd.yaml"
+sed -i 's#192\.0\.2\.20/32#192.0.2.21/32#' "$work/participant/ztd.yaml"
+expect "an export egress to another address than the entry's fails" 1 \
+  "$F NetworkPolicy ztd-mgmt/allow-telemetry-export-egress: address 192\.0\.2\.21/32" \
+  --manifest planted --zone "$work/participant/zone.yaml" "$work/participant/ztd.yaml"
+
+# 6. A render overlay sets only the two address keys. The list is held once
+#    (scripts/install-zone/overlay-keys.py) and both of its readers refuse the same overlays: the
+#    check's --overlay (render-zones.sh's overlay_keys) and the installer's ZONE_OVERLAY, before it
+#    renders anything. Refused: a key outside the list (zone.role), mesh.mode, the allowed path written
+#    as one dotted key, mesh.mode brought in by a YAML merge key, and a second document.
+mkdir -p "$work/overlays"
+cat "$overlay" >"$work/overlays/other.yaml"
+printf 'zone:\n  role: participant\n' >>"$work/overlays/other.yaml"
+cat "$overlay" >"$work/overlays/mode.yaml"
+printf 'mesh:\n  mode: sidecar\n' >>"$work/overlays/mode.yaml"
+printf '%s\n' "networkPolicy.kubeApi.cidrs: ['0.0.0.0/0']" >"$work/overlays/dotted.yaml"
+cat "$overlay" >"$work/overlays/merge.yaml"
+printf '%s\n' '<<: {mesh: {mode: sidecar}}' >>"$work/overlays/merge.yaml"
+cat "$overlay" >"$work/overlays/second.yaml"
+printf -- '---\nmesh:\n  mode: sidecar\n' >>"$work/overlays/second.yaml"
+# refused <case> <title> <pattern>: both readers refuse the overlay, naming why.
+refused() {
+  local file=$work/overlays/$1.yaml title=$2 pattern=$3
+  expect "$title: refused by the check" 2 "$pattern" \
+    --manifest planted --zone "$ionos" --overlay "$file" "$work/ionos/ztd.yaml"
+  if ZONE_VALUES=$ionos ZONE_OVERLAY=$file RENDER_DIR=$work/overlays/$1-render \
+      "$root/scripts/install-zone/install.sh" render zone-policy >"$work/log" 2>&1; then
+    fail "$title: refused by the installer" "rendered"
+  elif ! grep -qE -- "$pattern" "$work/log"; then
+    fail "$title: refused by the installer" "refused, but the output does not match /$pattern/"
+  elif [ -e "$work/overlays/$1-render" ] && [ -n "$(ls -A "$work/overlays/$1-render")" ]; then
+    fail "$title: refused by the installer" "it rendered into the render directory before refusing"
+  else echo "ok    $title: refused by the installer"; fi
+}
+only='an overlay may set only networkPolicy\.kubeApi\.cidrs, observabilityBackends\.entry\.sourceRanges'
+refused other "an overlay that sets a key outside the list" "sets zone\.role; $only"
+refused mode "an overlay that sets mesh.mode" "sets mesh\.mode; $only"
+refused dotted "an overlay that writes an allowed path as one dotted key" \
+  "sets the key 'networkPolicy\.kubeApi\.cidrs' at the top \(a key may not hold a \"\.\"\)"
+refused merge "an overlay that brings mesh.mode in through a merge key" "sets mesh\.mode; $only"
+refused second "an overlay of two YAML documents" "holds 2 YAML documents"
+expect "the CI overlay itself is accepted by the check" 0 'planted: [0-9]+ policies, no address but the declared ones' \
+  --manifest planted --zone "$ionos" --overlay "$overlay" "$work/ionos/ztd.yaml"
+
+# 7. The usage errors of --manifest: --overlay without --zone.
+expect "--overlay without --zone is refused" 2 '^--overlay needs --zone$' \
+  --manifest planted --overlay "$overlay" "$work/ionos/ztd.yaml"
+
+# 8. The render overlay of zones/ionos.yaml missing: the zone is reported, naming the overlay, on a copy
+#    of the tree without it (the committed overlay is never touched).
+mkdir -p "$work/tree/scripts" "$work/tree/deployment/helm"
+cp -r "$root/scripts/ci" "$root/scripts/install-zone" "$root/scripts/tools" "$work/tree/scripts/"
+cp -r "$root/deployment/helm/ztd" "$work/tree/deployment/helm/"
+rm "$work/tree/deployment/helm/ztd/ci/ionos.overlay.yaml"
+if "$work/tree/scripts/ci/check-policy-addresses.sh" "$work/tree/deployment/helm/ztd/zones/ionos.yaml" >"$work/log" 2>&1; then
+  fail "a missing render overlay fails the zone, naming it" "exit 0"
+elif ! grep -q 'FAIL deployment/helm/ztd/zones/ionos\.yaml: the render overlay deployment/helm/ztd/ci/ionos\.overlay\.yaml is missing' "$work/log"; then
+  fail "a missing render overlay fails the zone, naming it" "the output does not name the missing overlay"
+else echo "ok    a missing render overlay fails the zone, naming it"; fi
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures case(s) failed"

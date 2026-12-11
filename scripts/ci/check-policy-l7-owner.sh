@@ -15,7 +15,13 @@
 #     Cilium's Envoy proxy; the charts render none);
 #   - a rendered allow-matrix policy (a NetworkPolicy annotated ztd.facis.io/allow-matrix, or an
 #     AuthorizationPolicy annotated ztd.facis.io/pair) without the annotation ztd.facis.io/l7-owner, or with
-#     a value other than sidecar or none.
+#     another value than the render's mesh mode allows for its row. Under mesh.mode sidecar a row records
+#     sidecar, and none only where the row says none: the DNS bypass workloads-to-dns (plaintext to the
+#     cluster resolver, outside the mesh) and an allowMatrix row of the zone facts with l7Owner none.
+#     Under mesh.mode ambient (the demonstrator cluster, zones/ionos.yaml, rendered as the installer
+#     renders it) there is no sidecar and no waypoint, ztunnel decides on L4 only, and every
+#     allow-matrix policy, the umbrella's, zone-policy's allow-<name> and its lane-port policies,
+#     records none; so does every one under mesh.mode none (no proxy at all).
 # Each finding names the zone file, the release, the policy's kind, namespace and name, and what it found.
 # On success it lists every rendered allow-matrix policy with its owner.
 # The zone's admission rule l7-owner-is-the-mesh (zone-policy) refuses the same fields on the cluster,
@@ -24,8 +30,9 @@
 #
 #   scripts/ci/check-policy-l7-owner.sh [zone-file...]
 #       the zone files given, or by default the shipped ones and the CI zone file
-#   scripts/ci/check-policy-l7-owner.sh --manifest <label> <rendered-file>...
-#       check rendered manifests as they stand, named <label> in the report (the test uses it)
+#   scripts/ci/check-policy-l7-owner.sh --manifest <label> --mode sidecar|ambient|none <rendered-file>...
+#       check rendered manifests as they stand, rendered in that mesh mode, named <label> in the report
+#       (the test uses it); without zone facts, under sidecar only workloads-to-dns may record none
 #
 # Exit status: 0 when no Cilium object sends traffic to Cilium's L7 proxy and every allow-matrix policy
 # names its owner,
@@ -40,18 +47,27 @@ umbrella=$root/deployment/helm/ztd
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# scan <label> <file>...: one FAIL line per finding and one OWNER line per allow-matrix policy on
-# stdout, then a summary line "<n> Cilium objects, <m> allow-matrix policies"; exit 1 on a finding.
+# scan <label> <mode> <zone facts or -> <file>...: one FAIL line per finding and one OWNER line per
+# allow-matrix policy on stdout, then a summary line "<n> Cilium objects, <m> allow-matrix policies";
+# exit 1 on a finding. The zone facts are a merged values file (render_values), or - for none.
 scan() {
   python3 - "$@" <<'PY'
 import sys, yaml
-label, files = sys.argv[1], sys.argv[2:]
+label, mode, facts_file, files = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 CILIUM = {"CiliumNetworkPolicy", "CiliumClusterwideNetworkPolicy"}
 ENVOY = {"CiliumEnvoyConfig", "CiliumClusterwideEnvoyConfig"}
 L7 = ("http", "kafka", "l7", "l7proto")
 PROXY = ("listener", "serverNames", "terminatingTLS", "originatingTLS")
 DIRECTIONS = ("ingress", "egress", "ingressDeny", "egressDeny")
-OWNERS = {"sidecar", "none"}
+# The owner each row must record in this mode: none without a sidecar (ambient, none); under sidecar,
+# sidecar but for the rows that say none.
+facts = (yaml.safe_load(open(facts_file)) or {}) if facts_file != "-" else {}
+NONE_ROWS = {"workloads-to-dns"} | {r.get("name") for r in (facts.get("allowMatrix") or [])
+                                    if isinstance(r, dict) and r.get("l7Owner") == "none"}
+def wanted(row):
+    if mode != "sidecar":
+        return "none"
+    return "none" if row in NONE_ROWS else "sidecar"
 cilium = matrix = bad = 0
 for f in files:
     release = f.rsplit("/", 1)[-1].removesuffix(".yaml")
@@ -99,8 +115,9 @@ for f in files:
             if owner is None:
                 print(f"FAIL {label}: {release} {name}: allow-matrix policy of {row} without the annotation ztd.facis.io/l7-owner")
                 bad += 1
-            elif owner not in OWNERS:
-                print(f"FAIL {label}: {release} {name}: allow-matrix policy of {row} names the L7 owner {owner!r}, not sidecar or none")
+            elif owner != wanted(row):
+                print(f"FAIL {label}: {release} {name}: allow-matrix policy of {row} names the L7 owner {owner!r}, "
+                      f"not {wanted(row)!r} as its row does under mesh.mode {mode}")
                 bad += 1
             else:
                 print(f"OWNER {label}: {release} {name} ({row}): {owner}")
@@ -109,7 +126,8 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-# report <label> <mode text> <file>...: prints the findings, or the owners and a summary line; status of scan
+# report <label> <mode text> <mode> <zone facts or -> <file>...: prints the findings, or the owners
+# and a summary line; status of scan
 report() {
   local label=$1 what=$2 out rc
   shift 2
@@ -123,9 +141,11 @@ report() {
 }
 
 if [ "${1:-}" = --manifest ]; then
-  [ $# -ge 3 ] || { echo "usage: $0 --manifest <label> <rendered-file>..." >&2; exit 2; }
-  label=$2; shift 2
-  report "$label" "" "$@"
+  usage="usage: $0 --manifest <label> --mode sidecar|ambient|none <rendered-file>..."
+  if [ $# -lt 5 ] || [ "$3" != --mode ]; then echo "$usage" >&2; exit 2; fi
+  case $4 in sidecar|ambient|none) ;; *) echo "$usage" >&2; exit 2;; esac
+  label=$2; mode=$4; shift 4
+  report "$label" "" "$mode" - "$@"
   exit $?
 fi
 case ${1:-} in -*) echo "unknown option: $1" >&2; exit 2;; esac
@@ -141,7 +161,8 @@ for zone in "${zones[@]}"; do
     echo "FAIL $label: $render_error"
     failures=$((failures + 1)); continue
   fi
-  report "$label" " (mesh.mode $render_mode, rendered by $render_releases)" "${render_files[@]}" || failures=$((failures + 1))
+  report "$label" " (mesh.mode $render_mode${render_overlay:+, with ${render_overlay#"$root"/}}, rendered by $render_releases)" \
+    "$render_mode" "$render_values" "${render_files[@]}" || failures=$((failures + 1))
 done
 if [ "$failures" -gt 0 ]; then
   echo "$failures zone file(s) render a Cilium object that sends traffic to Cilium's L7 proxy, or an allow-matrix policy without its L7 owner" >&2

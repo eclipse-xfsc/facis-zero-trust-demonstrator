@@ -3,8 +3,9 @@ The chart's own use of the hook-weight scheme, band "verification": after instal
 Job reads the layout back through the API and fails the release when a plane namespace, its
 plane label, its mesh label or its default-deny policy is missing, or when a control-plane
 namespace (a planes.extra entry with mesh: false) carries an injection label: SPIRE and istiod
-must never receive a sidecar. On the demonstrator cluster it checks the backends' namespace instead:
-its role label, no plane or mesh label, and its default deny. It runs in the release
+must never receive a sidecar. On the demonstrator cluster it also checks the backends' namespace:
+its role label, no plane or mesh label, and its default deny; without a mesh (mesh.mode none) that
+namespace is the only one, in ambient mode (ADR-0018) it follows the plane namespaces. It runs in the release
 namespace, outside the default-deny, with read-only access to namespaces and network policies.
 */ -}}
 {{- if .Values.verification.enabled }}
