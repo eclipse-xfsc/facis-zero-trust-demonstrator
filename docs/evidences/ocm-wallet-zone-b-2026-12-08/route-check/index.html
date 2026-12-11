@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../../img/favicon.ico" />
+    <title>Zero Trust Connector routing (ZT-26) on zerotrust-b, role ingress - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../../css/theme.css" />
+    <link rel="stylesheet" href="../../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Zero Trust Connector routing (ZT-26) on zerotrust-b, role ingress";
+        var mkdocs_page_input_path = "evidences/ocm-wallet-zone-b-2026-12-08/route-check.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Zero Trust Connector routing (ZT-26) on zerotrust-b, role ingress</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/ocm-wallet-zone-b-2026-12-08/route-check.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="zero-trust-connector-routing-zt-26-on-zerotrust-b-role-ingress">Zero Trust Connector routing (ZT-26) on zerotrust-b, role ingress<a class="headerlink" href="#zero-trust-connector-routing-zt-26-on-zerotrust-b-role-ingress" title="Permanent link">&para;</a></h1>
+<p>Run 20261208T170915Z-14947, started 2026-12-08T17:09:15Z, commit ccec0e888ffd6d36d0381227ca70ed726edfc875 (working tree modified).
+Zone file: deployment/helm/ztd/zones/zone-b.yaml; route namespace ztd-data; trust domain zone-b.trust.facis.cloud.</p>
+<h2 id="stand-ins">stand-ins<a class="headerlink" href="#stand-ins" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: the caller (service account backend) and the impostor (route-impostor, same labels) are ready in ztd-data</li>
+</ul>
+<h2 id="direct-path">direct-path<a class="headerlink" href="#direct-path" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: the caller's direct https attempt at <address>:443, around the gateway, is dropped by the network layer
+  outcome: denied(28); probe window 2026-12-08T17:09:39Z..2026-12-08T17:09:49Z; Hubble: Dec  8 17:09:47.844: ztd-data/route-backend:33598 (ID:5190) &lt;&gt; <address>:443 (world) Policy denied DROPPED (TCP Flags: SYN)</li>
+<li>PASS: the caller cannot reach ztd-m3-b/ztd-connector:8080/http directly (dropped by the network layer)
+  outcome: denied(28); probe window 2026-12-08T17:10:18Z..2026-12-08T17:10:42Z; Hubble: Dec  8 17:10:36.488: ztd-data/route-backend:50238 (ID:5190) &lt;&gt; ztd-m3-b/ztd-connector-7f5b8cf56d-gzdbj:8080 (ID:9004) Policy denied DROPPED (TCP Flags: SYN)</li>
+<li>PASS: the caller cannot reach ztd-m3-b/ztd-guard:8080/http directly (dropped by the network layer)
+  outcome: denied(28); probe window 2026-12-08T17:11:11Z..2026-12-08T17:11:36Z; Hubble: Dec  8 17:11:30.116: ztd-data/route-backend:40508 (ID:5190) &lt;&gt; ztd-m3-b/ztd-guard-69ffdd4ff5-vxz9h:8080 (ID:41181) Policy denied DROPPED (TCP Flags: SYN)</li>
+<li>PASS: the caller cannot reach ztd-m3-b/ztd-participant:8080/http directly (dropped by the network layer)
+  outcome: denied(28); probe window 2026-12-08T17:12:05Z..2026-12-08T17:12:29Z; Hubble: Dec  8 17:12:23.588: ztd-data/route-backend:47734 (ID:5190) &lt;&gt; ztd-m3-b/ztd-participant-bfcfb4ff8-zkrr9:8080 (ID:1289) Policy denied DROPPED (TCP Flags: SYN)</li>
+<li>PASS: the caller cannot reach ztd-m3-b/ztd-protected-resource:8080/http directly (dropped by the network layer)
+  outcome: denied(28); probe window 2026-12-08T17:12:58Z..2026-12-08T17:13:22Z; Hubble: Dec  8 17:13:16.868: ztd-data/route-backend:59580 (ID:5190) &lt;&gt; ztd-m3-b/ztd-protected-resource-688bd9f4f7-wk8hg:8080 (ID:35979) Policy denied DROPPED (TCP Flags: SYN)</li>
+<li>PASS: the caller cannot reach ztd-m3-b/ztd-token-store:8080/http directly (dropped by the network layer)
+  outcome: denied(28); probe window 2026-12-08T17:13:50Z..2026-12-08T17:14:15Z; Hubble: Dec  8 17:14:09.188: ztd-data/route-backend:41998 (ID:5190) &lt;&gt; ztd-m3-b/ztd-token-store-5ddfcd477f-mjf9q:8080 (ID:5085) Policy denied DROPPED (TCP Flags: SYN)</li>
+</ul>
+<h2 id="entry">entry<a class="headerlink" href="#entry" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: the entry ztd-m3-b/ztd-edge forwards every request to one upstream
+  8443 {'prefix': '/'} upstream;cluster upstream ztd-participant 8080</li>
+<li>PASS: every port exposed outside the cluster is the entry's or a declared bypass's, and every declared one is exposed
+  exposed: ztd-m3-b/ztd-edge:443/TCP ztd-train/train-zone-manager-dns:53/TCP ztd-train/train-zone-manager-dns:53/UDP ztd-train/tspa-public:443/TCP ztd-wallet/ocm-wallet-edge:443/TCP; undeclared: none; declared but absent: none</li>
+<li>PASS: declared entry ztd-train/train-zone-manager-dns: trust.facis.cloud SOA answers NOERROR over UDP and TCP
+  UDP NOERROR, TCP NOERROR</li>
+<li>PASS: declared entry ztd-train/train-zone-manager-dns: example.com A answers REFUSED over UDP and TCP
+  UDP REFUSED, TCP REFUSED</li>
+<li>PASS: declared entry ztd-train/train-zone-manager-dns is held to its declared scope
+  2 assertion(s), all required</li>
+<li>PASS: declared entry ztd-train/tspa-public: a TLS 1.2 handshake is refused
+  curl exit 35</li>
+<li>PASS: declared entry ztd-train/tspa-public: GET /.well-known/did.json answers 200
+  answered 200</li>
+<li>PASS: declared entry ztd-train/tspa-public: GET the trust list of trust.facis.cloud answers 200 with a JSON or XML body
+  answered 200 application/json</li>
+<li>PASS: declared entry ztd-train/tspa-public: GET the VC of trust.facis.cloud's trust list answers 200 with a credential valid now
+  answered 200 application/json; valid from 2026-12-03T00:43:20+01:00 until 2027-01-02T00:43:20+01:00</li>
+<li>PASS: declared entry ztd-train/tspa-public: PUT /tspa-service/tspa/v1/trustframework/route-probe (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: DELETE /tspa-service/tspa/v1/trustframework/route-probe answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: PUT /tspa-service/tspa/v1/init/json/route-probe/trust-list (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: PUT /tspa-service/tspa/v1/init/xml/route-probe/trust-list (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: PUT /tspa-service/tspa/v1/route-probe/trust-list/tsp (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: PATCH /tspa-service/tspa/v1/route-probe/trust-list/tsp/route-probe (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: DELETE /tspa-service/tspa/v1/route-probe/trust-list/tsp/route-probe answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: DELETE /tspa-service/tspa/v1/route-probe/trust-list answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: PUT /tspa-service/tspa/v1/route-probe/did (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: DELETE /tspa-service/tspa/v1/route-probe/did answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: POST /tspa-service/tspa/v1/route-probe/trust-list (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: POST /tspa-service/tspa/v1/route-probe/vc/trust-list (with a body) answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: POST /.well-known/did.json (with a body) answers 404/405
+  answered 405</li>
+<li>PASS: declared entry ztd-train/tspa-public: GET /tspa-service/actuator/health answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public: GET /tspa-service/api/docs answers 404/405
+  answered 404</li>
+<li>PASS: declared entry ztd-train/tspa-public is held to its declared scope
+  18 assertion(s), all required</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge: a TLS 1.2 handshake is refused
+  curl exit 35</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge: GET /.well-known/did.json answers 200
+  answered 200</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge: GET /.well-known/jwks.json answers 200
+  answered 200</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge: GET / answers 404
+  answered 404</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge: GET /.well-known/openid-configuration answers 404
+  answered 404</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge: POST /.well-known/did.json (with a body) answers 404/405
+  answered 405</li>
+<li>PASS: declared entry ztd-wallet/ocm-wallet-edge is held to its declared scope
+  6 assertion(s), all required</li>
+</ul>
+<h2 id="exemptions">exemptions<a class="headerlink" href="#exemptions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: DNS (declared bypass, name resolution): the caller resolves cluster names through the resolver lane
+  names: kubernetes.default.svc.cluster.local</li>
+<li>PASS: observability export (declared bypass, ZT-26): the caller reaches a stand-in with the row's labels and identity on 4318 in ztd-mgmt
+  outcome: 200 otlp-http-stand-in</li>
+</ul>
+<p>Objects this run created (removed on exit): ztd-data/serviceaccount/backend ztd-data/serviceaccount/route-impostor ztd-data/pod/route-backend ztd-data/pod/route-impostor ztd-mgmt/serviceaccount/otel-collector ztd-mgmt/pod/route-otel-stand-in ztd-mgmt/service/route-otel-stand-in.</p>
+<p>Result: 0 failed check(s).</p>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../../..";</script>
+    <script src="../../../js/theme_extra.js"></script>
+    <script src="../../../js/theme.js"></script>
+      <script src="../../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

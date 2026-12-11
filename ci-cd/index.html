@@ -64,6 +64,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
                 </li>
               </ul>
@@ -256,6 +260,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
@@ -349,6 +355,11 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <td><code>.github/workflows/token-store.yml</code></td>
 <td>pull requests touching the token store, the connector, the Participant, the Protected Resource (their services and their <code>cmd/</code> entry points), the shared <code>internal/</code> packages, the images of the token store, the connector, the Participant and the Protected Resource, the chart or the pinned images; pushes to <code>main</code>; manual</td>
 <td>Runs the whole token path against a PostgreSQL and an OpenBao from the pinned images, once with opaque and once with signed access tokens, and fails on any skipped test: the schema migrations and queries, the store (replay check, acquisition and its recovery, substitution, renewal) with the real connector binary as the peer zone, the connector's conformance suite on the database stores, the shared packages, and the Participant and Protected Resource end to end through the real connector, their <code>cmd/</code> entry points included; then the chart's lifecycle (install, upgrade, uninstall) and the service's readiness against PostgreSQL and OpenBao on kind; the records are the run's artefact and the verdict goes to the job summary</td>
+</tr>
+<tr>
+<td><code>.github/workflows/ocm-wallet.yml</code></td>
+<td>pull request and push to <code>main</code> touching the OCM wallet lane (the <code>ocm-*</code> charts, the umbrella, <code>ztd-openbao</code>, the proof, the pins, the scripts and checks it calls), manual</td>
+<td>Installs the umbrella, <code>ztd-openbao</code> with two service tokens, <code>ocm-backbone</code> and two <code>ocm-wallet</code> releases on kind and runs <code>scripts/verify-ocm-wallet/verify.sh</code>, which also checks the charts' mesh variants as rendered (the mesh itself is not run in CI); publishes the records as the artifact <code>ocm-wallet-lane</code></td>
 </tr>
 <tr>
 <td><code>.github/workflows/policy-hook.yml</code></td>

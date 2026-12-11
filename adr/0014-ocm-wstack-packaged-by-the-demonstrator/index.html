@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>0014 OCM W-Stack packaged by the demonstrator - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "0014 OCM W-Stack packaged by the demonstrator";
+        var mkdocs_page_input_path = "adr/0014-ocm-wstack-packaged-by-the-demonstrator.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">0014 OCM W-Stack packaged by the demonstrator</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#context">Context</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#decision">Decision</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#consequences">Consequences</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#triggers-to-revisit">Triggers to revisit</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Architecture decisions</li>
+      <li class="breadcrumb-item active">0014 OCM W-Stack packaged by the demonstrator</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/adr/0014-ocm-wstack-packaged-by-the-demonstrator.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="adr-0014-ocm-w-stack-packaged-by-the-demonstrator-one-didweb-wallet-per-zone">ADR-0014: OCM W-Stack packaged by the demonstrator, one did:web wallet per zone<a class="headerlink" href="#adr-0014-ocm-w-stack-packaged-by-the-demonstrator-one-didweb-wallet-per-zone" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Status:</strong> Accepted for the wallet lane (charts, proof, placement). Open: the client's answer on the
+  provided-stack assumption and on the issuer (ZT-46), and the issuer slice itself (see Consequences).</li>
+<li><strong>Date:</strong> 2026-11-02</li>
+<li><strong>Deciders:</strong> Delivery team, from the wallet-lane planning of 2026-11-02 (the inventory of the
+  four clusters and of the XFSC sources on that day)</li>
+<li><strong>Requirement basis:</strong> SRS § 2.3.3 (OCM W-Stack SHALL be used for CrBAC, credential issuing and
+  credential verification), ZT-40, ZT-46, ZT-55, ZT-53; ZT-11 for the key custody</li>
+<li><strong>Related:</strong> <a href="../0003-oauth2-authorisation-surface-in-the-go-connector/">ADR-0003</a> (the connector
+  consumes presentations; it does not hold credentials), <a href="../0004-openbao-as-x509-key-value-store/">ADR-0004</a>
+  (OpenBao holds the keys), <a href="../0005-three-cluster-reading-of-the-target-environment/">ADR-0005</a>
+  (the XFSC stack is a zone exit criterion)</li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
+<p>The SRS names the OCM W-Stack as the organisational wallet: the place where an organisation keeps
+the verifiable credentials it presents to another organisation's connector (ZT-40) and receives
+them from an issuer (ZT-46). The project's assumptions had the W-Stack provided by the client. On
+2026-11-02 nothing of it existed on any of the four clusters the project can reach, and the repo
+held only the fixtures that stand in for it. The acceptance rows that need a wallet (ZT-40, ZT-46,
+ZT-51) cannot move without one.</p>
+<p>Two OCM lineages exist under Eclipse XFSC. The older, Aries-based OCM (DIDComm connections, a
+ledger-anchored DID, a wallet "agent") has had no code change since May 2025 and no release. The
+OCM W-Stack is maintained (releases in October and November 2026), is what the SRS names, and
+works differently: Go services configured by environment variables, a <code>did:web</code> per tenant whose
+document the signer builds from the keys of a transit engine, no connections (an issuer hands the
+holder an OID4VCI credential offer), state in Cassandra, messaging over NATS, keys in OpenBao
+transit. Its images are published, unsigned and tag-pinned, on the XFSC Harbor, which is the same
+host as the registry the client provided to the project. Its reference deployment is an Argo CD
+application set with a Kubernetes operator that injects backend credentials, Envoy Gateway,
+cert-manager and ExternalDNS, none of which the zones run.</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>The demonstrator packages the W-Stack itself</strong>, as first-party Helm charts that run the
+   published XFSC images by digest: <code>ocm-backbone</code> (Cassandra and NATS, once per zone) and
+   <code>ocm-wallet</code> (signer with its OpenBao engine, credential storage, credential retrieval, and an
+   edge). No Argo CD, no XFSC operator, no Gateway API: the services take their backends from
+   environment variables the chart sets. The client-provided stack remains the stated assumption;
+   if one appears, the tenant layer points at it.</li>
+<li><strong>One wallet per zone, one release per tenant, in the management plane</strong> (ZT-55), next to the
+   zone's OpenBao, on the zone's stores. Two tenants on one backbone are isolated by the row keys
+   the W-Stack writes and by per-tenant NATS subjects; on a real zone one tenant runs per cluster.
+   Separate namespaces per tenant (ZT-53's stricter reading) stay available through the umbrella's
+   extra plane namespaces and are not built now.</li>
+<li><strong><code>did:web</code> per tenant, served by the signer behind a first-party edge.</strong> The DID is
+   <code>did:web:&lt;tenant.host&gt;</code>; the document is what the signer builds from the tenant's transit
+   engine, so an engine is one identity and is never shared; the storage service's per-account
+   encryption keys live in a second engine beside it (engines cannot nest), out of the document. The edge (nginx) terminates TLS and
+   sets the identity headers the W-Stack's gateway would set; it serves the DID document and the
+   JWKS and nothing else. <em>Amended on 4 December 2026:</em> the edge no longer reaches the signer. It
+   runs in a namespace of its own, outside the planes and the mesh, and serves copies of the two
+   documents; a Job of the release asks the signer for them with those headers, checks them against
+   the engine's public keys and publishes them (<a href="../../ocm-wallet/#the-public-documents">OCM wallet</a>).
+   The public entry then has no path into the zone. The document carries no <code>service</code> section: the W-Stack fills it
+   from a TSA policy the demonstrator does not run, and the W-Stack's <code>did-configuration.json</code> is a
+   signing request with a body rather than a servable document, so it is not exposed.</li>
+<li><strong>Keys in the zone's OpenBao, under service tokens its bootstrap issues.</strong> Each
+   wallet gets its own transit engines (identity and storage), a policy limited to them (keys,
+   signing, verification, encryption on the storage one; export denied, and the identity key's
+   configuration too) and a periodic orphan token in its own Secret, issued
+   while the root token still exists (the zone file's <code>openbaoServiceTokens</code>, passed to the
+   <code>ztd-openbao</code> release as <code>bootstrap.serviceTokens</code>). Kubernetes auth stays
+   deferred, as the secrets design records.</li>
+<li><strong>Interim names until the delegated DNS zone exists.</strong> The kind proof uses <code>*.ztd.test</code> with a
+   test CA and a CoreDNS rewrite; a zone names its host from its trust domain and supplies the
+   certificate. Renaming a host is a values change and a new certificate; the key and the
+   credentials stay.</li>
+</ol>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The three done-when criteria of the wallet work read, for the W-Stack: the tenant's document
+  resolves by its host name over TLS and lists exactly its key, whose thumbprint matches the
+  transit key; an issued credential survives every pod, the Cassandra pod and OpenBao restarting
+  and an uninstall and reinstall from the same values; the install is Helm with values files only.</li>
+<li>An OpenBao restart seals the store and the wallet answers without keys until the documented
+  manual unseal; that is the zone's existing rule, now with one more consumer.</li>
+<li>Inside the management plane the umbrella's intra-plane lane (on by default) admits every pod of
+  the namespace to every port; the charts' policies therefore bind for traffic from outside the
+  namespace and in a zone that turns that lane off. Cassandra runs without authentication. Both
+  are stated in the chart READMEs and the docs page.</li>
+<li>The images are pulled from the client's Harbor by digest and are not signed. The admission
+  allow-list (first-party repository, cosign) does not cover them; the management plane is not
+  under admission today. When it is, the images are mirrored and signed into the project's
+  registry, a values change.</li>
+<li>The wallet's issuer side (issuance service, well-known service, pre-authorization bridge, a
+  content signer, PostgreSQL and Redis) is a second slice; until it lands the proof stores a
+  fixture credential through the storage subject.</li>
+<li><em>Amended on 8 December 2026:</em> an engine is still one identity, but no longer one signer. The
+  token store's holder of kind <code>transit</code> reads and signs with the tenant's wallet key to present a
+  credential bound to it (<a href="../../token-store/#presentation-hook">Token store: presentation hook</a>),
+  so the store is a second signer for the organisation's DID; its policy grants that key's <code>read</code>
+  and <code>sign</code> and nothing else of the engine. This is accepted for the verified presentation and is
+  not the end state: the ways out are a holder key of the store's own, published as a second
+  verification method, or presentations signed by the W-Stack's own signer.</li>
+</ul>
+<h2 id="triggers-to-revisit">Triggers to revisit<a class="headerlink" href="#triggers-to-revisit" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The client provides a W-Stack: the tenant layer is pointed at it and the backbone is dropped.</li>
+<li>Admission reaches the management plane: mirror and sign the images.</li>
+<li>Kubernetes auth is adopted for OpenBao: the service tokens become roles.</li>
+<li>The store gets a holder key of its own, or the W-Stack's signer answers presentations: the store
+  stops signing with the wallet's key.</li>
+<li>The delegated DNS zone and a certificate issuer exist: the hosts move off the interim names and
+  the test-CA seam closes.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../0011-mock-tee-evidence-format-and-provisioning/" class="btn btn-neutral float-left" title="0011 Mock TEE evidence"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../0016-oauth2-library-behind-the-connector-provider-contract/" class="btn btn-neutral float-right" title="0016 OAuth2 library">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../0011-mock-tee-evidence-format-and-provisioning/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../0016-oauth2-library-behind-the-connector-provider-contract/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

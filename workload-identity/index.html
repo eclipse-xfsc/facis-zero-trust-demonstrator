@@ -63,6 +63,10 @@
                 <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
                 </li>
               </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="#">Workload identity</a>
     <ul class="current">
@@ -243,6 +247,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
@@ -869,6 +875,11 @@ the pair names any. Pairs are declared in three places:</p>
 <td>the pods of one release calling one another</td>
 <td>that release: <code>ztd-openbao</code> admits its bootstrap Job (<code>…/sa/ztd-openbao-bootstrap</code>) and verification hook (<code>…/sa/ztd-verify-openbao</code>) to its server on port 8200 (<a href="../secrets/">Secrets</a>)</td>
 </tr>
+<tr>
+<td>the caller's own chart, when its service accounts carry the release name</td>
+<td>the pods of that release calling pods of another release in the same plane namespace; a decision, not a limit of the umbrella: the entry would repeat in the zone values a release name chosen at install (one release per organization)</td>
+<td>that release, by the caller's principal and the destination's port: <code>ocm-wallet</code> admits its signer and its key and renewal Jobs to the OpenBao server on 8200, its three services to NATS on 4222, its storage and retrieval services to Cassandra on 9042 (<a href="../ocm-wallet/#on-a-meshed-zone">OCM wallet</a>). The rule lives in the caller's release and selects the destination by its pod labels; the coupling check below does not count it, as it does not count a release's own pairs</td>
+</tr>
 </tbody>
 </table>
 <p>A row is written once, in the zone values, and both layers render it. <strong>The coupling check</strong> keeps
@@ -1091,7 +1102,7 @@ webhook behind.</p>
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../umbrella-chart/" class="btn btn-neutral float-left" title="Umbrella chart"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../ocm-wallet/" class="btn btn-neutral float-left" title="OCM wallet"><span class="icon icon-circle-arrow-left"></span> Previous</a>
         <a href="../environments/" class="btn btn-neutral float-right" title="Overview">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
@@ -1120,7 +1131,7 @@ webhook behind.</p>
         </span>
     
     
-      <span><a href="../umbrella-chart/" style="color: #fcfcfc">&laquo; Previous</a></span>
+      <span><a href="../ocm-wallet/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
       <span><a href="../environments/" style="color: #fcfcfc">Next &raquo;</a></span>

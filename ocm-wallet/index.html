@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>OCM wallet - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "OCM wallet";
+        var mkdocs_page_input_path = "ocm-wallet.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">OCM wallet</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#what-runs">What runs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#identity-one-engine-one-did">Identity: one engine, one DID</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#keys-and-credentials-what-survives-what">Keys and credentials: what survives what</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-public-documents">The public documents</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#messaging-and-isolation">Messaging and isolation</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#installing-on-a-zone">Installing on a zone</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#on-a-meshed-zone">On a meshed zone</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#proving-it">Proving it</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#open-points">Open points</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">OCM wallet</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/ocm-wallet.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="ocm-wallet">OCM wallet<a class="headerlink" href="#ocm-wallet" title="Permanent link">&para;</a></h1>
+<p>The wallet is where an organisation keeps the verifiable credentials that prove who it is, and the
+place an issuer hands them to. The demonstrator gives each organisation one <strong>OCM W-Stack</strong> wallet,
+with its own <code>did:web</code> identity, in the management plane of its zone. This page is the design:
+what runs, how the identity is served, where the keys and the credentials live, what survives a
+restart, and how it is proven. The decision is <a href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">ADR-0014</a>;
+the charts are <code>deployment/helm/ocm-backbone</code> and <code>deployment/helm/ocm-wallet</code>, each with its README.</p>
+<h2 id="what-runs">What runs<a class="headerlink" href="#what-runs" title="Permanent link">&para;</a></h2>
+<p>The W-Stack is a set of Go services from Eclipse XFSC, run here from their published images by
+digest (<code>scripts/tools/pins.env</code>), without the Argo CD, operator and gateway machinery of its
+reference deployment. Per zone, in <code>ztd-mgmt</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Workloads</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ocm-backbone</code> (once)</td>
+<td>Cassandra 5 (one node, keyspace <code>ocm</code>, claim kept across uninstalls), NATS 2 (core)</td>
+<td>the stores the wallets share</td>
+</tr>
+<tr>
+<td><code>ocm-wallet</code> (one per tenant)</td>
+<td><strong>signer</strong> + its OpenBao <strong>engine</strong> (one pod), <strong>storage</strong>, <strong>retrieval</strong>, the <strong>publisher</strong> Job; the <strong>edge</strong> in its own namespace, <code>ztd-wallet</code></td>
+<td>the organisation's wallet</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The <strong>signer</strong> (<code>crypto-provider-service</code>) builds the DID document and the JWKS from the keys of
+  one OpenBao transit engine, signs and verifies credentials and presentations, and answers the
+  lane's signing requests on NATS. Its <strong>engine</strong> (<code>crypto-provider-hashicorp-vault-plugin</code>) is
+  the only long-running container that holds the OpenBao token (the key Job, the renewal CronJob
+  and the publisher Job read it for their calls); under the mesh its requests, token header included, pass through
+  the pod's <code>LIST</code> translator (<a href="#on-a-meshed-zone">on a meshed zone</a>).</li>
+<li>The <strong>storage</strong> service keeps the organisation's credentials in Cassandra (tables it migrates
+  itself into the backbone's keyspace), takes store requests from the wallet's NATS subject, and
+  encrypts them per account with keys it keeps in an engine of its own beside the tenant's
+  (<code>ocm/&lt;tenant&gt;-storage</code>), so the DID document, which lists every key of the tenant's engine,
+  never shows them.</li>
+<li>The <strong>retrieval</strong> service is OID4VCI on the holder's side: given a credential offer it fetches
+  the issuer's metadata, obtains the token, has the holder proof signed by the signer, asks the
+  signer to verify what it receives, and stores it.</li>
+<li>The <strong>edge</strong> (nginx) terminates TLS for the organisation's host name and serves the two
+  well-known documents as static files. It runs in a namespace of its own (<code>ztd-wallet</code>), outside
+  the planes, the mesh and SPIRE: no token, no path into the zone, no egress.</li>
+<li>The <strong>publisher</strong> is a Job that runs after the key Job on every install and upgrade, the moments
+  the document can change (host, key, engine). It asks the signer for the two documents with the
+  identity headers the W-Stack's gateway would set, checks them against the public keys of the
+  tenant's transit engine, and writes both into the edge's ConfigMap in one update
+  (<a href="#the-public-documents">The public documents</a>).</li>
+</ul>
+<h2 id="identity-one-engine-one-did">Identity: one engine, one DID<a class="headerlink" href="#identity-one-engine-one-did" title="Permanent link">&para;</a></h2>
+<p>The organisation's DID is <code>did:web:&lt;tenant.host&gt;</code>, resolved at
+<code>https://&lt;tenant.host&gt;/.well-known/did.json</code>. The signer lists every key of the transit engine
+named in the request as a verification method, so <strong>one engine is one identity</strong>: each wallet has
+its own engine (<code>ocm/&lt;tenant&gt;</code>), created by the zone's OpenBao bootstrap for the wallet's service
+token (<a href="../secrets/#service-tokens">Secrets, service tokens</a>), and one key in it (<code>wallet-&lt;tenant&gt;</code>,
+P-256, never exportable), created by the chart's key Job once the pods are up; the publisher Job
+follows it and is the install's last step. The document's
+<code>verificationMethod[0].publicKeyJwk</code> is that key; the proof checks its RFC 7638 thumbprint against
+the public key read from transit. The document carries no <code>service</code> section: the W-Stack fills it
+from a TSA policy the demonstrator does not run.</p>
+<table>
+<thead>
+<tr>
+<th>Tenant</th>
+<th>DID (kind proof)</th>
+<th>DID (zone, interim)</th>
+<th>Engine, key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>organisation A (zone A)</td>
+<td><code>did:web:wallet-a.ztd.test</code></td>
+<td><code>did:web:wallet.&lt;zone A trust domain&gt;</code></td>
+<td><code>ocm/zone-a</code>, <code>wallet-zone-a</code> (data keys in <code>ocm/zone-a-storage</code>)</td>
+</tr>
+<tr>
+<td>organisation B (zone B)</td>
+<td><code>did:web:wallet-b.ztd.test</code></td>
+<td><code>did:web:wallet.&lt;zone B trust domain&gt;</code></td>
+<td><code>ocm/zone-b</code>, <code>wallet-zone-b</code> (data keys in <code>ocm/zone-b-storage</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The zone hosts are interim until the delegated DNS zone exists; renaming a host is a values change
+and a new certificate, the key and the credentials stay. The connector's <code>did:web</code> names in the
+TRAIN payloads and the admission trust anchor are separate identities and are not touched here.</p>
+<h2 id="keys-and-credentials-what-survives-what">Keys and credentials: what survives what<a class="headerlink" href="#keys-and-credentials-what-survives-what" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Keys and DID</th>
+<th>Credentials</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wallet pods restart, <code>helm upgrade</code></td>
+<td>unchanged (OpenBao)</td>
+<td>unchanged (Cassandra)</td>
+</tr>
+<tr>
+<td>Cassandra pod restarts</td>
+<td>unchanged</td>
+<td>unchanged (the claim)</td>
+</tr>
+<tr>
+<td>OpenBao pod restarts</td>
+<td>sealed: the signer cannot sign and nothing can be published, while the edge keeps serving the <strong>published pair</strong>, until <code>scripts/secrets/unseal.sh</code> runs; then unchanged</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td><code>helm uninstall</code> of wallet and backbone, reinstall from the same values</td>
+<td>unchanged (the engine and the key stay in OpenBao)</td>
+<td>unchanged (the backbone keeps its claim)</td>
+</tr>
+<tr>
+<td><code>helm uninstall ztd</code> (zone teardown)</td>
+<td>gone with the namespace: a new install is a new key under the same DID</td>
+<td>gone with the claim</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing in the lane is created by hand: the engines and tokens come from the zone file's
+<code>openbaoServiceTokens</code> (the <code>ztd-openbao</code> bootstrap issues them), the keyspace from the backbone's hook, the key from the wallet's
+hook, the tables from the services' migrations.</p>
+<h2 id="the-public-documents">The public documents<a class="headerlink" href="#the-public-documents" title="Permanent link">&para;</a></h2>
+<p>The edge is the lane's one entry from outside the zone, so it is built to hold nothing worth
+reaching: two files, mounted from a ConfigMap, and the certificate.</p>
+<ul>
+<li><strong>Who writes them.</strong> Only the publisher's ServiceAccount: a Role in <code>ztd-wallet</code> gives it <code>get</code>
+  and <code>update</code> on that one ConfigMap, by name, and nothing else. It is the release's only identity
+  with a way to the Kubernetes API. Helm creates the ConfigMap without data and never writes the
+  two files, so an upgrade does not put a rendering over what is being served.</li>
+<li><strong>What is checked before a write.</strong> The document's <code>id</code> is the DID and it names no other
+  controller; every verification method is under that DID, states its key as a JWK and in no other
+  form, and that key is a public key the tenant's transit engine holds (the publisher reads the
+  engine itself, with the release's token); the tenant key's current version is among them; every
+  relationship (<code>authentication</code>, <code>assertionMethod</code> and the others) points at one of those methods
+  and embeds no key of its own; the JWKS lists the same keys; no private key material; no JSON that
+  two readers could read differently (a key named twice). The files are written as the signer answered
+  them, byte for byte, and both in one update, which the kubelet brings to the pod as one swap
+  within its sync period (about a minute).</li>
+<li><strong>When it fails.</strong> Nothing is written. The edge keeps serving the pair published before, the hook
+  fails and Helm reports the upgrade as failed; on a first install there is no pair, and the
+  install fails. A sealed OpenBao is such a case: the publisher cannot read the engine's keys, so
+  it stops there, and the public document stays as it was.</li>
+<li><strong>When nothing changed.</strong> The pair is compared with the published one and not written again.</li>
+</ul>
+<p>The edge's namespace exists before the install (the chart does not create it) and carries no plane
+label and no injection label. The release lays its own default deny over it and opens the edge's
+TLS port, with no egress at all, not even to the resolver.</p>
+<h2 id="messaging-and-isolation">Messaging and isolation<a class="headerlink" href="#messaging-and-isolation" title="Permanent link">&para;</a></h2>
+<p>The wallets share the zone's NATS and Cassandra. Each wallet's subjects are prefixed with its
+tenant (<code>&lt;tenant&gt;.offering</code>, <code>&lt;tenant&gt;.storage</code>, <code>&lt;tenant&gt;.signer</code>), and the W-Stack keeps the
+tenant in every Cassandra row key. The chart's NetworkPolicies open, per pod, only what the lane
+needs (signer to OpenBao and NATS; storage and retrieval to Cassandra, NATS and the signer; the
+publisher Job to OpenBao, the signer and the Kubernetes API; the retrieval service to the issuers
+it fetches from; in the edge's namespace, the world to the edge's TLS port and nothing out); under
+the zone's mesh every workload of the management plane is STRICT, and the
+charts bring the allow rules of the lane's pairs by identity (<a href="#on-a-meshed-zone">on a meshed zone</a>). A
+wallet's token signs with its own key and is refused the KV store, the shared engine, the other
+wallet's key, key export and the per-key configuration. Where a zone's token store presents with
+the wallet's key (its holder of kind <code>transit</code>), the store's token is also granted <code>read</code> and
+<code>sign</code> on that one key, which makes the store a second signer for the organisation's DID: an
+accepted limitation, described with its two ways out in
+<a href="../token-store/#presentation-hook">the token store's presentation hook</a>. Two qualifications: inside the
+management plane the umbrella's intra-plane lane (on by default) admits every pod of the namespace
+to every port, so the charts' network policies narrow traffic only from outside the namespace and
+in a zone that turns that lane off (the proof shows a data-plane pod refused, not a
+management-plane one); and Cassandra runs without authentication inside the plane. Both are
+documented gaps at the network layer; under the mesh the allow rules close them by identity (CQL
+to the keyspace Job and each wallet's storage and retrieval services, NATS to each wallet's three
+services). The W-Stack's
+<code>did-configuration.json</code> is a signing request with a body, not a document that can be published; the
+edge serves <code>did.json</code> and <code>jwks.json</code>. On a real zone one wallet runs per cluster.</p>
+<h2 id="installing-on-a-zone">Installing on a zone<a class="headerlink" href="#installing-on-a-zone" title="Permanent link">&para;</a></h2>
+<p>On zone B since 8 Dec 2026 (<a href="../evidences/ocm-wallet-zone-b-2026-12-08/">record</a>, values in
+<code>deployment/helm/values/ocm-wallet/zone-b</code>); an install is done in a window agreed with the zone's
+owner. The order follows from the certificate: the chart issues none, nginx does not start without
+one, and a public certificate needs the name to resolve, which needs the edge's address.</p>
+<ol>
+<li>In the zone file: an <code>openbaoServiceTokens</code> entry per wallet (<code>name</code>, <code>transitMount</code>), the plane's
+   storage class, and the wallet's host. The wallet's values repeat the zone's API port
+   (<code>networkPolicy.kubeApi.ports</code>, as the zone file's <code>networkPolicy.kubeApi.ports</code>: <code>[443]</code> on
+   zone B), which the publisher's lane to the API server opens. On a zone that is already bootstrapped, the recovery in
+   <a href="../secrets/#service-tokens">Secrets</a> issues the new token once.</li>
+<li>The zone installer (<code>scripts/install-zone/install.sh install</code>; the <code>ztd-openbao</code> bootstrap issues
+   the tokens), then <code>ocm-backbone</code>, as in <a href="../deployment/#components-after-the-umbrella">Deployment</a>.</li>
+<li>The edge's namespace and its Service, alone: <code>kubectl create namespace ztd-wallet</code> (no label),
+   then the wallet's values with <code>--set edge.serviceOnly=true</code>. The release then holds the Service
+   and the namespace's network policies and runs nothing.</li>
+<li>The zone's owner points the public DNS record of <code>tenant.host</code> at the Service's LoadBalancer
+   address and supplies the certificate for that name as a <code>kubernetes.io/tls</code> Secret in
+   <code>ztd-wallet</code>, named as <code>edge.tls.existingSecret</code> says. A public certificate, not the zone's CA:
+   the DID is resolved from outside the cluster. The edge admits its TLS port only, so a
+   certificate challenge over HTTP on port 80 does not pass through it.</li>
+<li>The wallet: the same values without <code>edge.serviceOnly</code>. The install returns after the key Job
+   and the publisher Job; the documents answer at the public name about a minute later.</li>
+</ol>
+<p>On kind the proofs stand in for the certificate (a test CA, given to the peers that resolve the DID
+through the retrieval service's <code>trustedCAConfigMap</code>) and for the DNS record.</p>
+<h2 id="on-a-meshed-zone">On a meshed zone<a class="headerlink" href="#on-a-meshed-zone" title="Permanent link">&para;</a></h2>
+<p>On a zone whose <code>mesh.mode</code> is <code>sidecar</code>, the mesh denies every request by default and by
+identity, so both charts are installed with <code>mesh.enabled=true</code> and
+<code>trustDomain=&lt;zone.trustDomain&gt;</code> (the zone file carries neither key; they are set for the two
+releases). Left off on such a zone, the lane's calls are refused. With them:</p>
+<ul>
+<li>Every pod of the lane in the management plane, the stores included, takes a sidecar and its
+  SPIFFE identity, and is annotated for a native sidecar: the one-shot pods (the keyspace Job, the
+  key Job, the publisher Job, the renewal CronJob) complete with theirs. OpenBao and the stores
+  admit mesh identities only, so a pod without a sidecar reaches neither.</li>
+<li>Each chart brings the allow rules of its pairs, by identity and port: <code>ocm-backbone</code> the
+  keyspace Job to the node; <code>ocm-wallet</code> the publisher Job and the retrieval service to the signer,
+  the storage service to the engine, the signer, the key and renewal Jobs and the publisher Job to
+  OpenBao, the three services to NATS, the storage and retrieval services to Cassandra. Three of the wallet's rules
+  select pods of other releases (the zone's OpenBao server, the backbone's NATS and Cassandra),
+  because the caller's account carries the wallet's release name. No rule admits the storage and
+  retrieval HTTP APIs: the lane talks to them over NATS and nothing in the zone calls them.</li>
+<li>The edge is not in the mesh. Its namespace has no sidecar injection, its pod no identity, and no
+  mesh rule names it: the world reaches it through the zone's load balancer and nginx ends the TLS
+  itself. With Cilium its port takes the world and the nodes by entity and no pod; a pod of the
+  zone that resolves the DID reaches the public address and arrives as a node. A zone that has not
+  narrowed the world names no address. The publisher's update of the edge's ConfigMap goes to the
+  Kubernetes API, which is not a mesh pair either: its Role decides.</li>
+<li>The signer reaches OpenBao through a translator in its own pod. The W-Stack's OpenBao engine
+  lists keys with the HTTP method <code>LIST</code>, which a mesh sidecar answers with 400 before OpenBao sees
+  it; nginx on the pod's loopback rewrites that method to <code>GET ?list=true</code> and passes everything
+  else as it came, the token header included, with no size limit of its own and nothing buffered
+  to a file.</li>
+</ul>
+<p>Two port declarations hold with or without the mesh and matter only under it: the signer's HTTP
+port and the NATS port are <code>appProtocol: tcp</code>, because the publisher sends the tenant's host name as
+the <code>Host</code> header, which names no route of the mesh, and NATS speaks before its client does.</p>
+<p><code>scripts/verify-ocm-wallet/mesh.sh</code> runs the lane under the mesh on a kind zone installed by the
+zone installer and shows:
+the service token added to an already bootstrapped zone by the recovery in
+<a href="../secrets/#service-tokens">Secrets</a>, the backbone, the edge's Service installed alone and then one
+wallet, its document and JWKS published by the meshed publisher Job and fetched over TLS from the
+node, the edge outside the mesh (no sidecar, no rule naming it), the renewal Job, a credential
+stored through the storage subject into Cassandra, another identity of the lane refused by NATS's
+sidecar, and <code>LIST</code> answered 400 by a sidecar
+(<a href="../evidences/ocm-wallet-mesh-kind-2026-12-07/">record of 7 December 2026</a>). It is run by
+hand: the meshed zone beside Cassandra needs more memory than the CI runner's kind cluster has.</p>
+<h2 id="proving-it">Proving it<a class="headerlink" href="#proving-it" title="Permanent link">&para;</a></h2>
+<p><code>scripts/verify-ocm-wallet/verify.sh</code> runs the lane on a throwaway kind cluster laid out like a
+zone (Cilium, the umbrella, <code>ztd-openbao</code> with two service tokens, the backbone, two wallets) and
+checks the token boundaries, the edge's Service installed alone, both documents (id, one key,
+thumbprint against transit, JWKS, 404 elsewhere), the edge's isolation (no sidecar, no token, no
+way out) and who may write its documents, the in-cluster resolution of one wallet's DID by a
+management-plane pod, a data-plane pod refused by the stores, a
+credential stored through the storage subject, the restarts (every pod, Cassandra; with OpenBao
+sealed the published pair still served and a publication refused without touching it) and the
+reinstall from the same values, then the chart gate. The CI workflow
+<code>OCM wallet lane</code> runs it on every change to the lane and publishes the records (<code>cases.md</code>,
+<code>verdict.txt</code>, the documents, <code>environment.json</code>) as the artifact <code>ocm-wallet-lane</code>; the proof's
+README under <code>scripts/verify-ocm-wallet/</code> lists what it stands in for. The run that followed the
+edge's move is recorded: <a href="../evidences/ocm-wallet-kind-2026-12-07/">record of 7 December 2026</a>.</p>
+<h2 id="open-points">Open points<a class="headerlink" href="#open-points" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Issuer.</strong> The issuer side of the W-Stack (issuance service, well-known service,
+  pre-authorization bridge, a content signer, PostgreSQL, Redis) is the next slice; until it
+  lands the proof publishes a fixture credential on the storage subject. Which organisation
+  issues in the demonstration, and the credential profile, are to be aligned with the client
+  (ZT-46).</li>
+<li><strong>Revocation.</strong> The W-Stack's status-list service (Token Status List) is not deployed; ZT-51
+  stays pending.</li>
+<li><strong>The mesh in CI.</strong> The lane under the mesh is proven by <code>scripts/verify-ocm-wallet/mesh.sh</code>,
+  run by hand; CI renders the mesh variant and checks its rules, and does not run it.</li>
+<li><strong>The <code>LIST</code> translator</strong> is a workaround for the sidecars refusing that method on a port the
+  upstream OpenBao chart declares as HTTP. It goes when the engine lists with <code>GET ?list=true</code>, or
+  when the zone's OpenBao port is declared as TCP in the mesh.</li>
+<li><strong>The public entry on a zone.</strong> The edge runs in its own namespace, outside the planes and the
+  mesh, and serves published copies of the two documents (<a href="#the-public-documents">The public documents</a>);
+  the entry is in the list of paths into a zone (<a href="../architecture/">Architecture</a>). It is proven on
+  kind and serves zone B's wallet since 8 Dec 2026.</li>
+<li><strong>Key rotation and the published pair.</strong> The publisher runs with an install or an upgrade. A key
+  added to the engine outside one (the lane's policy denies rotation of the tenant key) reaches the
+  public document only with the next upgrade.</li>
+<li><strong>Who signs as the organisation.</strong> The token store's transit holder signs the key binding of a
+  presentation with the tenant's wallet key, so the store is a second signer for the organisation's
+  DID (<a href="../token-store/#presentation-hook">Token store: presentation hook</a>). Accepted for the
+  verified presentation; it goes with a holder key of the store's own or with presentations signed
+  by the W-Stack itself.</li>
+<li><strong>Images.</strong> Pulled from the client's Harbor by digest, unsigned; the management plane is not
+  under admission today. When it is, mirror and sign them into the project's registry.</li>
+<li><strong>Names and certificates.</strong> Zone B's wallet has its public name under the zone's trust domain and
+  a public certificate, both supplied by the zone's owner, who also renews the certificate, by
+  hand. The lane is not on zone A. The install on zone B came before the issuer slice, so its
+  wallet holds a key and serves its documents and nothing else yet.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../umbrella-chart/" class="btn btn-neutral float-left" title="Umbrella chart"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../workload-identity/" class="btn btn-neutral float-right" title="Workload identity">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../umbrella-chart/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../workload-identity/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

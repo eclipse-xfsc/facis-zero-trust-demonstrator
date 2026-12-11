@@ -82,6 +82,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
                 </li>
               </ul>
@@ -226,6 +230,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
@@ -355,7 +361,32 @@ hook-weight scheme and the evidence are in <a href="../umbrella-chart/">Umbrella
 <code>deployment/helm/</code>.</p>
 <h3 id="components-after-the-umbrella">Components after the umbrella<a class="headerlink" href="#components-after-the-umbrella" title="Permanent link">&para;</a></h3>
 <p>Each component installs into the plane the layout gives it, with its own chart and its own README
-under <code>deployment/helm/</code>. The first is the TRAIN DNS zone manager, into the management plane:</p>
+under <code>deployment/helm/</code>. The OCM W-Stack wallet lane installs into the management plane: the
+zone's stores once, then one wallet per organisation of the zone. The wallet's public edge goes
+into a namespace of its own, <code>ztd-wallet</code>, outside the planes: created by hand without a label,
+never by the umbrella. The zone file must already name
+the wallet's service token (<code>openbaoServiceTokens</code>, which the installer passes to <code>ztd-openbao</code>;
+<a href="../secrets/#service-tokens">Secrets</a>). The wallet is installed in two steps, because its
+certificate needs the edge's address first (<a href="../ocm-wallet/#installing-on-a-zone">OCM wallet</a>).
+The lane has been on zone B since 8 Dec 2026 (values in <code>deployment/helm/values/ocm-wallet/zone-b</code>,
+<a href="../evidences/ocm-wallet-zone-b-2026-12-08/">record</a>). The commands:</p>
+<pre><code class="language-bash">helm upgrade --install ocm-backbone deployment/helm/ocm-backbone -n ztd-mgmt \
+  -f &lt;zone values&gt; --wait --wait-for-jobs
+kubectl create namespace ztd-wallet
+helm upgrade --install ocm-wallet deployment/helm/ocm-wallet -n ztd-mgmt \
+  -f &lt;zone values&gt; --set edge.serviceOnly=true --wait
+# the DNS record to the Service's address, then the certificate Secret in ztd-wallet
+helm upgrade --install ocm-wallet deployment/helm/ocm-wallet -n ztd-mgmt \
+  -f &lt;zone values&gt; --wait --wait-for-jobs
+</code></pre>
+<p>On a zone whose <code>mesh.mode</code> is <code>sidecar</code> both take <code>mesh.enabled=true</code> and
+<code>trustDomain=&lt;zone.trustDomain&gt;</code>, set on the command line or in a values file of the lane (the zone
+file carries neither key): the charts then bring the allow rules of the lane's pairs
+(<a href="../ocm-wallet/#on-a-meshed-zone">OCM wallet</a>).</p>
+<p>They uninstall in the reverse order; the backbone keeps its Cassandra claim across uninstalls by
+design. What the lane is, how the DID document is served and what survives a restart are in
+<a href="../ocm-wallet/">OCM wallet</a> and the charts' READMEs under <code>deployment/helm/ocm-*/</code>.</p>
+<p>The TRAIN DNS zone manager also installs into the management plane:</p>
 <pre><code class="language-bash">helm upgrade --install train-zone-manager deployment/helm/train-zone-manager -n ztd-mgmt \
   -f &lt;zone values&gt; --wait --wait-for-jobs
 </code></pre>

@@ -64,6 +64,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
                 </li>
               </ul>
@@ -234,6 +238,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
@@ -379,6 +385,55 @@ open and tracked as follow-up requirement F-07.</p>
 <p>The demonstrator integrates XFSC components rather than reimplementing them: the Trust Services API
 for policy evaluation, the Organisation Credential Manager for wallets, TRAIN for trust anchoring,
 and ORCE for orchestration. Versions are pinned at deployment and recorded with the release.</p>
+<p>The OCM W-Stack wallet lane (<a href="../ocm-wallet/">OCM wallet</a>) runs these published XFSC images, by
+digest, from the XFSC Harbor on the client's registry host; the digests are in
+<code>scripts/tools/pins.env</code>. All are Apache-2.0.</p>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th>Version</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tsa/signer</code> (crypto-provider-service)</td>
+<td>2.3.9</td>
+<td>the wallet's signer: DID document, JWKS, signing and verification</td>
+</tr>
+<tr>
+<td><code>tsa/crypto-provider-hashicorp-vault-plugin</code></td>
+<td>2.0.6</td>
+<td>the signer's engine against OpenBao transit</td>
+</tr>
+<tr>
+<td><code>ocm-wstack/storage-service</code></td>
+<td>1.3.3</td>
+<td>the wallet's credential store</td>
+</tr>
+<tr>
+<td><code>ocm-wstack/credential-retrieval-service</code></td>
+<td>1.1.7</td>
+<td>OID4VCI on the holder's side</td>
+</tr>
+<tr>
+<td><code>library/cassandra</code>, <code>library/nats</code> (Docker Hub)</td>
+<td>5.0.5, 2.12.1</td>
+<td>the zone's stores behind the lane</td>
+</tr>
+<tr>
+<td><code>nginxinc/nginx-unprivileged</code> (Docker Hub)</td>
+<td>1.29</td>
+<td>the edge that serves the did:web document; under the mesh also the signer's <code>LIST</code> translator</td>
+</tr>
+<tr>
+<td><code>library/python</code> (Docker Hub)</td>
+<td>3.13-slim</td>
+<td>the publisher Job that checks and publishes the did:web document (standard library only)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="go-dependencies">Go dependencies<a class="headerlink" href="#go-dependencies" title="Permanent link">&para;</a></h2>
 <p>Direct dependencies of the Go module. Transitive dependencies are listed in the SBOM.</p>
 <table>
