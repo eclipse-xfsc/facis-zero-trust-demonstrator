@@ -264,7 +264,7 @@
 <tr>
 <td>Service images</td>
 <td><code>deployment/docker/</code></td>
-<td>OCI images, signed by digest</td>
+<td>OCI images at the release version, signed by digest</td>
 </tr>
 <tr>
 <td>Helm charts</td>
@@ -274,15 +274,27 @@
 <tr>
 <td>SBOM</td>
 <td>CI</td>
-<td>CycloneDX, signed, one per release</td>
+<td>CycloneDX, signed: one of the repository per release, one of each image attested to it</td>
 </tr>
 <tr>
 <td>Mock attestation</td>
 <td>CI, at signing time</td>
-<td>JSON document per image</td>
+<td>JSON document, attested to each image and attached to the release</td>
+</tr>
+<tr>
+<td>BDD reports</td>
+<td>CI</td>
+<td>The cucumber-JSON of the release's BDD runs and the traceability sheet merged from them, attached to the release</td>
+</tr>
+<tr>
+<td>Release manifest and notes</td>
+<td>CI</td>
+<td><code>release-manifest.json</code>, signed, and the release notes: every artefact above with its digest</td>
 </tr>
 </tbody>
 </table>
+<p>One release carries all of them at one version — the tag's — and nothing less: the release workflow
+refuses to create a release with a piece missing or at another version (see <a href="../ci-cd/#release">CI/CD — Release</a>).</p>
 <h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Images are referenced by digest, never by mutable tag, everywhere a cluster consumes them.</li>

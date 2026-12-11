@@ -184,6 +184,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#chart-release">Chart release</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#release">Release</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#lifecycle-scenarios-on-the-client-targets">Lifecycle scenarios on the client targets</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#cluster-reachability">Cluster reachability</a>
@@ -334,7 +336,7 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <tr>
 <td><code>.github/workflows/ci.yml</code></td>
 <td>every pull request, push to <code>main</code>, published release, manual</td>
-<td>Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the admission catalogue and the admission reconciler each on a kind cluster (see <a href="#admission-reconciler">Admission reconciler</a>), the policy package against a local registry (see <a href="#policy-package">Policy package</a>); on a published release, the chart gate once more and the chart packaging and publication (see <a href="#chart-release">Chart release</a>)</td>
+<td>Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the admission catalogue and the admission reconciler each on a kind cluster (see <a href="#admission-reconciler">Admission reconciler</a>), the policy package against a local registry (see <a href="#policy-package">Policy package</a>), the release set check; on a release published by hand, the chart gate once more and the chart packaging and publication (see <a href="#chart-release">Chart release</a>)</td>
 </tr>
 <tr>
 <td><code>.github/workflows/policy-publish.yml</code></td>
@@ -343,8 +345,8 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 </tr>
 <tr>
 <td><code>.github/workflows/release.yml</code></td>
-<td>manual, push to a <code>candidate/**</code> branch</td>
-<td>Release candidate: the chart gate (see <a href="#chart-gate">Chart gate</a>), then builds, pushes, signs and attests every image by digest and verifies each one (see <a href="#image-signing">Image signing</a>); beside it the secrets baseline (see <a href="../secrets/#the-baseline-proof-tdr-bdd-08">Secrets</a>)</td>
+<td>manual, push to a <code>candidate/**</code> branch, push of a tag <code>v*</code></td>
+<td>Release candidate: the chart gate (see <a href="#chart-gate">Chart gate</a>), then builds, pushes, signs and attests every image by digest and verifies each one (see <a href="#image-signing">Image signing</a>); beside it the secrets baseline (see <a href="../secrets/#the-baseline-proof-tdr-bdd-08">Secrets</a>). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see <a href="#release">Release</a>)</td>
 </tr>
 <tr>
 <td><code>.github/workflows/measurement-determinism.yml</code></td>
@@ -406,8 +408,13 @@ and nobody hand-rolls their own:</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>Release set</code></td>
+<td><code>scripts/supplychain/release-set_test.sh</code>: the cases that hold the release's set check to refusing a set with a piece missing or at another version, and to listing every artefact with its digest — see <a href="#release">Release</a></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>Release charts</code></td>
-<td>On a published release only, once every other gate job of the workflow has passed: runs the chart gate with its server dry-run on a disposable cluster, packages the charts under <code>deployment/helm/</code> at the release version, attaches them to the release with their checksums and, when a registry is configured, pushes them as OCI chart artefacts — see <a href="#chart-release">Chart release</a></td>
+<td>On a release published by hand only, once every other gate job of the workflow has passed: runs the chart gate with its server dry-run on a disposable cluster, packages the charts under <code>deployment/helm/</code> at the release version, attaches them to the release with their checksums and, when a registry is configured, pushes them as OCI chart artefacts — see <a href="#chart-release">Chart release</a>. A release the release workflow creates carries its charts already</td>
 <td>yes — a release whose gates fail ships no chart</td>
 </tr>
 <tr>
@@ -493,11 +500,12 @@ runs the row in cluster mode: <code>scripts/ci/check-charts.sh --server-dry-run<
 dry-runs every chart against that API server, and two deliberately broken charts under
 <code>features/fixtures/broken-charts/</code> must be refused by the check each targets — one by <code>helm lint</code>,
 one only by the server dry-run (it ships a resource whose API the cluster does not serve). The step
-also checks that the <code>candidate</code> job needs the gate. The <code>candidate</code> job has <code>needs: [chart-gate]</code>;
-any later job that publishes charts or promotes a release must need it too, or run it again: the
-<code>Release charts</code> job of <code>ci.yml</code> runs on a published release, which no candidate run is tied to, so
-it creates the same disposable cluster and runs the same script with <code>--server-dry-run</code> before it
-packages anything (see <a href="#chart-release">Chart release</a>).</p>
+also checks that the <code>candidate</code> job needs the gate. The <code>candidate</code> job has <code>needs: [chart-gate]</code>,
+and so has the <code>release</code> job; any later job that publishes charts or creates a release must need it
+too, or run it again. On a release tag the gate job itself packages the charts, on the cluster it
+just ran on (see <a href="#release">Release</a>); the <code>Release charts</code> job of <code>ci.yml</code> runs on a release
+published by hand, which no gate run is tied to, so it creates the same disposable cluster and runs
+the same script with <code>--server-dry-run</code> before it packages anything (see <a href="#chart-release">Chart release</a>).</p>
 <p>A server dry-run renders the chart, discovers the API and its schemas and checks existing resources.
 It does not run admission webhooks or hooks, and proves nothing about the release at runtime: that is
 what the lifecycle scenarios and the secrets baseline install for real. Without <code>--server-dry-run</code>,
@@ -584,7 +592,9 @@ module at the release tag, and <code>sbom.json.sig</code>, its signature. For ea
 </ol>
 <p>A release counts as done only when both assets are attached and the signature verifies. A release with
 no SBOM, an unsigned one, a half-finished upload or a pair that does not verify is regenerated from its
-tag on the next run; the monthly run, or one started by hand, covers every release.</p>
+tag on the next run; the monthly run, or one started by hand, covers every release. A release the
+<a href="#release">release workflow</a> creates carries the pair from the start, written by the same script with
+the same key, so this workflow finds it verifying and leaves it.</p>
 <p>To verify a release's SBOM:</p>
 <pre><code class="language-bash">gh release download &lt;tag&gt; --pattern 'sbom.json*'
 cosign verify-blob --key docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true \
@@ -646,15 +656,17 @@ credential, so the suite proves that the credential file the script writes is on
 not that it authenticates; the first run against the policy registry proves that.</p>
 <h2 id="chart-release">Chart release<a class="headerlink" href="#chart-release" title="Permanent link">&para;</a></h2>
 <p>The Technical Development Requirements deliver the Helm charts with each release. The candidate
-stage above creates no tag and no release; the charts are delivered when a release is published, by
-the <code>Release charts</code> job of <code>ci.yml</code>, and only after every gate job of that workflow has passed —
-the lifecycle jobs included, which may be skipped while the repository variable is off but not
-failed or cancelled. The job then runs the <a href="#chart-gate">chart gate</a> once more, on a disposable kind
-cluster of its own with the same CRDs: <code>release.yml</code> runs on candidate branches and <code>ci.yml</code> on the
-published release, no candidate run is tied to the tag, and a published chart must not skip the
-server dry-run. Lint, render and the server dry-run are the gate in front of the package, so a chart
-that fails any of them is never released, which is the rule of Annex A row TDR-BDD-11. The
-pull-request job, the release gate and the release job run the same <code>scripts/ci/check-charts.sh</code>,
+stage above creates no tag and no release; the charts are delivered by the <a href="#release">release</a> stage
+of <code>release.yml</code>, which the push of a release tag starts: its chart gate packages them, at the tag's
+version, on the cluster it just proved them on, and the release job attaches them to the release it
+creates. A release published by hand on GitHub gets its charts from the <code>Release charts</code> job of
+<code>ci.yml</code> instead, and only after every gate job of that workflow has passed — the lifecycle jobs
+included, which may be skipped while the repository variable is off but not failed or cancelled.
+That job runs the <a href="#chart-gate">chart gate</a> once more, on a disposable kind cluster of its own with
+the same CRDs: no gate run is tied to a release published by hand, and a published chart must not
+skip the server dry-run. Lint, render and the server dry-run are the gate in front of the package,
+so a chart that fails any of them is never released, which is the rule of Annex A row TDR-BDD-11.
+The pull-request job, the release gate and both release jobs run the same <code>scripts/ci/check-charts.sh</code>,
 which checks every chart first and packages only when all of them pass, so the gate a pull request
 clears is the gate the release is held to. Each package is then checked again as its source was,
 with the chart's own values: the version now differs from <code>Chart.yaml</code>, and a template that reads
@@ -671,14 +683,70 @@ and so does build metadata (<code>+</code>): the charts put their version into t
 release as assets.</p>
 <p>Publication to a registry stays off until one exists. When the repository variable <code>CHART_REGISTRY</code>
 names the OCI path for charts (for example <code>harbor.example.org/facis/charts</code>) and the secrets
-<code>CHART_REGISTRY_USER</code> and <code>CHART_REGISTRY_PASSWORD</code> hold a robot account allowed to push there, the
-job also pushes every package with <code>helm push</code> and prints the digest of each into the run summary.
-That digest is what a zone file pins: the lifecycle workflow accepts a chart only as a local path or
-as an <code>oci://</code> reference pinned by digest.</p>
+<code>CHART_REGISTRY_USER</code> and <code>CHART_REGISTRY_PASSWORD</code> hold a robot account allowed to push there, both
+release jobs also push every package with <code>helm push</code> and print the digest of each into the run
+summary; the release job records it in the manifest as well. That digest is what a zone file pins:
+the lifecycle workflow accepts a chart only as a local path or as an <code>oci://</code> reference pinned by
+digest.</p>
 <p>Locally, <code>scripts/ci/check-charts.sh</code> runs the same check, and
 <code>scripts/ci/check-charts.sh --package dist --version 0.0.0-local</code> the same packaging, for a look at
 what a release would ship; with a cluster in the current kube context, <code>--server-dry-run</code> adds the
 gate's dry-run to both.</p>
+<h2 id="release">Release<a class="headerlink" href="#release" title="Permanent link">&para;</a></h2>
+<p>A release is one push of a tag <code>vX.Y.Z</code> (or <code>vX.Y.Z-prerelease</code>) by a maintainer. The tag starts
+<code>release.yml</code> as a candidate branch does, and that run becomes the release: the <a href="#chart-gate">chart gate</a>,
+the images and the <a href="../secrets/#the-baseline-proof-tdr-bdd-08">secrets baseline</a> run as on a candidate,
+with the tag's version as the image tag, and the <code>release</code> job then gathers everything the run
+produced and creates the GitHub release from it. One version, the tag's, is carried by every
+artefact: the charts are packaged at it (<code>--version</code> and <code>--app-version</code>), the images are tagged with
+it, and the release job checks that each image's version tag still names the digest that was signed
+before anything is listed.</p>
+<p>The release job, in order:</p>
+<ol>
+<li><code>scripts/supplychain/repo-sbom.sh</code> — the <a href="#release-sbom">repository SBOM</a>, signed and verified, with
+   the script and the key <code>sbom.yml</code> uses;</li>
+<li>the BDD suite for the tag, as the <code>bdd</code> job of <code>ci.yml</code> runs it on a pull request, with one
+   difference: the two rows this run proved on a cluster, TDR-BDD-08 and TDR-BDD-11, come from the
+   audit's and the gate's reports instead of the dry-run listing — a listing beside a real report
+   keeps a row from passing (<a href="../bdd/#the-traceability-sheet">BDD acceptance</a>). <code>bddreport
+   --require-complete</code> then merges every report of the run into one sheet;</li>
+<li>the chart push, when <code>CHART_REGISTRY</code> is set (<a href="#chart-release">Chart release</a>), each digest
+   recorded;</li>
+<li><code>scripts/supplychain/release-set.sh</code> — the set, checked: every image reference is a digest and has
+   the SBOM attested to it, bound to that digest as admission binds it; every chart package is at the
+   version and in <code>SHA256SUMS</code>; the repository SBOM has its signature; the mock attestation and the
+   cucumber-JSON are there, with the sheet merged from them. A piece missing or at another version
+   refuses the set, and no release is created. The script writes <code>release-manifest.json</code> — every
+   asset with its SHA-256, and the images and charts with what each digest belongs to — and
+   <code>RELEASE_NOTES.md</code>, the same list for the release page with the commands that check it;</li>
+<li>the manifest signed with the interim key (<code>cosign sign-blob</code>, the profile of the images) and
+   verified;</li>
+<li><code>gh release create</code>, with the notes and every asset. A rerun completes or replaces the release
+   with its own set: an asset of the same name is overwritten, one the set does not carry is removed.</li>
+</ol>
+<p>The release carries: the chart packages and their <code>SHA256SUMS</code>; <code>sbom.json</code> and <code>sbom.json.sig</code>;
+one <code>&lt;image&gt;.cdx.json</code> per image and <code>mock-attestation.json</code>; the cucumber-JSON of every run as
+<code>bdd-*.json</code>, with <code>bdd-traceability.md</code> and <code>.csv</code>; <code>release-manifest.json</code> and its <code>.sig</code>. The
+images themselves are in the registry, listed in the notes and the manifest by digest.
+<code>scripts/supplychain/release-set_test.sh</code> holds the script to the refusals above, against sets it
+writes itself; the <code>Release set</code> job of <code>ci.yml</code> runs it on every pull request.</p>
+<p>To consume a release:</p>
+<pre><code class="language-bash">gh release download vX.Y.Z
+sha256sum -c SHA256SUMS
+cosign verify-blob --key docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true \
+  --signature release-manifest.json.sig release-manifest.json
+jq -r '.images[].reference' release-manifest.json   # what a zone file pins
+</code></pre>
+<p>Two rules of GitHub shape this. A release created with the workflow's own token starts no other
+workflow (<code>workflow_dispatch</code> and <code>repository_dispatch</code> are the exceptions), so the <code>Release charts</code>
+job of <code>ci.yml</code>, <code>sbom.yml</code> and the lifecycle jobs do not run for it: the charts and the SBOM are
+delivered by the release job with the same scripts, and the lifecycle rows (TDR-BDD-01..04, 06) stay
+with the runs on <code>main</code> and on demand. And the <code>release</code> environment, which holds the key, admits
+only the refs it is configured for: for a tag run to reach it the environment must admit <code>v*</code>, the
+same repository setting the <a href="#release-sbom">release SBOM</a> needs; without it the run stops at the
+images job, before an image is pushed.</p>
+<p>A release published by hand on GitHub is not the set: <code>ci.yml</code> attaches its charts and <code>sbom.yml</code>
+its SBOM, but no image is built for it and no notes list it.</p>
 <h2 id="lifecycle-scenarios-on-the-client-targets">Lifecycle scenarios on the client targets<a class="headerlink" href="#lifecycle-scenarios-on-the-client-targets" title="Permanent link">&para;</a></h2>
 <p>The <code>bdd</code> job runs on every pull request: <code>bddpack -check</code>, the strict and catalogue runs of both
 runners and the cluster dry run, then <code>bddreport --require-complete</code> over the five reports, so a
@@ -765,9 +833,10 @@ organisation setting and cannot be declared from this repository's tree. The req
 ruleset above. Every workflow then declares its own top-level <code>permissions:</code> block rather than
 relying on that default, and a job that needs more than read access grants it at the job level with
 a comment naming the reason: <code>docs.yml</code> writes to <code>gh-pages</code>, <code>sbom.yml</code> uploads the SBOM onto a
-release, the release candidate job pushes images and signatures to GHCR (<code>packages: write</code>), and the
-<code>Release charts</code> job attaches the packaged charts to a release. Wildcard scopes (<code>write-all</code>) are
-never used.</p>
+release, the release candidate job pushes images and signatures to GHCR (<code>packages: write</code>), the
+release job creates the release with its set (<code>contents: write</code>) and reads the image manifests back
+(<code>packages: read</code>), and the <code>Release charts</code> job attaches the packaged charts to a release. Wildcard
+scopes (<code>write-all</code>) are never used.</p>
 <h3 id="action-pinning">Action pinning<a class="headerlink" href="#action-pinning" title="Permanent link">&para;</a></h3>
 <p>Third-party actions are referenced by full commit SHA with the version in a trailing comment, so a
 moved tag cannot change what runs in the pipeline:</p>
