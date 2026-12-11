@@ -25,4 +25,40 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if not (contains "BEGIN PUBLIC KEY" .Values.trust.publicKeys) -}}
 {{- fail "trust.publicKeys must hold at least one PEM public key" -}}
 {{- end -}}
+{{- $e := .Values.egress -}}
+{{- $port := toString $e.registryPort -}}
+{{- if or (not (regexMatch "^[1-9][0-9]{0,4}$" $port)) (gt (atoi $port) 65535) -}}
+{{- fail "egress.registryPort must be one TCP port, 1-65535 (0 opens every port)" -}}
+{{- end -}}
+{{- if and $e.cilium $e.registryCIDRs -}}
+{{- fail "egress.cilium and egress.registryCIDRs are two forms of one lane: set the registry by name (cilium) or by address (registryCIDRs), not both" -}}
+{{- end -}}
+{{- if and (not $e.cilium) (not $e.registryCIDRs) -}}
+{{- fail "the lane to the registry needs egress.cilium (by name, where the CNI is Cilium) or egress.registryCIDRs (by address, where it is not): the chart opens no lane to every address" -}}
+{{- end -}}
+{{- if $e.cilium -}}
+{{- if regexMatch "^[0-9.]+$" (include "puller.registryHost" .) -}}
+{{- fail "package.repository names the registry by address: with egress.cilium the lane is by name, so the host must be a DNS name" -}}
+{{- end -}}
+{{- if or (not $e.dns.namespace) (not $e.dns.podSelector) (not $e.dns.ports) -}}
+{{- fail "egress.dns needs the namespace, a non-empty podSelector and the pod ports of the cluster DNS: toFQDNs learns the registry's addresses from lookups sent through Cilium's DNS proxy" -}}
+{{- end -}}
+{{- range $e.dns.ports -}}
+{{- $p := toString . -}}
+{{- if or (not (regexMatch "^[1-9][0-9]{0,4}$" $p)) (gt (atoi $p) 65535) -}}
+{{- fail "egress.dns.ports must be ports, 1-65535 (0 opens every port)" -}}
+{{- end -}}
+{{- end -}}
+{{- else -}}
+{{- range $e.registryCIDRs -}}
+{{- if not (regexMatch "^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])/32$" (toString .)) -}}
+{{- fail "egress.registryCIDRs: each entry is one address of the registry, an IPv4 /32 (a wider block opens other hosts, 0.0.0.0/0 every address)" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The registry's host: package.repository without its path and its port. */}}
+{{- define "puller.registryHost" -}}
+{{- splitList "/" (toString .Values.package.repository) | first | splitList ":" | first -}}
 {{- end -}}

@@ -39,5 +39,5 @@ kubeconfig*
 .tools/
 /scripts/verify-tspa-api/bodies/
 
-# Python bytecode caches (the TSPA stand-in and the scripts under scripts/secrets/ are Python)
+# Python bytecode from the scripts
 __pycache__/

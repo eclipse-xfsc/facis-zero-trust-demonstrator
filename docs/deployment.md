@@ -55,6 +55,51 @@ hook-weight scheme and the evidence are in [Umbrella chart](umbrella-chart.md) a
 [Workload identity](workload-identity.md), and chart values are documented with each chart under
 `deployment/helm/`.
 
+### Components after the umbrella
+
+Each component installs into the plane the layout gives it, with its own chart and its own README
+under `deployment/helm/`. The OCM W-Stack wallet lane installs into the management plane: the
+zone's stores once, then one wallet per organisation of the zone. The wallet's public edge goes
+into a namespace of its own, `ztd-wallet`, outside the planes: created by hand without a label,
+never by the umbrella. The zone file must already name
+the wallet's service token (`openbaoServiceTokens`, which the installer passes to `ztd-openbao`;
+[Secrets](secrets.md#service-tokens)). The wallet is installed in two steps, because its
+certificate needs the edge's address first ([OCM wallet](ocm-wallet.md#installing-on-a-zone)).
+The lane has been on zone B since 8 Dec 2026 (values in `deployment/helm/values/ocm-wallet/zone-b`,
+[record](evidences/ocm-wallet-zone-b-2026-12-08/README.md)). The commands:
+
+```bash
+helm upgrade --install ocm-backbone deployment/helm/ocm-backbone -n ztd-mgmt \
+  -f <zone values> --wait --wait-for-jobs
+kubectl create namespace ztd-wallet
+helm upgrade --install ocm-wallet deployment/helm/ocm-wallet -n ztd-mgmt \
+  -f <zone values> --set edge.serviceOnly=true --wait
+# the DNS record to the Service's address, then the certificate Secret in ztd-wallet
+helm upgrade --install ocm-wallet deployment/helm/ocm-wallet -n ztd-mgmt \
+  -f <zone values> --wait --wait-for-jobs
+```
+
+On a zone whose `mesh.mode` is `sidecar` both take `mesh.enabled=true` and
+`trustDomain=<zone.trustDomain>`, set on the command line or in a values file of the lane (the zone
+file carries neither key): the charts then bring the allow rules of the lane's pairs
+([OCM wallet](ocm-wallet.md#on-a-meshed-zone)).
+
+They uninstall in the reverse order; the backbone keeps its Cassandra claim across uninstalls by
+design. What the lane is, how the DID document is served and what survives a restart are in
+[OCM wallet](ocm-wallet.md) and the charts' READMEs under `deployment/helm/ocm-*/`.
+
+The TRAIN DNS zone manager also installs into the management plane:
+
+```bash
+helm upgrade --install train-zone-manager deployment/helm/train-zone-manager -n ztd-mgmt \
+  -f <zone values> --wait --wait-for-jobs
+```
+
+It needs the plane's egress lane to the Kubernetes API (`networkPolicy.kubeApi` in the zone file)
+for the hook that records the zone's DS, and a zone with a load balancer for its public address;
+what it installs, how its keys survive a reinstall and how the delegation records are derived are in
+the chart's README under `deployment/helm/train-zone-manager/` and in [TRAIN DNS zone](train-dns.md).
+
 ### Admission policy from Git
 
 Gatekeeper, the provider and the policy catalogue install with `scripts/admission/install.sh`
@@ -75,7 +120,8 @@ as metrics. The layout, the lanes it needs and how it is operated are in
 To read the policy from the registry instead (ZT-12), where the publication workflow pushes it as a
 signed package, add `POLICY_REPOSITORY=<registry host>/<path of the package>` and
 `PULLER_IMAGE=<policy-puller image>@sha256:<digest>`: the installer adds the puller that verifies
-each package's signature before Argo CD reads it by digest
+each package's signature before Argo CD reads it by digest, with a lane to the registry only (by its
+name under `CILIUM=1`)
 ([Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)).
 
 ### Through the ORCE workflow

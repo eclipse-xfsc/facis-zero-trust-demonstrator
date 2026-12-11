@@ -1,0 +1,32 @@
+{{- include "backbone.validate" . -}}
+{{- if .Values.mesh.enabled }}
+{{- /*
+The release's own pair at the mesh layer. The zone-policy release denies every mesh request by
+default, so the release admits the one call between its own pods: the keyspace Job to the node on
+CQL, by the account both run under (<trust domain>/ns/<namespace>/sa/ocm-cassandra). The wallets
+bring the rules for their own calls to the node and to NATS (ocm-wallet); until one is installed
+no identity reaches NATS. Identity and port only; the L7 owner is the node's sidecar.
+*/ -}}
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-{{ include "backbone.cassandra" . }}-keyspace-to-node
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "backbone.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/pair: {{ include "backbone.cassandra" . }}-keyspace-to-node
+    ztd.facis.io/l7-owner: sidecar
+spec:
+  selector:
+    matchLabels:
+      {{- include "backbone.selector" (dict "Release" .Release "component" "cassandra") | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [{{ printf "%s/ns/%s/sa/%s" .Values.trustDomain .Release.Namespace (include "backbone.cassandra" .) | quote }}]
+      to:
+        - operation:
+            ports: ["9042"]
+{{- end }}

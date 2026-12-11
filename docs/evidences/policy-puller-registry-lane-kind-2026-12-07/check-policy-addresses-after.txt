@@ -1,0 +1,80 @@
+deployment/helm/ztd/zones/ionos.yaml (mesh.mode none): 4 policies rendered by ztd, no undeclared address
+deployment/helm/ztd/zones/zone-a.yaml (mesh.mode sidecar): 66 policies rendered by ztd, zone-policy, ztd-openbao, ztd-guard, no undeclared address
+deployment/helm/ztd/zones/zone-b.yaml (mesh.mode sidecar): 60 policies rendered by ztd, zone-policy, ztd-openbao, no undeclared address
+deployment/helm/ztd/ci/values.yaml (mesh.mode sidecar): 61 policies rendered by ztd, zone-policy, ztd-openbao, no undeclared address
+EDGE deployment/helm/ztd/ci/composition/zone-a.yaml: ztd-atls-gateway CiliumNetworkPolicy ztd-data/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/ztd/ci/composition/zone-a.yaml (mesh.mode sidecar): 65 policies, 3 policies of ztd-atls-gateway rendered by ztd, zone-policy, ztd-openbao, ztd-atls-gateway, ztd-connector-gateway, no undeclared address
+EDGE deployment/helm/ztd/ci/composition/zone-b.yaml: ztd-atls-gateway NetworkPolicy ztd-m3-b/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+deployment/helm/ztd/ci/composition/zone-b.yaml (mesh.mode sidecar): 69 policies, 3 policies of ztd-atls-gateway rendered by ztd, zone-policy, ztd-openbao, ztd-atls-gateway, ztd-participant, ztd-edge, no undeclared address
+deployment/helm/access: 1 policies, no undeclared address
+deployment/helm/admission-gitops: 0 policies, no undeclared address
+deployment/helm/admission: 0 policies, no undeclared address
+deployment/helm/application-service: 1 policies, no undeclared address
+deployment/helm/application-service (ci/cloud-resource-values.yaml): 2 policies, no undeclared address
+deployment/helm/application-service (ci/connector-route-values.yaml): 4 policies, no undeclared address
+deployment/helm/application-service (ci/guarded-participant-values.yaml): 2 policies, no undeclared address
+deployment/helm/application-service (ci/guarded-resource-values.yaml): 1 policies, no undeclared address
+EDGE deployment/helm/atls-gateway: chart-atls-gateway-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+EDGE deployment/helm/atls-gateway: chart-atls-gateway-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway: 6 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/egress-only-values.yaml): chart-atls-gateway-egress-only-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway (ci/egress-only-values.yaml): 3 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/envoy-caller-values.yaml): chart-atls-gateway-envoy-caller-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway (ci/envoy-caller-values.yaml): 3 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/fixed-address-values.yaml): chart-atls-gateway-fixed-address-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+deployment/helm/atls-gateway (ci/fixed-address-values.yaml): 3 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/ingress-only-values.yaml): chart-atls-gateway-ingress-only-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+deployment/helm/atls-gateway (ci/ingress-only-values.yaml): 3 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/no-startup-check-values.yaml): chart-atls-gateway-no-startup-check-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+EDGE deployment/helm/atls-gateway (ci/no-startup-check-values.yaml): chart-atls-gateway-no-startup-check-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway (ci/no-startup-check-values.yaml): 6 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/per-node-values.yaml): chart-atls-gateway-per-node-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+EDGE deployment/helm/atls-gateway (ci/per-node-values.yaml): chart-atls-gateway-per-node-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway (ci/per-node-values.yaml): 6 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/tls-upstream-values.yaml): chart-atls-gateway-tls-upstream-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+deployment/helm/atls-gateway (ci/tls-upstream-values.yaml): 3 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/train-https-values.yaml): chart-atls-gateway-train-https-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+EDGE deployment/helm/atls-gateway (ci/train-https-values.yaml): chart-atls-gateway-train-https-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway (ci/train-https-values.yaml): 6 policies, no undeclared address
+EDGE deployment/helm/atls-gateway (ci/train-values.yaml): chart-atls-gateway-train-values NetworkPolicy default/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry
+EDGE deployment/helm/atls-gateway (ci/train-values.yaml): chart-atls-gateway-train-values CiliumNetworkPolicy default/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/atls-gateway (ci/train-values.yaml): 6 policies, no undeclared address
+deployment/helm/cmcd: 0 policies, no undeclared address
+EDGE deployment/helm/connector-gateway: chart-connector-gateway-values CiliumNetworkPolicy default/ztd-connector-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/connector-gateway: 3 policies, no undeclared address
+EDGE deployment/helm/connector-gateway (ci/allowlist-values.yaml): chart-connector-gateway-allowlist-values NetworkPolicy default/ztd-edge-entry: declared Connector edge hop outside-to-entry
+deployment/helm/connector-gateway (ci/allowlist-values.yaml): 4 policies, no undeclared address
+deployment/helm/connector-gateway (ci/behind-channel-values.yaml): 4 policies, no undeclared address
+deployment/helm/connector-gateway (ci/channel-values.yaml): 4 policies, no undeclared address
+EDGE deployment/helm/connector-gateway (ci/client-cert-values.yaml): chart-connector-gateway-client-cert-values CiliumNetworkPolicy default/ztd-connector-gateway-peer: declared Connector edge hop gateway-to-peer
+deployment/helm/connector-gateway (ci/client-cert-values.yaml): 3 policies, no undeclared address
+EDGE deployment/helm/connector-gateway (ci/ingress-values.yaml): chart-connector-gateway-ingress-values NetworkPolicy default/ztd-edge-entry: declared Connector edge hop outside-to-entry
+deployment/helm/connector-gateway (ci/ingress-values.yaml): 3 policies, no undeclared address
+deployment/helm/connector: 1 policies, no undeclared address
+deployment/helm/connector (ci/guarded-connector-values.yaml): 2 policies, no undeclared address
+deployment/helm/connector (ci/kubernetes-auth-values.yaml): 1 policies, no undeclared address
+deployment/helm/connector (ci/schema-values.yaml): 2 policies, no undeclared address
+deployment/helm/estserver: 0 policies, no undeclared address
+deployment/helm/feed-bridge: 2 policies, no undeclared address
+deployment/helm/feed-bridge (ci/tls-proxy-values.yaml): 1 policies, no undeclared address
+deployment/helm/guard: 6 policies, no undeclared address
+deployment/helm/ocm-backbone: 3 policies, no undeclared address
+deployment/helm/ocm-backbone (ci/mesh-values.yaml): 4 policies, no undeclared address
+deployment/helm/ocm-wallet: 8 policies, no undeclared address
+deployment/helm/ocm-wallet (ci/cilium-values.yaml): 10 policies, no undeclared address
+deployment/helm/ocm-wallet (ci/edge-service-values.yaml): 2 policies, no undeclared address
+deployment/helm/ocm-wallet (ci/mesh-values.yaml): 13 policies, no undeclared address
+deployment/helm/orce: 1 policies, no undeclared address
+deployment/helm/policy-puller: 1 policies, no undeclared address
+deployment/helm/tcr: 0 policies, no undeclared address
+deployment/helm/telemetry-issuers: 0 policies, no undeclared address
+deployment/helm/tenant: 2 policies, no undeclared address
+deployment/helm/token-store: 0 policies, no undeclared address
+deployment/helm/token-store (ci/kubernetes-auth-values.yaml): 2 policies, no undeclared address
+deployment/helm/token-store (ci/runtime-values.yaml): 4 policies, no undeclared address
+deployment/helm/train-writer: 2 policies, no undeclared address
+deployment/helm/tsa-policy: 2 policies, no undeclared address
+deployment/helm/tspa-republish: 0 policies, no undeclared address
+deployment/helm/verification-service: 1 policies, no undeclared address
+deployment/helm/verification-service (ci/fixture-values.yaml): 1 policies, no undeclared address
+no policy of any zone or component chart names an undeclared address

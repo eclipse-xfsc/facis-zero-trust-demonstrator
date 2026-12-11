@@ -1,0 +1,67 @@
+{
+  "apiVersion": "cilium.io/v2",
+  "kind": "CiliumNetworkPolicy",
+  "metadata": {
+    "name": "ztd-policy-puller-registry-egress",
+    "namespace": "argocd",
+    "creationTimestamp": "2026-12-07T22:18:07Z"
+  },
+  "spec": {
+    "egress": [
+      {
+        "toEndpoints": [
+          {
+            "matchLabels": {
+              "k8s:io.kubernetes.pod.namespace": "kube-system",
+              "k8s:k8s-app": "kube-dns"
+            }
+          }
+        ],
+        "toPorts": [
+          {
+            "ports": [
+              {
+                "port": "53",
+                "protocol": "ANY"
+              },
+              {
+                "port": "8053",
+                "protocol": "ANY"
+              }
+            ],
+            "rules": {
+              "dns": [
+                {
+                  "matchPattern": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "toFQDNs": [
+          {
+            "matchName": "<registry>"
+          }
+        ],
+        "toPorts": [
+          {
+            "ports": [
+              {
+                "port": "443",
+                "protocol": "TCP"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endpointSelector": {
+      "matchLabels": {
+        "app.kubernetes.io/instance": "policy-puller",
+        "app.kubernetes.io/name": "ztd-policy-puller"
+      }
+    }
+  }
+}

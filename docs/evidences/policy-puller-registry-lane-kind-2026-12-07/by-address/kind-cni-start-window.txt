@@ -1,0 +1,17 @@
+kind's own CNI (kindnetd v20260820-69b56db7, kindest/node v1.35.8) and a pod that has just started,
+2026-12-07 18:35 UTC. A cluster with nothing but: a namespace argocd with the three namespace policies
+of deployment/argocd/argocd-values.yaml (default deny, the lane within the namespace, the DNS lane)
+and the puller's lane as the chart renders it by address (egress.registryCIDRs: the registry's /32,
+port 5000), and two registries on kind's network, "registry" and "other". One pod per line asks one
+URL every second from the moment its container starts (curl, 2 s to connect); the answers in order,
+HTTP status or 000 for no connection.
+
+the puller's labels, in argocd    -> other, port 5000      t+0s=200 t+1s=000 t+2s=000 t+3s=000 t+4s=000 t+5s=000 t+6s=000 t+7s=000 t+8s=000 t+9s=000
+the puller's labels, in argocd    -> registry, port 5000   t+0s=200 t+1s=200 t+2s=200 t+3s=200 t+4s=200 t+5s=200 t+6s=200 t+7s=200 t+8s=200 t+9s=200
+other labels, in argocd           -> registry, port 5000   t+0s=200 t+1s=000 t+2s=000 t+3s=000 t+4s=000 t+5s=000 t+6s=000 t+7s=000 t+8s=000 t+9s=000
+no policy, in default (control)   -> other, port 5000      t+0s=200 t+1s=200 t+2s=200 t+3s=200 t+4s=200 t+5s=200 t+6s=200 t+7s=200 t+8s=200 t+9s=200
+the puller's labels, in argocd    -> other, port 5000      t+0s=200 t+1s=200 t+2s=000 t+3s=000 t+4s=000 t+5s=000 t+6s=000 t+7s=000 t+8s=000 t+9s=000
+
+The first request of a new pod passes whatever the policies say, the second in one pod of three; from
+then on the lane holds: the registry for the puller's labels, nothing for other labels, nothing but
+the registry for the puller's.
