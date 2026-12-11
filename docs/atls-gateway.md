@@ -124,7 +124,7 @@ installs `ztd-cmcd` and `ztd-atls-gateway` (both roles) from the zone file, and 
 
 | Check | Shows |
 |---|---|
-| startup | each gateway role recorded `started`/`evidence_verified` before serving |
+| startup | each gateway role, its pods under the shared account `atls-gateway`, recorded `started`/`evidence_verified` before serving, over the lane `atls-gateway-to-cmcd` |
 | A → B, B → A | a caller's HTTP request in one zone, through its egress and the peer's ingress, answered by the peer's echo; both ends recorded one channel: mutual attestation, TLS 1.3, the same binding, the peer identity each expected |
 | plain TLS | a TLS client outside the zone PKI, speaking no attestation, at zone B's entry from outside the mesh: no application answer, the refusal recorded |
 | attester | zone A's cmcd scaled to zero: the next channel is refused (`atls: local attester unavailable`), the caller gets no answer; the attester back, the next call goes through |
