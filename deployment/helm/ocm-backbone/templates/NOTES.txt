@@ -1,0 +1,4 @@
+ocm-backbone {{ .Chart.Version }} in {{ .Release.Namespace }}: Cassandra at {{ include "backbone.cassandra" . }}:9042
+(keyspace {{ .Values.cassandra.keyspace }}, claim kept across uninstalls), NATS at {{ include "backbone.nats" . }}:4222.
+mesh {{ ternary (printf "on: native sidecars, the keyspace Job's allow rule under %s; no identity reaches NATS until an ocm-wallet with mesh.enabled brings its own rules" (.Values.trustDomain | toString)) "off: no allow rule (on a meshed zone the default deny refuses the lane's calls)" .Values.mesh.enabled }}.
+Install the ocm-wallet releases of this zone next.

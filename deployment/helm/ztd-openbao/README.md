@@ -39,8 +39,10 @@ The chart wraps the upstream `openbao` chart 0.28.3 (OpenBao v2.5.4), a dependen
   `allow-ztd-verify-openbao-to-server`, which select the server pods (`app.kubernetes.io/name:
   openbao`, this release's instance, `component: server`) and admit
   `<trustDomain>/ns/<management namespace>/sa/ztd-openbao-bootstrap` and
-  `…/sa/ztd-verify-openbao` on the API port 8200 only. No other identity reaches the server, and
-  the release needs no rule written elsewhere to install under the default deny (its
+  `…/sa/ztd-verify-openbao` on the API port 8200 only. This release admits no other identity to
+  the server: another caller is admitted by its own chart (the OCM wallet,
+  `deployment/helm/ocm-wallet`: its signer, its key and renewal Jobs and its publisher Job). The
+  release needs no rule written elsewhere to install under the default deny (its
   `--wait-for-jobs` waits for both jobs). Without a mesh (the chart's default `mesh.mode: none`,
   the secrets baseline on kind's own CNI) nothing is rendered: there is no `AuthorizationPolicy`
   CRD there. Nor with an external OpenBao, which is not in the zone's mesh;
@@ -79,6 +81,7 @@ helm upgrade --install ztd-openbao deployment/helm/ztd-openbao -n ztd-mgmt \
 | `openbao.server.updateStrategyType` | `RollingUpdate` | Not the upstream `OnDelete`: an upgrade that changes the pod template restarts the server, and the rerun bootstrap unseals it |
 | `openbao.*` | see `values.yaml` | Passed to the upstream chart: standalone, file storage, one replica, image pinned by digest, no injector, no auth-delegator |
 | `bootstrap.image` | `curlimages/curl` by digest | Image of the bootstrap Job and the verification hook |
+| `bootstrap.serviceTokens[]` | `[]` | Zone fact `openbaoServiceTokens`: the components that sign with OpenBao transit, `name`, `transitMount`, `period` (default `768h`); the bootstrap creates `<transitMount>` and `<transitMount>-storage`, the policy `ztd-svc-<name>` and a periodic token in Secret `ztd-openbao-<name>`; bundled server only; see [Secrets, service tokens](../../../docs/secrets.md#service-tokens) |
 | `external.address` | `""` | An OpenBao the zone does not own, `https://` only (the hook sends its token there); exclusive with `openbao.server.enabled` |
 | `external.verifyTokenSecret` | `""` | Secret in the management namespace with its `verify-token`; required with `external.address` |
 

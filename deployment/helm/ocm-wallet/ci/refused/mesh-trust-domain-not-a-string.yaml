@@ -1,0 +1,4 @@
+# A number would render a principal no caller presents, and the deny would be silent.
+# expect: trustDomain must be the zone's SPIFFE trust domain
+mesh: {enabled: true}
+trustDomain: 123

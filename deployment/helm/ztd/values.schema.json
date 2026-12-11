@@ -265,6 +265,20 @@
         "volumes": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$" } }
       }
     },
+    "openbaoServiceTokens": {
+      "type": "array",
+      "description": "Read by the zone installer only, for ztd-openbao's bootstrap.serviceTokens (that chart checks each entry); nothing is rendered here.",
+      "items": {
+        "type": "object",
+        "required": ["name", "transitMount"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$" },
+          "transitMount": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9_-]*[a-z0-9])?(/[a-z0-9]([a-z0-9_-]*[a-z0-9])?)*$" },
+          "period": { "type": "string", "pattern": "^[1-9][0-9]*h$" }
+        }
+      }
+    },
     "openbaoBootstrap": {
       "description": "Refused: the bootstrap moved to deployment/helm/ztd-openbao (bootstrap.image).",
       "not": {}
