@@ -19,9 +19,13 @@ of those two layers the *Kubernetes network policy layer*, a layer and not a res
 zones it is enforced by Cilium, through Kubernetes `NetworkPolicy` objects and, where a source is not
 a pod, `CiliumNetworkPolicy` objects. In this section *NetworkPolicy* names that layer. The
 management-plane components whose placement is not yet recorded, TRAIN (TCR and TSPA), the TSA
-policy engine and OCM, are drawn outside both zones under the same rule until their placement is
-decided; the four provisional rows of the allow matrix are theirs. A workload without an SVID or
-running an unsigned image cannot join or start. The demonstrator cluster (IONOS) is drawn as its own
+policy engine and OCM's verification service, are drawn outside both zones under the same rule until
+their placement is decided; the four provisional rows of the allow matrix are theirs. OCM's wallet
+lane (the organisation's signer, credential storage and credential retrieval, with its `did:web`
+document) is placed: it runs in each zone's management plane, and the edge that serves the document
+in a namespace of its own outside both planes ([OCM wallet](ocm-wallet.md),
+ADR-0014), and the diagram will show it once the verification service is placed with it. A workload
+without an SVID or running an unsigned image cannot join or start. The demonstrator cluster (IONOS) is drawn as its own
 grouping outside both trust domains: it holds the observability backends, a recorded placement
 ([Observability placement](#observability-placement-zt-55-zt-26)), and each zone has one outward
 edge to it, from its management plane: the ZT-26 observability export. No edge leads from it into a
@@ -74,7 +78,7 @@ source — not who supplies the service; see the allow matrix below.
 | Policy Engine | TSA policy engine (Trust Services API) | XFSC component, deployed by the project at a pinned version | [TSA policy evaluation](tsa-policy.md); [External XFSC components](dependencies.md#external-xfsc-components) |
 | TRAIN | TCR (trust-list resolution); TSPA (trust-list publication) | Client-supplied | [External XFSC components](dependencies.md#external-xfsc-components); [TSPA in the ZT-35 flow](tspa-publish-api.md#3-what-tspa-is-in-the-zt-35-flow) |
 | SPIRE control plane | SPIRE server and its controller-manager | Project-built | [Workload identity](environments/osc.md#3-workload-identity) |
-| OCM | OCM W-Stack, used by the backend as the credential verification service | Client-supplied | [External XFSC components](dependencies.md#external-xfsc-components) |
+| OCM | OCM W-Stack: the wallet lane (signer, credential storage, credential retrieval, one release per organisation, in the zone's management plane; its public edge in the namespace `ztd-wallet`, outside the planes) is packaged and run by the project from the published XFSC images; the verification service the backend calls is the next slice | Client-supplied software, project-packaged | [OCM wallet](ocm-wallet.md); [External XFSC components](dependencies.md#external-xfsc-components) |
 | Observability stack | the zone's OpenTelemetry collectors (the zone gateway and the node collectors); the backends on the demonstrator cluster: the receiving collector, Prometheus, Jaeger | Project-built | [Observability placement](#observability-placement-zt-55-zt-26); [ADR-0017](adr/0017-central-observability-backends.md); [Operations](environments/osc.md#operations) |
 | Attestation | cmcd, the per-zone CMC daemon, and its enrolment server (estserver) | Project-built | [Specifications](specifications.md); [trust boundary between the zones](environments/osc.md#7-the-trust-boundary-between-the-zones) |
 | Secret store | OpenBao, the release `ztd-openbao` (transit signing keys, KV, the Kubernetes auth method) | Project-built | [Secrets](secrets.md); [Kubernetes auth](secrets.md#kubernetes-auth) |
@@ -164,7 +168,11 @@ SPIRE and Istio control planes are not meshed
 (`allow-intra-plane`) and the mesh layer decides alone: a same-plane pair between releases is an
 entry of the umbrella's `intraPlanePairs` (none today), and a release whose own pods call one
 another declares those pairs in its own chart (`ztd-openbao`: its bootstrap Job and verification
-hook to its server). No mesh policy at either layer names an address; CI renders every shipped zone and
+hook to its server). A release whose service accounts carry its release name also declares in
+its own chart the pairs from its pods to another release's pods in the same plane, by identity and
+port, so that the zone values need not repeat a name chosen at install (the OCM wallet lane,
+`ocm-wallet`: to the OpenBao server, NATS and Cassandra;
+[OCM wallet](ocm-wallet.md#on-a-meshed-zone)). No mesh policy at either layer names an address; CI renders every shipped zone and
 component chart and fails on one (`scripts/ci/check-policy-addresses.sh`). The only addresses are the
 Connector gateway's two hops that leave the mesh, the egress to the peer zone's entry and the entry's
 public ingress, which the check declares in that chart's render and in their exact shape only.
@@ -368,7 +376,7 @@ there as everywhere in the plane namespaces.
 
 | Path | L7 owner | Why |
 |---|---|---|
-| intra-plane lane: two meshed pods of one plane namespace (`allow-intra-plane`; the umbrella's `intraPlanePairs`, the secret store's own `allow-ztd-openbao-bootstrap-to-server` and `allow-ztd-verify-openbao-to-server`) | `sidecar` | mesh traffic under STRICT mTLS; the destination's sidecar decides alone, its rule carries `ztd.facis.io/l7-owner: sidecar` |
+| intra-plane lane: two meshed pods of one plane namespace (`allow-intra-plane`; the umbrella's `intraPlanePairs`, the secret store's own `allow-ztd-openbao-bootstrap-to-server` and `allow-ztd-verify-openbao-to-server`, and on a zone that runs the OCM wallet lane each wallet's `allow-<release>-…` rules to the signer, its engine, OpenBao, NATS and Cassandra and the stores' `allow-ocm-cassandra-keyspace-to-node`) | `sidecar` | mesh traffic under STRICT mTLS; the destination's sidecar decides alone, its rule carries `ztd.facis.io/l7-owner: sidecar` |
 | control-plane openings: `meshControlPlane` (istiod xDS), `controlPlaneWebhooks`, `identityServer` ([Declared openings](#declared-openings-of-the-network-baseline)) | `none` | istiod and the SPIRE server run without a proxy, the webhook callers and the SPIRE agents are not meshed: the network layer imposes the restriction at L3/L4 |
 | the API lane (`kubeApi`) | `none` | the API server is outside the mesh; a Cilium L3/L4 policy to the `kube-apiserver` entity |
 | workloads → DNS ([Supporting services](#supporting-services-outside-the-management-plane)) | `none` | plaintext DNS to a resolver without a proxy; `allow-dns-egress` carries `ztd.facis.io/l7-owner: none`, and a DNS-aware Cilium rule stays admitted (ZT-26 bypass) |
@@ -419,8 +427,13 @@ Every declared pair appears once above, apart from those that serve no interface
 store's own `allow-ztd-openbao-bootstrap-to-server` and `allow-ztd-verify-openbao-to-server` (the
 release's jobs to its server, `docs/secrets.md`), which are internal to that release; the guard →
 token store (`ztd-token-store-callers`, the store's own API); the store's and the connector's
-database (`ztd-token-store-database`); and the OpenBao lanes `connector-to-openbao` and
-`token-store-to-openbao`.
+database (`ztd-token-store-database`); the OpenBao lanes `connector-to-openbao` and
+`token-store-to-openbao`; and, on a
+zone that runs the OCM wallet lane, the rules its two charts bring
+([OCM wallet](ocm-wallet.md#on-a-meshed-zone)): `allow-<release>-to-signer`,
+`-storage-to-engine`, `-to-openbao`, `-to-nats` and `-to-cassandra` of each wallet, and
+`allow-ocm-cassandra-keyspace-to-node` of the stores (a fixed name). The wallet's public edge has
+no mesh rule: it runs outside the mesh.
 
 ### Declared openings of the network baseline
 

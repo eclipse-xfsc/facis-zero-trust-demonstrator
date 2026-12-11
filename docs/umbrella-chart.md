@@ -79,7 +79,10 @@ contract with the component charts:
 `intraPlanePairs` takes entries of the same shape for a pair inside one plane namespace between
 components of different releases. The chart renders nothing for them, as `allow-intra-plane` already
 opens the namespace at L3/L4, and refuses one whose endpoints are not in one namespace. The list is
-empty; the component task that brings a same-plane caller adds its pair there.
+empty; the component task that brings a same-plane caller adds its pair there. Two kinds of pair are
+declared by the release itself instead, in its own chart: those between its own pods, and those from
+a release whose service accounts carry its release name to another release's pods
+([Workload identity](workload-identity.md#mesh-authorization)).
 
 The identity provider's token endpoint is not a lane. No data-plane workload calls it: the
 participant backend obtains its authorization from the connector, and Keycloak serves the viewer's
@@ -323,7 +326,7 @@ components is a lookup and not a convention remembered by hand:
 |---|---|---|
 | `preflight` | 0–19 | checks that must hold before anything is installed |
 | `identity` | 20–39 | SPIRE: checks on the server, the trust bundle and the registration entries |
-| `platform` | 40–59 | jobs of OpenBao (the `ztd-openbao` chart's verification hook, offset 10), Harbor, TSPA, estserver, observability and admission |
+| `platform` | 40–59 | jobs of OpenBao (the `ztd-openbao` chart's verification hook, offset 10), Harbor, TSPA, estserver, observability, admission and the OCM wallet lane (keyspace, key, then the publisher) |
 | `policy` | 60–79 | jobs of the mesh and admission policy that depends on identity and platform |
 | `workloads` | 80–99 | jobs of the demonstrator workloads |
 | `verification` | 100–119 | read-back checks that fail the release when the layout is wrong |

@@ -19,7 +19,7 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/sbom.yml` | schedule, release, manual, `candidate/**` push | Generates, checks and signs a CycloneDX SBOM for every release that lacks a verifying one, and attaches both |
 | `.github/workflows/docs.yml` | push to `main` affecting `docs/`, manual | Builds the MkDocs site and publishes it to the `gh-pages` branch |
 | `.github/workflows/workflow-hygiene.yml` | every pull request, manual | Fails the pull request when an action is not pinned to a commit or a token scope is too wide |
-| `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)), the policy package against a local registry (see [Policy package](#policy-package)); on a release published by hand, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
+| `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, the TRAIN publication step's cases against a TSPA stand-in (`scripts/train-publish/publish_test.sh`), the trust-list reconciliation's cases against the same stand-in (`scripts/train-trust-list/reconcile_test.sh`), the TRAIN resolution's cases against both stand-ins (`scripts/train-resolve/resolve_test.sh`), chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)), the policy package against a local registry (see [Policy package](#policy-package)); on a release published by hand, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
 | `.github/workflows/policy-publish.yml` | push to `main` touching the admission catalogue, manual | Packages the admission policy catalogue as one OCI artefact, pushes it to the policy registry, signs it by digest with the interim key and verifies the signature (see [Policy package](#policy-package)) |
 | `.github/workflows/release.yml` | manual, push to a `candidate/**` branch, push of a tag `v*` | Release candidate: the chart gate (see [Chart gate](#chart-gate)), then builds, pushes, signs and attests every image by digest and verifies each one (see [Image signing](#image-signing)), and, with a metadata key source set, signs each zone's attestation reference metadata before any image is built (see [Key source](#key-source)); beside it the secrets baseline (see [Secrets](secrets.md#the-baseline-proof-tdr-bdd-08)). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see [Release](#release)) |
 | `.github/workflows/deploy-ionos.yml` | a successful run of `release.yml` for a tag `v*`, manual with a release tag | Verifies the release manifest and the ORCE image signature against the committed key, deploys the ORCE chart from the release to the IONOS cluster with `helm upgrade --install --rollback-on-failure` and the namespaced deployer of the protected environment `ionos`, then checks the rollout, the running digest and HTTPS on the host; off until `IONOS_DEPLOY_ENABLED` is `true` (see [IONOS](environments/ionos.md#deploying-from-the-pipeline)) |
@@ -27,6 +27,7 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/measurement-determinism.yml` | pull request and push to `main` touching the check, manual | Measures one fixture on a hosted runner, in a container, and on a deliberately divergent checkout, and requires the normalised measurement to be the same on all three |
 | `.github/workflows/train-publish.yml` | pull requests touching the publisher, the trust-list reconciler, the TRAIN resolver, their proofs, the TSPA kit, the lifecycle script, the measurement check or the pins; manual | The lifecycle step's publication gate against stubs (`scripts/lifecycle_test.sh`) and the proofs against upstream's real TSPA on kind: the publication step (`scripts/verify-train-publish/verify.sh`), the trust-list reconciliation (`scripts/verify-train-trust-list/verify.sh`) and the TRAIN resolution at the handshake (`scripts/verify-train-resolve/verify.sh`), the TSPA image cached per verified upstream commit and shared by the three; evidence and records as artefacts, the summaries in the job summary (see [TRAIN publication step](train-publish.md), [TRAIN trust lists](train-trust-lists.md) and [TRAIN resolution at the handshake](train-resolve.md)) |
 | `.github/workflows/token-store.yml` | pull requests touching the token store, the connector, the Participant, the Protected Resource (their services and their `cmd/` entry points), the shared `internal/` packages, the images of the token store, the connector, the Participant and the Protected Resource, the chart or the pinned images; pushes to `main`; manual | Runs the whole token path against a PostgreSQL and an OpenBao from the pinned images, once with opaque and once with signed access tokens, and fails on any skipped test: the schema migrations and queries, the store (replay check, acquisition and its recovery, substitution, renewal) with the real connector binary as the peer zone, the connector's conformance suite on the database stores, the shared packages, and the Participant and Protected Resource end to end through the real connector, their `cmd/` entry points included; then the chart's lifecycle (install, upgrade, uninstall) and the service's readiness against PostgreSQL and OpenBao on kind; then the failure catalogue on kind, every induced failure of the store with its reason code and recovery; the records of both are the run's artefacts and the verdicts go to the job summary |
+| `.github/workflows/ocm-wallet.yml` | pull request and push to `main` touching the OCM wallet lane (the `ocm-*` charts, the umbrella, `ztd-openbao`, the proof, the pins, the scripts and checks it calls), manual | Installs the umbrella, `ztd-openbao` with two service tokens, `ocm-backbone` and two `ocm-wallet` releases on kind and runs `scripts/verify-ocm-wallet/verify.sh`, which also checks the charts' mesh variants as rendered (the mesh itself is not run in CI); publishes the records as the artifact `ocm-wallet-lane` |
 | `.github/workflows/policy-hook.yml` | pull requests touching the policy-hook probe, its script, the guard, the policy evaluator, the guard chart, the pinned Envoy image or the policy fixtures; manual | Runs the guard policy-hook proofs (`scripts/verify-policy-hook/verify.sh`) against Envoy from the pinned image, uploads the records as an artefact and writes the verdict and the latency numbers to the job summary; then sends gRPC and REST calls through an Envoy of the same pinned image, configured with the guard chart's rendered bootstrap, to the guard's runtime and the policy evaluator's rules (`TestGuardedGRPCThroughEnvoy`) |
 | `.github/workflows/admission-evidence.yml` | manual only | Runs the admission evidence pack on one cluster from the protected `admission-evidence` environment and keeps the pack as an artefact, linked to this run and to the fixture run it used (see [Admission evidence](#admission-evidence)) |
 | `.github/workflows/connector.yml` | pull requests touching the connector service, the shared client and DPoP packages, the images of the connector and the token store, either chart, the proof or the pinned images; pushes to `main`; manual | Installs the connector chart on kind against a PostgreSQL and an OpenBao from the pinned images, its migration hook applying the schema with the token-store image, waits for the connector to be ready on all four checks, reverts the newest migration and has an upgrade apply it again, registers a client through the registrar with the connector's own image, has the policy refuse a registration with its specific error, and reads both decisions back from the audit trail and the security-state feed; the records are the run's artefact and the verdict goes to the job summary |
@@ -118,24 +119,6 @@ The gate and the secrets baseline (TDR-BDD-08) run on a disposable cluster in `r
 decides both rows with a sheet of its own; the pull-request sheet and the client-target sheets list
 them as not run.
 
-## Cilium upgrades
-
-The mesh relies on the Istio CNI plugin chained after Cilium on every node, and ADR-0001 and ADR-0009
-require that order to be checked again after every Cilium upgrade. The pipeline only renders, so the
-check is a proof run on a disposable kind cluster: `scripts/verify-cni-chaining-upgrade/verify.sh`
-installs the zone over Cilium at the zones' version, upgrades Cilium with `helm upgrade --reset-then-reuse-values` (the release's own values over the new chart's defaults),
-and checks before and after the upgrade the chain on every node, `cni-exclusive=false`, an allow-matrix
-lane served through the proxies and the default deny; after the upgrade also a pod created after it,
-which must hold a SPIRE-issued certificate for its own SPIFFE ID and be served on its lane
-([the proof](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/verify-cni-chaining-upgrade)).
-Run it, and keep its run directory with the change, whenever the pinned Cilium version
-(`CILIUM_CRDS_VERSION` in `scripts/tools/pins.env`, the default of `scripts/dev/kind-cilium-up.sh`) or
-the zones' version changes. On the participant clusters the provider upgrades Cilium; there the mesh
-identity proof detects the upgrade at its next run, failing when the running Cilium differs from the
-zone file's `cni.cilium.version`, and its chain section is the re-check after the recorded version is
-updated
-([OSC environment](environments/osc.md#1-cni-verify-the-providers-cilium)).
-
 ## Admission reconciler
 
 The `admission-gitops` job proves the path from Git to the cluster that
@@ -163,6 +146,24 @@ older release is refused as a rollback; a stopped registry changes nothing. Each
 on the parent Application's annotations and Events, where a zone's operator reads it. Last, the zone
 is re-installed without `POLICY_REPOSITORY`: the puller, the repository and its lane are gone, and
 every child reads Git again with the checkout's catalogue.
+
+## Cilium upgrades
+
+The mesh relies on the Istio CNI plugin chained after Cilium on every node, and ADR-0001 and ADR-0009
+require that order to be checked again after every Cilium upgrade. The pipeline only renders, so the
+check is a proof run on a disposable kind cluster: `scripts/verify-cni-chaining-upgrade/verify.sh`
+installs the zone over Cilium at the zones' version, upgrades Cilium with `helm upgrade --reset-then-reuse-values` (the release's own values over the new chart's defaults),
+and checks before and after the upgrade the chain on every node, `cni-exclusive=false`, an allow-matrix
+lane served through the proxies and the default deny; after the upgrade also a pod created after it,
+which must hold a SPIRE-issued certificate for its own SPIFFE ID and be served on its lane
+([the proof](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/verify-cni-chaining-upgrade)).
+Run it, and keep its run directory with the change, whenever the pinned Cilium version
+(`CILIUM_CRDS_VERSION` in `scripts/tools/pins.env`, the default of `scripts/dev/kind-cilium-up.sh`) or
+the zones' version changes. On the participant clusters the provider upgrades Cilium; there the mesh
+identity proof detects the upgrade at its next run, failing when the running Cilium differs from the
+zone file's `cni.cilium.version`, and its chain section is the re-check after the recorded version is
+updated
+([OSC environment](environments/osc.md#1-cni-verify-the-providers-cilium)).
 
 ## Image signing
 

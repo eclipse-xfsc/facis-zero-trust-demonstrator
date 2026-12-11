@@ -1,0 +1,142 @@
+{{- if not .Values.edge.serviceOnly }}
+{{- /*
+The publisher: after the key Job, on every install and upgrade (the moments the document can
+change: host, key, engine), it asks the signer for the DID document and the JWKS with the tenant's
+identity headers, checks both against the public keys of the tenant's transit engine, and writes
+the pair into the edge's ConfigMap in one update. It is the only identity of the release with a
+way to the Kubernetes API, and its Role in the edge's namespace gives it get and update on that one
+ConfigMap by name. When a check fails nothing is written: the edge keeps serving the pair
+published before, the hook fails and Helm reports it; on a first install there is no pair, and the
+install fails. `helm install --wait --wait-for-jobs` returns only after it has run; the kubelet
+then brings the new pair to the edge within its sync period (about a minute). The Job stays until
+the next run replaces it, so its log can be collected.
+*/ -}}
+{{- $c := dict "Release" .Release "Values" .Values "Chart" .Chart "component" "publisher" -}}
+{{- $name := include "wallet.component" $c -}}
+{{- $signer := include "wallet.component" (dict "Release" .Release "component" "signer") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: publisher
+data:
+  publish.py: |
+    {{- .Files.Get "files/publish.py" | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Values.edge.namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: publisher
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: [{{ include "wallet.documents" . | quote }}]
+    verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Values.edge.namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: publisher
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: publisher
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    # One step after the key Job: the document lists a key only once it exists.
+    helm.sh/hook-weight: {{ add (int .Values.hooks.weight) 1 | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "wallet.podLabels" $c | nindent 8 }}
+      annotations:
+        checksum/script: {{ .Files.Get "files/publish.py" | sha256sum | trunc 16 | quote }}
+        {{- with include "wallet.meshAnnotations" . }}
+        {{- . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      # The one pod of the release that mounts its account's token: it updates the ConfigMap.
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: publisher
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "publisher") | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "-I", "/etc/publisher/publish.py"]
+          env:
+            - name: DID
+              value: {{ include "wallet.did" . | quote }}
+            - name: TENANT_HOST
+              value: {{ .Values.tenant.host | quote }}
+            - name: MOUNT
+              value: {{ include "wallet.mount" . | quote }}
+            - name: KEY
+              value: {{ include "wallet.key" . | quote }}
+            - name: BAO_ADDR
+              value: {{ .Values.openbao.address | quote }}
+            - name: TOKEN_FILE
+              value: /token/openbao-token
+            - name: SIGNER_URL
+              value: {{ printf "http://%s:8080" $signer | quote }}
+            - name: EDGE_NAMESPACE
+              value: {{ .Values.edge.namespace | quote }}
+            - name: DOCUMENTS_CONFIGMAP
+              value: {{ include "wallet.documents" . | quote }}
+          resources:
+            {{- toYaml .Values.resources.publisher | nindent 12 }}
+          securityContext:
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: script
+              mountPath: /etc/publisher
+              readOnly: true
+            - name: token
+              mountPath: /token
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: {{ $name }}
+        - name: token
+          secret:
+            secretName: {{ .Values.openbao.existingSecret | quote }}
+            items:
+              - key: {{ .Values.openbao.secretKey | quote }}
+                path: openbao-token
+{{- end }}

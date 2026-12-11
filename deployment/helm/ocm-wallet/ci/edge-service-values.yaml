@@ -1,0 +1,6 @@
+# The first step on a zone, layered on values.yaml: the edge's Service and its namespace's network
+# policies alone, before the DNS record and the certificate exist.
+edge:
+  serviceOnly: true
+  service:
+    type: LoadBalancer

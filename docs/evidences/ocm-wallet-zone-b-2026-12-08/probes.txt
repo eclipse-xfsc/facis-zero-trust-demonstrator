@@ -1,0 +1,15 @@
+# Read from outside the cluster by the public name wallet.zone-b.trust.facis.cloud, 2026-12-08T14:10Z,
+# with curl and the system's trust store (certificate verification result 0).
+GET  /.well-known/did.json              200
+GET  /.well-known/jwks.json             200
+GET  /                                  404
+GET  /.well-known/openid-configuration  404
+GET  /v1/sign                           404
+POST /.well-known/did.json  {}          405
+TLS 1.2 handshake                       refused (protocol version alert, curl exit 35)
+http, port 80                           no answer
+certificate                             subject CN=wallet.zone-b.trust.facis.cloud, issuer Let's Encrypt, notAfter 2027-03-08
+
+# The last line of each hook Job's container, 2026-12-08T14:09Z.
+key: ocm/zone-b/keys/wallet-zone-b is ecdsa-p256, not exportable, latest version 1
+publish: did:web:wallet.zone-b.trust.facis.cloud: 1 key(s), each one of ocm/zone-b; first (did.json 689 bytes, jwks.json 174 bytes)

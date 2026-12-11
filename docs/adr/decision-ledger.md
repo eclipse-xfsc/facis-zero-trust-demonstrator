@@ -30,7 +30,7 @@ here before it counts as settled.
 | Policy artefact chains (Gatekeeper and TSA) | 0012 | not written | Planning record: decided. The client has since answered that infrastructure policies load into Gatekeeper before TSA exists and software policies go through TSA; not yet recorded here | — |
 | Interface registry (IF-01 to IF-08) | 0015 | not written | Implemented as the registry in [API documentation](../api-docs.md) | Contract checks in CI |
 | Observability placement: collectors per cluster, backends central on the demonstrator cluster | 0017 | [Central observability backends](0017-central-observability-backends.md) | Accepted, refines 0005 | Observability proof in `scripts/verify-observability/` |
-| TRAIN launch-digest carrier | — | none | Open: no entry field exists. Asked of the client, who has defined no variant and asked us to propose one; our proposal is a `Type`/`Value` list ([Specification changes](../specifications.md)), not yet confirmed | TSPA API verification |
+| TRAIN launch-digest carrier | 0011 | [ADR-0011 § 4.2](0011-mock-tee-evidence-format-and-provisioning.md#42-carrier-and-wire-grammar-in-the-trust-list) | Accepted: `TSPCertification` pair with `Type` `TEEM-sha256` and the digest as 64 lowercase hexadecimal characters; our proposal, confirmed by the client's technical team on 30 November 2026 | TSPA API verification; local write, read-back and update round trip |
 | Observability without Grafana | — | [Specification changes](../specifications.md) | Declared deviation: the SRS's alternative clause is taken (Grafana is AGPL-3.0) | — |
 | Gateway API scope: a `GatewayClass`-scoped operator | — | [Specification changes](../specifications.md) | Declared reading, pending the client's confirmation | — |
 | Licence scan and release SBOM as workflows in this repository | — | [Specification changes](../specifications.md), [CI/CD](../ci-cd.md) | Declared deviation: the shared organisation workflows cannot build this module | — |
@@ -42,8 +42,6 @@ here before it counts as settled.
   allocated to the policy artefact chains. One of the two takes a new number before either merges.
 - **Records to write:** 0008 (after the ext_authz spike), 0012 (with the client's answer on the policy
   split), 0013 (when the storage engine is chosen).
-- **TRAIN launch-digest carrier:** asked of the client, who asked us to propose one; the proposal waits
-  for confirmation and then needs a record.
 - **Deviations declared to the client (F-05):** the package sent on 11 September 2026 has not been
   located, so this ledger is not yet compared with it. Until it is, the deviation status in
   [Specification changes](../specifications.md#deviation-status) stands unchanged.

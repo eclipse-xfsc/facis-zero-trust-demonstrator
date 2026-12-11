@@ -1,0 +1,3 @@
+# Not a namespace name: the API server would refuse every object of the edge.
+# expect: edge.namespace must be a namespace name
+edge: {namespace: "ztd_wallet"}

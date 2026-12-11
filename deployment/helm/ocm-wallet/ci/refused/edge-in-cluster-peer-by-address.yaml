@@ -1,0 +1,3 @@
+# inCluster selects pods; an address would put a CIDR into a policy by another door.
+# expect: networkPolicy.edgeIngress.inCluster entries select pods
+networkPolicy: {edgeIngress: {inCluster: [{ipBlock: {cidr: 10.0.0.0/8}}]}}

@@ -46,6 +46,8 @@ type KubernetesAuth struct {
 
 	clientOnce sync.Once
 	client     *http.Client
+
+	now func() time.Time // the clock; nil is time.Now. Tests set it before the first call.
 }
 
 // flight is one login: done closes once token and err are set.
@@ -54,9 +56,6 @@ type flight struct {
 	token string
 	err   error
 }
-
-// now is the clock; tests move it.
-var now = time.Now
 
 // expiryMargin keeps a token from being sent in the last seconds of its lease, so clock skew and a
 // slow request do not reach OpenBao with an expired token.
@@ -78,7 +77,7 @@ const loginTimeout = 30 * time.Second
 // revocation mid-lease must heal faster than half a lease.
 func (k *KubernetesAuth) Token(ctx context.Context) (string, error) {
 	k.mu.Lock()
-	t := now()
+	t := k.clock()
 	if k.token != "" && t.Before(k.expires) {
 		if !t.Before(k.renewAt) && k.flight == nil {
 			k.start()
@@ -109,7 +108,7 @@ func (k *KubernetesAuth) start() *flight {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), loginTimeout)
 		defer cancel()
-		t := now()
+		t := k.clock()
 		token, lease, err := k.login(ctx)
 		k.mu.Lock()
 		if err == nil && gen > k.gen { // never replace a token from a later login
@@ -122,6 +121,13 @@ func (k *KubernetesAuth) start() *flight {
 		close(f.done)
 	}()
 	return f
+}
+
+func (k *KubernetesAuth) clock() time.Time {
+	if k.now != nil {
+		return k.now()
+	}
+	return time.Now()
 }
 
 // login answers only what it needs: the token and its lease. Errors carry the HTTP status at
