@@ -59,7 +59,21 @@
       "additionalProperties": false,
       "required": ["image"],
       "properties": {
-        "image": { "type": "string", "pattern": "@sha256:[0-9a-f]{64}$", "description": "The bootstrap Job's and the verification hook's image, pinned by digest." }
+        "image": { "type": "string", "pattern": "@sha256:[0-9a-f]{64}$", "description": "The bootstrap Job's and the verification hook's image, pinned by digest." },
+        "serviceTokens": {
+          "type": "array",
+          "description": "The components that sign with OpenBao transit (zone fact openbaoServiceTokens): two engines, a policy and a periodic token in Secret ztd-openbao-<name> per entry.",
+          "items": {
+            "type": "object",
+            "required": ["name", "transitMount"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$" },
+              "transitMount": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9_-]*[a-z0-9])?(/[a-z0-9]([a-z0-9_-]*[a-z0-9])?)*$" },
+              "period": { "type": "string", "pattern": "^[1-9][0-9]*h$" }
+            }
+          }
+        }
       }
     },
     "external": {

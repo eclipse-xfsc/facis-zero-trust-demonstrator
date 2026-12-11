@@ -1,0 +1,4 @@
+# The mesh variant, layered on values.yaml: the allow rule and the meshed keyspace Job render.
+mesh:
+  enabled: true
+trustDomain: zone-a.ztd.test

@@ -1,0 +1,11 @@
+# ocm-backbone (deployment/helm/ocm-backbone) on zone B: the wallet lane's Cassandra and NATS, in the
+# management plane, under the zone's mesh. Images as pinned in scripts/tools/pins.env, by digest.
+images:
+  cassandra: {repository: docker.io/library/cassandra, digest: "sha256:8b55dd41d5d1220e11eb8cf80f26ab655c21f7cf271ca4a7577c1da7d9221624"}   # 5.0.5
+  nats: {repository: docker.io/library/nats, digest: "sha256:b3f2bd84176ae7bd0afa9c48a00f06d7d0818ff4aaee898e4172e0b8340e5816"}   # 2.12.1-alpine
+cassandra:
+  storage:
+    className: default        # zone fact zone.storageClass
+mesh:
+  enabled: true
+trustDomain: zone-b.trust.facis.cloud   # zone fact zone.trustDomain

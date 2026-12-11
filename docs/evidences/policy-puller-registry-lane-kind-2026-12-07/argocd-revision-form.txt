@@ -1,0 +1,72 @@
+The form of the revision Argo CD reports when scripts/argocd/kind-e2e.sh is given an abbreviated commit,
+2026-12-07. Argo CD v3.5.5.
+
+The last step of the proof wants each child Application's revision as a forty-character commit. Given
+REVISION as eight characters, the proof fails two of that step's three checks, on either CNI:
+
+  FAIL  admission-templates does not read Git: <REPO_URL>@ba0181ae Synced/Healthy
+  PASS  admission-exemptions reads Git again: <REPO_URL>@ba0181ae96a46f91d36717ebacfa0ccb3f6d3a79 Synced/Healthy
+  FAIL  admission-constraints does not read Git: <REPO_URL>@ba0181ae Synced/Healthy
+
+(the same three lines at 18:19 UTC on Cilium and at 20:35 UTC on kind's CNI; 53 of 55 checks passed
+in both)
+
+1. Every run of the proof that day: what it was given, and the length of the revision the installer
+   printed for the parent and the three children at each of its three installs (71 is the package's
+   digest, while the zone reads the package), then the last step's three children.
+
+   start       CNI     REVISION        printed by the installer                         last step
+   16:38 UTC   kind    40 characters   40,40,40,40,40,71,71,71,40,40,40,40              40,40,40
+   16:46 UTC   kind    40 characters   40,40,40,40,40,71,71,71,40,40,40,40              40,40,40
+   18:19 UTC   Cilium   8 characters   8,8,8,8,8,71,71,71,8,8,40,8                      8,40,8
+   18:29 UTC   kind    40 characters   40,40,40,40,40,71,71,71,40,40,40,40              40,40,40
+   18:39 UTC   kind    40 characters   40,40,40,40,40,71,71,71,40,40,40,40              40,40,40
+   18:44 UTC   Cilium  40 characters   40,40,40,40,40,71,71,71,40,40,40,40              40,40,40
+   20:35 UTC   kind     8 characters   8,40,8,8,8,71,71,71,8,8,40,8                     8,40,8
+
+   Given forty characters, forty every time; given eight, eight or forty.
+
+2. The parent Application during the 20:35 run, a line per change of what it reported
+   (kubectl get application, every 2 s): forty characters only at the start of a spell OutOfSync,
+   three times of five, and eight every time it is Synced.
+
+   20:35:52 ztd-admission ba0181ae... (40 characters) OutOfSync/Healthy
+   20:35:57 ztd-admission ba0181ae Synced/Healthy
+   20:36:17 ztd-admission ba0181ae OutOfSync/Healthy
+   20:36:19 ztd-admission ba0181ae Synced/Healthy
+   20:36:34 ztd-admission ba0181ae... (40 characters) OutOfSync/Healthy
+   20:36:38 ztd-admission ba0181ae OutOfSync/Healthy
+   20:36:44 ztd-admission ba0181ae Synced/Healthy
+   20:37:54 ztd-admission ba0181ae... (40 characters) OutOfSync/Healthy
+   20:37:58 ztd-admission ba0181ae Synced/Healthy
+   20:38:48 ztd-admission ba0181ae OutOfSync/Healthy
+   20:38:54 ztd-admission ba0181ae Synced/Healthy
+
+3. On the cluster of the 20:35 run, afterwards: a refresh asked of a child (annotation
+   argocd.argoproj.io/refresh), and the length of the revision it reported a second later.
+
+   20:39:28  hard refresh of admission-templates      8 -> 40
+   20:39:50  normal refresh of admission-templates   40 -> 8
+   20:40:11  hard refresh of admission-templates      8 -> 40
+   20:40:32  normal refresh of admission-exemptions  40 -> 8
+   20:40:53  hard refresh of admission-exemptions     8 -> 40
+   20:41:14  normal refresh of admission-constraints  8 -> 8
+
+   The repo server's log for those two minutes (kubectl logs deploy/argocd-repo-server; the lines
+   that check the commit out, write the manifest cache or answer from it):
+
+   20:39:29  git checkout --force ba0181ae
+   20:39:29  setting manifests cache            application=admission-templates      revision in the cache key: ba0181ae
+   20:39:51  manifest cache hit                 application=admission-templates      revision in the cache key: ba0181ae
+   20:40:11  git checkout --force ba0181ae
+   20:40:11  setting manifests cache            application=admission-templates      revision in the cache key: ba0181ae
+   20:40:33  manifest cache hit                 application=admission-exemptions     revision in the cache key: ba0181ae
+   20:40:54  git checkout --force ba0181ae
+   20:40:54  setting manifests cache            application=admission-exemptions     revision in the cache key: ba0181ae
+   20:41:15  manifest cache hit                 application=admission-constraints    revision in the cache key: ba0181ae
+
+A hard refresh makes the repo server check the commit out and render again, and the Application
+reports the commit in full. A normal refresh is answered from the manifest cache, whose key holds the
+revision as it was given, and the Application reports it as given. Which of the two a child shows
+when the proof reads it depends on which came last. With the full commit as REVISION both are the
+same forty characters.

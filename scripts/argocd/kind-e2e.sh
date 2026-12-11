@@ -16,10 +16,23 @@
 # re-installed without the package reads Git again with nothing of the package left.
 #
 #   BIN=<dir with kind kubectl oras cosign and the Gatekeeper and Argo CD charts> REPO_URL=<git url> REVISION=<ref> \
-#   scripts/argocd/kind-e2e.sh
+#   [CNI=cilium [LANE_CASES_OUT=<dir>]] scripts/argocd/kind-e2e.sh
 #
 # REPO_URL and REVISION are what the cluster's Argo CD fetches; the checkout must be that revision, or
-# the comparison is meaningless. Needs docker and helm. KEEP=1 leaves the cluster for inspection.
+# the comparison is meaningless. Give REVISION as the full commit, as CI does: an abbreviated one is
+# fetched all the same, but Argo CD then reports the revision now in full, now as given, and the last
+# step wants it in full. Needs docker and helm. KEEP=1 leaves the cluster for inspection.
+#
+# The cluster's CNI decides the form of the two lanes the installer writes for a destination outside
+# the cluster. By default it is kind's own, which selects by address: the API server and the registry
+# by their addresses (KUBE_API_CIDRS, POLICY_REGISTRY_CIDRS). CNI=cilium runs the same proof on Cilium
+# as a zone has it - in place of kube-proxy, with the cluster DNS pods on 8053 behind the Service's
+# 53 - and the installer is given CILIUM=1, as on a zone: the API server as an entity, the registry by
+# its name. In both, pods carrying the puller's labels then show what the puller's lane holds: the
+# registry answers, another host on the same network and port does not - on Cilium from the pod's
+# first request, on kind's CNI once it holds the pod, a moment after the pod starts. With
+# LANE_CASES_OUT, on Cilium, the cases a zone is given (scripts/argocd/lane-cases.sh) are run here as
+# one more check, once the puller has read the first release: their record goes to that directory.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -33,12 +46,15 @@ export PATH="$bin:$PATH"
 cluster=ztd-gitops
 trust_repository=registry.ztd.test/zone-e2e   # a prefix the files in Git do not name, so the patch is visible
 reg_name=ztd-gitops-registry
+other_name=ztd-gitops-other     # another host on the kind network, same port: the puller's lane must not reach it
 reg="$reg_name:5000"            # the registry's name inside the kind network, in every reference the cluster sees
 host_reg=127.0.0.1:5002         # the same registry from this machine, for uploads
 policy_repo=ztd/policy/admission
 # The publish runs in a container on the kind network, so the signature names the registry as the
 # cluster does: the puller checks the signature's reference against the repository it verifies.
 toolbox=golang:1.27@sha256:f24164268fc1e741bbdc0066dbadcf1c8426c5a8489f0729c02c3905a53032fd
+cni="${CNI:-kind}"
+case "$cni" in kind | cilium) ;; *) echo "CNI is kind (the default) or cilium, not '$cni'" >&2; exit 2 ;; esac
 work="$(mktemp -d)"
 export KUBECONFIG="$work/kubeconfig"
 # The webhook-scope post-renderer is a Helm plugin; it lives in this run's own Helm directory.
@@ -50,7 +66,7 @@ cleanup() {
     return
   fi
   kind delete cluster --name "$cluster" >/dev/null 2>&1 || true
-  docker rm -f "$reg_name" >/dev/null 2>&1 || true
+  docker rm -f "$reg_name" "$other_name" >/dev/null 2>&1 || true
   # The publishing container writes $work as root; hand it back so the runner user can remove it.
   docker run --rm -v "$work:/w" "$toolbox" chown -R "$(id -u):$(id -g)" /w >/dev/null 2>&1 || true
   rm -rf "$work"
@@ -64,16 +80,49 @@ step() { echo; echo "== $*"; }
 
 step "Cluster and registry"
 # The nodes reach the registry by name over plain http, for the puller image.
-kind create cluster --name "$cluster" --image "$KIND_NODE_IMAGE" --wait 180s --config - <<'EOF'
+if [ "$cni" = cilium ]; then
+  # No CNI and no kube-proxy from kind: the node is Ready only once Cilium runs.
+  networking='networking: {disableDefaultCNI: true, kubeProxyMode: none}' node_wait=0s
+else
+  networking='' node_wait=180s
+fi
+kind create cluster --name "$cluster" --image "$KIND_NODE_IMAGE" --wait "$node_wait" --config - <<EOF
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
+$networking
 containerdConfigPatches:
   - |-
     [plugins."io.containerd.grpc.v1.cri".registry]
       config_path = "/etc/containerd/certs.d"
 EOF
-docker rm -f "$reg_name" >/dev/null 2>&1 || true
+if [ "$cni" = cilium ]; then
+  # The pinned chart, in place of kube-proxy as on a zone. A pod's packets to a Service are translated
+  # on their way out of the pod, as on a zone, so a policy sees the port the DNS pods listen on; the
+  # node's own processes keep the socket load balancer, or the API server would not reach a webhook.
+  curl -fsSL "https://helm.cilium.io/cilium-${CILIUM_CHART_VERSION}.tgz" -o "$work/cilium.tgz"
+  printf '%s  %s\n' "$CILIUM_CHART_SHA256" "$work/cilium.tgz" | sha256sum -c - >/dev/null
+  helm install cilium "$work/cilium.tgz" -n kube-system --set operator.replicas=1 --set ipam.mode=kubernetes \
+    --set cni.exclusive=false --set image.pullPolicy=IfNotPresent \
+    --set kubeProxyReplacement=true --set k8sServiceHost="$cluster-control-plane" --set k8sServicePort=6443 \
+    --set socketLB.hostNamespaceOnly=true --wait --timeout 10m >/dev/null
+  kubectl wait --for=condition=Ready node --all --timeout=180s >/dev/null
+  kubectl -n kube-system rollout status deployment/coredns --timeout=5m >/dev/null
+  # The cluster DNS pods on 8053 behind the Service's 53, as on a zone, over UDP and over TCP. The
+  # Service is replaced, not applied: an apply changes only one of its two ports that share 53.
+  kubectl -n kube-system get configmap coredns -o json | jq '.data.Corefile |= sub("\\.:53 \\{"; ".:8053 {")' \
+    | kubectl apply -f - >/dev/null 2>&1
+  kubectl -n kube-system get service kube-dns -o json \
+    | jq '(.spec.ports[] | select(.name == "dns" or .name == "dns-tcp") | .targetPort) = 8053' | kubectl replace -f - >/dev/null 2>&1
+  kubectl -n kube-system rollout restart deployment/coredns >/dev/null
+  kubectl -n kube-system rollout status deployment/coredns --timeout=5m >/dev/null
+  echo "Cilium $CILIUM_CHART_VERSION in place of kube-proxy; cluster DNS: Service $(kubectl -n kube-system get service kube-dns -o json | jq -r '[.spec.ports[] | select(.name | test("^dns")) | "\(.port)/\(.protocol) -> pods \(.targetPort)"] | join(", ")')"
+fi
+docker rm -f "$reg_name" "$other_name" >/dev/null 2>&1 || true
 docker run -d --name "$reg_name" --network kind -p "$host_reg:5000" "$REGISTRY_IMAGE" >/dev/null
+docker run -d --name "$other_name" --network kind "$REGISTRY_IMAGE" >/dev/null
+# The registry's address on the kind network: on kind's CNI the puller's lane names it, since that CNI
+# selects a destination outside the cluster by address only.
+reg_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$reg_name")
 for node in $(kind get nodes --name "$cluster"); do
   docker exec "$node" mkdir -p "/etc/containerd/certs.d/$reg"
   printf '[host."http://%s"]\n' "$reg" | docker exec -i "$node" cp /dev/stdin "/etc/containerd/certs.d/$reg/hosts.toml"
@@ -108,11 +157,17 @@ for image in "$ARGOCD_IMAGE" "$ARGOCD_REDIS_IMAGE"; do
 done
 
 step "Argo CD and the admission policy of $REVISION"
-# kind's CNI enforces NetworkPolicy and selects the API server by address: the lane goes to the
-# endpoint of the kubernetes Service (the node, port 6443) and to the Service address.
-api_cidrs=$(kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes -o jsonpath='{.items[*].endpoints[*].addresses[*]}' | tr ' ' '\n' | sed 's|$|/32|' | paste -sd,)
-api_cidrs="$api_cidrs,$(kubectl get service kubernetes -o jsonpath='{.spec.clusterIP}')/32"
-install_env=(BIN="$bin" TRUST_REPOSITORY="$trust_repository" REPO_URL="$REPO_URL" REVISION="$REVISION" KUBE_API_CIDRS="$api_cidrs")
+if [ "$cni" = cilium ]; then
+  # Cilium selects the API server as an entity, never by address: the installer's form for a zone.
+  api_lane=(CILIUM=1)
+else
+  # kind's CNI enforces NetworkPolicy and selects the API server by address: the lane goes to the
+  # endpoint of the kubernetes Service (the node, port 6443) and to the Service address.
+  api_cidrs=$(kubectl get endpointslices -n default -l kubernetes.io/service-name=kubernetes -o jsonpath='{.items[*].endpoints[*].addresses[*]}' | tr ' ' '\n' | sed 's|$|/32|' | paste -sd,)
+  api_cidrs="$api_cidrs,$(kubectl get service kubernetes -o jsonpath='{.spec.clusterIP}')/32"
+  api_lane=(KUBE_API_CIDRS="$api_cidrs")
+fi
+install_env=(BIN="$bin" TRUST_REPOSITORY="$trust_repository" REPO_URL="$REPO_URL" REVISION="$REVISION" "${api_lane[@]}")
 if ! env "${install_env[@]}" scripts/argocd/install.sh; then
   # The install failed: the pods of the namespace, their events and their containers' last lines, so
   # the job's log names the cause.
@@ -201,12 +256,80 @@ echo "$reg/ztd/policy-puller@$puller_digest"
 
 step "The zone re-installed to read the package (scripts/argocd/install.sh with POLICY_REPOSITORY)"
 # The installer runs the puller once and proves every child reads oci://$reg/$policy_repo at the digest.
-env "${install_env[@]}" POLICY_REPOSITORY="$reg/$policy_repo" PULLER_IMAGE="$reg/ztd/policy-puller@$puller_digest" \
-  TRUST_KEY="$work/key/cosign.pub" PLAIN_HTTP_REGISTRY="$reg" scripts/argocd/install.sh
+package_env=("${install_env[@]}" POLICY_REPOSITORY="$reg/$policy_repo" PULLER_IMAGE="$reg/ztd/policy-puller@$puller_digest"
+  TRUST_KEY="$work/key/cosign.pub" PLAIN_HTTP_REGISTRY="$reg")
+# The puller's lane: under Cilium the installer takes the registry's name from POLICY_REPOSITORY; on
+# kind's CNI it needs the registry's address.
+[ "$cni" = cilium ] || package_env+=(POLICY_REGISTRY_CIDRS="$reg_ip/32")
+env "${package_env[@]}" scripts/argocd/install.sh
 pinned() { kubectl -n argocd get application ztd-admission -o jsonpath='{.metadata.annotations.facis\.ztd/policy-digest}'; }
 refused() { kubectl -n argocd get application ztd-admission -o jsonpath='{.metadata.annotations.facis\.ztd/policy-refused}'; }
 if [ "$(pinned)" = "$digest_a" ]; then pass "the parent follows release A"; else fail "the parent follows '$(pinned)', not $digest_a"; fi
+# The lane the puller read release A through, as it is in the cluster.
+if [ "$cni" = cilium ]; then
+  # By name: one rule to the registry's name on the registry's port, the other the pod's DNS to the
+  # cluster DNS pods through Cilium's DNS proxy; any other rule, and any address, is named.
+  lane=$(kubectl -n argocd get ciliumnetworkpolicy ztd-policy-puller-registry-egress -o json | jq -r '
+    [(.spec.egress[] |
+        if .toFQDNs then "\([.toFQDNs[] | .matchName // "pattern \(.matchPattern)"] | join(",")) \([.toPorts[].ports[] | "\(.port)/\(.protocol)"] | join(","))"
+        elif .toEndpoints and ([.toPorts[] | has("rules")] | all) then empty
+        else "another destination (\(keys | join(",")))" end),
+      (.spec | [.. | strings | select(test("^[0-9]{1,3}(\\.[0-9]{1,3}){3}"))] | map("an address: \(.)") | .[])] | join("; ")')
+  if [ "$lane" = "$reg_name 5000/TCP" ]; then pass "the puller's lane goes to the registry's name and port only, and holds no address"; else fail "the puller's lane is '$lane', not $reg_name 5000/TCP"; fi
+else
+  # By address: the registry's address on the registry's port, in one rule, and no other destination.
+  lane=$(kubectl -n argocd get networkpolicy ztd-policy-puller-registry-egress -o jsonpath='{.spec.egress[*].to[*].ipBlock.cidr} {.spec.egress[*].ports[*].port}/{.spec.egress[*].ports[*].protocol}')
+  if [ "$lane" = "$reg_ip/32 5000/TCP" ]; then pass "the puller's lane goes to the registry's address and port only"; else fail "the puller's lane is '$lane', not $reg_ip/32 5000/TCP"; fi
+fi
 catalogue_is deployment/admission
+
+step "The puller's lane reaches the registry and no other host"
+# Pods carrying the puller's labels, in its namespace, ask the registry and then another host on the
+# same network and port; a pod outside the namespace's policies shows that the other host was there
+# to be reached. Each pod asks eight times, a second apart: the HTTP status, 000 when nothing
+# answered within 2 s. kind's CNI starts to hold a pod a moment after the pod starts - the first
+# request of a new pod passes whatever the policies say - so there the verdict is on what the lane
+# holds once it does, the last three answers. Cilium holds a pod from its start: every answer counts.
+asks() { # name namespace labels url -> the eight answers, in order
+  local phase=
+  kubectl -n "$2" run "$1" --restart=Never --image "$CURL_IMAGE" --labels "$3" --command -- sh -c \
+    'for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w "%{http_code} " --connect-timeout 2 --max-time 3 "$0"; sleep 1; done' "$4" >/dev/null || return 0
+  for _ in $(seq 90); do
+    phase=$(kubectl -n "$2" get pod "$1" -o jsonpath='{.status.phase}' 2>/dev/null) || true
+    case "$phase" in Succeeded | Failed) break ;; esac
+    sleep 2
+  done
+  kubectl -n "$2" logs "$1" 2>/dev/null | sed 's/ *$//' || true
+  kubectl -n "$2" delete pod "$1" --wait=false >/dev/null 2>&1 || true
+}
+all_are() { # want answers...: eight answers, and those that count are all want
+  local want=$1 answer; shift
+  [ "$#" -eq 8 ] || return 1
+  [ "$cni" = cilium ] || shift 5
+  for answer in "$@"; do [ "$answer" = "$want" ] || return 1; done
+}
+if [ "$cni" = cilium ]; then counted="every answer counts"; else counted="the last three count"; fi
+puller_labels=$(kubectl -n argocd get cronjob ztd-policy-puller -o json | jq -r '.spec.jobTemplate.spec.template.metadata.labels | to_entries | map("\(.key)=\(.value)") | join(",")')
+answers=$(asks lane-registry argocd "$puller_labels" "http://$reg/v2/")
+# shellcheck disable=SC2086 # the answers, one word each
+if all_are 200 $answers; then pass "a pod with the puller's labels ($puller_labels) reaches the registry: $answers ($counted)"; else fail "a pod with the puller's labels ($puller_labels) does not reach the registry: '$answers' ($counted)"; fi
+answers=$(asks lane-other-host argocd "$puller_labels" "http://$other_name:5000/v2/")
+# shellcheck disable=SC2086
+if all_are 000 $answers; then pass "a pod with the puller's labels does not reach another host on the registry's port: $answers ($counted)"; else fail "a pod with the puller's labels reaches another host on the registry's port: '$answers' ($counted)"; fi
+answers=$(asks lane-control default "app.kubernetes.io/name=lane-control" "http://$other_name:5000/v2/")
+# shellcheck disable=SC2086
+if all_are 200 $answers; then pass "the other host answers a pod outside the namespace: $answers ($counted)"; else fail "the other host does not answer a pod outside the namespace: '$answers' ($counted)"; fi
+# With LANE_CASES_OUT on Cilium: the cases a zone is given (scripts/argocd/lane-cases.sh), against this
+# cluster, where the puller itself has just read release A through the lane. One more check, and the
+# cases' record in that directory.
+if [ "$cni" = cilium ] && [ -n "${LANE_CASES_OUT:-}" ]; then
+  if KUBE_CONTEXT="kind-$cluster" OTHER_HOST="$other_name" PLAIN_HTTP=1 CLUSTER_NAME="the Argo CD kind proof, Cilium $CILIUM_CHART_VERSION as a zone has it" \
+    scripts/argocd/lane-cases.sh --out "$LANE_CASES_OUT" >"$work/lane-cases.txt" 2>&1; then
+    pass "the lane cases a zone is given pass on this cluster, the puller's own read of the registry among them ($(grep -c '^PASS' "$LANE_CASES_OUT/verdict.txt") checks)"
+  else
+    fail "the lane cases a zone is given: $(grep -E '^(FAIL|set-up failed|lane-cases)' "$work/lane-cases.txt" | tr '\n' ' ')"
+  fi
+fi
 
 # One run of the puller, now: 0 when it applied or confirmed a package, 1 when it refused or could not.
 run_puller() {

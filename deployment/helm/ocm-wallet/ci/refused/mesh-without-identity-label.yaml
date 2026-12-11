@@ -1,0 +1,5 @@
+# A meshed pod without the label gets no identity from the zone.
+# expect: identity.spireManagedIdentity must be true with mesh.enabled
+mesh: {enabled: true}
+trustDomain: zone-a.ztd.test
+identity: {spireManagedIdentity: false}
