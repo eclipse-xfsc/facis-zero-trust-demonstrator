@@ -78,8 +78,10 @@ manifest="$work/out/release-manifest.json"
 notes="$work/out/RELEASE_NOTES.md"
 check "the manifest is JSON at the release version and revision" \
   [ "$(jq -r '.version + " " + .tag + " " + .revision' "$manifest")" = "$version v$version $revision" ]
-check "every image is listed by digest, tagged with the version" \
-  [ "$(jq -r '.images[] | .reference' "$manifest" | sort | tr '\n' ' ')" = "ghcr.io/example/ztd/admission-provider:$version@$digest_a ghcr.io/example/ztd/orce:$version@$digest_b " ]
+check "every image is referenced as repository@digest, which the admission policy admits, with the version as its tag" \
+  [ "$(jq -r '.images[] | .reference' "$manifest" | sort | tr '\n' ' ')" = "ghcr.io/example/ztd/admission-provider@$digest_a ghcr.io/example/ztd/orce@$digest_b " ]
+check "every image carries the version in its tag field" \
+  [ "$(jq -r '[.images[] | .tag] | unique | join(" ")' "$manifest")" = "$version" ]
 check "every chart is listed with the digest of its package" \
   [ "$(jq -r '.charts[] | select(.name == "ztd") | .sha256' "$manifest")" = "$(sha "$work/set/charts/ztd-$version.tgz")" ]
 check "a chart not pushed to a registry says so" [ "$(jq -r '.charts[0].registry' "$manifest")" = null ]
@@ -208,6 +210,21 @@ refused "a report that is not cucumber-JSON is refused" "is not cucumber-JSON" r
 layout "$work/set"
 rm "$work/set/bdd/traceability.md"
 refused "reports without the traceability sheet are refused" "traceability.md is missing" run "$work/set" "$work/out"
+
+echo "== The trust anchor"
+layout "$work/set"
+check "a set without did.json names no trust anchor" run "$work/set" "$work/out"
+check "the manifest's trust anchor is null" [ "$(jq -r .trustAnchor "$manifest")" = null ]
+printf '{"id":"did:web:trust.example.org","verificationMethod":[{"id":"did:web:trust.example.org#k"}]}\n' > "$work/set/did.json"
+check "a set with a did:web document is accepted" run "$work/set" "$work/out"
+check "the manifest names the trust anchor" [ "$(jq -r .trustAnchor "$manifest")" = did:web:trust.example.org ]
+check "did.json is an asset with its digest" \
+  [ "$(jq -r '.assets[] | select(.name == "did.json") | .kind + " " + .sha256' "$manifest")" = "did-document $(sha "$work/set/did.json")" ]
+check "the notes name the trust anchor" grep -q 'did:web:trust.example.org' "$notes"
+printf '{"id":"did:example:x","verificationMethod":[{}]}\n' > "$work/set/did.json"
+refused "a did.json that is not did:web is refused" "not a did:web document" run "$work/set" "$work/out"
+printf '{"id":"did:web:trust.example.org","verificationMethod":[]}\n' > "$work/set/did.json"
+refused "a did.json without a verification method is refused" "not a did:web document" run "$work/set" "$work/out"
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
 echo "every case passed"

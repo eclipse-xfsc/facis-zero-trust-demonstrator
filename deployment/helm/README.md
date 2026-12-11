@@ -17,7 +17,7 @@ documents its values in its own README.
 
 | TRAIN DNS zone manager | `deployment/helm/train-zone-manager` | new; proven on kind, installed into a zone's management plane | [train-zone-manager/README.md](train-zone-manager/README.md) |
 | Lifecycle fixture (test data, never released) | `features/fixtures/charts/lifecycle-fixture` | in use by the acceptance scenarios | [README](../../features/fixtures/charts/lifecycle-fixture/README.md) |
-| ORCE | — | planned; until then ORCE is installed from `deployment/orce-minimal/` | — |
+| ORCE | `deployment/helm/orce` | new; ORCE on IONOS behind the public ingress, deployed by `deploy-ionos.yml` | [orce/README.md](orce/README.md) |
 | Umbrella chart for a zone | `deployment/helm/ztd` | in use on kind; design in [docs/umbrella-chart.md](../../docs/umbrella-chart.md) | [ztd/README.md](ztd/README.md) |
 | Zone policy | `deployment/helm/zone-policy` | in use on kind | the workloads' registration with SPIRE, mesh-wide STRICT mTLS, the mesh default deny with one allow rule per declared pair by identity and the denial log, the identity-band checks |
 | Secret store (OpenBao) | `deployment/helm/ztd-openbao` | in use on kind; the eighth release of a zone | [ztd-openbao/README.md](ztd-openbao/README.md): `managementNamespace`, `cilium.enabled`, `openbao.*` (upstream chart 0.28.3, locked), `bootstrap.image`, `bootstrap.serviceTokens`, `external.address`, `external.verifyTokenSecret` |
