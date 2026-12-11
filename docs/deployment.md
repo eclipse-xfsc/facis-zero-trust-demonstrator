@@ -103,7 +103,7 @@ the chart's README under `deployment/helm/train-zone-manager/` and in [TRAIN DNS
 ### Admission policy from Git
 
 Gatekeeper, the provider and the policy catalogue install with `scripts/admission/install.sh`
-([deployment/admission](../deployment/admission/README.md)). From then on the catalogue is kept equal
+([deployment/admission](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/deployment/admission/README.md)). From then on the catalogue is kept equal
 to Git by an Argo CD in the zone, installed after it:
 
 ```bash
@@ -115,14 +115,14 @@ scripts/argocd/install.sh
 A change merged to `deployment/admission/` on the revision the zone follows reaches the cluster on the
 next reconciliation, a constraint edited in the cluster is put back, and the sync status is exported
 as metrics. The layout, the lanes it needs and how it is operated are in
-[deployment/argocd/README.md](../deployment/argocd/README.md).
+[deployment/argocd/README.md](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/deployment/argocd/README.md).
 
 To read the policy from the registry instead (ZT-12), where the publication workflow pushes it as a
 signed package, add `POLICY_REPOSITORY=<registry host>/<path of the package>` and
 `PULLER_IMAGE=<policy-puller image>@sha256:<digest>`: the installer adds the puller that verifies
 each package's signature before Argo CD reads it by digest, with a lane to the registry only (by its
 name under `CILIUM=1`)
-([Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)).
+([Policy from the registry](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/deployment/argocd/README.md#policy-from-the-registry)).
 
 ### Through the ORCE workflow
 

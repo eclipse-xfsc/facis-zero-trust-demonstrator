@@ -16,10 +16,11 @@ The two Ubuntu-based images take a distribution security update by naming the pa
 version, never by a general upgrade: a new advisory against a package of the base is answered by a new
 pin here.
 
-The proxy's `vex.json` attributes nine alerts to their actual fixed release: four historical ones and
-the five of the security bulletin that 1.31.5 answers, whose fixes reached the main branch after the
-release was cut. It matches only the exact upstream Go module pseudo-version for release 1.31.5, not
-all Istio versions or any image directory. The source revision matches the upstream release tag and
+The proxy's `vex.json` attributes nine alerts to their actual fixed release: four historical ones
+and five of the seven advisories of the security bulletin that 1.31.5 answers, the High ones, whose
+fixes reached the main branch after the release was cut (the two Medium ones are below the scan's
+threshold). It matches only the exact upstream Go module pseudo-version for release 1.31.5, not all
+Istio versions or any image directory. The source revision matches the upstream release tag and
 `pilot-agent version`.
 Each statement links the upstream fixed-version advisory. CI displays suppressed findings; other
 HIGH/CRITICAL findings still fail. These are packaging-project statements, not upstream signatures.

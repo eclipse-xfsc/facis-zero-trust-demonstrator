@@ -3,8 +3,9 @@
 Evidence that the mesh identities of a zone are SPIRE's, on the local kind cluster from
 `scripts/dev/kind-cilium-up.sh` (Kubernetes v1.35.8, Cilium 1.20.2 with `cni.exclusive=false`) or on
 one of the two participant clusters of zone A and zone B (Kubernetes v1.34.7, Cilium 1.19.6 installed
-by the provider with `cni-exclusive=false`, in tunnel mode over VXLAN). `verify.sh` installs the zone
-from an empty cluster with `scripts/install-zone/install.sh`, twice, runs the stand-in pods of
+by the provider with `cni-exclusive=false`, in tunnel mode over VXLAN). `verify.sh` installs the eight
+mesh releases of the zone, not the whole zone, from an empty cluster with `scripts/install-zone/install.sh`
+(named on its command line), twice, runs the stand-in pods of
 `fixtures/stand-ins.yaml` and, on every node with a SPIRE agent, those of `fixtures/svid-on-node.yaml`
 and `fixtures/mesh-on-node.yaml`, proves each check below on every node, and tears the zone down again (or, on a participant cluster with the keep
 opt-in, records what it leaves installed).
@@ -60,8 +61,13 @@ it is what it was before.
   clean slate: nothing is uninstalled or installed (a zone the cluster already runs stays as found),
   the record of the preconditions is written and the run exits with the number of failed checks.
 - **1. Clean slate** and **2. `install-order-idempotent`**: the zone uninstalled, then installed
-  from the empty cluster as eight releases, twice, with identical manifests (the bootstrap Job of
-  `ztd-openbao` included); the store's bootstrap Secret in state `configured` and the verification
+  from the empty cluster as the eight mesh releases, named on the installer's command line (a
+  participant zone's telemetry releases, `otel-node` and `otel-gateway`, need the demonstrator's client
+  certificate and have their own proof, `scripts/verify-observability`), twice, with identical manifests
+  (the bootstrap Job of `ztd-openbao` included); every pod Ready in the four namespaces, the
+  management plane, the data plane, `spire-system` and `istio-system`, read by the proof itself (a
+  run that names its releases does not judge the rest of the zone; only a finished pod of a Job is
+  skipped); the store's bootstrap Secret in state `configured` and the verification
   hook's log (each check, a hash of the fixture value, never a value); the installer's pairs
   coupling verdict from the first run (`pairs coupling: … allow rules of zone-policy match the …
   declared pairs`); and the eighth release installed under the mesh default deny: its
@@ -346,6 +352,23 @@ says which case a run was. The keep opt-in is refused on kind (exit
 interim trust domain is re-installed with the final name once it is confirmed, and is not acceptance
 evidence until then.
 
+A kept zone holds the eight mesh releases only: the clean slate uninstalls the whole zone, the
+telemetry releases `otel-node` and `otel-gateway` included, and the proof installs the eight back,
+not those two. The uninstall of the umbrella also deletes the plane namespaces, and with them the
+zone's telemetry client certificate. After a kept-zone run, copy the certificate in again from the
+demonstrator side, then install the two releases:
+
+```bash
+ZONE_VALUES=deployment/helm/ztd/zones/ionos.yaml KUBE_CONTEXT=<the demonstrator cluster's context> \
+  TELEMETRY_ZONES=zone-a=zerotrust-a scripts/install-zone/install.sh telemetry-client-certs
+KUBE_CONTEXT=zerotrust-a ZONE_VALUES=deployment/helm/ztd/zones/zone-a.yaml \
+  scripts/install-zone/install.sh install otel-node otel-gateway
+```
+
+(zone B: `zone-b`, `zerotrust-b`, `zones/zone-b.yaml`). The installer refuses the two releases
+while the zone file leaves `telemetryExport.entry` or `telemetryExport.revocationStatusListUrl`
+empty, as before the demonstrator role is installed.
+
 A kept zone is removed by hand with:
 
 ```bash
@@ -376,7 +399,7 @@ in both cases before the cluster is touched.
 | `unregistered-workload-cut-off` | an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from its network namespace, on another node than the peer's, under STRICT, in the handshake (no denial line names it: it presents no identity); the labelled pod's call succeeds |
 | `traffic-through-the-proxies` | the peer sees the caller's own SPIFFE ID (`sa/caller`) in `X-Forwarded-Client-Cert`; both proxies count the request, as mTLS; `mesh-on-every-node`: on every node with a SPIRE agent a meshed stand-in is Ready with a SPIRE-issued proxy certificate, one check per node; `cross-node-calls`: every node's stand-in calls the next node's, and each call crosses nodes, carries the caller's SPIFFE ID to the receiver and is counted as mTLS by both proxies; `stand-in-identities`: every meshed stand-in's proxy holds a SPIRE-issued certificate for its own service account, and the lane's caller and the refused callers carry different IDs |
 | `default-deny-with-chained-cni` | the Istio plugin is chained after Cilium on every node, `cni-exclusive=false`, and the umbrella's cross-plane denial (from another node than the peer's) and matrix lane hold with the proxies in place, each refusal recorded with its layer (`data-plain` → `tsa-policy-engine` a network-layer denial without a mesh log); `mesh-default-deny`: an impostor with the lane's labels and a registered neighbour without a pair are refused by the mesh with `RBAC: access denied` and one denial line each carrying both SPIFFE IDs, while the lane's caller, the proof's pair and an application's own 403 are served with no line; `cilium-l7-refused-in-planes`: every case of `fixtures/cilium-l7.yaml` (which also holds the cases of the rule's test against a bare API server) is sent to the API server and recorded with its outcome and message: Cilium policies in the data plane and cluster-wide with an `http` rule (in `spec`, in an entry of `specs`, and as an update of an admitted L3/L4 policy), a `kafka` rule in `specs`, `l7proto`, a `listener`, `serverNames`, `terminatingTLS` and `originatingTLS`, and a CiliumEnvoyConfig in the data plane and a CiliumClusterwideEnvoyConfig, each refused by `zone-policy`'s rule `l7-owner-is-the-mesh` (naming the field; `kafka` and `l7proto` by the CRD schema instead on 1.20 CRDs, which do not define them); a policy with only a `dns` egress rule and an L3/L4 policy admitted and then deleted; an `http` policy and an Envoy configuration in `default` (no plane label), sent as server-side dry runs, not refused by the rule; and no Cilium policy or Envoy configuration of the section left |
-| `control-planes-under-default-deny` | `spire-system` and `istio-system` hold only the declared openings; no SPIRE pod has a sidecar; every agent is attested; the proxies are SYNCED; a stand-in pod's TCP probes to the SPIRE server and istiod on every port but istiod's xDS port are denied; the agents' metrics port listens on each node's loopback only and answers there with `spire_agent` samples; `metrics-endpoints-answer`: the SPIRE server's metrics (pod port 9988) answer with `spire_server_` samples and the controller-manager's (8082) with `controller_runtime_` samples, read from the host of the server pod's node through its Cilium agent (read-only `kubectl exec`, no lane, no pod), while the same ports stay denied from both planes |
+| `control-planes-under-default-deny` | `spire-system` and `istio-system` hold only the declared openings (exactly that set; in `spire-system` also `allow-observability-scrape-ingress` when the zone file enables `networkPolicy.observabilityScrape`); no SPIRE pod has a sidecar; every agent is attested; the proxies are SYNCED; a stand-in pod's TCP probes to the SPIRE server and istiod on every port but istiod's xDS port are denied; the agents' metrics port listens on each node's loopback only and answers there with `spire_agent` samples; `metrics-endpoints-answer`: the SPIRE server's metrics (pod port 9988) answer with `spire_server_` samples and the controller-manager's (8082) with `controller_runtime_` samples, read from the host of the server pod's node through its Cilium agent (read-only `kubectl exec`, no lane, no pod), while the same ports stay denied from both planes |
 | `registration-inventory` | every entry on the SPIRE server, by SPIFFE ID, next to the pod its `k8s:pod-uid` names and the certificate in use read from that pod: matched, or without a certificate in use (recorded); no entry outside a plane namespace and none not created by the registration rule (the `k8s:pod-uid` of a labelled plane pod, the agent of its node as parent, the template's ID); every certificate in use read from the pods (proxies and Workload API clients) has an entry of its own pod, sits in a plane namespace and chains to the SPIRE CA; the plane pods without an identity listed |
 
 It also shows the identity-band checks of `zone-policy` passing on the install and failing the
@@ -388,7 +411,7 @@ no plane, control-plane or release namespace, no SPIRE or Istio CRD and no admis
 behind. The registration-failure step labels `kube-public` (ignored by the controller-manager on
 every cluster) as a plane for its duration, and unlabels and empties it again.
 
-Needs `kind` (on kind), `kubectl`, `helm` (v4.3.0), the `cilium` CLI, `istioctl` 1.31.1, `jq`, `openssl`,
+Needs `kind` (on kind), `kubectl`, `helm` (v4.3.0), the `cilium` CLI, `istioctl` 1.31.5, `jq`, `openssl`,
 `python3` with PyYAML and `git`; the versions are recorded in `environment.json`. It refuses to run under
 CI (`CI` set): the evidence is the record of a run on a cluster, never written by a pipeline. The
 exit status is 0 when every check passed, the number of failed checks (1 to 124, capped at 124)
