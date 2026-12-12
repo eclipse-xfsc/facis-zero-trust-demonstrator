@@ -8,7 +8,7 @@ Feature: Attested channel
     When Connector A initiates a connection to Connector B
     Then an authenticated protected channel is established before application traffic is forwarded AND a peer that cannot establish the required trusted channel receives no application traffic.
 
-  @ZT-19 @BDD-ZT-019 @pending
+  @ZT-19 @BDD-ZT-019 @cluster
   Scenario: Upstream / Downstream Proxy Functionality
     Given two Zero Trust Connectors with an established attested TLS channel
     When an upstream request including relevant HTTP/gRPC metadata is forwarded through the connector pair
@@ -20,13 +20,13 @@ Feature: Attested channel
     When they establish inter-cluster communication
     Then the channel uses mutually attested TLS with TLS 1.3 or later and certificates are checked against cluster identity AND a TLS version below 1.3 or failed identity/attestation validation prevents channel establishment.
 
-  @ZT-29 @BDD-ZT-029 @pending
+  @ZT-29 @BDD-ZT-029
   Scenario: Attestation Request
     Given a Connector initiates an attested-TLS handshake
     When it creates an attestation request
     Then the request is machine-readable and states the requested server-side, client-side or mutual attestation mode AND malformed requests or unsupported required attestation information do not advance the handshake.
 
-  @ZT-30 @BDD-ZT-030 @pending
+  @ZT-30 @BDD-ZT-030
   Scenario: Attestation Response
     Given a valid machine-readable attestation request
     When the peer creates its response
@@ -38,7 +38,7 @@ Feature: Attested channel
     When the peer verifies it
     Then the report signature is cryptographically verifiable, required supporting information is available, and the TLS-exporter channel binding matches the active TLS channel AND a report with invalid signature or channel binding is rejected.
 
-  @ZT-32 @BDD-ZT-032 @pending
+  @ZT-32 @BDD-ZT-032
   Scenario: Verification Result Message
     Given a peer has completed attestation-report verification
     When it sends the verification-result message
@@ -56,19 +56,19 @@ Feature: Attested channel
     When the resource is applied and a peer connector initiates an attested connection
     Then the reverse proxy accepts the attested upstream connection and routes it to the configured in-mesh backend AND a route whose peer cannot be attested receives no application traffic.
 
-  @ZT-63 @BDD-ZT-063 @pending
+  @ZT-63 @BDD-ZT-063 @cluster
   Scenario: TEE Mock Setup
     Given the demonstrator remote-attestation environment
     When the TEE mock is started
     Then it produces the defined mock measurement/attestation material in the format required by the attested-TLS flow AND malformed/unavailable mock attestation material is not accepted as trusted evidence.
 
-  @ZT-65 @BDD-ZT-065 @pending
+  @ZT-65 @BDD-ZT-065 @cluster
   Scenario: Connection Start
     Given Connector 1 is configured to establish an attested connection to Connector 2
     When the connection starts
     Then Connector 1 sends the required machine-readable attestation request and the handshake enters the attestation flow.
 
-  @ZT-66 @BDD-ZT-066 @pending
+  @ZT-66 @BDD-ZT-066 @cluster
   Scenario: Remote Attestation
     Given Connector 2 receives a valid attestation request
     When it performs remote attestation
@@ -80,19 +80,19 @@ Feature: Attested channel
     When verification is executed
     Then the observed and expected values plus cryptographic/channel-binding checks are validated AND any mismatch causes verification failure.
 
-  @ZT-68 @BDD-ZT-068 @pending
+  @ZT-68 @BDD-ZT-068 @cluster
   Scenario: Verification Result
     Given Connector 1 has completed verification of Connector 2's attestation report
     When it issues the verification-result message
     Then Connector 2 receives a machine-readable result reflecting the actual outcome AND a failed verification is reported as failure, never as success.
 
-  @ZT-69 @BDD-ZT-069 @pending
+  @ZT-69 @BDD-ZT-069 @cluster
   Scenario: Established Connection
     Given a successful attested-TLS handshake between two Connectors
     When application traffic is sent over the established channel
     Then the traffic is carried end to end over that channel AND traffic offered before the handshake completes is not carried.
 
-  @ZT-70 @BDD-ZT-070 @pending
+  @ZT-70 @BDD-ZT-070 @cluster
   Scenario: Refused Connection
     Given the peer attestation report or handshake is invalid
     When the inter-cluster connection is established

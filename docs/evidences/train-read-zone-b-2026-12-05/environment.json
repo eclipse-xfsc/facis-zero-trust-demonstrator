@@ -1,0 +1,17 @@
+{
+  "zone": "b",
+  "peer": "a",
+  "framework": "trust.facis.cloud",
+  "resolver": {
+    "release": "ztd-tcr",
+    "namespace": "ztd-mgmt",
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:2b98fe1abd68b833f42b861da38cf700f12968d6e7fa6221bdb20afc046497ff",
+    "ready": "1/1"
+  },
+  "peerRecord": "deployment/train/measurements/trust.facis.cloud/zone-a/atls-gateway.json",
+  "commit": "1e44367e184b8d34abbb08e2cb04c201039f04dd",
+  "uncommittedFiles": 0,
+  "go": "go version go1.27.0 darwin/arm64",
+  "finishedAt": "2026-12-05T21:39:49Z",
+  "reached": "kubectl port-forward to the resolver Deployment; the verifier runs on the operator workstation"
+}

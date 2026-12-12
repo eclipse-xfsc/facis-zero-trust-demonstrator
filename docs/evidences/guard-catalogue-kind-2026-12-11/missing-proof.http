@@ -1,0 +1,10 @@
+HTTP/1.1 401 Unauthorized
+content-type: application/json
+x-facis-reason-code: TOK-PROOF-INVALID
+x-request-id: c16ff2c7b9def01a3306f186e7856363
+content-length: 61
+date: Fri, 11 Dec 2026 14:42:37 GMT
+server: envoy
+x-envoy-upstream-service-time: 1
+
+{"error":"request_refused","reason_code":"TOK-PROOF-INVALID"}

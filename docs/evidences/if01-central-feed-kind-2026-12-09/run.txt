@@ -1,0 +1,10 @@
+run: f11c8e (cluster if01feed-f11c8e)
+commit: b3943a2b2293bc212c50bbad67ebf7ef3fd1d85d
+kind: kind v0.33.0 go1.27.1 darwin/arm64
+kubectl: v1.37.2
+docker: 28.5.1 arm64
+node image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+cert-manager chart: v1.21.2
+envoy: docker.io/envoyproxy/envoy:v1.36.10@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394
+feed-bridge image: sha256:319983cdb203efc4f18b25ffa8bbc640dca5054f3462e786cccfe11b614685d2 (built from the working tree)
+orce image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:2c1ab64f4ccc54a4c8ce79419ee94b89d6464a06b950b311bb8859d32245cc88

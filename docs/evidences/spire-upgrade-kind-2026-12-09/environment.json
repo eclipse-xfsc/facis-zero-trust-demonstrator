@@ -1,0 +1,42 @@
+{
+  "commit": "f293df661870ff57dd0f72dd9ca833a698d99f0e",
+  "dirty": false,
+  "date": "2026-12-09T11:48:50Z",
+  "finished": "2026-12-09T11:58:08Z",
+  "cluster": {
+    "context": "kind-ztd-spire-upgrade",
+    "kind": "kind",
+    "kubernetes": "v1.35.8",
+    "kindNodeImage": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0"
+  },
+  "zone": {
+    "file": "deployment/helm/ztd/ci/values.yaml"
+  },
+  "spire": {
+    "from": {
+      "chart": "0.30.2",
+      "server": "1.15.3",
+      "controllerManager": "0.7.0",
+      "agent": "1.15.3"
+    },
+    "to": {
+      "chart": "0.30.4",
+      "server": "1.15.5",
+      "controllerManager": "0.8.0",
+      "agent": "1.15.5"
+    },
+    "roots": "6B:DB:41:35:AD:D6:02:3D:FC:ED:D3:61:B9:1C:67:9C:C2:84:CC:07:0E:07:17:17:14:18:B2:F9:C0:84:52:8D ",
+    "activeAuthority": "4b12f83d0864fb5f25e8bc40ffdac6daf7e41785"
+  },
+  "samples": 57,
+  "tlsProbeSha256": "de3d0dab3dbdf246ea604f58ef943dbc5cbcaebd2290063157870d8c3ae08c4c",
+  "tools": {
+    "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+    "helm": "v4.3.0+gbec5b06",
+    "kubectl": "v1.37.1",
+    "istioctl": "1.31.1"
+  },
+  "result": {
+    "failures": 0
+  }
+}

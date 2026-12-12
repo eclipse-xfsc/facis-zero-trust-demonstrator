@@ -1,0 +1,10 @@
+# An Istio wildcard as the entry's service account (with a caller of the same name): the principal
+# <trustDomain>/ns/default/sa/* would admit every identity of the namespace.
+# expect: connectorRoute.principal.serviceAccount "*" must be a DNS subdomain name
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: "*"}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: default, serviceAccount: "*"}

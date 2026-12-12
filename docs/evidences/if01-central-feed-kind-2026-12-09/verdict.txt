@@ -1,0 +1,17 @@
+PASS  reader-reads-snapshot  as_of_seq 2, panel guard-a allowed; /v2/events ids 0,1,2; SSL connection using TLSv1.3
+PASS  orce-feed-environment  PID 1 node --no-opt -r /proc/.reset /opt/maestro/MBE/packages/node: FACIS_IF01_BASE_URL=https://ztd-feed-bridge.ztd-observability.svc:8443 NODE_EXTRA_CA_CERTS=/etc/ztd/if01-feed/ca.crt; the mounted ca.crt is the bridge's (sha256 0f9c0604904ac0b254ec0d63425d86da7b569da9a4a7a5c378c91072166c7cc5)
+PASS  orce-reads-feed  {"status":200,"tls":"TLSv1.3","as_of_seq":2,"guard_a":"allowed"}
+PASS  runbook-verify  400 TLSv1.3 from_seq required
+PASS  orce-needs-the-ca  without NODE_EXTRA_CA_CERTS: UNABLE_TO_VERIFY_LEAF_SIGNATURE
+PASS  ca-only-for-the-feed  the feed's name accepted; other-host.example.org refused (permitted subtree violation); 127.0.0.1 refused (excluded subtree violation); X509v3 Name Constraints: critical Permitted: DNS:ztd-feed-bridge.ztd-observability.svc DNS:ztd-feed-bridge.ztd-observability.svc.cluster.local Excluded: IP:0.0.0.0/0.0.0.0 IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0
+PASS  server-certificate-names   DNS:ztd-feed-bridge.ztd-observability.svc, DNS:ztd-feed-bridge.ztd-observability.svc.cluster.local
+PASS  certificate-verified  without the CA: curl: (60) SSL certificate problem: unable to get local issuer certificate More details here: https://curl.se/docs/sslcerts.html  curl failed to verify the legi
+PASS  tls12-refused  TLS 1.2 at most: curl: (35) OpenSSL/3.3.2: error:0A00042E:SSL routines::tlsv1 alert protocol version command terminated with exit code 35 
+PASS  outsider-refused  if01feed-outsider/outsider: curl: (28) Failed to connect to ztd-feed-bridge.ztd-observability.svc port 8443 after 5008 ms: Timeout was reached command terminated with exit code 28 
+PASS  unlabelled-refused  ztd-orce/unlabelled: curl: (28) Failed to connect to ztd-feed-bridge.ztd-observability.svc port 8443 after 5002 ms: Timeout was reached command terminated with exit code 28 
+PASS  partial-refused  ztd-orce/name-only: curl: (28) Failed to connect to ztd-feed-bridge.ztd-observability.svc port 8443 after 5005 ms: Timeout was reached command terminated with exit code 28 
+PASS  reader-cannot-write  POST /ingest=404 POST /v2/snapshot=404 GET /healthz=404 GET /ingest=404
+PASS  impostor-refused  /v2/snapshot of kind-impostor: 404; forwarder refused.zone_mismatch = 1
+PASS  unapproved-refused  /v2/snapshot of kind-unapproved: 404; forwarder refused.unapproved_source = 1
+PASS  pushed-refused  /v2/snapshot of kind-pushed kind-unstamped: 404 404; forwarder refused.unstamped = 2
+PASS  restart-no-duplicates  restart count 0 -> 1; after the restart the forwarder posted 1 event (counters {"accepted":1,"refused":{},"rejected":0,"retried":0,"skipped":0,"replays":0}); /v2/events ids 0,1,2,3, no gap

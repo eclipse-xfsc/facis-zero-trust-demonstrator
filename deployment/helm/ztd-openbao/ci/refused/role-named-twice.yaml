@@ -1,0 +1,4 @@
+# Two roles of one name would leave the last one's policy, silently.
+# expect: appears twice
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, roles: [{name: r, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}, {name: r, namespace: b, serviceAccount: b, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

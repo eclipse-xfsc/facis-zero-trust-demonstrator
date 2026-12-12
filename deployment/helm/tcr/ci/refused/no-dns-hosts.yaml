@@ -1,0 +1,3 @@
+# The resolvers are the zone's choice; the pod's resolver is not assumed to pass DNSSEC records.
+# expect: dns.hosts is required
+dns: {hosts: []}

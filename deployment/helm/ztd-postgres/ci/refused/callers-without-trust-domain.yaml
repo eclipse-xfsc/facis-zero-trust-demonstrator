@@ -1,0 +1,3 @@
+# The mesh rule names its callers in a trust domain.
+# expect: trustDomain is required with callers
+trustDomain: ""

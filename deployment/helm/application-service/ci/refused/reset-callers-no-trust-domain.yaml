@@ -1,0 +1,4 @@
+# Reset callers without a trust domain: the principals could not be written.
+# expect: trustDomain is required with resetCallers
+resetCallers:
+  - {namespace: ztd-data, name: scenario-hooks}

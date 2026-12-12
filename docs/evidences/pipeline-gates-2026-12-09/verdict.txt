@@ -1,0 +1,20 @@
+PASS  wiring-scan  ci.yml's images job runs scripts/ci/scan-image.sh on every built image, nothing lets a failure through
+PASS  wiring-deploy  deploy-ionos.yml runs scripts/supplychain/verify-image.sh in its verify step, before Deploy, nothing lets a failure through
+PASS  scan-no-exception  refused (exit 1): Total: 5 (HIGH: 4, CRITICAL: 1), CVE-2021-23337 (HIGH) listed
+PASS  scan-outside-exception  refused (exit 1): Total: 5 (HIGH: 4, CRITICAL: 1), CVE-2021-23337 (HIGH) listed
+PASS  scan-inside-exception  accepted (exit 0): scanned, no finding outside the exception
+PASS  scan-expires-today  accepted (exit 0): scanned, no finding outside the exception
+PASS  scan-expired  refused before the scan (exit 1): ::error::scan-expired/scan-exception.json expired on 2026-12-08 - renew it or remove the upstream findings
+PASS  scan-no-expiry  refused before the scan (exit 1): ::error::scan-no-expiry/scan-exception.json has no valid expiry date (expires: null, a real date as YYYY-MM-DD) - an exception must end
+PASS  scan-malformed-expiry  refused before the scan (exit 1): ::error::scan-malformed-expiry/scan-exception.json has no valid expiry date (expires: "31-12-2099", a real date as YYYY-MM-DD) - an exception must end
+PASS  scan-impossible-expiry  refused before the scan (exit 1): ::error::scan-impossible-expiry/scan-exception.json has no valid expiry date (expires: "2099-02-30", a real date as YYYY-MM-DD) - an exception must end
+PASS  scan-no-reason  refused before the scan (exit 1): ::error::scan-no-reason/scan-exception.json gives no reason
+PASS  scan-entry-injection  refused before the scan (exit 1): ::error::scan-entry-injection/scan-exception.json excludes "/opt/other\n--exit-code\n0", which is not a plain absolute path at least two levels deep (no wildcard, comma, double quote, backslash, whitespace, control character, "." or "..")
+PASS  scan-entry-whole-image  refused before the scan (exit 1): ::error::scan-entry-whole-image/scan-exception.json excludes "**", which is not a plain absolute path at least two levels deep (no wildcard, comma, double quote, backslash, whitespace, control character, "." or "..")
+PASS  scan-entry-comma  refused before the scan (exit 1): ::error::scan-entry-comma/scan-exception.json excludes "/opt/other,opt", which is not a plain absolute path at least two levels deep (no wildcard, comma, double quote, backslash, whitespace, control character, "." or "..")
+PASS  scan-entry-top-level  refused before the scan (exit 1): ::error::scan-entry-top-level/scan-exception.json excludes "/opt", which is not a plain absolute path at least two levels deep (no wildcard, comma, double quote, backslash, whitespace, control character, "." or "..")
+PASS  sig-by-tag  refused (exit 1): ::error::127.0.0.1:65378/pipelinegates/signed:e014ef is not named by digest - only a digest says which image was verified
+PASS  sig-missing-key  refused (exit 1): ::error::the public key no-such.pub is missing or empty
+PASS  sig-unsigned  refused (exit 1): ::error::cosign did not verify 127.0.0.1:65378/pipelinegates/unsigned@sha256:70273e3ca0597bd9cb1c04e5c118016be2f403777e755d89add775ecd725bbf6 with interim-cosign.pub - its error above says why; cosign: Error: no signatures found
+PASS  sig-other-key  refused (exit 1): ::error::cosign did not verify 127.0.0.1:65378/pipelinegates/signed@sha256:70273e3ca0597bd9cb1c04e5c118016be2f403777e755d89add775ecd725bbf6 with interim-cosign.pub - its error above says why; cosign: Error: no matching signatures: invalid signature when validating ASN.1 encoded signature
+PASS  sig-signed  accepted (exit 0) with this run's public key

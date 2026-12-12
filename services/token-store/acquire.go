@@ -9,7 +9,6 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -46,7 +45,11 @@ func parseAcquire(name string, sweep bool, args []string, env func(string) strin
 	if !sweep {
 		fs.StringVar(&o.route, "route", "", "name of the route to acquire a token for")
 	}
-	fs.DurationVar(&o.timeout, "timeout", time.Minute, "deadline for the whole run")
+	timeout := time.Minute
+	if sweep {
+		timeout = acquire.OrphanAge + 5*time.Minute // two sweeps OrphanAge apart
+	}
+	fs.DurationVar(&o.timeout, "timeout", timeout, "deadline for the whole run")
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
@@ -84,18 +87,16 @@ type store struct {
 
 func openStore(ctx context.Context, o acquireOptions) (store, error) {
 	var st store
-	cfg, err := acquire.LoadConfig(o.configFile)
-	if err != nil {
-		st.what = "loading the acquisition config"
-		return st, err
-	}
-	tokenFile := o.openBaoTokenFile
-	tc, err := transit.New(transit.Config{Addr: o.openBaoURL, Token: func(context.Context) (string, error) {
-		b, err := os.ReadFile(tokenFile)
-		return strings.TrimSpace(string(b)), err
-	}})
+	token := transit.FileToken(o.openBaoTokenFile)
+	// The store's own client first: an address it refuses is an OpenBao error, not a holder's.
+	tc, err := transit.New(transit.Config{Addr: o.openBaoURL, Token: token})
 	if err != nil {
 		st.what = "OpenBao client"
+		return st, err
+	}
+	cfg, err := acquire.LoadConfig(o.configFile, acquire.OpenBaoKeys(o.openBaoURL, token))
+	if err != nil {
+		st.what = "loading the acquisition config"
 		return st, err
 	}
 	pool, err := pgxpool.New(ctx, o.databaseURL)
@@ -140,7 +141,19 @@ func acquireCmd(name string, args []string, stdout, stderr io.Writer) int {
 		Trusted: cfg.Trusted, Log: log, Prefix: cfg.KVPrefix}
 
 	if sweep {
+		// The first sweep only records what no token can use; the second, OrphanAge later by this
+		// process's clock, deletes what is still unused.
 		n, err := a.SweepOrphans(ctx)
+		if err == nil {
+			select {
+			case <-ctx.Done():
+				err = ctx.Err()
+			case <-time.After(acquire.OrphanAge + time.Second):
+				var m int
+				m, err = a.SweepOrphans(ctx)
+				n += m
+			}
+		}
 		if err != nil {
 			log.ErrorContext(ctx, "orphan sweep failed", "deleted", n, "err", err)
 			return exitFailed
@@ -150,14 +163,79 @@ func acquireCmd(name string, args []string, stdout, stderr io.Writer) int {
 	}
 	tok, err := a.Acquire(ctx, route)
 	if err != nil {
-		var e *acquire.Error
-		code := ""
-		if errors.As(err, &e) {
-			code = e.Code
-		}
-		_ = json.NewEncoder(stdout).Encode(map[string]string{"route": route.Name, "reason_code": code})
+		_ = json.NewEncoder(stdout).Encode(acquisitionFailure(route.Name, err))
 		return exitFailed
 	}
 	_ = json.NewEncoder(stdout).Encode(map[string]any{"route": route.Name, "token_id": tok.ID, "expires_at": tok.ExpiresAt.UTC()})
+	return exitOK
+}
+
+// acquisitionFailure is what a failed acquisition prints: the route and the reason code, and the
+// cause when the store refused a signed outcome that says why (acquire.Error's Cause). An error
+// that is not an acquisition's has no code.
+func acquisitionFailure(route string, err error) map[string]string {
+	out := map[string]string{"route": route, "reason_code": ""}
+	var e *acquire.Error
+	if errors.As(err, &e) {
+		out["reason_code"] = e.Code
+		if e.Cause != "" {
+			out["cause"] = e.Cause
+		}
+	}
+	return out
+}
+
+// retireCmd runs retire --route NAME once: the route's live upstream token is retired
+// (acquire.RetireRoute) and the retired ids are printed. It needs the database and the routes file,
+// not OpenBao: no value is read or deleted.
+func retireCmd(args []string, env func(string) string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("token-store retire", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var databaseURL, configFile, route, actor string
+	fs.StringVar(&databaseURL, "database-url", "", "PostgreSQL connection URL ($TOKEN_STORE_DATABASE_URL)")
+	fs.StringVar(&configFile, "acquire-config", "", "acquisition configuration file (JSON) ($TOKEN_STORE_ACQUIRE_CONFIG)")
+	fs.StringVar(&route, "route", "", "name of the route to retire")
+	fs.StringVar(&actor, "actor", "", "who asked, recorded with the retirement")
+	timeout := fs.Duration("timeout", time.Minute, "deadline for the whole run")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
+		return exitUsage
+	}
+	if databaseURL == "" {
+		databaseURL = env("TOKEN_STORE_DATABASE_URL")
+	}
+	if configFile == "" {
+		configFile = env("TOKEN_STORE_ACQUIRE_CONFIG")
+	}
+	if fs.NArg() > 0 || databaseURL == "" || configFile == "" || route == "" || *timeout <= 0 {
+		_, _ = fmt.Fprintln(stderr, "token-store: retire needs --route, the database URL and the acquisition config")
+		return exitUsage
+	}
+	log := slog.New(slog.NewJSONHandler(stderr, nil)).With("service", "token-store")
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	cfg, err := acquire.LoadConfig(configFile, acquire.RoutesOnly)
+	if err != nil {
+		log.ErrorContext(ctx, "loading the acquisition config", "err", err)
+		return exitFailed
+	}
+	pool, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		log.ErrorContext(ctx, "invalid database configuration")
+		return exitFailed
+	}
+	defer pool.Close()
+	out, err := acquire.RetireRoute(ctx, pool, cfg.Routes, acquire.RetireRequest{Route: route, Actor: actor}, time.Now())
+	if errors.Is(err, acquire.ErrUnknownRoute) {
+		log.ErrorContext(ctx, "no such route", "route", route)
+		return exitUsage
+	}
+	if err != nil {
+		log.ErrorContext(ctx, "retirement failed", "route", route, "err", err)
+		return exitFailed
+	}
+	_ = json.NewEncoder(stdout).Encode(out)
 	return exitOK
 }

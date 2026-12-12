@@ -1,0 +1,57 @@
+PASS  kind with Istio 1.31.5 (istiod CA, trust domain cluster.local), XFCC sanitized mesh-wide, ztd-data and ztd-mgmt STRICT
+PASS  PostgreSQL in ztd-data and in ztd-mgmt, OpenBao (dev) in ztd-mgmt with transit
+PASS  install.sh render wrote the four releases' values from the kind zone file
+PASS  the status list is ready; the issuer key and the list exist
+PASS  the verification service is ready (its outcome key in transit, the FIXTURE trust list loaded)
+PASS  the schema is applied to the connector's and the store's databases
+PASS  the connector is ready
+PASS  two clients registered: the store's route (upstream audience) and the Participant (inbound audience)
+PASS  keys ensure created the store's signing key
+PASS  least privilege: the status list, verifier and seed tokens hold only their own transit keys and KV paths
+PASS  the seed Job issued the participant-reader credential into ztd-data/ztd-token-store-credentials
+PASS  the holder Secret carries the credential and its holder key (contents not printed)
+PASS  the token store is ready; the runner is its only retire and acquire caller
+PASS  the token store started after the seed Job wrote its holder Secret (2026-12-09T11:45:56Z > 2026-12-09T11:45:47Z)
+PASS  the participant is running in token mode from the application-service chart
+PASS  the resource is running in token mode from the application-service chart
+PASS  the runner is ready with its revocation configuration
+PASS  read-status before the revoke: 200 0
+PASS  publish-status 1: 200 1
+PASS  read-status after the revoke: 200 1
+PASS  cache-expiry waits out the status-list cache: 200 true
+PASS  the wait was real: 60s
+PASS  retire-fixture-token: 200 true
+PASS  verify-revocation: 200 "revoked"
+PASS  acquire-route refused: 200 {"cause":"CRED-REVOKED","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}
+PASS  no request reached the protected resource during the revoke (0 records before and after)
+PASS  publish-status 0: 200 0
+PASS  read-status after the restore: 200 0
+PASS  cache-expiry: 200 true
+PASS  reset-resource: 200 {"seedVersion":"v1","status":"reset"}
+PASS  reset-participant: idle with one reset entry
+PASS  observe-bootstrap: 200 "ready"
+PASS  acquire-route activated after the reset
+PASS  the resource's request counter moves: a tokenless request from an admitted caller is refused (401) and recorded (0 -> 1)
+PASS  no bearer: 401
+PASS  wrong bearer: 401
+PASS  TLS 1.2 refused with a protocol-version alert
+PASS  a ztd-data pod outside the source range: no TCP connection within 10 s (curl timeout)
+PASS  an ordinary caller's POST /reset on ztd-participant: 403
+PASS  an ordinary caller's POST /reset on ztd-protected-resource: 403
+PASS  the same caller's GET /state on the Participant: 200 (its other paths kept)
+PASS  another identity's status-list PUT: 403
+PASS  another identity's token-store /internal/retire: 403
+PASS  another identity's token-store /internal/acquire: 403
+PASS  a replayed request id returns the first answer; the resource was reset once
+PASS  an older generation: 409 HOOK-STALE-GENERATION
+PASS  retire before the status-list checks: 200 true
+PASS  the status list is scaled to zero
+PASS  status list gone: acquisition refused, status unavailable: 200 {"cause":"CRED-STATUS-UNAVAILABLE","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}
+PASS  status list gone: the resource was not reached
+PASS  the status list upgraded to sign with key version 2 (its init hook and accounts went through an upgrade)
+PASS  invalid list: the runner's read-back refuses it (does not verify)
+PASS  retire before the invalid-list acquisition: 200 true
+PASS  invalid list: acquisition refused, status unavailable: 200 {"cause":"CRED-STATUS-UNAVAILABLE","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}
+PASS  invalid list: the resource was not reached
+PASS  key version 1 pinned again: the list verifies: 200 0
+verdict: all checks passed

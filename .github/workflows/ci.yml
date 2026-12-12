@@ -35,12 +35,16 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # .golangci.yml adds depguard to the standard linters: only internal/atls may import the
+      # CMC attested-TLS library, and the test-only internal/atls/atlstest stays out of
+      # non-test code. Naming the file makes the job fail if it goes missing.
       - name: Run golangci-lint
         env:
           GOLANGCI_LINT_VERSION: v2.13.2
         run: |
           go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}"
-          "$(go env GOPATH)/bin/golangci-lint" run ./...
+          "$(go env GOPATH)/bin/golangci-lint" config verify --config .golangci.yml
+          "$(go env GOPATH)/bin/golangci-lint" run --config .golangci.yml ./...
 
   images:
     name: Image build and scan
@@ -77,33 +81,10 @@ jobs:
               exit 1
             fi
 
-            # A time-boxed, documented exception may exclude named upstream paths from the gate, or,
-            # for a distribution base, the findings the distribution records no fix for; an expired
-            # exception fails the build. Everything else stays under the gate.
-            skips=()
-            exception="$(dirname "$dockerfile")/scan-exception.json"
-            if [ -f "$exception" ]; then
-              expires=$(jq -r '.expires' "$exception")
-              if [[ "$(date -u +%F)" > "$expires" ]]; then
-                echo "::error::$exception expired on $expires - renew it or remove the upstream findings"
-                exit 1
-              fi
-              mapfile -t skips < <(jq -r '(.skipDirs[] | "--skip-dirs", .), (.skipFiles[] | "--skip-files", .), (if .ignoreUnfixed then "--ignore-unfixed" else empty end)' "$exception")
-              {
-                echo "### Scan exception for $image (expires $expires)"
-                jq -r '.reason, "", .tracking, "", "Excluded: " + ((.skipDirs + .skipFiles + (if .ignoreUnfixed then ["findings the distribution has no fix for"] else [] end)) | join(", "))' "$exception"
-              } >> "$GITHUB_STEP_SUMMARY"
-            fi
-
-            vex=()
-            if [ -f "$(dirname "$dockerfile")/vex.json" ]; then
-              # Exact component/revision statements retain fixed-version attribution for upstream
-              # binaries whose Go pseudo-version sorts below their actual release version.
-              vex=(--vex "/source/$(dirname "$dockerfile")/vex.json" --show-suppressed)
-              echo "Version attribution: $(dirname "$dockerfile")/vex.json" >> "$GITHUB_STEP_SUMMARY"
-            fi
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/source:ro" \
-              aquasec/trivy:0.74.0 image --exit-code 1 --severity HIGH,CRITICAL "${skips[@]}" "${vex[@]}" "$image"
+            # HIGH and CRITICAL findings fail the image, except in the paths of a time-boxed,
+            # documented exception; an exception that has expired or is malformed fails it first.
+            # The gate is a script so that its refusals can be proven (job pipeline-gates).
+            scripts/ci/scan-image.sh "$(dirname "$dockerfile")" "$image"
           done
 
   # The TRAIN DNS zone manager image (deployment/docker/train-zone-manager): built from the pinned
@@ -238,6 +219,51 @@ jobs:
           COSIGN: ${{ runner.temp }}/bin/cosign
         run: scripts/supplychain/policy-package_test.sh
 
+  # The pipeline's refusals made to happen: the scan gate of "Image build and scan"
+  # (scripts/ci/scan-image.sh) given a HIGH finding outside its exception, an expired exception and
+  # one without a valid expiry, and the deploy pipeline's image signature check
+  # (scripts/supplychain/verify-image.sh) given an unsigned image and one signed with another key,
+  # each beside the case it must let through, and that both workflows still call them (every case is
+  # listed in the script and in docs/ci-cd.md, "Pipeline gates"). A throwaway registry:2 on the
+  # runner and a key made for the run: no secret and no external push.
+  pipeline-gates:
+    name: Pipeline gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the pinned cosign
+        run: scripts/tools/install.sh "$RUNNER_TEMP/bin" cosign
+
+      - name: Make the scan gate and the signature check refuse
+        env:
+          COSIGN: ${{ runner.temp }}/bin/cosign
+          ZTD_EVIDENCE_DIR: ${{ runner.temp }}/pipeline-gates
+        run: |
+          status=0
+          scripts/verify-pipeline-gates/verify.sh || status=$?
+          {
+            echo '### Pipeline gates'
+            echo '```'
+            cat "$ZTD_EVIDENCE_DIR/verdict.txt" 2>/dev/null || true
+            case $status in
+              0) ;;
+              125) echo "exit 125: the set-up failed, see the log" ;;
+              *) echo "exit $status: see the verdicts above and the log" ;;
+            esac
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pipeline-gates
+          path: ${{ runner.temp }}/pipeline-gates
+          if-no-files-found: ignore
+
   # The constraints that need nothing but the object (digest-only, allowed repositories, naming, the
   # namespace scope), tested offline with the pinned gator.
   gator:
@@ -255,6 +281,12 @@ jobs:
 
       - name: Test the enforcement check
         run: scripts/admission/enforced_test.sh
+
+      - name: Test the digest allow-list parsing
+        run: scripts/admission/allowed-digests_test.sh
+
+      - name: Test the data-plane preflight
+        run: scripts/admission/preflight-data-plane_test.sh
 
   # The trust-framework DNS inspector against local NSD servers that each break one thing it must
   # catch (a wrong DS digest, an unsigned server, a diverging NS set, a resolver without the URI),
@@ -290,12 +322,93 @@ jobs:
       - name: Run the wallet publisher's cases (what it checks before it writes)
         run: python3 scripts/verify-ocm-wallet/publish_test.py
 
+  # The TRAIN publication step: publish.sh against a stand-in that copies the trust-list API's write
+  # semantics (create-only PUT, PATCH, the 200-with-empty-body quirk, 401, 403), one case per outcome
+  # a rollout may be gated on. Seconds; the proof against the real TSPA on kind, and the lifecycle
+  # step's gate, are .github/workflows/train-publish.yml.
+  train-publish:
+    name: TRAIN publication step
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Run the publisher's cases against the TSPA stand-in
+        run: bash scripts/train-publish/publish_test.sh
+
+  # The trust lists as a file governed by pull request: reconcile.sh against the same stand-in, one
+  # case per outcome an operator may rely on (the contract's refusals, PUT/PATCH/DELETE of the entries
+  # it owns, the publisher's entry untouched, conflict, drift, tokens, a racing writer, the zones).
+  # Seconds; the proof against the real TSPA on kind is .github/workflows/train-publish.yml.
+  train-trust-list:
+    name: TRAIN trust lists
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Validate every trust-list file in the repository against its contract
+        run: |
+          for f in deployment/train/trust-lists/*.json; do
+            scripts/train-trust-list/reconcile.sh validate --file "$f"
+          done
+
+      - name: Run the reconciler's cases against the TSPA stand-in
+        run: bash scripts/train-trust-list/reconcile_test.sh
+
+      - name: Run the IF-06 issuer edit's cases
+        run: python3 scripts/train-trust-list/edit_test.py
+
+      - name: Run the train-writer's HTTP probes (whole-request timeout, write deadline)
+        run: python3 scripts/train-writer/http_probe_test.py
+
+      # The check of the image-signing trust anchor (scripts/trust-anchor/check.sh), which reads the
+      # anchor through the trust list this job validates: its cases against two loopback stand-ins,
+      # an HTTPS server and a resolver, one for each way the document served or the link over TRAIN
+      # can be wrong and for each wrong answer the check must not take for a right one. No cluster;
+      # the proof on kind, scripts/verify-trust-anchor/verify.sh, is run by hand.
+      - name: Run the trust anchor check's cases against the loopback stand-ins
+        run: bash scripts/trust-anchor/check_test.sh
+
+  # The TRAIN resolution at the handshake: the gateway's resolver (internal/trainresolve) through
+  # its probe, against the publisher's entries in the TSPA stand-in and the resolver stand-in that
+  # answers the TCR's API over them; one case per outcome a verdict can have (accepted, cache,
+  # mismatch, no measurement, unknown zone, not published, zero values, a rolling update, a removal
+  # within the TTL, an unverified credential, a resolver failing or down). Seconds; the proof against
+  # the real TSPA and name server on kind is .github/workflows/train-publish.yml.
+  train-resolve:
+    name: TRAIN resolution at the handshake
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Run the resolution's cases against the stand-ins
+        run: bash scripts/train-resolve/resolve_test.sh
+
   # The whole admission catalogue in a real Gatekeeper: a kind cluster with Gatekeeper (pinned chart,
   # cache off), the provider and a local registry of test images signed with the release script and
   # an ephemeral key. Includes provider-down, Gatekeeper-down and trust-removal cases.
+  # The catalogue in every admission layout: standalone (scripts/admission/install.sh); the umbrella's
+  # admission release installed clean, with the policy owned by Helm and by a stand-in for Argo CD
+  # (with the upgrade, readiness-blip and handoff cases); and the migration to it and back.
   admission-kind:
-    name: Admission catalogue (kind)
+    name: Admission catalogue (kind, ${{ matrix.layout }}, policy ${{ matrix.policy }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { layout: standalone, policy: helm }
+          - { layout: umbrella, policy: helm }
+          - { layout: umbrella, policy: argocd }
+          - { layout: migrate, policy: argocd }
+          - { layout: rollback, policy: helm }
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -308,7 +421,14 @@ jobs:
       - name: Install the pinned tools
         run: scripts/tools/install.sh "$RUNNER_TEMP/bin" kind kubectl cosign syft gatekeeper-chart
 
+      - name: Install PyYAML for the zone installer
+        if: matrix.layout != 'standalone'
+        run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+
       - name: Run the admission catalogue
+        env:
+          LAYOUT: ${{ matrix.layout }}
+          POLICY: ${{ matrix.policy }}
         run: BIN="$RUNNER_TEMP/bin" scripts/admission/kind-e2e.sh
 
   # The admission reconciler (deployment/argocd, ZT-12): Argo CD on a kind cluster with Gatekeeper, handed
@@ -341,6 +461,27 @@ jobs:
           REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('{0}/{1}.git', github.server_url, github.repository) }}
           REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: BIN="$RUNNER_TEMP/bin" scripts/argocd/kind-e2e.sh
+
+  # The demonstrator cluster's no-sidecar-in-planes (ADR-0018) in a throwaway kind cluster: the
+  # shapes it must refuse in the namespaces enrolled in the ambient mesh, on every write path of a
+  # pod (create, pods/status, pods/ephemeralcontainers), and the mesh's own pods it must admit.
+  ambient-admission-kind:
+    name: Ambient admission (kind)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v4.3.0
+
+      - name: Install the pinned tools
+        run: scripts/tools/install.sh "$RUNNER_TEMP/bin" kind kubectl
+
+      - name: Run the admission cases
+        run: BIN="$RUNNER_TEMP/bin" scripts/verify-ambient-mesh/admission-kind.sh
 
   contracts:
     name: Contracts
@@ -456,20 +597,44 @@ jobs:
 
       # Every kind node shares the runner's kernel, and the runner's default inotify instance limit
       # (128) is too low for three nodes: istio-cni-node then never becomes ready (couldn't
-      # initialize inotify: too many open files; docs/troubleshooting.md). 512 is the value kind's
-      # known issues give.
+      # initialize inotify: too many open files; docs/troubleshooting.md). 512 is the minimum kind's
+      # known issues give; the job raises it to the participant clusters' 8192 and records the
+      # runner's own values beside the proof.
       - name: Raise the inotify limits for a multi-node kind cluster
         run: |
-          sudo sysctl -w fs.inotify.max_user_instances=512
-          sudo sysctl -w fs.inotify.max_user_watches=524288
+          mkdir -p "$RUNNER_TEMP/verify-observability"
+          sysctl fs.inotify.max_user_instances fs.inotify.max_user_watches | tee "$RUNNER_TEMP/verify-observability/inotify-before.txt"
+          sudo sysctl -w fs.inotify.max_user_instances=8192 fs.inotify.max_user_watches=1048576
 
       - name: Create the kind cluster with Cilium and cert-manager
         run: |
           scripts/dev/kind-cilium-up.sh
           scripts/dev/kind-cert-manager-up.sh
 
+      # The umbrella's dependencies (Gatekeeper and the admission charts, off in this zone) must be in
+      # its charts/ for Helm to install it at all; the remote archive is checked against its digest.
+      - name: Build the umbrella's dependencies
+        run: |
+          helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
+          helm dependency build deployment/helm/ztd
+          scripts/ci/verify-chart-dependencies.sh deployment/helm/ztd
+
+      # The installer rolls a failed release back, so the cluster's events are kept beside the record:
+      # without them a release that never became ready leaves nothing to read.
       - name: Install the kind zone without its telemetry releases
-        run: scripts/install-zone/install.sh install ztd spire-crds spire istio-base istiod istio-cni zone-policy ztd-openbao
+        run: |
+          mkdir -p "$RUNNER_TEMP/verify-observability"
+          kubectl get events -A --watch-only -o wide >"$RUNNER_TEMP/verify-observability/install-events.log" 2>&1 &
+          # The Istio CNI agent crashes when the host's inotify instances, shared by the three kind
+          # nodes, run out (docs/troubleshooting.md); the limits were raised before the cluster was
+          # created, and the agent's last log is kept in case it still fails.
+          ( while sleep 10; do
+              kubectl -n istio-system logs -l k8s-app=istio-cni-node --all-containers --prefix --tail=30 --previous \
+                >"$RUNNER_TEMP/verify-observability/istio-cni-previous.log.new" 2>/dev/null \
+                && [ -s "$RUNNER_TEMP/verify-observability/istio-cni-previous.log.new" ] \
+                && mv "$RUNNER_TEMP/verify-observability/istio-cni-previous.log.new" "$RUNNER_TEMP/verify-observability/istio-cni-previous.log"
+            done ) &
+          scripts/install-zone/install.sh install ztd spire-crds spire istio-base istiod istio-cni zone-policy ztd-openbao
 
       - name: Install the demonstrator role and copy the zone's client certificate
         env:
@@ -527,7 +692,8 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
         with:
-          # One pinned Helm for QA and for the lifecycle workflow; its flags differ by major version.
+          # One pinned Helm for chart QA and the lifecycle workflow; its flags differ by major version.
+          # The ORCE image builds its own Helm from source (deployment/docker/orce/Dockerfile).
           version: v4.3.0
 
       # The fixture chart under features/ is linted like a release chart: the TDR's lint and
@@ -538,15 +704,176 @@ jobs:
       # request clears is the gate the release is held to. The umbrella is also rendered with every
       # shipped zone file under deployment/helm/ztd/zones/ (the example excepted), so a zone file
       # that stops rendering is caught here rather than by an operator on the cluster. Rendering only.
+      # The demonstrator cluster's ionos.yaml keeps its API endpoint addresses out of the repository
+      # and does not render alone (its CNI derogation requires them): it is rendered with the
+      # documentation-range overlay ci/ionos.overlay.yaml, and must also be refused without it. The
+      # derogation's other render guards are checked here too, each refusal by its message: ambient
+      # without the derogation, the derogation with sidecar mode, and the derogation without the
+      # webhook source pods (fromPods), each with the overlay so the addresses are not the cause.
       - name: Lint and render every chart
         run: |
           scripts/ci/check-charts.sh
+          refused() { # refused <message pattern> <title> <helm template arguments...>
+            local pattern=$1 title=$2 out; shift 2
+            if out=$(helm template deployment/helm/ztd "$@" 2>&1); then
+              echo "rendered, but must be refused: $title" >&2; exit 1
+            fi
+            grep -q -- "$pattern" <<<"$out" || { echo "refused, but not on its guard: $title" >&2; echo "$out" >&2; exit 1; }
+            echo "refused as expected: $title"
+          }
+          ionos=(-f deployment/helm/ztd/zones/ionos.yaml -f deployment/helm/ztd/ci/ionos.overlay.yaml)
+          refused 'mesh.mode ambient needs Cilium' "ambient without Cilium and without the derogation" "${ionos[@]}" --set cni.derogation=
+          refused "at '/mesh/mode'" "the derogation with sidecar mode" "${ionos[@]}" --set mesh.mode=sidecar
+          refused "missing property 'fromPods'" "the derogation without controlPlaneWebhooks.fromPods" "${ionos[@]}" --set networkPolicy.controlPlaneWebhooks.fromPods=null
           for zone in deployment/helm/ztd/zones/*.yaml; do
             [ "$(basename "$zone")" = zone-a.example.yaml ] && continue
-            echo "render deployment/helm/ztd with $zone"
-            helm lint deployment/helm/ztd -f "$zone"
-            helm template deployment/helm/ztd -f "$zone" >/dev/null
+            overlay=()
+            if [ "$(basename "$zone")" = ionos.yaml ]; then
+              overlay=(-f deployment/helm/ztd/ci/ionos.overlay.yaml)
+              if helm template deployment/helm/ztd -f "$zone" >/dev/null 2>&1; then
+                echo "$zone rendered without the API endpoint addresses" >&2; exit 1
+              fi
+            fi
+            echo "render deployment/helm/ztd with $zone ${overlay[*]}"
+            helm lint deployment/helm/ztd -f "$zone" "${overlay[@]}"
+            helm template deployment/helm/ztd -f "$zone" "${overlay[@]}" >/dev/null
           done
+
+      # The data-plane admission opt-in: off, no namespace carries the admission label; on, the
+      # data-plane namespace and the tenant entries (tenant: true) and nothing else do - not the
+      # management plane, an extra data-plane namespace, or gatekeeper-system, istio-system, spire-system or kube-system (listed here as
+      # extra plane namespaces so the render would show them if they were labelled). The label set
+      # through planes.namespaceLabels is refused.
+      - name: Render the data-plane admission opt-in
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+          extra='planes.extra=[{"name":"spire-system","plane":"management","mesh":false},{"name":"istio-system","plane":"management","mesh":false},{"name":"gatekeeper-system","plane":"management","mesh":false},{"name":"kube-system","plane":"management","mesh":false},{"name":"ztd-data-2","plane":"data"},{"name":"tenant-a","plane":"data","tenant":true},{"name":"tenant-b","plane":"data","tenant":true}]'
+          for enforce in false true; do
+            helm lint deployment/helm/ztd -f deployment/helm/ztd/ci/values.yaml --set-json "$extra" --set admission.enforceDataPlane=$enforce
+            helm template deployment/helm/ztd -f deployment/helm/ztd/ci/values.yaml --set-json "$extra" --set admission.enforceDataPlane=$enforce |
+              python3 -c '
+          import sys, yaml
+          want = ["tenant-a", "tenant-b", "ztd-data"] if sys.argv[1] == "true" else []
+          ns = [d for d in yaml.safe_load_all(sys.stdin) if d and d.get("kind") == "Namespace"]
+          names = sorted(d["metadata"]["name"] for d in ns)
+          for n in ["ztd-mgmt", "ztd-data", "ztd-data-2", "tenant-a", "tenant-b", "spire-system", "istio-system", "gatekeeper-system", "kube-system"]:
+              assert n in names, f"namespace {n} not rendered: {names}"
+          got = sorted(d["metadata"]["name"] for d in ns if (d["metadata"].get("labels") or {}).get("facis.ztd/admission-proof") == "true")
+          assert got == want, f"enforceDataPlane={sys.argv[1]}: admission label on {got}, want {want}"
+          print(f"enforceDataPlane={sys.argv[1]}: admission label on {got}")
+          ' "$enforce"
+          done
+          if helm template deployment/helm/ztd -f deployment/helm/ztd/ci/values.yaml --set-string 'planes.namespaceLabels.facis\.ztd/admission-proof=true' >/dev/null 2>&1; then
+            echo "planes.namespaceLabels accepted the admission label" >&2; exit 1
+          fi
+          # With the opt-in on, a data-plane namespace that is a system namespace, the management
+          # namespace or an extra plane namespace is refused before anything renders.
+          for data in kube-system gatekeeper-system istio-system spire-system ztd-mgmt ztd-data-2; do
+            if helm template deployment/helm/ztd -f deployment/helm/ztd/ci/values.yaml --set-json "$extra" \
+                --set admission.enforceDataPlane=true --set planes.data.namespace=$data >/dev/null 2>"$RUNNER_TEMP/err"; then
+              echo "enforceDataPlane rendered with planes.data.namespace=$data" >&2; exit 1
+            fi
+            grep -q 'admission.enforceDataPlane: planes.data.namespace' "$RUNNER_TEMP/err" ||
+              { echo "planes.data.namespace=$data refused for another reason:" >&2; cat "$RUNNER_TEMP/err" >&2; exit 1; }
+          done
+          # A tenant entry is a meshed data-plane namespace other than a system, the management or the
+          # data-plane namespace; anything else is refused before anything renders.
+          for entry in '{"name":"ztd-mgmt","plane":"data","tenant":true}' '{"name":"kube-system","plane":"data","tenant":true}' \
+              '{"name":"ztd-data","plane":"data","tenant":true}' '{"name":"tenant-c","plane":"management","tenant":true}' \
+              '{"name":"tenant-c","plane":"data","mesh":false,"tenant":true}'; do
+            if helm template deployment/helm/ztd -f deployment/helm/ztd/ci/values.yaml --set-json "planes.extra=[$entry]" >/dev/null 2>"$RUNNER_TEMP/err"; then
+              echo "tenant entry $entry rendered" >&2; exit 1
+            fi
+            grep -q 'a tenant entry' "$RUNNER_TEMP/err" || { echo "tenant entry $entry refused for another reason:" >&2; cat "$RUNNER_TEMP/err" >&2; exit 1; }
+          done
+
+      # The tenant releases of zone A as the zone installer renders them (ZT-53): each tenant's
+      # ztd-tenant release and, with tenants.guard.install, its guard in tenant mode.
+      - name: Render zone A's tenant releases
+        run: scripts/install-zone/tenants_test.sh
+
+      # The live revocation and reset releases of zone A as the zone installer renders them: one
+      # issuer, one key version and one status list for the status list, the verification service,
+      # the seeded credential and the scenario-hook runner; none planned while their blocks are off.
+      - name: Render zone A's revocation releases
+        run: scripts/install-zone/revocation_test.sh
+
+      # The delivery of a zone's attestation material by the zone installer, against a kubectl that
+      # records: verified first, delivered byte for byte, refused material writing nothing.
+      - name: Deliver a zone's attestation material
+        run: scripts/install-zone/attestation-material_test.sh
+
+      # The installer's namespace precondition: a namespace the run writes into that neither exists nor
+      # is created by the umbrella rendered in the same run (zone B's ztd-m3-b, the attested gateway's)
+      # stops the install before anything changes. Stub kubectl and helm, no cluster.
+      - name: Refuse a namespace nobody creates
+        run: scripts/install-zone/gateway-namespace_test.sh
+
+      # The zone's TRAIN resolver (release ztd-tcr) as the installer renders it from zone A's and zone
+      # B's files: in the management plane, its resolvers read from the cluster DNS Service, and refused
+      # when its namespace or the gateway's train origin would not meet the lane. Stub kubectl, no cluster.
+      - name: Render the zones' TRAIN resolver
+        run: scripts/install-zone/tcr_test.sh
+
+      # The installer's install-time values file (ZONE_VALUES_EXTRA), layered over zone B's file: unset
+      # or empty renders as today, set it lands in the umbrella's and the gateway's values (maps merge,
+      # lists and null replace), its values are never printed, and a bad file stops the run.
+      - name: Layer an install-time values file over the zone file
+        run: scripts/install-zone/values-extra_test.sh
+
+      # The umbrella's admission release, rendered the way the zone installer installs it: the kind
+      # zone with admission.install and the provider settings of ci/admission-values.yaml. Release
+      # gatekeeper must carry Gatekeeper with both webhooks scoped by the ztd-webhook-scope
+      # post-renderer, the provider, the four constraints (the allowed repositories and digest
+      # allow-list are the provider's) and the admission pool; release ztd, from the same zone file,
+      # none of it. A zone file that sets one of the installer's admission switches is refused.
+      - name: Render the umbrella's admission release
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+          zone="$RUNNER_TEMP/zone-admission.yaml"
+          python3 - "$zone" <<'PY'
+          import sys, yaml
+          zone = yaml.safe_load(open("deployment/helm/ztd/ci/values.yaml"))
+          ci = yaml.safe_load(open("deployment/helm/ztd/ci/admission-values.yaml"))
+          zone["admission"] = {"install": True}
+          zone["admissionProvider"] = {k: v for k, v in ci["admissionProvider"].items() if k not in ("enabled", "gatekeeper")}
+          zone["admissionProvider"]["trust"]["allowedDigests"] = ["docker.io/istio/proxyv2@sha256:" + "a" * 64]
+          yaml.safe_dump(zone, open(sys.argv[1], "w"), sort_keys=False)
+          PY
+          ZONE_VALUES="$zone" RENDER_DIR="$RUNNER_TEMP/admission" scripts/install-zone/install.sh render ztd gatekeeper
+          python3 - "$RUNNER_TEMP/admission" <<'PY'
+          import sys, yaml
+          def load(name):
+              return [d for d in yaml.safe_load_all(open(f"{sys.argv[1]}/{name}.yaml")) if d]
+          ztd, gk = load("ztd"), load("gatekeeper")
+          kinds = lambda docs: {d["kind"] for d in docs}
+          assert not kinds(ztd) & {"ValidatingWebhookConfiguration", "Provider", "ConstraintTemplate"}, "release ztd renders admission objects"
+          hooks = [w for d in gk if d["kind"] == "ValidatingWebhookConfiguration" for w in d["webhooks"]]
+          scoped = [w["name"] for w in hooks if {"key": "facis.ztd/admission-proof", "operator": "In", "values": ["true"]} in w["namespaceSelector"]["matchExpressions"]]
+          assert len(hooks) == 2 and len(scoped) == 2, f"webhooks scoped: {scoped} of {[w['name'] for w in hooks]}"
+          webhook = [c for d in gk if d["kind"] == "Deployment" and d["metadata"]["name"] == "gatekeeper-controller-manager" for c in d["spec"]["template"]["spec"]["containers"]]
+          assert webhook and "--tls-min-version=1.3" in webhook[0]["args"], "Gatekeeper's webhook does not start at TLS 1.3 (ADR 005)"
+          constraints = {d["kind"]: d for d in gk if d["apiVersion"].startswith("constraints.gatekeeper.sh/")}
+          assert set(constraints) == {"K8sZtdImageDigest", "K8sZtdAllowedRepositories", "K8sZtdNaming", "K8sZtdVerifiedImages"}, sorted(constraints)
+          policy = [d for d in gk if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "ztd-admission-provider-trust"][0]
+          import json
+          trust = json.loads(policy["data"]["policy.json"])
+          params = constraints["K8sZtdAllowedRepositories"]["spec"]["parameters"]
+          assert params["repositories"] == trust["repositories"] and params["allowedDigests"] == trust["allowedDigests"], (params, trust)
+          pool = sorted(d["metadata"]["name"] for d in gk if d["kind"] == "Namespace" and d["metadata"]["labels"].get("facis.ztd/admission-proof") == "true")
+          assert pool == ["ztd-adm-001", "ztd-adm-002"], pool
+          print(f"admission release: {len(gk)} objects, both webhooks scoped, 4 constraints, pool {pool}; release ztd: none of them")
+          PY
+          python3 - "$zone" "$RUNNER_TEMP/zone-switch.yaml" <<'PY'
+          import sys, yaml
+          zone = yaml.safe_load(open(sys.argv[1]))
+          zone["admissionProvider"]["enabled"] = True
+          yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
+          PY
+          if ZONE_VALUES="$RUNNER_TEMP/zone-switch.yaml" scripts/install-zone/install.sh render ztd 2>"$RUNNER_TEMP/switch.err"; then
+            echo "install-zone rendered a zone file that sets admissionProvider.enabled" >&2; exit 1
+          fi
+          grep -q admissionProvider.enabled "$RUNNER_TEMP/switch.err"
 
       # What the release relies on, against charts the test writes: a set that passes is packaged
       # at the version with matching checksums, and one failing chart leaves no package at all.
@@ -555,7 +882,8 @@ jobs:
 
       # No address in a policy (ZT-25): every NetworkPolicy, CiliumNetworkPolicy and
       # AuthorizationPolicy the umbrella, zone-policy and ztd-openbao render with each shipped zone
-      # file and the CI zone file is free of ipBlock, CIDR rules and address literals; the test
+      # file and the CI zone file, and every other chart renders with its ci values and variants, is
+      # free of ipBlock, CIDR rules and address literals; the test
       # plants an address and the derogation branch (the API lane without Cilium) and expects both
       # reported. zone-policy and ztd-openbao render through the installer, which fetches nothing for
       # them but the upstream openbao dependency (from its Chart.lock, checked by digest).
@@ -564,6 +892,45 @@ jobs:
           python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
           scripts/ci/check-policy-addresses.sh
           scripts/ci/check-policy-addresses_test.sh
+
+      # The channel route's retry, connection duration and connection cap (docs/atls-gateway.md): every
+      # render of the Connector gateway in its channel mode retries only on connect-failure and
+      # reset-before-request (never reset: a request in flight when the channel is cut would be delivered
+      # twice), at most once (num_retries 0 or 1, set), closes the peer cluster's connections below 870 s
+      # and caps them with max_connections from 1 to 127 (the attested gateway accepts 128 per role); the
+      # test plants a reset, a second retry, a cap out of range and drops the duration and the cap.
+      - name: Check the channel route's retry, connection duration and connection cap
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+          scripts/ci/check-channel-route.sh
+          scripts/ci/check-channel-route_test.sh
+
+      # The attested ingress's per-node mode (docs/atls-gateway.md): a render of the attested gateway
+      # with ingress.perNode (ci/per-node-values.yaml) has its ingress as one DaemonSet whose rolling
+      # update keeps a node's pod while the new one starts (maxSurge 1, maxUnavailable 0), no ingress
+      # Deployment, the egress a Deployment and the ingress Service on Local; a render without it has no
+      # DaemonSet. The test plants a lost pod, a Deployment, a Cluster policy and a stray DaemonSet.
+      - name: Check the attested ingress's per-node mode
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+          scripts/ci/check-per-node-ingress.sh
+          scripts/ci/check-per-node-ingress_test.sh
+
+      # The capture of the attested channel's record on the zones (scripts/verify-atls-gateway/
+      # zone-record.sh) against a stand-in kubectl: a matching pair passes with get and logs requests
+      # only, and its record is compared with internal/bdd's committed fixture (UPDATE_FIXTURE=1 alone
+      # rewrites it); a context left unset stops before any request, different bindings fail, and no
+      # address, URL credential, or field beyond or of another type than the gateway's event reaches
+      # the record. PyYAML, when missing, is installed at the version and hash of
+      # scripts/tools/pins.env.
+      - name: Test the zone record's capture
+        run: |
+          if ! python3 -c 'import yaml' 2>/dev/null; then
+            . scripts/tools/pins.env
+            echo "pyyaml==$PYYAML_VERSION --hash=sha256:$PYYAML_SHA256" >"$RUNNER_TEMP/pyyaml.txt"
+            python3 -m pip install --user --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/pyyaml.txt"
+          fi
+          scripts/verify-atls-gateway/zone-record_test.sh
 
       # One L7 owner per path (SRS 2.3.3, Table 4; ADR-0009): no CiliumNetworkPolicy or
       # CiliumClusterwideNetworkPolicy the umbrella, zone-policy and ztd-openbao render with each
@@ -579,11 +946,11 @@ jobs:
           scripts/ci/check-policy-l7-owner.sh
           scripts/ci/check-policy-l7-owner_test.sh
 
-      # A participant zone is ten releases (scripts/install-zone/install.sh): three project
-      # charts linted above (the umbrella, zone-policy and ztd-openbao, the last wrapping the
-      # upstream openbao chart from its Chart.lock), five upstream charts, SPIRE's and Istio's,
-      # and the two telemetry releases of the upstream OpenTelemetry Collector chart (rendered
-      # in the next step), all pinned by version and digest in the installer. Each upstream
+      # A participant zone on the sidecar path is ten releases (scripts/install-zone/install.sh):
+      # three project charts linted above (the umbrella, zone-policy and ztd-openbao, the last
+      # wrapping the upstream openbao chart from its Chart.lock), five upstream charts, SPIRE's and
+      # Istio's, and the two telemetry releases of the upstream OpenTelemetry Collector chart
+      # (rendered in the next step), all pinned by version and digest in the installer. Each upstream
       # release is rendered from its pinned chart with its values file under
       # deployment/helm/values/ and the kind zone's facts, and ztd-openbao through the installer
       # with the zone facts it reads from the umbrella's defaults and the zone file: its server
@@ -591,15 +958,19 @@ jobs:
       # selects, and none may carry a node affinity or a node selector, with the kind zone's file
       # and with zone A's. Rendering only: CI never installs.
       # The rendered istiod mesh configuration must carry the TLS 1.3 minimum of the security
-      # baseline (ADR 005), and the installer must refuse a revisioned or an ambient zone before it
-      # renders anything (it installs the default, unrevisioned istiod in sidecar mode only), and a
-      # zone-policy whose proxy image or status port differs from istiod's before it renders anything.
+      # baseline (ADR 005), and the installer must refuse an unknown mesh mode, and a revisioned zone
+      # in either mode, before it renders anything (it installs the default, unrevisioned istiod in
+      # sidecar or ambient mode only), and a zone-policy whose proxy image or status port differs
+      # from istiod's before it renders anything. The ambient path (the demonstrator cluster,
+      # ADR-0018) renders its releases with the overlay below.
       # zone-policy is rendered through the installer too, so the pairs coupling (its allow rules
       # exactly one per allow-matrix row and intra-plane pair) runs, and a copy of the tree that
       # drops a pair's rule must be refused; the istiod render must define the denial-log provider.
       - name: Render the upstream releases of a zone
         run: |
-          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+          python3 -c 'import yaml' 2>/dev/null ||
+            python3 -m pip install --user --require-hashes --only-binary :all: --no-deps \
+              -r scripts/tools/requirements-ci.txt
           RENDER_DIR="$RUNNER_TEMP/render" \
             scripts/install-zone/install.sh render spire-crds spire istio-base istiod istio-cni zone-policy ztd-openbao
           RENDER_DIR="$RUNNER_TEMP/render-zone-a" ZONE_VALUES=deployment/helm/ztd/zones/zone-a.yaml \
@@ -636,6 +1007,25 @@ jobs:
                       sys.exit(f"ztd-openbao render ({zone}): the {name} pod runs as ServiceAccount {sa}, not {accounts[name]}")
               print(f"ztd-openbao render ({zone}): the server and both jobs carry the identity label, each with its own ServiceAccount, and none is held to a node")
           PY
+          # What the zone file states for the store reaches the release: zone A's roles and their
+          # signing keys, and the server's binding for token reviews. A dropped zone fact would
+          # still render, with nothing of this.
+          python3 - "$RUNNER_TEMP/render-zone-a/ztd-openbao.yaml" deployment/helm/ztd/zones/zone-a.yaml <<'PY'
+          import sys, yaml
+          docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+          auth = yaml.safe_load(open(sys.argv[2]))["openbaoKubernetesAuth"]
+          want = {"config.json"} | {f"key-{k}.json" for k in auth["signingKeys"]}
+          for role in auth["roles"]:
+              want |= {f"role-{role['name']}.json", f"policy-{role['name']}.json"}
+          cm = [d for d in docs if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "ztd-openbao-bootstrap-kubernetes-auth"]
+          got = set(cm[0]["data"]) if cm else set()
+          if got != want:
+              sys.exit(f"ztd-openbao render (zone-a): the Kubernetes auth configuration holds {sorted(got)}, the zone file states {sorted(want)}")
+          bound = [s for d in docs if d.get("kind") == "ClusterRoleBinding" and d["roleRef"]["name"] == "system:auth-delegator" for s in d.get("subjects") or []]
+          if [(s.get("namespace"), s.get("name")) for s in bound] != [("ztd-mgmt", "ztd-openbao")]:
+              sys.exit(f"ztd-openbao render (zone-a): system:auth-delegator is bound to {bound}, not to ztd-mgmt/ztd-openbao alone")
+          print(f"ztd-openbao render (zone-a): {len(auth['roles'])} roles and {len(auth['signingKeys'])} signing keys from the zone file, the server bound for token reviews")
+          PY
           python3 - "$RUNNER_TEMP/render/istiod.yaml" <<'PY'
           import sys, yaml
           docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
@@ -645,6 +1035,12 @@ jobs:
           if got != "TLSV1_3":
               sys.exit(f"istiod render: meshConfig.meshMTLS.minProtocolVersion is {got!r}, not 'TLSV1_3' (ADR 005)")
           print("istiod render: meshConfig.meshMTLS.minProtocolVersion is TLSV1_3")
+          # istiod's own TLS servers (xDS, the webhooks) take their minimum from a flag of their own.
+          pilot = [c for d in docs if d.get("kind") == "Deployment" and d["metadata"]["name"] == "istiod"
+                   for c in d["spec"]["template"]["spec"]["containers"] if c["name"] == "discovery"]
+          if not pilot or "--tls-min-version=1.3" not in (pilot[0].get("args") or []):
+              sys.exit("istiod render: istiod does not run with --tls-min-version=1.3 (ADR 005)")
+          print("istiod render: istiod's own TLS servers start at TLS 1.3")
           # The denial log of the mesh authorization: the provider zone-policy's Telemetry enables,
           # with the caller's and the destination's SPIFFE ID among its labels.
           providers = {p.get("name"): p for p in (mesh or {}).get("extensionProviders") or []}
@@ -655,33 +1051,280 @@ jobs:
               sys.exit(f"istiod render: no denial-log access-log provider with both identity labels ({bad or 'provider missing'})")
           print("istiod render: the denial-log provider logs the source and destination SPIFFE IDs")
           PY
-          for setting in revision=canary mode=ambient; do
-            key=${setting%%=*}
-            zone="$RUNNER_TEMP/zone-$key.yaml"
-            out="$RUNNER_TEMP/refused-$key"
+          python3 - "$RUNNER_TEMP/render/spire.yaml" <<'PY'
+          import json, sys, yaml
+          docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+          data = {k: v for d in docs if d.get("kind") == "ConfigMap" for k, v in (d.get("data") or {}).items()}
+          # The server ignores require_pq_kem on its listener before v1.15.4, so the version counts too.
+          images = [c["image"] for d in docs if d.get("kind") == "StatefulSet"
+                    for c in d["spec"]["template"]["spec"]["containers"] if c["name"] == "spire-server"]
+          version = tuple(int(n) for n in images[0].split("@")[0].rsplit(":", 1)[1].split(".")) if images else ()
+          server = json.loads(data.get("server.conf", "{}")).get("server") or {}
+          if (server.get("experimental") or {}).get("require_pq_kem") is not True or version < (1, 15, 4):
+              sys.exit(f"spire render: the server's listener accepts TLS 1.2: require_pq_kem is not true, or the server {version} is older than 1.15.4 (ADR 005)")
+          manager = yaml.safe_load(data.get("controller-manager-config.yaml", "{}")) or {}
+          got = (manager.get("tlsConfig") or {}).get("minTLSVersion")
+          if got != "VersionTLS13":
+              sys.exit(f"spire render: the controller-manager webhook's minTLSVersion is {got!r}, not 'VersionTLS13' (ADR 005)")
+          print("spire render: the server and the controller-manager's webhook start at TLS 1.3")
+          PY
+          # Each case: the settings under mesh (key=value,...) and the key the refusal must name.
+          for case in revision=canary:revision mode=ambient,revision=canary:revision mode=both:mode; do
+            settings=${case%%:*}; key=${case##*:}
+            name=${settings//[=,]/-}
+            zone="$RUNNER_TEMP/zone-$name.yaml"
+            out="$RUNNER_TEMP/refused-$name"
             mkdir -p "$out"
-            python3 - deployment/helm/ztd/ci/values.yaml "$key" "${setting#*=}" "$zone" <<'PY'
+            python3 - deployment/helm/ztd/ci/values.yaml "$settings" "$zone" <<'PY'
           import sys, yaml
-          source, key, value, target = sys.argv[1:]
+          source, settings, target = sys.argv[1:]
           zone = yaml.safe_load(open(source))
-          zone.setdefault("mesh", {})[key] = value
+          for pair in settings.split(","):
+              k, v = pair.split("=")
+              zone.setdefault("mesh", {})[k] = v
           yaml.safe_dump(zone, open(target, "w"), sort_keys=False)
           PY
             if ZONE_VALUES="$zone" RENDER_DIR="$out" \
                 scripts/install-zone/install.sh render 2>"$out.err"; then
-              echo "install-zone rendered a zone with mesh.$key set to ${setting#*=}" >&2; exit 1
+              echo "install-zone rendered a zone with mesh $settings" >&2; exit 1
             fi
             cat "$out.err"
             grep -q "mesh\.$key" "$out.err" || { echo "the refusal does not name mesh.$key" >&2; exit 1; }
             [ -z "$(ls -A "$out")" ] || { echo "install-zone rendered into $out before refusing" >&2; exit 1; }
           done
+          # A participant zone in ambient mode takes none of the releases that need SPIRE identities and the
+          # sidecars' XFCC sanitising (the guard, the attester, the resolver, the tenants, the revocation
+          # releases): opting into one is refused, naming it, before anything is rendered.
+          for block in tenants guard; do
+            zone="$RUNNER_TEMP/zone-ambient-$block.yaml"
+            out="$RUNNER_TEMP/refused-ambient-$block"
+            mkdir -p "$out"
+            python3 - deployment/helm/ztd/ci/values.yaml "$block" "$zone" <<'PY'
+          import sys, yaml
+          source, block, target = sys.argv[1:]
+          zone = yaml.safe_load(open(source))
+          zone.setdefault("mesh", {})["mode"] = "ambient"
+          zone.setdefault(block, {})["install"] = True
+          yaml.safe_dump(zone, open(target, "w"), sort_keys=False)
+          PY
+            if ZONE_VALUES="$zone" RENDER_DIR="$out" scripts/install-zone/install.sh render 2>"$out.err"; then
+              echo "install-zone rendered an ambient zone with $block.install" >&2; exit 1
+            fi
+            cat "$out.err"
+            grep -q "$block\.install.*need the sidecar path" "$out.err" || { echo "the refusal does not name $block.install" >&2; exit 1; }
+            [ -z "$(ls -A "$out")" ] || { echo "install-zone rendered into $out before refusing" >&2; exit 1; }
+          done
+          # The ambient path (ADR-0018): the demonstrator cluster's zone file (zone.role demonstrator,
+          # mesh.mode ambient) with the overlay plans the six releases of the ambient path in order,
+          # its umbrella named ztd, then the four backends' releases, with no SPIRE or OpenBao
+          # release; the umbrella holds the plane namespaces and the backends' namespace together;
+          # istiod names no SPIRE socket or certificate provider, runs in the zone's trust domain and
+          # defines the denial-log provider; istio-cni has ambient on; ztunnel and istio-cni are
+          # DaemonSets at system-node-critical, by digest, and istiod is by digest;
+          # zone-policy is the STRICT PeerAuthentication, the mesh authorization (the mesh default
+          # deny, one allow rule per pair with the L7 owner none, the denial-log Telemetry without
+          # tracing), the lane-port DENY AuthorizationPolicy of the OTel lane (every port but 4317
+          # and 4318 from the data plane, enforced by ztunnel; with the lane's allow rule on the same
+          # ports, the lane gets those ports and nothing else), the no-sidecar admission policy with
+          # its binding (refusing what the injector leaves behind) and the L7 owner rule, and nothing
+          # of SPIRE.
+          plan=$(ZONE_VALUES=deployment/helm/ztd/zones/ionos.yaml scripts/install-zone/install.sh plan)
+          echo "$plan"
+          got=$(awk '$1 ~ /^[0-9]+\/[0-9]+$/ {print $2}' <<<"$plan" | paste -sd' ')
+          [ "$got" = "ztd istio-base istiod istio-cni ztunnel zone-policy telemetry-issuers otel-entry prometheus jaeger" ] \
+            || { echo "ambient plan lists: $got" >&2; exit 1; }
+          RENDER_DIR="$RUNNER_TEMP/render-ionos" ZONE_VALUES=deployment/helm/ztd/zones/ionos.yaml \
+            ZONE_OVERLAY=deployment/helm/ztd/ci/ionos.overlay.yaml scripts/install-zone/install.sh render
+          python3 - "$RUNNER_TEMP/render-ionos" <<'PY'
+          import os, sys, yaml
+          d = sys.argv[1]
+          def docs(name):
+              return [x for x in yaml.safe_load_all(open(os.path.join(d, name + ".yaml"))) if x]
+          # The rendered releases; the installer also writes each release's values file beside it.
+          rendered = sorted(f for f in os.listdir(d) if not f.endswith(".values.yaml"))
+          if rendered != sorted(f + ".yaml" for f in
+                  ["ztd", "istio-base", "istiod", "istio-cni", "ztunnel", "zone-policy",
+                   "telemetry-issuers", "otel-entry", "prometheus", "jaeger"]):
+              sys.exit(f"ambient render: releases {rendered}")
+          # The umbrella: the planes of the ambient path and the backends' namespace, together.
+          ns = {x["metadata"]["name"]: x["metadata"].get("labels") or {} for x in docs("ztd") if x["kind"] == "Namespace"}
+          if (sorted(ns) != ["istio-system", "ztd-data", "ztd-mgmt", "ztd-observability"]
+                  or any(ns[n].get("istio.io/dataplane-mode") != "ambient" for n in ("ztd-mgmt", "ztd-data"))
+                  or ns["ztd-observability"].get("ztd.facis.io/role") != "observability-backends"):
+              sys.exit(f"ambient render: the umbrella's namespaces are {ns}")
+          istiod = open(os.path.join(d, "istiod.yaml")).read()
+          # Istio's own sidecar template mounts an emptyDir at workload-spiffe-uds; the SPIRE
+          # socket is the csi.spiffe.io volume of the zones' `spire` injection template.
+          for word in ("csi.spiffe.io", "spire"):
+              if word in istiod:
+                  sys.exit(f"ambient render: istiod names {word!r}")
+          cm = [x for x in docs("istiod") if x["kind"] == "ConfigMap" and x["metadata"]["name"] == "istio"][0]
+          mesh = yaml.safe_load(cm["data"]["mesh"])
+          if mesh.get("trustDomain") != "ionos.trust.invalid":
+              sys.exit(f"ambient render: trustDomain {mesh.get('trustDomain')!r}")
+          if (mesh.get("meshMTLS") or {}).get("minProtocolVersion") != "TLSV1_3":
+              sys.exit("ambient render: meshMTLS.minProtocolVersion is not TLSV1_3 (ADR 005)")
+          if "trustDomainAliases" in mesh:
+              sys.exit("ambient render: a trust-domain alias is set")
+          providers = {p["name"]: p for p in mesh.get("extensionProviders") or []}
+          if sorted(providers) != ["denial-log"] or "envoyFileAccessLog" not in providers["denial-log"]:
+              sys.exit(f"ambient render: istiod's extension providers are {sorted(providers)}, not the denial-log provider alone")
+          cni_cm = [x for x in docs("istio-cni") if x["kind"] == "ConfigMap"][0]
+          if cni_cm["data"].get("AMBIENT_ENABLED") != "true":
+              sys.exit("ambient render: istio-cni has ambient off")
+          for rel in ("istio-cni", "ztunnel"):
+              ds = [x for x in docs(rel) if x["kind"] == "DaemonSet"]
+              if len(ds) != 1:
+                  sys.exit(f"ambient render: {rel} renders {len(ds)} DaemonSets")
+              spec = ds[0]["spec"]["template"]["spec"]
+              if spec.get("priorityClassName") != "system-node-critical":
+                  sys.exit(f"ambient render: {rel} priorityClassName {spec.get('priorityClassName')!r}")
+              for c in spec.get("containers", []) + spec.get("initContainers", []):
+                  if "@sha256:" not in c["image"]:
+                      sys.exit(f"ambient render: {rel} image {c['image']} not by digest")
+          for dep in [x for x in docs("istiod") if x["kind"] == "Deployment"]:
+              for c in dep["spec"]["template"]["spec"]["containers"]:
+                  if "@sha256:" not in c["image"]:
+                      sys.exit(f"ambient render: istiod image {c['image']} not by digest")
+          zp = docs("zone-policy")
+          def named(kind, name):
+              found = [x for x in zp if x["kind"] == kind and x["metadata"]["name"] == name]
+              if len(found) != 1:
+                  sys.exit(f"ambient render: zone-policy renders {len(found)} {kind} {name}")
+              return found[0]
+          # Exactly these objects: the pairs' allow rules (one per allow-matrix row the zone runs, and
+          # the intra-plane pair), the lane-port DENY policies (one per source namespace and
+          # destination; lanes that share them and their ports share one), the default deny, STRICT,
+          # the denial log and the two admission policies; no XFCC EnvoyFilter, which is the sidecars'.
+          pairs = sorted(("AuthorizationPolicy", "allow-" + r) for r in ("atls-gateway-to-cmcd", "atls-gateway-to-tcr",
+                         "cmcd-to-estserver", "connector-to-openbao", "pdp-adapter-to-tsa",
+                         "scenario-hooks-to-status-list", "scenario-hooks-to-verification-service",
+                         "token-store-to-openbao", "token-store-to-verification-service", "workloads-to-otel-collector"))
+          lane_ports = {"lane-ports-connector-to-openbao": ("openbao", ["8200"], "connector-to-openbao,token-store-to-openbao"),
+                        "lane-ports-scenario-hooks-to-status-list": ("status-list", ["8080"], "scenario-hooks-to-status-list"),
+                        "lane-ports-token-store-to-verification-service": ("verification-service", ["8080"],
+                            "token-store-to-verification-service,scenario-hooks-to-verification-service"),
+                        "lane-ports-workloads-to-otel-collector": ("otel-collector", ["4317", "4318"], "workloads-to-otel-collector")}
+          want = sorted(pairs + [("AuthorizationPolicy", "default-deny")] + [("AuthorizationPolicy", n) for n in lane_ports] + [
+                                 ("PeerAuthentication", "default"), ("Telemetry", "mesh-default"),
+                                 ("ValidatingAdmissionPolicy", "l7-owner-is-the-mesh"), ("ValidatingAdmissionPolicy", "no-sidecar-in-planes"),
+                                 ("ValidatingAdmissionPolicyBinding", "l7-owner-is-the-mesh"),
+                                 ("ValidatingAdmissionPolicyBinding", "l7-owner-is-the-mesh-clusterwide"),
+                                 ("ValidatingAdmissionPolicyBinding", "no-sidecar-in-planes")])
+          got = sorted((x["kind"], x["metadata"]["name"]) for x in zp)
+          if got != want:
+              sys.exit(f"ambient render: zone-policy renders {got}")
+          for name, (app, ports, lanes) in lane_ports.items():
+              lp = named("AuthorizationPolicy", name)
+              if (lp["metadata"]["namespace"], lp["spec"].get("action"), lp["spec"]["selector"]["matchLabels"].get("app.kubernetes.io/name"),
+                      lp["spec"]["rules"], (lp["metadata"].get("annotations") or {}).get("ztd.facis.io/allow-matrix")) != (
+                      "ztd-mgmt", "DENY", app, [{"from": [{"source": {"namespaces": ["ztd-data"]}}], "to": [{"operation": {"notPorts": ports}}]}], lanes):
+                  sys.exit(f"ambient render: lane-port policy {name} is {lp['metadata'].get('annotations')} {lp['spec']}")
+          if [x for x in zp if x["kind"] == "PeerAuthentication"][0]["spec"]["mtls"]["mode"] != "STRICT":
+              sys.exit("ambient render: the PeerAuthentication is not STRICT")
+          ap = named("AuthorizationPolicy", "lane-ports-workloads-to-otel-collector")
+          if (ap["metadata"]["namespace"], ap["spec"].get("action"), ap["spec"]["selector"]["matchLabels"],
+                  ap["spec"]["rules"]) != ("ztd-mgmt", "DENY", {"app.kubernetes.io/name": "otel-collector"},
+                  [{"from": [{"source": {"namespaces": ["ztd-data"]}}], "to": [{"operation": {"notPorts": ["4317", "4318"]}}]}]):
+              sys.exit(f"ambient render: lane-port policy {ap['metadata']['name']} is {ap['spec']}")
+          # The mesh authorization of the zones, enforced by ztunnel: the mesh default deny, and the
+          # OTel lane's allow rule on the lane's ports, which the lane-port DENY bounds to the same
+          # ports: the lane gets 4317 and 4318 from the data plane and nothing else. Every allow-matrix
+          # rule records the L7 owner none (no sidecar, no waypoint).
+          dd = named("AuthorizationPolicy", "default-deny")
+          if dd["metadata"]["namespace"] != "istio-system" or dd.get("spec") != {}:
+              sys.exit(f"ambient render: the mesh default deny is {dd['metadata']['namespace']}/{dd.get('spec')}")
+          allow = named("AuthorizationPolicy", "allow-workloads-to-otel-collector")
+          if (allow["metadata"]["namespace"], allow["spec"].get("action", "ALLOW"), allow["spec"]["selector"], allow["spec"]["rules"]) != (
+                  "ztd-mgmt", "ALLOW", ap["spec"]["selector"],
+                  [{"from": [{"source": {"namespaces": ["ztd-data"]}}], "to": [{"operation": {"ports": ["4317", "4318"]}}]}]):
+              sys.exit(f"ambient render: the OTel lane's allow rule is {allow['spec']}")
+          if sorted(allow["spec"]["rules"][0]["to"][0]["operation"]["ports"]) != sorted(ap["spec"]["rules"][0]["to"][0]["operation"]["notPorts"]):
+              sys.exit("ambient render: the OTel lane's allow rule and its lane-port DENY name different ports")
+          owners = {x["metadata"]["name"]: (x["metadata"].get("annotations") or {}).get("ztd.facis.io/l7-owner")
+                    for x in zp if x["kind"] == "AuthorizationPolicy" and x["metadata"]["name"] != "default-deny"}
+          if len(owners) < 2 or set(owners.values()) != {"none"}:
+              sys.exit(f"ambient render: the L7 owners of the allow rules are {owners}")
+          tel = named("Telemetry", "mesh-default")["spec"]
+          if [p["name"] for a in tel.get("accessLogging") or [] for p in a["providers"]] != ["denial-log"] or "tracing" in tel:
+              sys.exit(f"ambient render: the mesh Telemetry is {tel}")
+          # no-sidecar-in-planes refuses what the injector leaves behind, whatever asked for the
+          # injection (a pod label istio.io/rev, a namespace label), and spares ztunnel's own
+          # istio-proxy container in the mesh root namespace. In a namespace enrolled in the ambient
+          # mesh it also refuses the opt-out, the inbound-capture bypass, the host network, and the
+          # other controls of the Pod Security Standards baseline (privileged containers, hostPID,
+          # hostIPC, hostPath volumes, an added capability outside baseline's list, seccomp and AppArmor
+          # Unconfined, procMount, hostProcess, SELinux, unsafe sysctls, a host in a probe or a hook),
+          # on every write path of a pod; each of those rules holds only in an enrolled namespace, so
+          # istio-system (not enrolled) is untouched. The kind job checks how they behave.
+          vap = named("ValidatingAdmissionPolicy", "no-sidecar-in-planes")
+          exprs = " ".join(v["expression"] for v in vap["spec"]["validations"])
+          if vap["spec"]["matchConstraints"]["resourceRules"][0]["resources"] != ["pods", "pods/status", "pods/ephemeralcontainers"]:
+              sys.exit(f"ambient render: no-sidecar-in-planes matches {vap['spec']['matchConstraints']['resourceRules'][0]['resources']}")
+          gate = "!(has(namespaceObject.metadata.labels) && 'istio.io/dataplane-mode' in namespaceObject.metadata.labels && namespaceObject.metadata.labels['istio.io/dataplane-mode'] == 'ambient') ||"
+          enrolled = [v for v in vap["spec"]["validations"] if "enrolled in the ambient mesh" in v["message"]]
+          if len(enrolled) != 14 or any(not v["expression"].startswith(gate) for v in enrolled):
+              sys.exit(f"ambient render: {len(enrolled)} enrolled-namespace rules, or one without the namespace gate")
+          for word in ("inject.istio.io/templates", "sidecar.istio.io/inject", "sidecar.istio.io/status",
+                       "'istio-init'", "'istio-validation'", "'istio-proxy'", 'request.namespace == "istio-system"',
+                       "namespaceObject.metadata.labels['istio.io/dataplane-mode'] == 'ambient'",
+                       "object.metadata.labels['istio.io/dataplane-mode'] != 'ambient'",
+                       "ambient.istio.io/bypass-inbound-capture", "object.spec.hostNetwork", "p.hostPort",
+                       "c.securityContext.privileged", "object.spec.hostPID", "object.spec.hostIPC", "has(v.hostPath)",
+                       "c.securityContext.capabilities.add.exists(a, !(a.upperAscii() in ['AUDIT_WRITE', 'CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'FSETID', 'KILL', 'MKNOD', 'NET_BIND_SERVICE', 'SETFCAP', 'SETGID', 'SETPCAP', 'SETUID', 'SYS_CHROOT', 'CAP_AUDIT_WRITE', 'CAP_CHOWN', 'CAP_DAC_OVERRIDE', 'CAP_FOWNER', 'CAP_FSETID', 'CAP_KILL', 'CAP_MKNOD', 'CAP_NET_BIND_SERVICE', 'CAP_SETFCAP', 'CAP_SETGID', 'CAP_SETPCAP', 'CAP_SETUID', 'CAP_SYS_CHROOT']))",
+                       "seccompProfile.type in ['RuntimeDefault', 'Localhost']", "appArmorProfile.type in ['RuntimeDefault', 'Localhost']",
+                       "k.startsWith('container.apparmor.security.beta.kubernetes.io/')", "c.securityContext.procMount != 'Default'",
+                       "windowsOptions.hostProcess", "seLinuxOptions.user != ''", "sysctls.exists(s, !(s.name in",
+                       "c.readinessProbe.httpGet.host != ''", "c.lifecycle.preStop.tcpSocket.host != ''",
+                       "object.spec.ephemeralContainers.exists(c, c.name == 'istio-proxy')"):
+              if word not in exprs:
+                  sys.exit(f"ambient render: no-sidecar-in-planes does not check {word}")
+          if "spire" in open(os.path.join(d, "zone-policy.yaml")).read().lower():
+              sys.exit("ambient render: zone-policy names SPIRE")
+          if any(x["kind"].startswith("Cilium") for x in docs("ztd")):
+              sys.exit("ambient render: the umbrella renders a Cilium object")
+          print("ambient render: the six releases of the ambient path and the four backends', the planes and the backends' namespace in one umbrella, istiod's CA in ionos.trust.invalid with the denial-log provider, ztunnel and istio-cni by digest at system-node-critical, STRICT, the mesh default deny with the pairs (L7 owner none) and the denial log, lane ports, no sidecar")
+          PY
+          # The lane-port policies refuse to render a matrix whose DENY policies would hold another
+          # lane to the wrong ports, or ports istiod cannot take; each refusal must name its cause.
+          lanes() { # lanes <allowMatrix JSON> <refusal text>
+            if helm template zone-policy deployment/helm/zone-policy -n istio-system \
+                --set spire.enabled=false --set trustDomain=ci.trust.invalid \
+                --set-json "lanePorts={\"namespaces\":{\"management\":\"ztd-mgmt\",\"data\":\"ztd-data\"},\"allowMatrix\":$1}" \
+                >/dev/null 2>"$RUNNER_TEMP/lanes.err"; then
+              echo "zone-policy rendered the lanes $1" >&2; exit 1
+            fi
+            cat "$RUNNER_TEMP/lanes.err"
+            grep -qF "$2" "$RUNNER_TEMP/lanes.err" || { echo "the refusal does not say: $2" >&2; exit 1; }
+          }
+          otel='"plane":"management","podSelector":{"app":"otel"}'
+          lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"a\"}},\"to\":{$otel,\"ports\":[{\"port\":4317}]}},{\"name\":\"b\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"b\"}},\"to\":{$otel}}]" "only some name ports"
+          lanes "[{\"name\":\"c\",\"from\":{\"plane\":\"data\"},\"to\":{\"plane\":\"management\",\"podSelector\":{},\"ports\":[{\"port\":9000}]}}]" "no destination podSelector"
+          lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"a\"}},\"to\":{$otel,\"ports\":[{\"port\":4317}]}},{\"name\":\"c\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"c\"}},\"to\":{$otel,\"ports\":[{\"port\":4318}]}}]" "different source podSelectors"
+          lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\"},\"to\":{$otel,\"ports\":[{\"port\":4317}]}},{\"name\":\"d\",\"from\":{\"plane\":\"data\"},\"to\":{\"plane\":\"management\",\"podSelector\":{\"tier\":\"x\"}}}]" "overlaps"
+          lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\"},\"to\":{$otel,\"ports\":[{\"port\":\"otlp\"}]}}]" "not a number"
+          lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\"},\"to\":{$otel,\"ports\":[{\"port\":4317,\"endPort\":4320}]}}]" "port range"
+          # Lanes from one source namespace to one destination with different source pods but the
+          # same ports share one DENY policy on those ports: the union is each lane's own.
+          helm template zone-policy deployment/helm/zone-policy -n istio-system \
+            --set spire.enabled=false --set trustDomain=ci.trust.invalid \
+            --set-json "lanePorts={\"namespaces\":{\"management\":\"ztd-mgmt\",\"data\":\"ztd-data\"},\"allowMatrix\":[{\"name\":\"a\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"a\"}},\"to\":{$otel,\"ports\":[{\"port\":4317}]}},{\"name\":\"c\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"c\"}},\"to\":{$otel,\"ports\":[{\"port\":4317}]}}]}" \
+            >"$RUNNER_TEMP/lanes-same.yaml"
+          python3 - "$RUNNER_TEMP/lanes-same.yaml" <<'PY'
+          import sys, yaml
+          deny = [x for x in yaml.safe_load_all(open(sys.argv[1])) if x and x["metadata"]["name"].startswith("lane-ports-")]
+          if (len(deny) != 1 or deny[0]["metadata"]["annotations"]["ztd.facis.io/allow-matrix"] != "a,c"
+                  or deny[0]["spec"]["rules"][0]["to"] != [{"operation": {"notPorts": ["4317"]}}]):
+              sys.exit(f"lanes with the same ports: {[(x['metadata'], x['spec']) for x in deny]}")
+          print("lanes a and c, different source pods and the same port: one DENY policy on 4317")
+          PY
           # zone-policy pins the injected proxy's image and status port; a copy of the tree whose
           # zone-policy image or status port differs from istiod's must be refused before anything
           # renders, and the refusal must name the value that differs.
           for field in statusPort proxyImage; do
             copy="$RUNNER_TEMP/coupling-$field"
             mkdir -p "$copy/scripts" "$copy/deployment/helm"
-            cp -r scripts/install-zone scripts/tools "$copy/scripts/"
+            cp -r scripts/install-zone scripts/tools scripts/admission "$copy/scripts/"
             cp -r deployment/helm/values deployment/helm/zone-policy deployment/helm/ztd "$copy/deployment/helm/"
             case $field in
               statusPort) sed -i 's/^  statusPort: 15020$/  statusPort: 15021/' "$copy/deployment/helm/zone-policy/values.yaml" ;;
@@ -701,7 +1344,7 @@ jobs:
           # file that plants one intra-plane pair, must be refused naming that pair.
           copy="$RUNNER_TEMP/coupling-pairs"
           mkdir -p "$copy/scripts" "$copy/deployment/helm"
-          cp -r scripts/install-zone scripts/ci scripts/tools "$copy/scripts/"
+          cp -r scripts/install-zone scripts/ci scripts/tools scripts/admission "$copy/scripts/"
           cp -r deployment/helm/values deployment/helm/zone-policy deployment/helm/ztd "$copy/deployment/helm/"
           sed -i 's/{{- range .Values.pairs }}/{{- range (initial .Values.pairs) }}/' \
             "$copy/deployment/helm/zone-policy/templates/authorizationpolicy-pairs.yaml"
@@ -714,7 +1357,7 @@ jobs:
           yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
           PY
           ZONE_VALUES="$copy/zone.yaml" RENDER_DIR="$RUNNER_TEMP/render-planted" scripts/install-zone/install.sh render zone-policy \
-            | grep 'pairs coupling: 6 allow rules' || { echo "install-zone did not render the planted pair" >&2; exit 1; }
+            | grep 'pairs coupling: 11 allow rules' || { echo "install-zone did not render the planted pair" >&2; exit 1; }
           if ZONE_VALUES="$copy/zone.yaml" RENDER_DIR="$copy/out" "$copy/scripts/install-zone/install.sh" render zone-policy 2>"$copy.err"; then
             echo "install-zone rendered a zone-policy without the rule of a declared pair" >&2; exit 1
           fi
@@ -781,6 +1424,27 @@ jobs:
           scripts/verify-observability/check-rendered-images.sh
           scripts/verify-observability/test-alert-rules.sh
 
+      # The proxy restart after an in-place Istio upgrade (scripts/install-zone/roll-proxies.sh),
+      # against a kubectl stub, no cluster (the cases are listed in the test's header):
+      # - no, or an empty, KUBE_CONTEXT, an unknown argument, a DRAIN_TIMEOUT that is not a number:
+      #   exit 2 before any kubectl call; --help exits 0;
+      # - a Deployment whose istio-validation init container runs another proxyv2 image is restarted,
+      #   one without a proxy next to it never is; still on the other image afterwards, the script
+      #   fails naming pod, namespace, container and image; on the pinned image, it exits 0;
+      # - a replica set list larger than one argument; nothing stale: nothing restarted;
+      # - a StatefulSet's and a DaemonSet's pods: both restarted;
+      # - a bare pod and a Job's pod: neither restarted, both named, non-zero;
+      # - a finished (Succeeded) pod: ignored; a terminating pod: waited on, and named as terminating
+      #   when it outlasts DRAIN_TIMEOUT.
+      # PyYAML falls back to a pinned, hash-checked wheel (scripts/tools/requirements-ci.txt) when
+      # the runner's Python lacks it.
+      - name: Test the proxy restart script
+        run: |
+          python3 -c 'import yaml' 2>/dev/null ||
+            python3 -m pip install --user --require-hashes --only-binary :all: --no-deps \
+              -r scripts/tools/requirements-ci.txt
+          scripts/install-zone/roll-proxies-test.sh
+
       # The upstream-state checker against local stand-ins that answer 404, 500 and the wrong
       # document: an error page must count as unreachable, never as the document. Its record goes
       # to a temporary directory; CI never writes the evidence under docs/evidences/.
@@ -806,6 +1470,27 @@ jobs:
       - name: Test the release set check
         run: scripts/supplychain/release-set_test.sh
 
+      - name: Test the signing runner check
+        run: scripts/supplychain/runner-labels_test.sh
+
+      - name: Test the key source, the key check and the SBOM key set
+        run: scripts/supplychain/keys_test.sh
+
+      - name: Test the metadata key source, its key check and the key ceremony
+        run: scripts/supplychain/metadata-keys_test.sh
+
+      - name: Test the registry selection
+        run: scripts/supplychain/registry_test.sh
+
+      - name: Test the release signature gate
+        run: scripts/supplychain/verify-release_test.sh
+
+      - name: Test the signing log audit
+        run: python3 -m unittest scripts/secrets/log_audit_test.py
+
+      - name: Test the environment audit's verdict
+        run: scripts/supplychain/env-audit_test.sh
+
   # The charts of a release published by hand on GitHub. A release the release workflow creates
   # from a tag carries its charts already and starts no workflow (GitHub's rule for the events of a
   # workflow's own token); this job delivers them when one is published by hand, and only once every
@@ -823,13 +1508,14 @@ jobs:
   release-charts:
     name: Release charts
     needs:
-      [tests, lint, images, admission-interop, gator, admission-kind, admission-gitops, contracts, bdd,
-       charts, release-set, bdd-cluster, bdd-cluster-report]
+      [tests, lint, images, pipeline-gates, admission-interop, gator, admission-kind, admission-gitops,
+       contracts, bdd, charts, release-set, bdd-cluster, bdd-cluster-report]
     if: >-
       ${{ !cancelled() && github.event_name == 'release'
       && needs.tests.result == 'success'
       && needs.lint.result == 'success'
       && needs.images.result == 'success'
+      && needs.pipeline-gates.result == 'success'
       && needs.admission-interop.result == 'success'
       && needs.gator.result == 'success'
       && needs.admission-kind.result == 'success'
@@ -871,12 +1557,17 @@ jobs:
           . scripts/tools/pins.env
           kind create cluster --name ztd-gate --image "$KIND_NODE_IMAGE" --wait 180s
           tar -xzf "$RUNNER_TEMP/bin/gatekeeper-${GATEKEEPER_CHART_VERSION}.tgz" -C "$RUNNER_TEMP" gatekeeper/crds
-          kubectl apply -f "$RUNNER_TEMP/gatekeeper/crds/provider-customresourcedefinition.yaml" -f "$RUNNER_TEMP/bin/cilium-crds/"
+          # Provider for the admission chart; ConstraintTemplate and Config as well for the umbrella's admission release (ci/admission-values.yaml).
+          kubectl apply -f "$RUNNER_TEMP/gatekeeper/crds/provider-customresourcedefinition.yaml" \
+            -f "$RUNNER_TEMP/gatekeeper/crds/constrainttemplate-customresourcedefinition.yaml" \
+            -f "$RUNNER_TEMP/gatekeeper/crds/config-customresourcedefinition.yaml" -f "$RUNNER_TEMP/bin/cilium-crds/"
           kubectl apply --server-side -f "$RUNNER_TEMP/bin/istio-crds/"
           kubectl wait --for condition=established --timeout=60s -f "$RUNNER_TEMP/bin/istio-crds/"
+          scripts/ci/apply-gate-crds.sh
           helm template argocd "$RUNNER_TEMP/bin/argo-cd-${ARGOCD_CHART_VERSION}.tgz" \
             --show-only templates/crds/crd-application.yaml --show-only templates/crds/crd-appproject.yaml | kubectl apply -f -
           kubectl wait --for condition=established --timeout=60s crd/providers.externaldata.gatekeeper.sh \
+            crd/constrainttemplates.templates.gatekeeper.sh crd/configs.config.gatekeeper.sh \
             crd/ciliumclusterwidenetworkpolicies.cilium.io crd/ciliumnetworkpolicies.cilium.io \
             crd/applications.argoproj.io crd/appprojects.argoproj.io
 
@@ -1001,6 +1692,20 @@ jobs:
           MODE: ${{ steps.admission.outputs.configured == 'true' && 'cluster' || 'cluster-dryrun' }}
         run: BDD_MODE="$MODE" GODOG_CUCUMBER_OUT=bundles/bdd/go-cluster-report-${{ matrix.target }}.json go test ./internal/bdd -godog.tags=@ZT-72
 
+      # TLS 1.3 on the target's public TLS endpoints, a regression check behind TDR-BDD-07 that does
+      # not cover the row: each host is tried with TLS 1.3 only and with each older version only.
+      # Where the target names no endpoints the scenario is listed as not run.
+      - name: Run the public ingress TLS check
+        if: always()
+        env:
+          BDD_TLS_ENDPOINTS: ${{ vars[format('BDD_{0}_TLS_ENDPOINTS', matrix.key)] }}
+          BDD_TARGET: ${{ matrix.target }}
+          BDD_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          mode=cluster
+          [ -n "$BDD_TLS_ENDPOINTS" ] || mode=cluster-dryrun
+          BDD_MODE="$mode" GODOG_CUCUMBER_OUT=bundles/bdd/go-cluster-report-${{ matrix.target }}-tls.json go test ./internal/bdd -godog.tags=@tls-ingress
+
       # The chart gate (TDR-BDD-11) and the secrets baseline (TDR-BDD-08) run on a disposable cluster in
       # release.yml, which decides them; here they are listed as not run, never as passed.
       - name: List the release-workflow rows
@@ -1071,7 +1776,8 @@ jobs:
 
   # Reachability of every client cluster from the pipeline: the API server answers and the
   # identity authenticates. Read-only identity, never on pull requests; a target whose kubeconfig secret
-  # is not set yet is reported as skipped, not as reachable.
+  # is not set yet is reported as skipped, not as reachable, unless the repository variable
+  # CLUSTER_REACHABILITY_REQUIRED names it (comma-separated targets): then a missing secret fails the job.
   cluster-reachability:
     name: Reachability of ${{ matrix.target }}
     if: github.event_name != 'pull_request'
@@ -1093,9 +1799,15 @@ jobs:
       - name: Check the cluster answers
         env:
           OBSERVER_KUBECONFIG: ${{ secrets[format('BDD_{0}_OBSERVER_KUBECONFIG', matrix.key)] }}
+          REQUIRED_TARGETS: ${{ vars.CLUSTER_REACHABILITY_REQUIRED }}
+          TARGET: ${{ matrix.target }}
         run: |
           if [ -z "$OBSERVER_KUBECONFIG" ]; then
-            echo "::notice::No observer kubeconfig for ${{ matrix.target }} - reachability not checked."
+            if [[ ",${REQUIRED_TARGETS// /}," == *",$TARGET,"* ]]; then
+              echo "::error::$TARGET is listed in CLUSTER_REACHABILITY_REQUIRED but BDD_${{ matrix.key }}_OBSERVER_KUBECONFIG is not set."
+              exit 1
+            fi
+            echo "::notice::No observer kubeconfig for $TARGET - reachability not checked."
             exit 0
           fi
           scripts/tools/install.sh "$RUNNER_TEMP/bin" kubectl

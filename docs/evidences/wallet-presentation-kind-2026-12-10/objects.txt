@@ -1,0 +1,132 @@
+NAME                                        READY   STATUS      RESTARTS      AGE
+pod/ocm-cassandra-0                         2/2     Running     0             14m
+pod/ocm-nats-78f96b9649-qbh2x               2/2     Running     0             14m
+pod/ocm-wallet-key-fd9c2                    0/2     Completed   0             11m
+pod/ocm-wallet-publisher-s5j5g              0/2     Completed   0             11m
+pod/ocm-wallet-retrieval-7dbdb58c99-956ng   2/2     Running     0             12m
+pod/ocm-wallet-signer-d56dd88c7-v7wtz       4/4     Running     0             12m
+pod/ocm-wallet-storage-547d9b8559-hzw74     2/2     Running     3 (11m ago)   12m
+pod/verification-service-65845db4b9-q2bbh   2/2     Running     0             14m
+pod/ztd-openbao-0                           2/2     Running     0             18m
+pod/ztd-openbao-bootstrap-36ccfc88-p6qkd    0/2     Completed   0             18m
+pod/ztd-postgres-685c49f7ff-q25hs           2/2     Running     0             14m
+pod/ztd-status-list-6dddcc55bc-4pmf6        2/2     Running     0             76s
+pod/ztd-verify-openbao-8jh9l                0/2     Completed   0             17m
+
+NAME                           TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)              AGE
+service/ocm-cassandra          ClusterIP   None           <none>        9042/TCP,7000/TCP    14m
+service/ocm-nats               ClusterIP   10.96.21.91    <none>        4222/TCP             14m
+service/ocm-wallet-retrieval   ClusterIP   10.96.143.75   <none>        8080/TCP             12m
+service/ocm-wallet-signer      ClusterIP   10.96.90.6     <none>        8080/TCP,50051/TCP   12m
+service/ocm-wallet-storage     ClusterIP   10.96.18.121   <none>        8080/TCP             12m
+service/verification-service   ClusterIP   10.96.218.48   <none>        8080/TCP             14m
+service/ztd-openbao            ClusterIP   10.96.160.93   <none>        8200/TCP,8201/TCP    18m
+service/ztd-openbao-internal   ClusterIP   None           <none>        8200/TCP,8201/TCP    18m
+service/ztd-postgres           ClusterIP   10.96.24.69    <none>        5432/TCP             14m
+service/ztd-status-list        ClusterIP   10.96.191.55   <none>        8080/TCP             14m
+
+NAME                                                                                 ACTION   AGE
+authorizationpolicy.security.istio.io/allow-atls-gateway-to-cmcd                     ALLOW    18m
+authorizationpolicy.security.istio.io/allow-atls-gateway-to-tcr                      ALLOW    18m
+authorizationpolicy.security.istio.io/allow-cmcd-to-estserver                        ALLOW    18m
+authorizationpolicy.security.istio.io/allow-connector-to-openbao                     ALLOW    18m
+authorizationpolicy.security.istio.io/allow-ocm-cassandra-keyspace-to-node           ALLOW    14m
+authorizationpolicy.security.istio.io/allow-ocm-wallet-storage-to-engine             ALLOW    12m
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-cassandra                  ALLOW    12m
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-nats                       ALLOW    12m
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-openbao                    ALLOW    12m
+authorizationpolicy.security.istio.io/allow-ocm-wallet-to-signer                     ALLOW    12m
+authorizationpolicy.security.istio.io/allow-pdp-adapter-to-tsa                       ALLOW    18m
+authorizationpolicy.security.istio.io/allow-scenario-hooks-to-status-list            ALLOW    18m
+authorizationpolicy.security.istio.io/allow-scenario-hooks-to-verification-service   ALLOW    18m
+authorizationpolicy.security.istio.io/allow-token-store-to-openbao                   ALLOW    18m
+authorizationpolicy.security.istio.io/allow-token-store-to-verification-service      ALLOW    18m
+authorizationpolicy.security.istio.io/allow-train-writer-to-openbao                  ALLOW    18m
+authorizationpolicy.security.istio.io/allow-verification-service-to-openbao          ALLOW    14m
+authorizationpolicy.security.istio.io/allow-workloads-to-otel-collector              ALLOW    18m
+authorizationpolicy.security.istio.io/allow-ztd-openbao-bootstrap-to-server          ALLOW    18m
+authorizationpolicy.security.istio.io/allow-ztd-verify-openbao-to-server             ALLOW    18m
+authorizationpolicy.security.istio.io/verification-service-callers                   ALLOW    14m
+authorizationpolicy.security.istio.io/ztd-postgres-callers                           ALLOW    14m
+authorizationpolicy.security.istio.io/ztd-status-list-callers                        ALLOW    14m
+
+NAME                                                        MODE     AGE
+peerauthentication.security.istio.io/ocm-wallet-retrieval   STRICT   12m
+peerauthentication.security.istio.io/ocm-wallet-signer      STRICT   12m
+peerauthentication.security.istio.io/ocm-wallet-storage     STRICT   12m
+peerauthentication.security.istio.io/verification-service   STRICT   14m
+
+NAME                                                       HOST                                              AGE
+destinationrule.networking.istio.io/verification-service   verification-service.ztd-mgmt.svc.cluster.local   14m
+
+NAME                                                                                   POD-SELECTOR                                                                                                        AGE
+networkpolicy.networking.k8s.io/allow-atls-gateway-to-cmcd-ingress                     app.kubernetes.io/name=cmcd                                                                                         20m
+networkpolicy.networking.k8s.io/allow-atls-gateway-to-tcr-ingress                      app.kubernetes.io/name=tcr                                                                                          20m
+networkpolicy.networking.k8s.io/allow-connector-to-openbao-ingress                     app.kubernetes.io/name=openbao,component=server                                                                     20m
+networkpolicy.networking.k8s.io/allow-dns-egress                                       <none>                                                                                                              20m
+networkpolicy.networking.k8s.io/allow-intra-plane                                      <none>                                                                                                              20m
+networkpolicy.networking.k8s.io/allow-mesh-control-plane-egress                        <none>                                                                                                              20m
+networkpolicy.networking.k8s.io/allow-observability-scrape-egress                      app.kubernetes.io/instance=otel-gateway,app.kubernetes.io/name=otel-collector                                       20m
+networkpolicy.networking.k8s.io/allow-pdp-adapter-to-tsa-ingress                       app.kubernetes.io/name=tsa-policy-engine                                                                            20m
+networkpolicy.networking.k8s.io/allow-scenario-hooks-to-status-list-ingress            app.kubernetes.io/name=status-list                                                                                  20m
+networkpolicy.networking.k8s.io/allow-scenario-hooks-to-verification-service-ingress   app.kubernetes.io/name=verification-service                                                                         20m
+networkpolicy.networking.k8s.io/allow-telemetry-export-egress                          app.kubernetes.io/instance=otel-gateway,app.kubernetes.io/name=otel-collector                                       20m
+networkpolicy.networking.k8s.io/allow-token-store-to-openbao-ingress                   app.kubernetes.io/name=openbao,component=server                                                                     20m
+networkpolicy.networking.k8s.io/allow-token-store-to-verification-service-ingress      app.kubernetes.io/name=verification-service                                                                         20m
+networkpolicy.networking.k8s.io/allow-train-writer-to-openbao-ingress                  app.kubernetes.io/name=openbao,component=server                                                                     20m
+networkpolicy.networking.k8s.io/allow-workloads-to-otel-collector-ingress              app.kubernetes.io/name=otel-collector                                                                               20m
+networkpolicy.networking.k8s.io/default-deny                                           <none>                                                                                                              20m
+networkpolicy.networking.k8s.io/ocm-cassandra                                          app.kubernetes.io/component=cassandra,app.kubernetes.io/instance=ocm-backbone,app.kubernetes.io/name=ocm-backbone   14m
+networkpolicy.networking.k8s.io/ocm-cassandra-keyspace                                 app.kubernetes.io/component=keyspace,app.kubernetes.io/instance=ocm-backbone,app.kubernetes.io/name=ocm-backbone    14m
+networkpolicy.networking.k8s.io/ocm-nats                                               app.kubernetes.io/component=nats,app.kubernetes.io/instance=ocm-backbone,app.kubernetes.io/name=ocm-backbone        14m
+networkpolicy.networking.k8s.io/ocm-wallet-key                                         app.kubernetes.io/component=key,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet             12m
+networkpolicy.networking.k8s.io/ocm-wallet-publisher                                   app.kubernetes.io/component=publisher,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet       12m
+networkpolicy.networking.k8s.io/ocm-wallet-renew                                       app.kubernetes.io/component=renew,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet           12m
+networkpolicy.networking.k8s.io/ocm-wallet-retrieval                                   app.kubernetes.io/component=retrieval,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet       12m
+networkpolicy.networking.k8s.io/ocm-wallet-signer                                      app.kubernetes.io/component=signer,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet          12m
+networkpolicy.networking.k8s.io/ocm-wallet-storage                                     app.kubernetes.io/component=storage,app.kubernetes.io/instance=ocm-wallet,app.kubernetes.io/name=ocm-wallet         12m
+networkpolicy.networking.k8s.io/verification-service                                   app.kubernetes.io/instance=verification-service,app.kubernetes.io/name=verification-service                         14m
+networkpolicy.networking.k8s.io/ztd-postgres                                           app.kubernetes.io/instance=ztd-postgres,app.kubernetes.io/name=ztd-postgres                                         14m
+networkpolicy.networking.k8s.io/ztd-status-list                                        app.kubernetes.io/instance=ztd-status-list,app.kubernetes.io/name=ztd-status-list                                   14m
+
+NAME                                          READY   STATUS    RESTARTS   AGE
+pod/operator                                  2/2     Running   0          8m15s
+pod/ztd-connector-75bb6c9896-9pgjs            2/2     Running   0          10m
+pod/ztd-guard-ff7d59c4b-46xxr                 3/3     Running   0          17m
+pod/ztd-participant-8fbfbcd8-dgfbr            2/2     Running   0          14m
+pod/ztd-policy-evaluator-dbfb6566f-w7slb      2/2     Running   0          17m
+pod/ztd-postgres-685c49f7ff-x8bsm             2/2     Running   0          17m
+pod/ztd-protected-resource-6bd8d48868-84lmf   2/2     Running   0          15m
+pod/ztd-token-store-b88848784-flzlq           2/2     Running   0          5m26s
+
+NAME                                                                  ACTION   AGE
+authorizationpolicy.security.istio.io/ztd-connector-callers           ALLOW    16m
+authorizationpolicy.security.istio.io/ztd-guard-caller                ALLOW    17m
+authorizationpolicy.security.istio.io/ztd-participant-callers         ALLOW    14m
+authorizationpolicy.security.istio.io/ztd-policy-evaluator-caller     ALLOW    17m
+authorizationpolicy.security.istio.io/ztd-postgres-callers            ALLOW    17m
+authorizationpolicy.security.istio.io/ztd-protected-resource-caller   ALLOW    17m
+authorizationpolicy.security.istio.io/ztd-token-store-callers         ALLOW    15m
+authorizationpolicy.security.istio.io/ztd-token-store-database        ALLOW    15m
+
+NAME                	NAMESPACE   	REVISION	UPDATED                               	STATUS  	CHART                     	APP VERSION           
+cilium              	kube-system 	1       	2026-12-10 09:27:51.491167 -0100 -0100	deployed	cilium-1.20.2             	1.20.2                
+istio-base          	istio-system	1       	2026-12-10 09:30:50.735897 -0100 -0100	deployed	base-1.31.5               	1.31.5                
+istio-cni           	istio-system	1       	2026-12-10 09:31:05.290325 -0100 -0100	deployed	cni-1.31.5                	1.31.5                
+istiod              	istio-system	1       	2026-12-10 09:30:52.804081 -0100 -0100	deployed	istiod-1.31.5             	1.31.5                
+ocm-backbone        	ztd-mgmt    	1       	2026-12-10 09:35:32.952142 -0100 -0100	deployed	ocm-backbone-0.1.0        	cassandra-5.0.5-nats-2
+ocm-wallet          	ztd-mgmt    	1       	2026-12-10 09:37:19.65877 -0100 -0100 	deployed	ocm-wallet-0.1.0          	signer-2.3.9-storage-1
+spire               	spire-system	1       	2026-12-10 09:29:10.917473 -0100 -0100	deployed	spire-0.30.4              	1.15.5                
+spire-crds          	spire-system	1       	2026-12-10 09:29:10.069738 -0100 -0100	deployed	spire-crds-0.6.1          	0.0.1                 
+verification-service	ztd-mgmt    	1       	2026-12-10 09:35:15.093095 -0100 -0100	deployed	verification-service-0.1.0	0.1.0                 
+zone-policy         	istio-system	1       	2026-12-10 09:31:14.126301 -0100 -0100	deployed	zone-policy-0.4.0         	0.1.0                 
+ztd                 	ztd-system  	1       	2026-12-10 09:28:58.07232 -0100 -0100 	deployed	ztd-0.4.0                 	0.1.0                 
+ztd-connector       	ztd-data    	1       	2026-12-10 09:32:57.553483 -0100 -0100	deployed	connector-0.2.0           	0.1.0                 
+ztd-guard           	ztd-data    	1       	2026-12-10 09:32:30.227715 -0100 -0100	deployed	guard-0.1.0               	0.1.0                 
+ztd-openbao         	ztd-mgmt    	1       	2026-12-10 09:31:27.754203 -0100 -0100	deployed	ztd-openbao-0.2.0         	2.5.4                 
+ztd-participant     	ztd-data    	1       	2026-12-10 09:34:44.619405 -0100 -0100	deployed	application-service-0.3.0 	0.1.0                 
+ztd-postgres        	ztd-data    	1       	2026-12-10 09:32:37.694654 -0100 -0100	deployed	ztd-postgres-0.1.0        	16.15                 
+ztd-postgres        	ztd-mgmt    	1       	2026-12-10 09:35:03.907167 -0100 -0100	deployed	ztd-postgres-0.1.0        	16.15                 
+ztd-resource        	ztd-data    	1       	2026-12-10 09:34:29.790365 -0100 -0100	deployed	application-service-0.3.0 	0.1.0                 
+ztd-status-list     	ztd-mgmt    	1       	2026-12-10 09:34:55.297632 -0100 -0100	deployed	application-service-0.3.0 	0.1.0                 
+ztd-token-store     	ztd-data    	2       	2026-12-10 09:39:21.183427 -0100 -0100	deployed	token-store-0.3.0         	0.2.0                 

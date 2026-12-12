@@ -1,0 +1,6 @@
+# An endpoint without a podSelector would open the whole namespace.
+# expect: egressHttps.endpoints: each entry needs a namespace and a non-empty podSelector
+egressHttps:
+  hosts: ["api.github.com"]
+  endpoints:
+    - {namespace: kube-system, podSelector: {}, port: 443}

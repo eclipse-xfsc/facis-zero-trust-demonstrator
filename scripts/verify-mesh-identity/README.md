@@ -9,6 +9,13 @@ from an empty cluster with `scripts/install-zone/install.sh`, twice, runs the st
 and `fixtures/mesh-on-node.yaml`, proves each check below on every node, and tears the zone down again (or, on a participant cluster with the keep
 opt-in, records what it leaves installed).
 
+The machinery it shares with `scripts/verify-plane-separation/verify.sh` lives in `scripts/lib/`, which
+`verify.sh` sources: `proof.sh` (the CI refusal, the context guard below, the run directory and its
+refusal inside the repository, the check and exit accounting, the redaction of addresses) and
+`probe.sh` (placement on a node, the HTTP and TCP probes and their outcome classes, the denial log of a
+proxy, reads on a node through its Cilium agent, the capture-rule lift for the proxy-less stand-ins, and
+the routing check). Moving them there changed no check and no line of the record.
+
 ## The run directory
 
 Each run writes its record, `evidence.md` and `environment.json`, to a run directory outside the
@@ -21,8 +28,8 @@ with `tail -n 1`:
   `${XDG_STATE_HOME:-$HOME/.local/state}/ztd/verify-mesh-identity/<context>/<UTC start>/`, the start
   written `YYYYMMDDTHHMMSSZ`; a run never reuses or changes an earlier run's directory.
 
-On a participant cluster every IPv4 address in the record is written as `<address>`, except the
-loopback `127.0.0.1`, which is no address of the cluster.
+On a participant cluster every IPv4 and IPv6 address in the record is written as `<address>`, except
+the loopbacks `127.0.0.1` and `::1` and the unspecified `::`, which are no address of the cluster.
 
 **The repository holds no record of a run.** A record is proof of a state at a time: what one
 cluster looked like when one commit was run against it. It goes with the task that asked for that
@@ -60,7 +67,9 @@ it is what it was before.
   clean slate: nothing is uninstalled or installed (a zone the cluster already runs stays as found),
   the record of the preconditions is written and the run exits with the number of failed checks.
 - **1. Clean slate** and **2. `install-order-idempotent`**: the zone uninstalled, then installed
-  from the empty cluster as eight releases, twice, with identical manifests (the bootstrap Job of
+  from the empty cluster as eight releases, named on the installer's command line (a participant zone's
+  telemetry releases need the demonstrator's client certificate and have their own proof,
+  `scripts/verify-observability`), twice, with identical manifests (the bootstrap Job of
   `ztd-openbao` included); the store's bootstrap Secret in state `configured` and the verification
   hook's log (each check, a hash of the fixture value, never a value); the installer's pairs
   coupling verdict from the first run (`pairs coupling: … allow rules of zone-policy match the …
@@ -182,7 +191,7 @@ peer's, and each check names both nodes and requires them to differ.
 
 Every stand-in of `fixtures/stand-ins.yaml` that runs a proxy or fetches an SVID runs in a service
 account of its own, named after the pod (`peer`, `caller`, `unregistered`, `unregistered-svid`,
-`pdp-adapter`, `data-plain`, `pdp-impostor`, `unpaired`, `tsa-policy-engine`, `openbao-standin`,
+`ztd-policy-evaluator`, `data-plain`, `pdp-impostor`, `unpaired`, `tsa-policy-engine`, `openbao-standin`,
 `mgmt-caller`), so its SPIFFE
 ID is `spiffe://<trust domain>/ns/<namespace>/sa/<pod>`. The two `probe` pods hold no identity and
 keep their namespace's default account; the per-node SVID stand-ins share the account `stand-in` in
@@ -191,10 +200,10 @@ keep their namespace's default account; the per-node SVID stand-ins share the ac
 `spiffe://<trust domain>/ns/<data plane>/sa/caller`, and the identity the peer saw must equal it.
 
 Under section 10 a third heading, **`stand-in-identities`**, has one check per meshed stand-in
-(`peer`, `caller`, `pdp-adapter`, `data-plain`, `pdp-impostor`, `unpaired`, `tsa-policy-engine`,
+(`peer`, `caller`, `ztd-policy-evaluator`, `data-plain`, `pdp-impostor`, `unpaired`, `tsa-policy-engine`,
 `openbao-standin`, `mgmt-caller`): its proxy's certificate, read with `istioctl proxy-config
 secret`, carries its own SPIFFE ID and is issued by the SPIRE CA. Two checks follow: the lane
-`pdp-adapter-to-tsa`'s caller `pdp-adapter`, the refused caller `data-plain` and the impostor
+`pdp-adapter-to-tsa`'s caller `ztd-policy-evaluator`, the refused caller `data-plain` and the impostor
 `pdp-impostor` (the lane's pod labels, its own account) carry three different IDs, and the
 management-plane stand-ins `tsa-policy-engine`, `openbao-standin` and `mgmt-caller` carry three
 different ones. A missing ID never counts as a different one. The network layer enforces the lanes
@@ -212,23 +221,31 @@ this node's, port 8080). They are applied in section 5 before any stand-in is ca
 with the stand-ins, by their label `app.kubernetes.io/name: verify-mesh-pairs`. No pair names
 `unregistered`, `unregistered-svid`, `pdp-impostor` or `unpaired`.
 
-Every refusal the record writes names its layer:
+Every refusal the record writes names its layer. The result is read from curl's own exit code, written
+on its standard output, not from the exit status of `kubectl exec` (`scripts/lib/probe.sh`); an attempt
+whose output carries none observed nothing and is run again, at most three attempts in all (the check of
+that probe says so in the record, with what each such attempt returned), and a probe that never carries
+one is `error(no exit code)`, never a refusal.
 
 | Result | Layer | What happened |
 |---|---|---|
 | `denied(28)`, `denied(56)` | network | the default-deny NetworkPolicy or Cilium dropped or reset the connection; it never reached a proxy, so no proxy logs it |
 | `403 RBAC: access denied` | mesh | the destination's proxy refused the caller's identity and wrote one denial line |
-| `denied(…)` from a pod without a certificate | handshake | STRICT refused the connection before any identity was known; no denial line names the caller |
+| `denied(…)` from a pod without a certificate or without a proxy | handshake | STRICT closed the connection before any identity was known; no denial line names the caller, and the listener's line for the closed connection carries its address (`filter_chain_not_found`) |
 
 Under section 11, **`mesh-default-deny`**: `pdp-impostor` → `tsa-policy-engine` is admitted by the
-lane's NetworkPolicy and answered `403 RBAC: access denied`, while `pdp-adapter` is still served;
+lane's NetworkPolicy and answered `403 RBAC: access denied`, while `ztd-policy-evaluator` is still served;
 `unpaired` → `peer` (inside `ztd-data`, open at the network layer) is answered 403, while `caller`
 is served through its pair; `caller` → `peer` `/echo?…&code=403` is the application's own 403, served
 by the mesh. Each refused call leaves exactly one denial line on the destination's proxy with both
 identities; the served requests and the application's 403 leave none. In section 11 the
 `data-plain` → `tsa-policy-engine` refusal is checked to be the network layer's (no denial line on
 `tsa-policy-engine`), and in section 9 the unregistered pod's refusal the handshake's (no denial line
-names it).
+names it). Under section 9, **`out-of-mesh-call-blocked-and-logged`**: the proxy-less `probe` in
+`ztd-data`, a workload outside the mesh, makes the call `caller` makes
+(`http://peer.ztd-data.svc:8080/hostname`, open at the network layer); it is refused, the peer's proxy
+writes a line without a source identity, with the probe's address and the detail
+`filter_chain_not_found`, and the served call of `caller` leaves no line.
 
 **Reading a denial line.** The destination's proxy writes it to its stdout, the `istio-proxy`
 container's log: `kubectl -n <namespace> logs <pod> -c istio-proxy | grep rbac_access_denied`. One
@@ -241,8 +258,9 @@ only by `zone-policy`'s `Telemetry` `mesh-default`:
 
 `source` is the caller's SPIFFE ID, `destination` the refusing workload's, `detail` the
 authorization decision of an HTTP request (`[none]`: no ALLOW policy matched); a refused TCP
-connection carries it in `termination` instead, with `code` 0. A line with an empty `source` would be a
-caller without an identity, which STRICT refuses before authorization, so it does not occur.
+connection carries it in `termination` instead, with `code` 0. A line with an empty `source` is a
+caller without an identity, whose connection STRICT closed before authorization: its `detail` is
+`filter_chain_not_found`, its `flags` `NR`, and `address` is all it holds of the caller.
 
 ## Reading `environment.json`
 
@@ -373,8 +391,8 @@ in both cases before the cluster is touched.
 | `svid-over-csi-socket` | a labelled pod mounts `csi.spiffe.io` and gets over that socket the SVID of its service account in the zone's trust domain, chained to the SPIRE CA; an unlabelled pod gets no entry and no SVID; on every node with a SPIRE agent a per-node stand-in (`svid-on-<node>`, one per node, unmeshed, in `spire-system`, placed by its own node affinity) is Ready and gets over its node's socket `spiffe://<trust domain>/ns/spire-system/sa/stand-in`, chained to the SPIRE CA, one check per node |
 | `native-sidecar-version` | the server is 1.33 or later; the proxy is an init container with `restartPolicy: Always` |
 | `mesh-identity-issued-by-spire` | read with `istioctl proxy-config secret`: the proxy's certificate has `O = SPIRE`, the SPIRE CA as issuer, the SVID's URI SAN; its `ROOTCA` bundle is the SPIRE CA, and istiod's CA did not issue it; a pod that chooses its injection templates, brings its own proxy without the SPIRE socket, or runs Istio's agent under another container name is refused at admission; so is, under the capture rule (`capture-at-injector-defaults`), a pod that excludes an application port from the capture, switches the capture off (`NONE`), moves the status port, overrides its proxy's configuration, opts out of injection, swaps its proxy's image or brings its own `istio-proxy` container, and, under the proxy rule, an `istio-proxy` of another image on the SPIRE socket, a second proxy under another name, and an `istio-proxy` of the injector's image with its own `postStart` hook or `NET_ADMIN` (next to the same pre-set status with nothing added, admitted), and, under the socket rule, an `istio-proxy` that mounts the SPIRE socket volume with a `subPath`, while a pod annotated `prometheus.io/scrape` and `prometheus.io/port` is admitted with the injector's `ISTIO_PROMETHEUS_ANNOTATIONS`, while an ordinary pod is admitted carrying the injector's status-port exclusion and `REDIRECT`, and the istiod and `istio-cni` pods, which opt out of injection, are admitted in `istio-system` (no injection label) and refused in the data plane; a label added to a running pod is admitted (an update is checked for what it changes), an added excluded port refused, the same through the `pods/status` subresource refused, a status update that changes no annotation admitted, and the removal of `sidecar.istio.io/status` from a running injected pod refused; outside the plane namespaces istiod's 15012 is not reachable; a certificate signed with istiod's CA key for the caller's SPIFFE ID is refused by the meshed peer with a TLS alert (up to three tries, each recorded with its HTTP code, none answered: any code other than `000` fails the check, and the alert must be in curl's own error line; under TLS 1.3 the alert races the client's request, which can meet the closed connection first), the caller's SPIRE SVID accepted |
-| `unregistered-workload-cut-off` | an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from its network namespace, on another node than the peer's, under STRICT, in the handshake (no denial line names it: it presents no identity); the labelled pod's call succeeds |
-| `traffic-through-the-proxies` | the peer sees the caller's own SPIFFE ID (`sa/caller`) in `X-Forwarded-Client-Cert`; both proxies count the request, as mTLS; `mesh-on-every-node`: on every node with a SPIRE agent a meshed stand-in is Ready with a SPIRE-issued proxy certificate, one check per node; `cross-node-calls`: every node's stand-in calls the next node's, and each call crosses nodes, carries the caller's SPIFFE ID to the receiver and is counted as mTLS by both proxies; `stand-in-identities`: every meshed stand-in's proxy holds a SPIRE-issued certificate for its own service account, and the lane's caller and the refused callers carry different IDs |
+| `unregistered-workload-cut-off` | an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from its network namespace, on another node than the peer's, under STRICT, in the handshake (no denial line names it: it presents no identity; the listener's line for the closed connection carries its address); the same call from the proxy-less `probe`, a workload outside the mesh, is refused and logged the same way (`out-of-mesh-call-blocked-and-logged`); the labelled pod's call succeeds and leaves no line |
+| `traffic-through-the-proxies` | the peer sees the caller's own SPIFFE ID (`sa/caller`) in `X-Forwarded-Client-Cert`; `xfcc-sanitized`: a forged `X-Forwarded-Client-Cert` the caller sends is replaced by the peer's proxy (`zone-policy`'s `EnvoyFilter` `xfcc-sanitize-set`), the peer sees the caller's own ID only; `guard-admitted`: the guard chart's pods, created as a server-side dry run in the data plane, are injected and admitted by `proxy-takes-spire-socket` with `PROXY_CONFIG` `{}`; both proxies count the request, as mTLS; `mesh-on-every-node`: on every node with a SPIRE agent a meshed stand-in is Ready with a SPIRE-issued proxy certificate, one check per node; `cross-node-calls`: every node's stand-in calls the next node's, and each call crosses nodes, carries the caller's SPIFFE ID to the receiver and is counted as mTLS by both proxies; `stand-in-identities`: every meshed stand-in's proxy holds a SPIRE-issued certificate for its own service account, and the lane's caller and the refused callers carry different IDs |
 | `default-deny-with-chained-cni` | the Istio plugin is chained after Cilium on every node, `cni-exclusive=false`, and the umbrella's cross-plane denial (from another node than the peer's) and matrix lane hold with the proxies in place, each refusal recorded with its layer (`data-plain` → `tsa-policy-engine` a network-layer denial without a mesh log); `mesh-default-deny`: an impostor with the lane's labels and a registered neighbour without a pair are refused by the mesh with `RBAC: access denied` and one denial line each carrying both SPIFFE IDs, while the lane's caller, the proof's pair and an application's own 403 are served with no line; `cilium-l7-refused-in-planes`: every case of `fixtures/cilium-l7.yaml` (which also holds the cases of the rule's test against a bare API server) is sent to the API server and recorded with its outcome and message: Cilium policies in the data plane and cluster-wide with an `http` rule (in `spec`, in an entry of `specs`, and as an update of an admitted L3/L4 policy), a `kafka` rule in `specs`, `l7proto`, a `listener`, `serverNames`, `terminatingTLS` and `originatingTLS`, and a CiliumEnvoyConfig in the data plane and a CiliumClusterwideEnvoyConfig, each refused by `zone-policy`'s rule `l7-owner-is-the-mesh` (naming the field; `kafka` and `l7proto` by the CRD schema instead on 1.20 CRDs, which do not define them); a policy with only a `dns` egress rule and an L3/L4 policy admitted and then deleted; an `http` policy and an Envoy configuration in `default` (no plane label), sent as server-side dry runs, not refused by the rule; and no Cilium policy or Envoy configuration of the section left |
 | `control-planes-under-default-deny` | `spire-system` and `istio-system` hold only the declared openings; no SPIRE pod has a sidecar; every agent is attested; the proxies are SYNCED; a stand-in pod's TCP probes to the SPIRE server and istiod on every port but istiod's xDS port are denied; the agents' metrics port listens on each node's loopback only and answers there with `spire_agent` samples; `metrics-endpoints-answer`: the SPIRE server's metrics (pod port 9988) answer with `spire_server_` samples and the controller-manager's (8082) with `controller_runtime_` samples, read from the host of the server pod's node through its Cilium agent (read-only `kubectl exec`, no lane, no pod), while the same ports stay denied from both planes |
 | `registration-inventory` | every entry on the SPIRE server, by SPIFFE ID, next to the pod its `k8s:pod-uid` names and the certificate in use read from that pod: matched, or without a certificate in use (recorded); no entry outside a plane namespace and none not created by the registration rule (the `k8s:pod-uid` of a labelled plane pod, the agent of its node as parent, the template's ID); every certificate in use read from the pods (proxies and Workload API clients) has an entry of its own pod, sits in a plane namespace and chains to the SPIRE CA; the plane pods without an identity listed |
@@ -388,7 +406,7 @@ no plane, control-plane or release namespace, no SPIRE or Istio CRD and no admis
 behind. The registration-failure step labels `kube-public` (ignored by the controller-manager on
 every cluster) as a plane for its duration, and unlabels and empties it again.
 
-Needs `kind` (on kind), `kubectl`, `helm` (v4.3.0), the `cilium` CLI, `istioctl` 1.31.1, `jq`, `openssl`,
+Needs `kind` (on kind), `kubectl`, `helm` (v4.3.0), the `cilium` CLI, `istioctl` 1.31.5, `jq`, `openssl`,
 `python3` with PyYAML and `git`; the versions are recorded in `environment.json`. It refuses to run under
 CI (`CI` set): the evidence is the record of a run on a cluster, never written by a pipeline. The
 exit status is 0 when every check passed, the number of failed checks (1 to 124, capped at 124)
@@ -406,9 +424,21 @@ refusals are asked with a server-side dry-run create of a renamed copy of the th
 real admission request even once the stand-ins exist. Each API server replica takes up a policy
 change on its own (a provider's control plane runs more than one), so the create is retried while
 the capture rule still refuses it, and the check of the restore requires the refusal to hold five
-times in a row, a second apart; the validation is lifted for at most about 45 seconds. If the run
+times in a row, a second apart; the validation is lifted for at most about 45 seconds. The lift is
+of the whole policy, not of the three stand-ins alone: in that window, plus the time each API server
+replica takes to take up the restore, any pod created in any injected plane namespace is admitted
+without a proxy (the template, socket and proxy rules stay in force), a known exposure that the restore
+and the five refusals bound but do not narrow. If the run
 exits while the validation is lifted (an interrupt included), its exit trap puts the validation
-back, and says so on stderr when it cannot. The status port the
+back, and says so on stderr when it cannot. A run killed outright (SIGKILL, out-of-memory, a reboot)
+runs no trap and leaves the policy without the validation. This proof heals that itself, since
+section 1 uninstalls the zone and section 2 installs it again; `verify-plane-separation`, which
+installs nothing, refuses to start and names the restore (its README, "Safety and cleanup"). When the
+policy holds no capture validation at the lift, the creation check fails and its detail names that
+restore. Lift and restore are JSON patches, so after any run on a cluster the field manager `kubectl-patch`
+owns `.spec.validations` of the policy; a later `helm upgrade` of `zone-policy` (and so
+`scripts/install-zone/install.sh install`) whose chart changes a validation stops on that conflict until
+the restore above, with `--force-conflicts`, takes the field back (`docs/troubleshooting.md`). The status port the
 admitted-pod check expects is read from the installed `zone-policy` release
 (`helm get values --all`), not from the chart's defaults.
 

@@ -71,7 +71,9 @@ both are implemented, and the generator refuses the source otherwise. The Annex 
 and ZT-46/ZT-81 as one shared execution each; each pair is one scenario carrying both rows' tags.
 
 Checks that exist but prove only part of a row — the usage manual in the site navigation (behind
-ZT-17), pinned and scoped workflows (behind ZT-56) — stay as untagged `@regression` scenarios. They
+ZT-17), pinned and scoped workflows (behind ZT-56), JSON log records from every Go service that
+rejects its configuration (behind TDR-BDD-06), the cryptographic register against the repository
+(behind ZT-50), the TLS minimum of the public ingress (behind TDR-BDD-07, on a cluster) — stay as untagged `@regression` scenarios. They
 run strict and do not cover a row.
 
 Cucumber.js describes its `json` formatter as being in maintenance mode; it is the interchange
@@ -99,11 +101,41 @@ scenarios. It runs strict in CI and asserts that the matrices in the
 and consistent: every path from the data plane to the management plane is disposed at both the
 network policy layer and the service mesh layer, in agreement with its verdict, and the catch-all
 row denies every management-plane destination without a row of its own. It reaches no network, so
-it carries no row tag and ZT-55 stays pending. The row is covered by the reachability scenario,
-not yet written, which runs when the matrix is executed against a cluster and asserts that a
-management-plane destination without a row is unreachable from the data plane at both layers. It
-is the scenario the section refers to when it says what the plane-separation test asserts for a
-destination it probes and does not find listed.
+it carries no row tag. The row `@ZT-55 @BDD-ZT-055` is decided by the reachability scenario,
+*Management Plane / Data Plane Separation* in `features/go/plane-separation.feature`. It runs in the
+cluster mode (`BDD_MODE=cluster`, `internal/bdd/plane_separation_cluster_test.go`) against an
+installed zone, and the cluster dry run lists it as not run. The scenario runs the verifier
+[`scripts/verify-plane-separation/verify.sh`](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/scripts/verify-plane-separation/README.md),
+which executes every row of the matrix from every data-plane namespace, and the
+[management plane → data plane](architecture.md#management-plane-data-plane) row from every
+management-plane namespace. It passes only when every row of the verifier's `matrix.csv` is green or
+declared and the record holds both directions. It is the scenario the section refers to
+when it says what the plane-separation test asserts for a destination it probes and does not find
+listed:
+
+- every port of that destination is unreachable from the data plane at the network layer;
+- a destination with a mesh proxy is also refused by its proxy behind a network opening scoped to
+  the probe. On a port a Service exposes, a meshed prober is refused with `403 RBAC` and a denial line
+  that names both identities. On a pod port no Service exposes, a plain-text request without an
+  identity is reset by the proxy under mutual TLS `STRICT`.
+
+From the management plane, every port of every Service of every data-plane namespace is unreachable
+at the network layer. Behind a probe-scoped opening, a meshed data-plane destination refuses a
+meshed management-plane caller with `403 RBAC` and a denial line. It resets a caller without a proxy,
+such as a pod of the SPIRE or Istio namespace, under mutual TLS `STRICT`.
+
+These cases are recorded rather than asserted at both layers:
+
+- a destination without a mesh proxy (the SPIRE server, istiod, or a data-plane workload without
+  one) is recorded `mesh: n/a`, since it has no mesh layer;
+- the export row admits every identity and every pod of its namespace, so it has no impostor and no
+  unlabelled caller: both are recorded `n/a`;
+- istiod's xDS port is recorded open as the declared opening (proposed), and is counted neither as a
+  denial nor as a control channel.
+
+The ALLOW rows are green when their legitimate caller is served over mutual TLS. Their impostor
+(the row's labels, another identity) must be refused by the mesh, and their unlabelled caller (the
+row's identity, not its labels) by the network.
 
 ### Running one Annex row
 
@@ -165,6 +197,19 @@ incomplete, because the demonstrator's claim is about what it refuses.
 
 A pair written `ZT-46/ZT-81` is one shared execution (one scenario, both rows).
 
+### Fail-secure behaviour (ZT-52)
+
+ZT-52 is one Annex scenario for every control-plane component its criterion names: the Policy
+Engine, TRAIN, SPIRE and OCM, each with access denied and the failure detected and alerted within
+30 seconds. A row is decided as a whole, so the scenario stays pending until each component has both:
+
+| Component | Access denied | Detected and alerted within 30 s |
+|---|---|---|
+| Policy Engine (with the guard's key set and token store) | `TestGuardFailsClosedPerDependency` (`services/token-store/internal/server`): `503 POL-PDP-UNAVAILABLE` from the real guard ([Fail-closed behaviour](fail-closed.md)); on kind, `scripts/verify-guard-catalogue` (`pdp-down`, and `tsa-down` with `--tsa`) | in the same test, in a Prometheus that scrapes the guard directly; the demonstrator's Prometheus does not load the guard's rules (`deployment/helm/guard/README.md`, "Dependencies") |
+| TRAIN | ZT-18's proof: an unavailable trust list refuses the peer `503 CHAN-TRUST-UNREACHABLE` | not wired: the resolution probe of [TRAIN DNS](train-dns.md#how-a-failure-stays-quiet-and-the-alert-that-does-not-let-it) is specified only |
+| SPIRE | not exercised | the SPIRE alerts, measured on a cluster by `scripts/verify-observability/verify.sh` |
+| OCM (the status list and the verification service) | `scripts/verify-scenario-hooks`, on kind: with the status list away (its cache expired), then the verification service, its PostgreSQL or its OpenBao away, the acquisition is not activated and the resource is not reached (and, for the verification service, the connector issues no token) | the status list: `revocation-endpoint-alerts` of `scripts/verify-observability/verify.sh`; the verification service: not wired |
+
 ## The deployment-lifecycle pack
 
 `features/js/lifecycle.feature` covers TDR-BDD-01..04: deploy, invalid parameters (three
@@ -222,12 +267,62 @@ The ORCE image is amd64 only; on an arm64 machine Docker runs it emulated.
 | `BDD_ORCE_URL` | ORCE base URL |
 | `BDD_ORCE_ADMIN_TOKEN` | read-only ORCE admin API bearer token |
 | `BDD_ORCE_HTTP_USER`, `BDD_ORCE_HTTP_PASS` | credentials of the ORCE HTTP endpoints |
-| `BDD_ORCE_LOGS_CMD` | a command printing the ORCE log (rows 02 and 06 assert the JSON refusal record) |
+| `BDD_ORCE_LOGS_CMD` | a command printing the ORCE container's log, both of its streams, and nothing else on stdout: `kubectl logs` of that one container does (rows 02 and 06 assert the JSON refusal record; row 06 fails on any line that is not a JSON object, so a banner or another container's output fails it). The command's own stderr is not read |
 | `BDD_RELEASE_CHART` | the release under test, a chart path in the ORCE image; default the lifecycle fixture |
 | `BDD_RELEASE_VALUES` | its valid baseline values; default the fixture's `ci/values.yaml` |
 | `BDD_TARGET`, `BDD_RUN_ID` | names the target and the run in the evidence |
 
 A missing input stops the run and is named.
+
+### TLS 1.3 on the public ingress
+
+`features/go/tls-public-ingress.feature` is a regression scenario behind TDR-BDD-07 that runs on a
+cluster target (`internal/bdd/tls_cluster_test.go`, tag `@tls-ingress`). For every endpoint in
+`BDD_TLS_ENDPOINTS` (comma-separated `host:port`, the repository variable
+`BDD_<TARGET>_TLS_ENDPOINTS` in CI) it makes four attempts, each at exactly one protocol version and
+each verifying the certificate for the host: TLS 1.3 must complete an HTTP request, and TLS 1.2,
+1.1 and 1.0 must each be refused by the server in the handshake with the protocol-version alert. A
+timeout, a reset or a certificate error is a failure, not a refusal. `BDD_TLS_CA_FILE` names the
+issuing CA when it is not in the system roots. The request is HTTP/1.1 and that is the only
+protocol the attempt offers, so an endpoint that speaks HTTP/2 only, or no HTTP, fails the scenario
+and does not belong in the list. A target that names no endpoints lists the scenario as not run.
+
+It does not cover the row. TDR-BDD-07 is about every relevant endpoint, and these are only the
+hosts a client outside the cluster reaches. The TLS listeners of
+a zone are probed by the script below.
+
+`scripts/verify-tls13/verify.sh` runs the scenario against a Traefik on kind, first as its chart
+installs it, where it fails on TLS 1.2, then with `deployment/ingress/traefik-tls-options.yaml`,
+where it passes.
+
+### TLS 1.3 on the endpoints of a zone
+
+`scripts/verify-tls-endpoints/verify.sh` attempts TLS 1.3, 1.2, 1.1 and 1.0 against every endpoint of
+an installed zone that `endpoints.yaml` beside it names: the API server, istiod, SPIRE, the admission
+webhook and its provider, Argo CD's API and repo servers, the enrolment server, the attested ingress, the zone entry and the public
+hosts. An operator runs it; it creates nothing in the cluster. It reaches a listener inside the cluster
+by a port-forward to each ready pod, so it shows what the listener accepts and says nothing about the
+network policies in front of it. A `LoadBalancer` Service or a webhook's Service outside
+`kube-system` that the list does not name fails the run; a listener on another kind of Service is found
+only if it is in the list. The kubelet and the provider's components in `kube-system` are not tested. Of the mesh it reads the installed minimum; that the proxies enforce it is proven by
+`scripts/verify-mesh-identity/verify.sh`.
+
+A zone's run passes only once everything the list names for that zone is installed, the attested channel,
+the enrolment server, the zone entry and Argo CD with its TLS minimum included
+([the rollout](environments/osc.md)); before that it fails and names what is missing.
+
+The row TDR-BDD-07 is pending until all of these hold:
+
+1. a passing record of zone A and one of zone B;
+2. the [deviation of the two endpoints that accept TLS 1.2](specifications.md#tls-1-2-endpoints) is recorded as approved;
+3. the public-ingress scenario above passes on IONOS;
+4. the kubelet and the provider's components in `kube-system` are measured, declared, or judged not relevant
+   to the row, and the decision is recorded.
+
+The decider (`internal/bdd/tls_records_test.go`) enforces the first two. It does not read the other
+two: whoever turns the row on checks them by hand. The other TLS listeners of the IONOS cluster (the admission
+webhooks, the feed bridge, the telemetry entry) are tested by neither check. Some have a TLS 1.2 refusal
+in their own proof; neither check here shows it on that cluster, and no approved deviation covers them.
 
 ### The release under test
 

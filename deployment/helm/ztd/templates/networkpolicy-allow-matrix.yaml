@@ -1,3 +1,5 @@
+{{- /* Release ztd only; the admission release renders admission-policy.yaml and the admission subcharts. */ -}}
+{{- if not .Values.gatekeeper.enabled }}
 {{- /*
 The ZT-55 allow matrix as network policy: for each lane, an egress rule in the source namespace
 and an ingress rule in the destination namespace. The mesh layer decides on identity on top: the
@@ -6,11 +8,17 @@ identity under a mesh-wide default deny. The intraPlanePairs render nothing here
 layer is open inside a plane namespace); this template only refuses one whose endpoints are not in
 one namespace, as it would then have no network lane.
 Each policy of a row carries the row's L7 owner (ztd.facis.io/l7-owner, the row's l7Owner) under
-mesh.mode sidecar, and none under none or the parked ambient, which has no per-pod proxy and deploys
-no waypoint, so nothing takes an L7 decision there.
-A participant zone only: the demonstrator cluster has no planes.
+mesh.mode sidecar, and none under none or ambient, which has no per-pod proxy and deploys no
+waypoint, so nothing takes an L7 decision there.
+In ambient mode a lane that names ports also names the HBONE port 15008: ztunnel carries the
+captured connection to the destination pod on that port, so the application port alone would drop
+it (ADR-0018). A lane without ports opens every port already.
+A row whose namespaceOf endpoint resolves to no namespace (the zone does not run that release)
+renders nothing. A participant zone, or the demonstrator cluster in ambient mode (ADR-0018); the
+demonstrator cluster without a mesh has no planes.
 */ -}}
-{{- if ne (include "ztd.role" .) "demonstrator" }}
+{{- $hbone := eq .Values.mesh.mode "ambient" }}
+{{- if include "ztd.hasPlanes" . }}
 {{- range .Values.intraPlanePairs }}
 {{- $fromNs := include "ztd.endpointNamespace" (dict "root" $ "endpoint" .from) }}
 {{- $toNs := include "ztd.endpointNamespace" (dict "root" $ "endpoint" .to) }}
@@ -24,6 +32,9 @@ A participant zone only: the demonstrator cluster has no planes.
 {{- $fromSelector := .from.podSelector | default dict }}
 {{- $toSelector := .to.podSelector | default dict }}
 {{- $l7Owner := ternary .l7Owner "none" (eq (toString $.Values.mesh.mode) "sidecar") }}
+{{- $ports := .to.ports }}
+{{- if and $hbone $ports }}{{ $ports = append $ports (dict "port" 15008 "protocol" "TCP") }}{{ end }}
+{{- if and $fromNs $toNs }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -50,7 +61,7 @@ spec:
           podSelector:
             matchLabels:
               {{- toYaml $toSelector | nindent 14 }}
-      {{- with .to.ports }}
+      {{- with $ports }}
       ports:
         {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -80,9 +91,11 @@ spec:
           podSelector:
             matchLabels:
               {{- toYaml $fromSelector | nindent 14 }}
-      {{- with .to.ports }}
+      {{- with $ports }}
       ports:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end }}

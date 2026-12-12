@@ -1,0 +1,50 @@
+PASS  zone a: base releases installed (umbrella, SPIRE, Istio sidecar mode, zone-policy)
+PASS  zone b: base releases installed (umbrella, SPIRE, Istio sidecar mode, zone-policy)
+PASS  zone a: the publisher wrote and read back zone b's gateway measurement (bd01a285e5fc…) under spiffe://zone-b/gateway
+PASS  zone b: the publisher wrote and read back zone a's gateway measurement (bd01a285e5fc…) under spiffe://zone-a/gateway
+PASS  zone a: the signed material verified and delivered by the installer, then ztd-estserver and ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file
+PASS  zone a ingress: the role's pods run under the shared account atls-gateway
+PASS  zone a ingress: the startup check verified the zone's own evidence against Git before serving (over the lane atls-gateway-to-cmcd)
+PASS  zone a egress: the role's pods run under the shared account atls-gateway
+PASS  zone a egress: the startup check verified the zone's own evidence against Git before serving (over the lane atls-gateway-to-cmcd)
+PASS  zone b: the signed material verified and delivered by the installer, then ztd-estserver and ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file
+PASS  zone b ingress: the role's pods run under the shared account atls-gateway
+PASS  zone b ingress: the startup check verified the zone's own evidence against Git before serving (over the lane atls-gateway-to-cmcd)
+PASS  zone b egress: the role's pods run under the shared account atls-gateway
+PASS  zone b egress: the startup check verified the zone's own evidence against Git before serving (over the lane atls-gateway-to-cmcd)
+PASS  zone a: the attester fetched the signed metadata from the zone's enrolment server
+PASS  zone a: the attester's only root is the metadata CA; the server's certificate is its fetch trust alone
+PASS  zone a: the server's and the attester's pods carry the digest of the server certificate they use
+PASS  zone b: the attester fetched the signed metadata from the zone's enrolment server
+PASS  zone b: the attester's only root is the metadata CA; the server's certificate is its fetch trust alone
+PASS  zone b: the server's and the attester's pods carry the digest of the server certificate they use
+PASS  zone a: the zone's data-plane caller asked the enrolment server for the metadata and got none (status=000command terminated with exit code 28)
+PASS  zone b: the zone's data-plane caller asked the enrolment server for the metadata and got none (status=000command terminated with exit code 28)
+PASS  zone a -> zone b: the caller's HTTP request was answered by the peer zone's echo (200)
+PASS  zone a -> zone b: both ends recorded one channel (mutual attestation, TLS 1.3, the same binding 2ea8b900b04644fd…, the peer identity each expected)
+PASS  zone a -> zone b: both ends recorded the TRAIN entry that vouched for their peer (4989e45c…, 3724e47e…)
+PASS  zone b -> zone a: the caller's HTTP request was answered by the peer zone's echo (200)
+PASS  zone b -> zone a: both ends recorded one channel (mutual attestation, TLS 1.3, the same binding 7d5f07cd8a3761f1…, the peer identity each expected)
+PASS  zone b -> zone a: both ends recorded the TRAIN entry that vouched for their peer (3724e47e…, 4989e45c…)
+PASS  zone a: its resolver was asked for spiffe://zone-b/gateway behind the pointer zone-b
+PASS  zone b: its resolver was asked for spiffe://zone-a/gateway behind the pointer zone-a
+PASS  zone B entry: the stranger's TLS got no application answer and the ingress recorded the refusal (atls: peer certificate identity rejected)
+PASS  zone A: with its attester away the egress refused the new channel (atls: local attester unavailable), and the caller got no answer
+PASS  zone A: with its attester back the next call went through
+PASS  zone A: started while its enrolment server was away, the attester waited for the metadata and was not Ready; the new channel was refused (atls: local attester unavailable)
+PASS  zone A: with its enrolment server back the attester started with the metadata and the next call went through
+PASS  zone A ingress: with the configuration changed under it, the new pod exited 2, recorded evidence_rejected and was never Ready; the rollout kept the verified pod serving
+PASS  zone A ingress: restored to the configuration in Git it serves again (zone B's call answered)
+PASS  the echo logs show the accepted calls' requests, so an absent one is a request that never came
+PASS  zone a -> zone b, mismatch: zone B's ingress refused (CHAN-MEASUREMENT-MISMATCH), established nothing, the caller got no answer and the echo no request
+PASS  zone b -> zone a, mismatch: zone B's egress refused (CHAN-MEASUREMENT-MISMATCH), established nothing, the caller got no answer and the echo no request
+PASS  zone B egress: the entry deleted, a call inside the 20 s window is still served, from the cache
+PASS  zone a -> zone b, unpublished: zone B's ingress refused (CHAN-MEASUREMENT-UNPUBLISHED), established nothing, the caller got no answer and the echo no request
+PASS  zone b -> zone a, unpublished: zone B's egress refused (CHAN-MEASUREMENT-UNPUBLISHED), established nothing, the caller got no answer and the echo no request
+PASS  zone a -> zone b, zone-unknown: zone B's ingress refused (CHAN-ZONE-UNKNOWN), established nothing, the caller got no answer and the echo no request
+PASS  zone b -> zone a, zone-unknown: zone B's egress refused (CHAN-ZONE-UNKNOWN), established nothing, the caller got no answer and the echo no request
+PASS  zone a -> zone b, unreachable: zone B's ingress refused (CHAN-TRUST-UNREACHABLE), established nothing, the caller got no answer and the echo no request
+PASS  zone b -> zone a, unreachable: zone B's egress refused (CHAN-TRUST-UNREACHABLE), established nothing, the caller got no answer and the echo no request
+PASS  zone a -> zone b: with the measurement published again the call went through
+PASS  zone b -> zone a: with the measurement published again the call went through
+verdict: all checks passed

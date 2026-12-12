@@ -1,0 +1,3 @@
+# The server speaks TLS only and has no key pair of its own.
+# expect: tlsSecret is required
+tlsSecret: ""

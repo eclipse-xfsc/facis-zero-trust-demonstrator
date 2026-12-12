@@ -1,0 +1,6 @@
+apiVersion: v2
+name: feed-bridge
+description: The IF-01 feed bridge, in the mesh for the UI's identity, or behind a TLS proxy with the central entry's forwarder outside a mesh.
+type: application
+version: 0.1.0
+appVersion: 0.1.0

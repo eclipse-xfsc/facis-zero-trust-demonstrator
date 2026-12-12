@@ -23,19 +23,29 @@ import (
 // minSecret is the shortest HMAC secret the provider accepts.
 const minSecret = 32
 
+// maxAccessTokenLifespan is the longest session re-validation interval (15 minutes), and
+// minAccessTokenLifespan the shortest: a session renews at three quarters of its token's life, and a
+// grant is refused when less than two seconds of access would be left.
+const (
+	maxAccessTokenLifespan = 15 * time.Minute
+	minAccessTokenLifespan = 10 * time.Second
+)
+
 // config is the service's configuration surface. Secrets are not in it: only the paths of the
 // files that hold them.
 type config struct {
-	addr, opsAddr          string
-	databaseURL            string // a credential; never logged
-	openBaoURL             string
-	openBaoTokenFile       string
-	issuer                 string
-	signingKey             string
-	signingKeyVersion      int
-	registrationEndpoint   string
-	tokenSecretFile        string
-	registrationSecretFile string
+	addr, opsAddr    string
+	databaseURL      string // a credential; never logged
+	openBaoURL       string
+	openBaoTokenFile string
+	// Kubernetes auth instead of the token file: set by the role (exclusive with the file).
+	openBaoAuthRole, openBaoAuthMount, openBaoJWTFile string
+	issuer                                            string
+	signingKey                                        string
+	signingKeyVersion                                 int
+	registrationEndpoint                              string
+	tokenSecretFile                                   string
+	registrationSecretFile                            string
 	// The registrar (D12): the client allowed to register others, seeded at start.
 	registrarID            string
 	registrarSecretFile    string
@@ -81,6 +91,9 @@ func parseServe(args []string, env func(string) string, stderr io.Writer) (serve
 		{"database-url", "CONNECTOR_DATABASE_URL", "", "PostgreSQL connection URL", &c.databaseURL},
 		{"openbao-url", "CONNECTOR_OPENBAO_URL", "", "OpenBao URL, http(s)://host[:port]", &c.openBaoURL},
 		{"openbao-token-file", "CONNECTOR_OPENBAO_TOKEN_FILE", "", "file holding the OpenBao token", &c.openBaoTokenFile},
+		{"openbao-auth-role", "CONNECTOR_OPENBAO_AUTH_ROLE", "", "OpenBao Kubernetes auth role; log in with the projected service-account token instead of a token file", &c.openBaoAuthRole},
+		{"openbao-auth-mount", "CONNECTOR_OPENBAO_AUTH_MOUNT", "kubernetes", "OpenBao Kubernetes auth mount", &c.openBaoAuthMount},
+		{"openbao-jwt-file", "CONNECTOR_OPENBAO_JWT_FILE", "/var/run/secrets/openbao/token", "projected service-account token for the Kubernetes auth login, reread at every login", &c.openBaoJWTFile},
 		{"issuer", "CONNECTOR_ISSUER", "", "iss of the access tokens, https://...", &c.issuer},
 		{"signing-key", "CONNECTOR_SIGNING_KEY", "", "transit key that signs the access tokens", &c.signingKey},
 		{"registration-endpoint", "CONNECTOR_REGISTRATION_ENDPOINT", "", "absolute URL of the registration endpoint", &c.registrationEndpoint},
@@ -205,7 +218,6 @@ func (c config) validate() error {
 		{c.addr, "--addr"}, {c.opsAddr, "--ops-addr"},
 		{c.databaseURL, "--database-url or CONNECTOR_DATABASE_URL"},
 		{c.openBaoURL, "--openbao-url or CONNECTOR_OPENBAO_URL"},
-		{c.openBaoTokenFile, "--openbao-token-file or CONNECTOR_OPENBAO_TOKEN_FILE"},
 		{c.issuer, "--issuer or CONNECTOR_ISSUER"},
 		{c.signingKey, "--signing-key or CONNECTOR_SIGNING_KEY"},
 		{c.registrationEndpoint, "--registration-endpoint or CONNECTOR_REGISTRATION_ENDPOINT"},
@@ -218,6 +230,9 @@ func (c config) validate() error {
 		if r.value == "" {
 			return fmt.Errorf("missing: set %s", r.name)
 		}
+	}
+	if (c.openBaoTokenFile == "") == (c.openBaoAuthRole == "") {
+		return errors.New("set exactly one of --openbao-token-file (CONNECTOR_OPENBAO_TOKEN_FILE) and --openbao-auth-role (CONNECTOR_OPENBAO_AUTH_ROLE)")
 	}
 	if c.signingKeyVersion < 1 {
 		return errors.New("missing: set --signing-key-version or CONNECTOR_SIGNING_KEY_VERSION to the pinned version, 1 or more")
@@ -245,6 +260,15 @@ func (c config) validate() error {
 	}
 	if c.accessTokenLifespan <= 0 {
 		return errors.New("the access-token lifespan must be longer than 0")
+	}
+	// The lifespan is the session re-validation interval: a credential is verified again at the
+	// latest when the token it was granted on expires.
+	if c.accessTokenLifespan > maxAccessTokenLifespan {
+		return fmt.Errorf("the access-token lifespan is the session re-validation interval and must not exceed %s", maxAccessTokenLifespan)
+	}
+	// A shorter lifespan leaves a session no time to renew before its token expires.
+	if c.accessTokenLifespan < minAccessTokenLifespan {
+		return fmt.Errorf("the access-token lifespan must be at least %s", minAccessTokenLifespan)
 	}
 	if c.readinessTimeout <= 0 {
 		return errors.New("the readiness timeout must be longer than 0")
@@ -292,7 +316,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		if errors.Is(err, flag.ErrHelp) {
 			return exitOK
 		}
-		_, _ = fmt.Fprintf(stderr, "connector: %v\n", err)
+		slog.New(slog.NewJSONHandler(stderr, nil)).Error("connector configuration rejected", "err", err.Error())
 		return exitUsage
 	}
 	hostname, _ := os.Hostname()

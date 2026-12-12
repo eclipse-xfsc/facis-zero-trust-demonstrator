@@ -1,0 +1,9 @@
+# An Istio wildcard as the entry's namespace.
+# expect: connectorRoute.principal.namespace "*" must be a DNS label
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: "*", serviceAccount: ztd-edge}

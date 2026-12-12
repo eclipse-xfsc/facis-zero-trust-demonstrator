@@ -1,0 +1,5 @@
+# A string is truthy in a template, so "false" (--set-string ingress.perNode=false) would render a
+# DaemonSet; only a boolean is taken.
+# expect: ingress.perNode must be true or false, not the string "false"
+ingress:
+  perNode: "false"

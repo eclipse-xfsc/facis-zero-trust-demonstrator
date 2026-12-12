@@ -1,0 +1,3 @@
+# A wildcard trust domain would admit the same account name of any zone.
+# expect: trustDomain is required with callers
+trustDomain: "*"

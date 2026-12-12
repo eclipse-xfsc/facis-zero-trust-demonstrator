@@ -1,0 +1,73 @@
+# The runner's image, by digest only - the chart refuses a tag.
+image:
+  repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/scenario-hooks
+  digest: ""
+
+# The zone's own services the steps call, inside the data plane (no path leaves the plane).
+participantURL: ""   # e.g. http://ztd-participant.ztd-data.svc:8080
+resourceURL: ""      # e.g. http://ztd-protected-resource.ztd-data.svc:8080
+# The shortest status-list cache wait accepted, and how long observe-bootstrap waits for "ready".
+statusListSeconds: 60
+bootstrapTimeout: 120s
+
+# The three Secrets of the release namespace, created before the install; the chart never carries
+# their values.
+database:          # the calls received, by request id; the role needs CREATE on its schema
+  existingSecret: ""
+  secretKey: database-url
+bearer:            # the token ORCE presents (at least 32 characters), read at every call
+  existingSecret: ""
+  secretKey: token
+tls:               # kubernetes.io/tls Secret for the public name (tls.crt, tls.key)
+  existingSecret: ""
+
+# The public listener: a LoadBalancer on 443 -> 8443, open only to ORCE's egress range(s). Each
+# range is an IPv4 CIDR no wider than /16; an empty list, 0.0.0.0/0 or ::/0 is refused.
+service:
+  sourceRanges: []
+  loadBalancerIP: ""
+  annotations: {}
+
+# The revocation steps (publish/read status, retire, verify-revocation, acquire-route), all or none:
+# without them those steps answer 503. Every value names the one seeded profile, credential, list
+# entry and route; nothing in a request can name another (docs/scenario-hooks.md).
+revocation:
+  profile: ""            # participant-reader
+  route: ""              # the profile's token-store route
+  statusListURL: ""      # e.g. http://status-list.ztd-mgmt.svc.cluster.local:8080
+  statusListName: ""     # participant
+  statusListIndex: 0
+  issuer: ""             # the seeded credential's issuer, as the status list's iss
+  verificationURL: ""    # e.g. http://verification-service.ztd-mgmt.svc.cluster.local:8080
+  tokenStoreURL: ""      # e.g. http://ztd-token-store.ztd-data.svc:8080
+  probeAudience: ""      # absolute URL, the audience of the probe's challenge
+  # ConfigMap in the release namespace: issuerKeysKey = the issuer's keys (`status-list issuer-key`),
+  # outcomeKeysKey = the verification service's outcome key (`verification-service trust-set`).
+  trustConfigMap: ""
+  issuerKeysKey: issuer-keys.json
+  outcomeKeysKey: outcome-keys.json
+  # The token store's holder Secret, which seed-credential writes (same namespace).
+  holderSecret: ""
+  credentialKey: credential.sdjwt
+  holderKeyKey: holder-key.pem
+
+replicas: 1
+
+serviceAccount:
+  create: true
+  name: scenario-hooks
+
+networkPolicy:
+  enabled: true
+  # Egress beyond DNS: the Participant, the Protected Resource and PostgreSQL (NetworkPolicy `to`
+  # entries with their ports).
+  egress: []
+
+podAnnotations: {}
+nodeSelector: {}
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 96Mi

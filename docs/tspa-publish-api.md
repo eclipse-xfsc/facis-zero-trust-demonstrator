@@ -17,9 +17,8 @@ built from those two commits.
 four "done when" items are closed. What the artefact-chain design's open publication item still lacks is now named precisely:
 
 1. **There is no field for the measurement.** TSPA's entry schema (`TSPSchema.json`) has no
-   measurement/hash/TEEM attribute. The value can only ride in a free-form `Type`/`Value` pair. Until the project
-   decides *which* pair, and the TCR/policy side agrees to read it, ZT-35's "upload the hash to TRAIN" is not
-   implementable in a way the verifier can consume. Candidates, in order of how naturally they read:
+   measurement/hash/TEEM attribute. The value can only ride in a free-form `Type`/`Value` pair; which one is
+   decided below. Candidates, in order of how naturally they read:
 
    | Carrier | Path | For | Against |
    |---|---|---|---|
@@ -51,10 +50,9 @@ four "done when" items are closed. What the artefact-chain design's open publica
    A–C: implement the standard's extension elements in the shared model, TSPA and TCR, and contribute it upstream;
    cleaner, but development in another project.
 
-   **Decision owner:** whoever owns the connector/attestation design (ZT-64/ZT-67 verifier side), not WP12.
-   This document deliberately does not pick one. **The carrier used in the local round-trip
-   (`TSPCertificationList`, `Type = TEEM-sha256`) is a test choice only, made so that a value could be written and
-   read back; it is not a recommendation and the design decision remains open.**
+   **Decided:** carrier A, `TSPCertificationList` with `Type = TEEM-sha256` and the digest as 64 lowercase
+   hexadecimal characters, as specified in [ADR-0011 § 4.2](adr/0011-mock-tee-evidence-format-and-provisioning.md#42-carrier-and-wire-grammar-in-the-trust-list)
+   and confirmed by the client's technical team on 30 November 2026. The other candidates are kept above as the record of what was considered.
 2. **Client-side inputs still external** (the client's XFSC stack): TSPA base URL, framework name, OIDC issuer + a
    confidential client whose service account holds realm role `enrolltf`, Zone Manager reachability, and the
    TSPA version actually deployed.
@@ -154,7 +152,7 @@ does not know is not stored (tested 2026-09-18 with extra keys at three levels: 
 **There is no measurement/hash field in the schema.** Candidate carriers, all free-form `Type`/`Value` pairs:
 `TSPInformation.TSPCertificationList.TSPCertification[]` (used in the local round-trip as
 `{"Type":"TEEM-sha256","Value":"<hex>"}`), `TSPEntityIdentifierList`, or `ServiceDigitalIdentity.DigitalId.X509Certificate`.
-Which one the TCR-side policy will read is a design decision (see §9).
+The project uses the first, `TEEM-sha256` in `TSPCertificationList` ([ADR-0011 § 4.2](adr/0011-mock-tee-evidence-format-and-provisioning.md#42-carrier-and-wire-grammar-in-the-trust-list), §9).
 
 ## 7. Idempotency and update semantics (from `TrustListPublicationServiceImpl`)
 
@@ -263,23 +261,28 @@ The "read the TSPA repo" half is done by this document. **Proposed replacement f
 
 > TSPA's publish API is **VERIFIED against source and a local instance (2026-09-16)**:
 > `PUT /tspa/v1/{fw}/trust-list/tsp` (create) and `PATCH .../tsp/{uuid}` (update), Bearer JWT with Keycloak
-> realm role `enrolltf`, entry schema `TSPSchema.json`, create-only PUT. Two items remain before the launch-digest publication can be built:
-> **(a) Open-decision:** TSPA's entry schema has no measurement field — the carrier for the launch digest
-> (candidates A–C in the verification brief, §1) must be chosen together with whoever consumes it on the read side
-> (TCR → connector/cmcd comparison, ZT-64/ZT-67); **(b) Blocked-external (the client's XFSC stack):** client TSPA URL,
+> realm role `enrolltf`, entry schema `TSPSchema.json`, create-only PUT. Of the two items that stood before the launch-digest publication, (a) is decided and (b) remains:
+> **(a) Decided:** TSPA's entry schema has no measurement field, so the launch digest rides in
+> `TSPCertificationList` as `TEEM-sha256` (candidate A, §1; ADR-0011 § 4.2), confirmed by the client's technical team on 30 November 2026; **(b) Blocked-external (the client's XFSC stack):** client TSPA URL,
 > framework name, OIDC client with `enrolltf`, Zone Manager reachability, deployed TSPA version.
 
 Note for (a): the design's chain is *Git-versioned metadata → pipeline-signed → per-zone CMC estserver → cmcd, with
 expected values published into TRAIN*. The value published to TRAIN must therefore be **derived from the same
 signed reference metadata** the pipeline already produces for cmcd, not computed separately, or the two sources
-of truth can disagree. Which representation of that metadata goes into the trust-list entry is the decision.
+of truth can disagree. The representation is decided: the CMC container measurement (template hash) of the
+component as deployed ([ADR-0011 § 4.1](adr/0011-mock-tee-evidence-format-and-provisioning.md#41-the-published-value-is-the-container-measurement-not-the-image-digest)).
 
 Closed now (no client instance needed): endpoint list, HTTP methods, auth mechanism and required authority,
-payload schema, error/idempotency semantics, and a working local round-trip.
+payload schema, error/idempotency semantics, and a working local round-trip. Closed since (2026-11-12): the
+publication step itself, `scripts/train-publish/publish.sh`, whose two steps are proven against this same
+TSPA on kind, and its gate in `scripts/lifecycle.sh`, held by `scripts/lifecycle_test.sh` against stubs
+([TRAIN publication step](train-publish.md)); the carrier is ADR-0011's `TEEM-sha256` pair in
+`TSPCertification`, with the image digest beside it. Closed since (2026-11-18): the issuers and
+zones of a framework as a file in the repository, reconciled into the list with `PUT`, `PATCH` and
+`DELETE` and the same read-back rule ([TRAIN trust lists](train-trust-lists.md)).
 
-Still open — **first, and not external:**
-- **decision**: which TSP field carries the TEEM and what the TCR/policy side reads (candidates in §1). This is a
-  project convention to agree with the connector/attestation owner; nothing in TSPA forces it.
+Closed since: **the carrier decision** — `TEEM-sha256` in `TSPCertificationList` (candidate A, §1), recorded in
+ADR-0011 § 4.2 and confirmed by the client's technical team on 30 November 2026.
 
 Still external (needs the client's XFSC stack):
 - the client's TSPA base URL and framework name;
@@ -295,7 +298,7 @@ commit `ecd5fdc` (+ `train-shared` `6a0abe4`), Keycloak 26.0 with the bundled re
 | # | Call | Status | Meaning |
 |---|---|---|---|
 | 2b | PUT tsp before the list exists (token) | 404 | order matters: list first, then entries |
-| 3 | PUT trustframework (token) | 500 | needs Zone Manager (external) |
+| 3 | PUT trustframework (token) | 500 | needs Zone Manager (external); with the kit's `TSPA_ZONE_MANAGER=1` it answers 201 and writes the PTR (`scripts/verify-train-trust-list/evidence.md`, 2026-11-19) |
 | 4a | PUT init/json trust-list (token) | 201 | list + first signed VC created |
 | 4b | PUT tsp, UUID U, `TEEM-sha256 = 1111…` (token) | 201 | **measurement written** |
 | 4c | GET trust-list | 200 | **`1111…` read back** |
@@ -308,7 +311,7 @@ commit `ecd5fdc` (+ `train-shared` `6a0abe4`), Keycloak 26.0 with the bundled re
 | 7b | DELETE tsp/U (token) | 200 | entry removed, confirmed by GET |
 
 The value round-tripped is carried in `TSPInformation.TSPCertificationList.TSPCertification[]` as
-`{"Type":"TEEM-sha256","Value":"<hex>"}` — a placement chosen for the test, not yet a project decision (§6, §9).
+`{"Type":"TEEM-sha256","Value":"<hex>"}` — chosen for the test and since adopted as the project's carrier (§1, §9).
 
 Re-run 2026-09-18 after correcting the payloads to put the connector's DID in `ServiceTypeIdentifier` (the TCR
 lookup key, §1): every status and check identical to 2026-09-16; `scripts/verify-tspa-api/evidence.md` is from this run and its steps
@@ -323,3 +326,84 @@ and switching the issuer to a self-contained `did:key` makes the TCR's `resolveD
 `getServices()` for documents without a `service` section (HTTP 500). An exploratory run with a locally patched
 TCR exists outside this verification's scope and is recorded in `scripts/verify-tspa-api/tcr-findings/tcr-findings.md`; it is not evidence for the
 "done when" criteria, which are all on the write side.
+
+## 11. Our TSPA image (2026-11-21)
+
+Two defects of the upstream image make its trust-list VCs unusable to a verifier that checks them
+itself, as the verification service does ([Verification service](verification-service.md)):
+
+- **The signing key is public.** The `INTERNAL` signer reads `classpath:Vault/PrivateKey/WkJWKPrivateKey`
+  (for both the well-known and the trust-list VC), an Ed25519 private JWK committed to the upstream
+  repository since its first commit. Anyone can sign a trust list in the name of a TSPA that uses it.
+  **Every trust list published by the upstream image, ours on zone B included, was signed with that
+  key and must not be trusted.**
+- **The VC never expires correctly.** `VCServiceImpl` sets `issuanceDate` at signing and copies
+  `expirationDate` from the template: always 2025-06-15 (§8).
+- And JSON-LD drops the subject's `trustlisttype`, `trustlistURI` and `hash` from the signed data:
+  no context defines them, so the proof does not cover which list the VC vouches for.
+
+The other document the TSPA signs has the date defect too. The did-configuration
+(`/.well-known/did-configuration.json`: the credential that links the TSPA's DID to its origin,
+read by a resolver's DID check) is built once, when the application starts:
+`WellKnownConfiguration` sets `issuanceDate` to that moment and leaves `expirationDate` as the
+template `well-knownVC.json` has it, 2025-12-04, and the JWT beside the credential takes the same
+date as `exp`. So the image served a credential that had expired before it was issued: on
+8 Dec 2026 zone B's public entry served one issued on 2 Dec 2026 and expiring on 4 Dec 2025. The TCR
+does not notice: `DIDResolver.resolveDidConfig` (at `61392c46`) requires the member to be present
+and verifies the proof, and never compares the date with the clock, so `didVerified` stayed true. A
+reader that checks the window refuses the document.
+
+`deployment/docker/tspa` builds upstream `ecd5fdc` with `train-shared` `6a0abe4` (both by checksum,
+base images by digest) and four patches, kept as files so they can be offered upstream:
+
+| Patch | Change | Configuration |
+|---|---|---|
+| `0001-trust-list-vc-validity.patch` | `expirationDate` = issuance + a configured period; without the period no VC is issued | `trustlist.vc.validity`, an ISO-8601 duration (`P30D`) |
+| `0002-signing-key-file.patch` | the signing key is read from a file, the classpath key never; without the file nothing is signed | `tspa.signing-key-file` (a mounted Secret) |
+| `0003-sign-trust-list-subject.patch` | the VC template defines the subject's terms (under `https://tspa.facis.cloud/ns/trustlist#`) | — |
+| `0004-did-configuration-validity.patch` | the did-configuration's `expirationDate`, and its JWT's `exp`, = issuance + a configured period; a read finds it issued again once half of the period has passed; without the period none is issued and the stored one is removed | `well-known.validity`, an ISO-8601 duration (`P30D`) |
+
+The verification method is `<trustlist.vc.issuer>#<trustlist.vc.signer.key>`; the issuer's DID
+document must list that key's public half under `assertionMethod`.
+
+**Renewal.** A publication (`PUT` or `PATCH` of an entry, `PUT /init/...`) signs a new VC with a new
+window, and nothing else does. With `P30D` the list must be re-published at least every 30 days, or
+verifiers refuse it. The cadence to deploy with the image is weekly, a CronJob that `PATCH`es the
+framework's entry unchanged, so a missed run leaves three weeks of margin: the chart
+`deployment/helm/tspa-republish`, deployed on zone B (`ztd-train`) since 24 Nov 2026 with our image
+([record](evidences/trust-list-zone-b-2026-11-24/README.md)).
+
+**The did-configuration renews itself.** Upstream issues it at start only and no request issues it
+again, so a window counted from the issuance would end while the TSPA runs. With 0004 a read (`GET`
+or `HEAD`) first has the document issued again when half of `well-known.validity` has passed since
+its issuance: unless a renewal fails, the one served has at least half of the period left, with no
+job and no restart. With `P30D` that is fifteen days. The new document is written beside the stored one and
+moved over it, so a read never meets half a file, and a write that fails is an error (upstream's
+`vcStore` does not report one).
+
+**When it cannot be issued.** At start, without a usable period (none, or one that is not a
+duration of days, hours, minutes or seconds, such as `P1M`) or without the key file, none is
+served: the stored one is removed and the request answers 500. On a zone the store is a volume, and
+what an earlier image left there would otherwise still be served. A renewal that fails (the store's
+volume full, for instance) leaves the stored document served while its window is open; once the
+window has ended it is removed. In both cases, with a usable period, a read tries again a twentieth
+of the period after the attempt that failed (36 hours with `P30D`), so the document comes back with
+no restart once the cause is gone. Without a usable period nothing is tried again: the setting
+cannot change while the TSPA runs.
+
+**Setting before image.** `well-known.validity` has to be in the TSPA's configuration when an image
+with 0004 starts. Without it there is no did-configuration, the resolver's DID check fails, and a
+gateway that requires that check (`requireDidVerified`, set in both zone files) refuses its peer.
+An image without 0004 ignores the setting, so the setting goes in first.
+
+`scripts/verify-tspa-vc/run.sh` runs the image on Docker with a fresh key and Keycloak's test realm,
+creates and publishes a list, checks the window and its renewal, checks that the private key reaches
+no stored file and no log, and writes the VC, the list and the DID document that the verification
+service's tests use. It also writes the did-configuration and has `scripts/verify-tspa-vc/didconfig`
+verify it, with JSON-LD canonicalisation and Ed25519 that share no code with the TSPA: the window is
+the period from the issuance, the proof and the JWT verify against the DID document's key, and the
+proof does not verify once the date is changed. A second TSPA with a period of 60 seconds shows the
+document issued again after half of it; with its store filled, that the stored document stays
+served while its window is open and is removed once the window has ended; and that each time the
+store has room again the next attempt issues one. Two more show that none is served without a
+usable period.

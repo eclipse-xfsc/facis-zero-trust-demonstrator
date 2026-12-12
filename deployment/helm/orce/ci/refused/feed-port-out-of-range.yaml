@@ -1,0 +1,5 @@
+# A port that cannot exist: the address would render and fail only when a flow reads it.
+# expect: feed.baseUrl must be
+feed:
+  baseUrl: https://ztd-feed-bridge.ztd-observability.svc:84430
+  caSecret: if01-feed-ca

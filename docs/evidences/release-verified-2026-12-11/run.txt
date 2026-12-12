@@ -1,0 +1,4 @@
+GitVersion:    v2.6.2
+verify-release: the manifest, the repository SBOM and 28 image(s) verify against docs/contracts/keys/interim-cosign.pub
+verify-release: the attestation material of 2 zone(s) (zone-a zone-b) verifies against docs/contracts/keys/interim-metadata-ca.crt and the zones' configuration
+exit status 0

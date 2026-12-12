@@ -1,0 +1,36 @@
+# deployments, config maps, services, routes: name, resourceVersion, generation
+Deployment   keycloak             21252874   2     <none>
+Deployment   train-zone-manager   26511227   1     train-zone-manager
+Deployment   tspa-public          34936439   4     <none>
+Deployment   tspa-service         34934305   10    tspa
+ConfigMap   istio-ca-crl                               21251415   <none>   <none>
+ConfigMap   train-zone-manager-zone                    26511038   <none>   train-zone-manager
+ConfigMap   trust-framework-administration-authority   39380048   <none>   tspa
+ConfigMap   tspa-did                                   34936023   <none>   <none>
+ConfigMap   tspa-public                                34936346   <none>   <none>
+ConfigMap   tspa-republish                             29495536   <none>   tspa-republish
+Service   keycloak                 21251457   <none>   <none>
+Service   train-zone-manager-api   26511061   <none>   train-zone-manager
+Service   train-zone-manager-dns   26515775   <none>   train-zone-manager
+Service   tspa-public              27929287   <none>   <none>
+Service   tspa-service             21254244   <none>   tspa
+# pods: name, uid, started
+keycloak-6d9956b466-g8l4v             c372e10a-2411-4745-836b-f447d251fc8b   2026-11-11T11:46:25Z   Running
+train-zone-manager-5b54cbcf89-5w948   03c2b34e-6dbc-4ab6-88bd-635143726d4c   2026-11-19T18:00:59Z   Running
+tspa-public-7454765894-dmk2t          f05ced8e-8b8b-43a5-b911-002d07fee13c   2026-12-02T22:53:55Z   Running
+tspa-republish-29933477-r8kb4         85a68d00-353d-4b2d-a23c-2cacc31ff701   2026-11-30T03:17:00Z   Succeeded
+tspa-republish-manual-1202-t8lkf      32f00738-0478-4aa7-9ddf-527a6ef85238   2026-12-02T22:49:43Z   Succeeded
+tspa-republish-manual-3-lbfgl         091da037-b803-4a9d-ac39-f4bed6419e95   2026-11-24T10:44:19Z   Succeeded
+tspa-service-f587cfc4f-4v98j          3a2e0eb7-07ed-4e14-afb1-0907bbb47597   2026-12-02T22:48:49Z   Running
+# helm release records (names only)
+sh.helm.release.v1.train-zone-manager.v1   26512898
+sh.helm.release.v1.train-zone-manager.v2   26515783
+sh.helm.release.v1.train-zone-manager.v3   26515785
+sh.helm.release.v1.tspa-republish.v1       29495540
+sh.helm.release.v1.tspa-republish.v2       29495541
+sh.helm.release.v1.tspa.v1                 21257818
+sh.helm.release.v1.tspa.v2                 21260634
+sh.helm.release.v1.tspa.v3                 29655456
+sh.helm.release.v1.tspa.v4                 29730090
+sh.helm.release.v1.tspa.v5                 39380074
+sh.helm.release.v1.tspa.v6                 39380085

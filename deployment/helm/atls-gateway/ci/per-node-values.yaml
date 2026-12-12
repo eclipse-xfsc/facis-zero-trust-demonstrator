@@ -1,0 +1,5 @@
+# The ingress as a DaemonSet, one pod on every node (ingress.perNode), on a LoadBalancer with
+# externalTrafficPolicy Local; the egress role stays a Deployment. Layered on ci/values.yaml.
+ingress:
+  perNode: true
+  service: {type: LoadBalancer, externalTrafficPolicy: Local}

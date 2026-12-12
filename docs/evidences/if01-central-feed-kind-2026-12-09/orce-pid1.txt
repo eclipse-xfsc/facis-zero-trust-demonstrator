@@ -1,0 +1,1 @@
+node --no-opt -r /proc/.reset /opt/maestro/MBE/packages/node_modules/node-red/red.js --userDir /data/ --settings /data/settings.js 

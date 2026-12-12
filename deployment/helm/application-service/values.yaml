@@ -6,16 +6,51 @@ image:
   digest: ""
 # Container and Service port.
 port: 8080
+# A second, gRPC port of the container and the Service (Service port name grpc, the protocol the mesh
+# needs declared); 0: none. The process must be told to listen there (env), e.g. the Protected
+# Resource's PROTECTED_RESOURCE_GRPC_ADDRESS. The chart's own NetworkPolicy and AuthorizationPolicy
+# do not open it: the guard chart's policies for the Resource do (its grpc.resourcePort).
+grpcPort: 0
 # Path of the HTTP readiness and liveness probes.
 healthPath: /health
 # Environment of the process, as name: value. No secret values here.
 env: {}
+# IF-01 v2 stdout source; empty uses the executable default. No direct feed egress is needed.
+eventSource: ""
 # Opt-in runtime wiring; existing sample deployments keep their default account.
 serviceAccount:
   create: false
   name: ""
 identity:
   spireManagedIdentity: false
+# The mesh callers admitted on `port` (AuthorizationPolicy <name>-callers), each by namespace and
+# service account in trustDomain (spiffe://<trustDomain>/ns/<namespace>/sa/<name>): e.g. the
+# Participant's entry, ztd-edge. Empty: no rule, and in a meshed namespace the default deny refuses
+# every caller.
+trustDomain: ""
+callers: []   # - {namespace: ztd-data, name: ztd-edge}
+# The scenario-hook runner, the only caller of POST /reset (docs/scenario-hooks.md): each
+# {namespace, name} of its service account, also its pods' app.kubernetes.io/name for the
+# NetworkPolicy. <name>-callers and <name>-entry exclude /reset, so empty means no caller reaches it.
+resetCallers: []   # - {namespace: ztd-data, name: scenario-hooks}
+# The Connector route hop this service is the upstream of (docs/architecture.md, Zero Trust Connector
+# routing); off while hop is empty. Set, it renders two more policies, both named <name>-entry and
+# annotated with the route, the hop and the hop's L7 owner (derived from the hop, never a value): a
+# NetworkPolicy admitting `from` on `port` (Ingress only) and an AuthorizationPolicy admitting
+# `principal` (<trustDomain>/ns/<namespace>/sa/<serviceAccount>, Istio's form) on `port`. They open access,
+# adding to networkPolicy.ingressFrom and <name>-callers, so `principal` must be one of `callers` and in
+# the release namespace. The only hop accepted is entry-to-upstream (owner sidecar): the service behind
+# the Participant's entry, ztd-edge. The NetworkPolicy <name> and <name>-callers carry no hop.
+connectorRoute:
+  hop: ""
+  # The route the hop belongs to: ingress, the route of the entry's side (connector-gateway).
+  route: ingress
+  # A bare podSelector peer by a non-empty matchLabels only: the entry's pods in the release namespace,
+  # e.g. {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}. An empty selector and
+  # matchExpressions (DoesNotExist, NotIn or Exists can match every pod of the namespace) are refused.
+  from: {}
+  # The entry's mesh identity, one of `callers`: {namespace: <release namespace>, serviceAccount: ztd-edge}.
+  principal: {}
 podAnnotations: {}
 nodeSelector: {}
 # NAME: {name: existing-secret, key: secret-key}; values never contain credentials.
@@ -36,6 +71,17 @@ networkPolicy:
   ingressFrom: []
   # NetworkPolicyEgressRules besides DNS, which is always allowed. Empty denies all other egress.
   egress: []
+# HTTPS to named external hosts (a docked real-world API), off while hosts is empty. Renders a
+# CiliumNetworkPolicy (DNS through Cilium's proxy on dns.ports, toFQDNs on 443) and an Istio
+# ServiceEntry with a REGISTRY_ONLY Sidecar, so the TLS server name is held to the same hosts.
+# endpoints: in-cluster pods to open as well ({namespace, podSelector, port}).
+egressHttps:
+  hosts: []
+  endpoints: []
+  dns:
+    namespace: kube-system
+    podSelector: {k8s-app: kube-dns}
+    ports: [53]
 ingress:
   enabled: false
   className: nginx

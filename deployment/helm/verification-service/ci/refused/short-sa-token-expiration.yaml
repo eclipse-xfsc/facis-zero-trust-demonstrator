@@ -1,0 +1,6 @@
+# expect: openbao.auth.expirationSeconds must be 600 or more
+openbao:
+  auth:
+    method: kubernetes
+    role: verification-service
+    expirationSeconds: 300

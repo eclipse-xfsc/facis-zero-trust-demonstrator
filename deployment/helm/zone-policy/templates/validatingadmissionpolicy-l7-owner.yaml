@@ -1,10 +1,12 @@
 {{- /*
 One L7 owner per path (SRS 2.3.3, Table 4: L7 policies MUST NOT be enforced by both Istio and
-Cilium; ADR-0009, point 2). On every path between plane namespaces the L7 owner is the mesh: the
-destination's Envoy sidecar, recorded per path as ztd.facis.io/l7-owner on the umbrella's
-NetworkPolicy pair and on the allow rule allow-<name> of this chart. Anything that sends such a
-path's traffic to Cilium's own Envoy proxy would add a second L7 decision point on it, whoever
-applies it (by hand, or another release). This policy refuses it at admission.
+Cilium; ADR-0009, point 2). On every path between plane namespaces the L7 owner is recorded per path
+as ztd.facis.io/l7-owner on the umbrella's NetworkPolicy pair and on the allow rule allow-<name> of
+this chart: in sidecar mode (spire.enabled) the mesh, the destination's Envoy sidecar; in ambient mode
+(spire.enabled false, the demonstrator cluster, ADR-0018) none, since ztunnel decides on L4 only and
+no waypoint is installed. Anything that sends such a path's traffic to Cilium's own Envoy proxy would
+add an L7 decision point on it that the record does not name, whoever applies it (by hand, or another
+release). This policy refuses it at admission.
 
 Match: CiliumNetworkPolicy and CiliumEnvoyConfig in a namespace carrying the plane label (binding
 <name>, by the same namespaceSelector as the proxy policy), and every CiliumClusterwideNetworkPolicy
@@ -40,6 +42,10 @@ failurePolicy Fail: a rule the API server cannot evaluate refuses the object. Ex
 not acted on, only their updates.
 */ -}}
 {{- $l := .Values.l7OwnerPolicy }}
+{{- /* The recorded owner, worded by the mode the chart renders for (spire.enabled: sidecar mode). */}}
+{{- $owner := ternary "the mesh's sidecar" "none: in ambient mode ztunnel decides on L4 only and no waypoint is installed, so no component takes an L7 decision on them" .Values.spire.enabled }}
+{{- /* What Cilium's proxy would add: a second decision point beside the sidecar, or one the record does not name. */}}
+{{- $added := ternary "a second L7 decision point on the same path" "an L7 decision point on the same path that the record does not name" .Values.spire.enabled }}
 {{- if $l.enabled }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
@@ -74,8 +80,8 @@ spec:
       message: >-
         {{ $l.name }}: a CiliumEnvoyConfig in a plane namespace, or a CiliumClusterwideEnvoyConfig, may
         not be created or changed: it sends Service traffic to Cilium's Envoy proxy. The L7 owner of
-        the plane namespaces' paths is the mesh's sidecar (ztd.facis.io/l7-owner, docs/architecture.md
-        section 6); Cilium's proxy would be a second L7 decision point on the same path.
+        the plane namespaces' paths is {{ $owner }} (ztd.facis.io/l7-owner, docs/architecture.md
+        section 6); Cilium's proxy would be {{ $added }}.
       reason: Forbidden
 {{- range $field := list "rules.http" "rules.kafka" "rules.l7" "rules.l7proto" "listener" "serverNames" "terminatingTLS" "originatingTLS" }}
     - expression: >-
@@ -83,8 +89,8 @@ spec:
       message: >-
         {{ $l.name }}: a Cilium policy in a plane namespace, or cluster-wide, may not send traffic to
         Cilium's L7 proxy: found toPorts[].{{ $field }}. The L7 owner of the plane namespaces' paths is
-        the mesh's sidecar (ztd.facis.io/l7-owner, docs/architecture.md section 6); Cilium's proxy
-        would be a second L7 decision point on the same path. Cilium policies stay L3/L4 here (ports
+        {{ $owner }} (ztd.facis.io/l7-owner, docs/architecture.md section 6); Cilium's proxy
+        would be {{ $added }}. Cilium policies stay L3/L4 here (ports
         only); rules.dns is admitted.
       reason: Forbidden
 {{- end }}

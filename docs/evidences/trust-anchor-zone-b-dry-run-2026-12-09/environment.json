@@ -1,0 +1,24 @@
+{
+  "zoneReadBefore": "2026-12-09T22:50:23Z",
+  "zoneReadAfter": "2026-12-09T22:54:14Z",
+  "dryRunSeconds": 66,
+  "context": "zerotrust-b",
+  "namespace": "ztd-train",
+  "release": "v0.1.0-rc.4",
+  "revision": "2e0722400121205d4d01425621bbb16c9c06f9e6",
+  "stepAndChartDifferFromTheRevision": false,
+  "did": "did:web:tspa.facis.cloud:ztd:release-keys",
+  "url": "https://tspa.facis.cloud/ztd/release-keys/did.json",
+  "documentBytes": 721,
+  "documentSha256": "6bebb58e45e62d2e9c1f71ef14cd1a3095106c9974c412227efad0ccd131e41b",
+  "releaseAssetUploaded": "2026-12-09T22:48:04Z",
+  "versions": {
+    "kubernetesApiServer": "v1.34.7",
+    "kubectl": "v1.37.2",
+    "helm": "v4.3.2+g8346aaa"
+  },
+  "images": {
+    "entry": "docker.io/library/caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b"
+  },
+  "changesOnTheZone": 0
+}

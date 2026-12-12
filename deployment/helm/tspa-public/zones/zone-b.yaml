@@ -1,0 +1,4 @@
+# Zone B's TRAIN instance (namespace ztd-train). The Service tspa-public, the claim tspa-public-data
+# and the ConfigMap tspa-did exist beside the release and are not its objects. The release document
+# is never in this file: it is the release's did.json, given at install (scripts/trust-anchor/serve.sh).
+host: tspa.facis.cloud

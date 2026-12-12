@@ -1,0 +1,28 @@
+step 5 (RETRY_TRIES=20, RETRY_SECONDS=300) started 2026-12-10T13:12:20Z, commit b65e45fe0e3274f820cec53f0d73bfeae100853d, dirty: 0 path(s)
+2026-12-10T13:12:21.218Z restart ztd-connector-gateway started
+2026-12-10T13:12:32.970Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:12:41Z warm: 5 calls, 1 channel(s) established at zone A's egress
+2026-12-10T13:12:41.370Z by-hand R1-tamper-retried (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo, TAMPER_PROBE_CMD=bash <repository>/scripts/scenario-tamper/gateway-pool-kind.sh retry-probe RETRY_TRIES=20 RETRY_SECONDS=300 RETRY_LOG=<run>/steps/5-retry/retry-R1-baseline.jsonl) started
+2026-12-10T13:16:53.437Z by-hand R1-tamper-retried exit 1: {"status":409,"code":"TAMPER-BASELINE-NOT-REPORTED"}
+2026-12-10T13:16:53Z R1-baseline: {"tries":20,"seconds":249,"decision":null,"capReached":true}
+2026-12-10T13:16:53.625Z restart ztd-connector-gateway started
+2026-12-10T13:17:28.584Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:17:28.693Z by-hand R1-tamper-after-restart (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo) started
+2026-12-10T13:17:49.577Z by-hand R1-tamper-after-restart exit 0: {"status":200,"code":null}
+2026-12-10T13:17:49.592Z R2 retried probe exit 0: {"role":"egress","decision":"refused","reason":"atls: peer rejected by verifier","peer":"spiffe://zone-b/gateway","code":"CHAN-MEASUREMENT-MISMATCH","detail":"the peer presented 1 measurement(s) [bd01a285e5fc...], TRAIN expects 1 value(s) [77e2e7310f19...]"}
+2026-12-10T13:18:06Z R2-tampered: {"tries":2,"seconds":17,"decision":"refused","capReached":false}
+R2-journey-1: 200
+R2-journey-2: 200
+R2-journey-3: 503
+R2-journey-4: 503
+R2-journey-5: 200
+2026-12-10T13:18:17Z R2-journey: egress decisions since the first call: ["refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH"]
+2026-12-10T13:18:17.587Z by-hand R3-restore-retried (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo, TAMPER_PROBE_CMD=bash <repository>/scripts/scenario-tamper/gateway-pool-kind.sh retry-probe RETRY_TRIES=20 RETRY_SECONDS=300 RETRY_LOG=<run>/steps/5-retry/retry-R3-restore.jsonl) started
+2026-12-10T13:19:12.777Z by-hand R3-restore-retried exit 0: {"status":200,"code":null}
+2026-12-10T13:19:12Z R3-restore: {"tries":4,"seconds":40,"decision":"established","capReached":false}
+R3-after-restore-1: 200
+R3-after-restore-2: 200
+R3-after-restore-3: 200
+2026-12-10T13:19:20Z R3-after-restore: egress decisions since the first call: []
+2026-12-10T13:19:33Z collected since 2026-12-10T13:12:20Z: egress-a established 3, refused 6; ingress-b 9; listed gateway records 15
+step 5 done 2026-12-10T13:19:33Z

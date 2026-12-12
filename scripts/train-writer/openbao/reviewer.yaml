@@ -1,0 +1,33 @@
+# The identity OpenBao's Kubernetes auth method reviews tokens with: a ServiceAccount in the
+# management namespace whose only cluster permission is system:auth-delegator (TokenReview and
+# SubjectAccessReview), and a long-lived token for it that role.sh hands to OpenBao. The OpenBao
+# server's own account keeps no binding (deployment/helm/ztd-openbao, authDelegator.enabled false).
+# Applied by an administrator: kubectl apply -f scripts/train-writer/openbao/reviewer.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-token-reviewer
+  namespace: ztd-mgmt
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openbao-token-reviewer
+  namespace: ztd-mgmt
+  annotations:
+    kubernetes.io/service-account.name: openbao-token-reviewer
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: openbao-token-reviewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: openbao-token-reviewer
+    namespace: ztd-mgmt

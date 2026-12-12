@@ -15,6 +15,9 @@ first one's fallback clause foresaw, under the number planning allocated to it: 
 the delivery team on 2026-10-03 for the same deciders, who accepted it on 2026-10-23, and it replaces 0001 as the governing
 mesh-mode decision. A superseded record keeps
 its text and is read through the record that supersedes it.
+0018 was decided on 2026-11-14 for the demonstrator cluster alone and accepted by the Project Leader
+on 2026-11-18; it departs from SRS requirements there, so it is listed with the deviation's approval
+([Specification changes](../specifications.md)).
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -23,7 +26,8 @@ its text and is read through the record that supersedes it.
 | [0003](0003-oauth2-authorisation-surface-in-the-go-connector.md) | OAuth2 authorisation surface in the Go connector | Accepted |
 | [0004](0004-openbao-as-x509-key-value-store.md) | OpenBao as X.509 key-value store | Accepted |
 | [0005](0005-three-cluster-reading-of-the-target-environment.md) | Three-cluster reading of the target environment | Accepted |
-| [0009](0009-service-mesh-mode-istio-sidecar-with-cilium.md) | Service mesh mode — Istio sidecar with Cilium (supersedes 0001) | Accepted |
+| [0009](0009-service-mesh-mode-istio-sidecar-with-cilium.md) | Service mesh mode — Istio sidecar with Cilium (supersedes 0001); the demonstrator cluster's mesh is decided by [0018](0018-service-mesh-on-the-demonstrator-cluster.md) | Accepted |
+| [0018](0018-service-mesh-on-the-demonstrator-cluster.md) | Service mesh on the demonstrator cluster — Istio ambient on Calico, without SPIRE (refines 0005; outside 0009's scope) | Accepted by the Project Leader on 2026-11-18, deviation approved; the FACIS written agreement (F-05) is not yet recorded |
 
 ## TDR decisions
 
@@ -49,6 +53,7 @@ its reasons, the requirements it answers, and what would reopen it.
 | ADR | Decision |
 |---|---|
 | [0008](0008-envoy-ext-authz-as-the-guard-policy-hook.md) | Envoy ext_authz as the guard's policy hook, ext_proc as the config-only alternative |
+| [0010](0010-session-attestation-through-cmcd.md) | Session attestation through `cmcd` — pinned CMC behind the `internal/atls` interface |
 | [0011](0011-mock-tee-evidence-format-and-provisioning.md) | Mock TEE evidence — format, release artefact, and provisioning |
 | [0014](0014-ocm-wstack-packaged-by-the-demonstrator.md) | OCM W-Stack packaged by the demonstrator, one did:web wallet per zone |
 | [0016](0016-oauth2-library-behind-the-connector-provider-contract.md) | OAuth2 library behind the connector's provider contract |

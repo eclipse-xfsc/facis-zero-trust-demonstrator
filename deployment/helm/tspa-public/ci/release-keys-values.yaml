@@ -1,0 +1,28 @@
+# Render-only: the entry serving a release document. The document is what cmd/didweb writes for
+# tspa.example.org/ztd/release-keys from a P-256 key generated for this file; its private half was
+# never kept, and nothing is signed with it.
+releaseKeys:
+  document: |
+    {
+      "@context": [
+        "https://www.w3.org/ns/did/v1",
+        "https://w3id.org/security/suites/jws-2020/v1"
+      ],
+      "id": "did:web:tspa.example.org:ztd:release-keys",
+      "verificationMethod": [
+        {
+          "id": "did:web:tspa.example.org:ztd:release-keys#G3Qh27HMHHeTytCb3NAVxmcYsKKzn_f2cfDtRPUBHi4",
+          "type": "JsonWebKey2020",
+          "controller": "did:web:tspa.example.org:ztd:release-keys",
+          "publicKeyJwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NLO02Q3t9v2_HQd5qot8tYWEsuy1l1qkUXCyIWwpNVU",
+            "y": "VigradzknG_8od2T1CMSRfiDp1DCsRWOWDp2qGmYRvA"
+          }
+        }
+      ],
+      "assertionMethod": [
+        "did:web:tspa.example.org:ztd:release-keys#G3Qh27HMHHeTytCb3NAVxmcYsKKzn_f2cfDtRPUBHi4"
+      ]
+    }

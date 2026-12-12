@@ -76,11 +76,13 @@ mesh:
   optOut: true
 
 # Network layer. The umbrella's default deny covers the namespace; this chart opens exactly the DNS
-# ingress: port 53, UDP and TCP, from anywhere (a NetworkPolicy ipBlock), and - with Cilium - also from
-# the node entities, because Cilium does not match cluster nodes by address and a LoadBalancer's
-# traffic arrives source-translated to a node address when it lands on another node. The API port is
-# opened by nothing here: the intra-plane lane admits the trust-framework manager, the default deny
-# refuses the data plane. Egress to the OIDC issuer is needed only when it lives outside the plane.
+# ingress: port 53, UDP and TCP, from anywhere. With Cilium (the zones' CNI, and the CI render) that
+# is one CiliumNetworkPolicy by entity: the world and the node entities, because Cilium does not match
+# cluster nodes by address and a LoadBalancer's traffic arrives source-translated to a node address
+# when it lands on another node; no address is written (ZT-25). Without Cilium it is a NetworkPolicy
+# ipBlock to any address instead, the only form such a CNI has. The API port is opened by nothing
+# here: the intra-plane lane admits the trust-framework manager, the default deny refuses the data
+# plane. Egress to the OIDC issuer is needed only when it lives outside the plane.
 networkPolicy:
   enabled: true
   cilium: true

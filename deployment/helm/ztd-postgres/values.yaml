@@ -1,0 +1,48 @@
+# The zone's PostgreSQL: one instance with one claim, for the connector's issuer database and the
+# token store's requester database. The demonstrator's database, not a managed service: one
+# replica, replaced in place (Recreate), no backup.
+
+# The image, by digest only: the repository's postgres-runtime (deployment/docker/postgres-runtime).
+image:
+  repository: ""
+  digest: ""
+
+# The Secret that initialises the instance, created before the install and never rendered here:
+# `password` (the superuser's, read from a file) and `init.sql` (the roles and databases, run once
+# on an empty data directory). The chart carries no password.
+init:
+  existingSecret: ""
+
+# The claim: `storageClass` is the zone's (zone fact zone.storageClass); empty takes the cluster's
+# default class.
+storage:
+  size: 2Gi
+  storageClass: ""
+
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 512Mi}
+
+# The pod's identity in a meshed zone: the SPIRE registration label and, as every pod of the zone,
+# the proxy as a native sidecar (podAnnotations).
+identity:
+  spireManagedIdentity: true
+podAnnotations: {}
+nodeSelector: {}
+
+# Network layer: who reaches port 5432, as NetworkPolicyPeer objects by selector: never an address
+# and never a selector without labels or expressions. An expression that matches everything is not
+# refused; the list is read at review. Required with `enabled`. In a plane namespace this adds to
+# the umbrella's intra-plane lane, which already admits every pod of the namespace: there the
+# boundary is the mesh rule below. The pod opens no egress of its own; the plane's lanes (DNS, the
+# mesh control plane) are the umbrella's.
+networkPolicy:
+  enabled: true
+  ingressFrom: []   # - {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}
+
+# Mesh layer: the callers the database's sidecar admits on 5432 (AuthorizationPolicy
+# ztd-postgres-callers), each by namespace and service account in trustDomain, one name each. The services and
+# their schema Jobs are separate accounts. Empty: no rule, and the mesh default deny refuses every
+# caller.
+trustDomain: ""
+callers: []   # - {namespace: ztd-data, name: ztd-connector}

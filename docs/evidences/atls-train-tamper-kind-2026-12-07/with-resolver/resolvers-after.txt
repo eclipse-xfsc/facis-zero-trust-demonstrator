@@ -1,0 +1,15 @@
+zone a, ztd-mgmt, deployments named tcr or ztd-tcr:
+DEPLOYMENT      READY   CREATED
+tcr             1       2026-12-07T14:01:38Z
+endpoints of Service tcr: tcr-f96c95b7c-fwtbd 
+
+zone b, ztd-mgmt, deployments named tcr or ztd-tcr:
+DEPLOYMENT      READY   CREATED
+ztd-tcr         1       2026-12-07T13:54:48Z
+endpoints of Service tcr: ztd-tcr-786cbcfb9b-w5685 
+
+zone a, ztd-mgmt, events of the kept run's resolver after the scenario started (14:01:30Z):
+TIME                   REASON              OBJECT                           MESSAGE
+2026-12-07T14:01:36Z   Killing             ztd-tcr-5ddfcd49cf-j64jt         Stopping container tcr
+2026-12-07T14:01:36Z   Killing             ztd-tcr-5ddfcd49cf-j64jt         Stopping container istio-proxy
+2026-12-07T14:01:36Z   Killing             ztd-tcr-5ddfcd49cf-j64jt         Stopping container tspa

@@ -1,7 +1,13 @@
 {{- if .Values.networkPolicy.enabled }}
+{{- if not .Values.networkPolicy.cilium }}
 ---
 # DNS to the world: port 53, UDP and TCP, from any address, to the zone manager pod only. Under the
 # umbrella's default deny this is the one ingress the namespace gains. The API port is not here.
+# Rendered only where Cilium is not the CNI: under Cilium the CiliumNetworkPolicy below admits the
+# world by entity, an ipBlock covers no identity of the cluster and so adds nothing to it, and a
+# policy with an address is what scripts/ci/check-policy-addresses.sh refuses (ZT-25). The CI
+# renders the chart with Cilium (ci/values.yaml), so this branch stays unrendered there, as the
+# umbrella's API lane without Cilium does.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -24,12 +30,13 @@ spec:
       ports:
         - { port: 53, protocol: UDP }
         - { port: 53, protocol: TCP }
+{{- end }}
 {{- if .Values.networkPolicy.cilium }}
 ---
-# Cilium does not match cluster nodes by address: a query that a LoadBalancer or NodePort lands on
-# another node arrives source-translated to that node's address and is dropped by the ipBlock above.
-# This admits the same two ports from the world and from the node entities; the union of the two
-# policies is what applies.
+# Under Cilium this is the one DNS ingress policy: the same two ports from the world entity, and from
+# the node entities, because Cilium does not match cluster nodes by address and a query that a
+# LoadBalancer or NodePort lands on another node arrives source-translated to that node's address.
+# No address is named; a pod of the cluster holds none of these entities and stays refused.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

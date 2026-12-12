@@ -1,0 +1,32 @@
+# The tunnel reaches an entry only through the attested channel: an entry not behind it is refused.
+# expect: ingress.tunnel needs ingress.behindChannel.enabled
+name: ztd-edge
+egress: {enabled: false}
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  sourceRanges: [0.0.0.0/0]
+  upstream: {name: ztd-participant}
+  behindChannel: {enabled: false}
+  peerAllowList:
+    enabled: true
+    image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    zone: b
+    tspaUrl: https://tspa.example/tspa-service/tspa/v1
+    framework: facis-ztd.example
+    issuerDid: did:web:tspa.example
+    clientCaCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+    egress:
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-train}}
+            podSelector: {matchLabels: {app.kubernetes.io/name: tspa-public}}
+        ports: [{protocol: TCP, port: 8443}]
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    service: tspa-public
+    namespace: ztd-train
+    port: 443

@@ -2,6 +2,7 @@ package acquire
 
 import (
 	"bytes"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/x509"
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/connectorclient"
@@ -18,6 +20,9 @@ import (
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/if03/if03fixture"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/meshcaller"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/transit"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient/fixtureholder"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient/transitholder"
 )
 
 // Config is the acquisition configuration file (JSON). It holds file paths, never secrets.
@@ -57,7 +62,27 @@ type Config struct {
 			Entitlement     string `json:"entitlement"`
 			ValiditySeconds int    `json:"validity_seconds"`
 		} `json:"fixture_outcomes"`
+		// VerificationOutcomes makes the route's outcomes come from the verification service: at
+		// every acquisition and renewal a holder presents the credential and the service answers
+		// with the signed outcome.
+		VerificationOutcomes *struct {
+			URL            string       `json:"url"`             // the verification service's base URL
+			TimeoutSeconds int          `json:"timeout_seconds"` // 1 to 10; absent or zero means 5
+			Holder         HolderConfig `json:"holder"`
+		} `json:"verification_outcomes"`
 	} `json:"routes"`
+}
+
+// HolderConfig is who presents for a route's verification_outcomes. Its kind selects the holder
+// and the members it takes: "file" is the stand-in of fixtureholder, its credential and key read
+// from two files at every presentation; "transit" is transitholder, its credential read from a
+// file at every presentation and its key binding signed by a transit key that never leaves OpenBao.
+type HolderConfig struct {
+	Kind           string `json:"kind"`
+	CredentialFile string `json:"credential_file"` // the SD-JWT VC to present, with its disclosures
+	KeyFile        string `json:"key_file"`        // "file": PEM, P-256, the credential's holder key
+	TransitMount   string `json:"transit_mount"`   // "transit": the engine holding the key, e.g. ocm/<tenant>
+	TransitKey     string `json:"transit_key"`     // "transit": the key the credential's cnf names
 }
 
 // Loaded is a validated Config with its keys read.
@@ -80,9 +105,43 @@ func (l Loaded) For(peerZone, audience, tenant string) (Route, bool) {
 	return Route{}, false
 }
 
-// LoadConfig reads and validates the configuration file. Errors name the field, never a file's
-// content.
-func LoadConfig(path string) (Loaded, error) {
+// TransitKeys gives a holder of kind "transit" its OpenBao client: one for the transit engine at
+// mount, reached as the store's own client is, with the same address and token source.
+type TransitKeys func(mount string) (transitholder.Keys, error)
+
+// OpenBaoKeys is the TransitKeys of the OpenBao at addr, reached with token.
+func OpenBaoKeys(addr string, token transit.TokenSource) TransitKeys {
+	return func(mount string) (transitholder.Keys, error) {
+		c, err := transit.New(transit.Config{Addr: addr, TransitMount: mount, Token: token})
+		if err != nil {
+			return nil, err
+		}
+		return c, nil
+	}
+}
+
+// RoutesOnly is the TransitKeys of a command that is given no OpenBao and never presents (retire):
+// a holder of kind "transit" is checked and accepted as with OpenBaoKeys, and any presentation it
+// were asked for would fail with no OpenBao reached. The commands that have an OpenBao client
+// (acquire, keys, sweep-orphans, serve) use OpenBaoKeys, which asks OpenBao nothing until a
+// presentation.
+var RoutesOnly TransitKeys = func(string) (transitholder.Keys, error) { return noKeys{}, nil }
+
+type noKeys struct{}
+
+var errRoutesOnly = errors.New("acquisition config: read for its routes only; no OpenBao client")
+
+func (noKeys) LatestPublicKey(context.Context, string) (transit.KeyVersion, *ecdsa.PublicKey, error) {
+	return transit.KeyVersion{}, nil, errRoutesOnly
+}
+
+func (noKeys) Sign(context.Context, transit.KeyVersion, []byte) ([]byte, error) {
+	return nil, errRoutesOnly
+}
+
+// LoadConfig reads and validates the configuration file. keys opens the OpenBao client of a holder
+// of kind "transit"; nil refuses such a holder. Errors name the field, never a file's content.
+func LoadConfig(path string, keys TransitKeys) (Loaded, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return Loaded{}, fmt.Errorf("acquisition config: %w", err)
@@ -163,9 +222,67 @@ func LoadConfig(path string) (Loaded, error) {
 			route.Outcomes = if03fixture.Fixture{Issuer: f.Issuer, Kid: f.Kid, Key: key, Validity: v,
 				Claims: if03.Claims{Role: f.Role, Entitlement: f.Entitlement}}
 		}
+		if v := r.VerificationOutcomes; v != nil {
+			if r.FixtureOutcomes != nil {
+				return Loaded{}, fmt.Errorf("acquisition config: route %q: fixture_outcomes and verification_outcomes exclude each other", r.Name)
+			}
+			// The bound is checked on the number as written: converted to a duration first, a
+			// large value would wrap into the range.
+			maxSeconds := int(verificationclient.MaxTimeout / time.Second)
+			base, err := connectorclient.BaseURL(v.URL)
+			if err != nil || strings.Contains(v.URL, "?") || v.TimeoutSeconds < 0 || v.TimeoutSeconds > maxSeconds {
+				return Loaded{}, fmt.Errorf("acquisition config: route %q: verification_outcomes needs an absolute http(s) url without query or fragment, and timeout_seconds of 1 to %d when set", r.Name, maxSeconds)
+			}
+			holder, err := loadHolder(r.Name, v.Holder, storeKeys{c.SigningKey, c.ConnectorSigningKey}, keys)
+			if err != nil {
+				return Loaded{}, err
+			}
+			route.Outcomes = &verificationclient.Client{BaseURL: base, Timeout: time.Duration(v.TimeoutSeconds) * time.Second, Holder: holder}
+		}
 		out.Routes[r.Name] = route
 	}
 	return out, nil
+}
+
+// storeKeys are the transit keys of the default engine the configuration names for other roles.
+type storeKeys struct{ signing, connector string }
+
+// loadHolder builds the holder of route from h. Its files are read at every presentation, not
+// here: only an acquisition needs them, and the commands that only read the routes do not.
+func loadHolder(route string, h HolderConfig, own storeKeys, keys TransitKeys) (verificationclient.Holder, error) {
+	switch h.Kind {
+	case "file":
+		if h.CredentialFile == "" || h.KeyFile == "" || h.TransitMount != "" || h.TransitKey != "" {
+			return nil, fmt.Errorf(`acquisition config: route %q: a holder of kind "file" takes credential_file and key_file, and neither transit_mount nor transit_key`, route)
+		}
+		return fixtureholder.Files{CredentialFile: h.CredentialFile, KeyFile: h.KeyFile}, nil
+	case "transit":
+		if h.CredentialFile == "" || h.TransitMount == "" || h.TransitKey == "" || h.KeyFile != "" {
+			return nil, fmt.Errorf(`acquisition config: route %q: a holder of kind "transit" takes credential_file, transit_mount and transit_key, and no key_file`, route)
+		}
+		if transit.ValidMount(h.TransitMount) != nil {
+			return nil, fmt.Errorf("acquisition config: route %q: transit_mount must be a mount path: segments of 1-128 characters from A-Z, a-z, 0-9, '.', '_' and '-', joined by '/'", route)
+		}
+		if transit.ValidName(h.TransitKey) != nil {
+			return nil, fmt.Errorf("acquisition config: route %q: transit_key must be a transit key name: 1-128 characters from A-Z, a-z, 0-9, '.', '_' and '-'", route)
+		}
+		// The store's own key signs its proofs and rotates, and the connector's key signs its
+		// tokens; a credential bound to either would have to be issued again at every rotation, and
+		// one key would serve two roles. Any other key is kept out only by the OpenBao policy of
+		// the store's token: this file cannot know which keys are a wallet's.
+		if h.TransitMount == transit.DefaultMount && (h.TransitKey == own.signing || (own.connector != "" && h.TransitKey == own.connector)) {
+			return nil, fmt.Errorf("acquisition config: route %q: a holder's transit key must not be the store's signing_key or connector_signing_key", route)
+		}
+		if keys == nil {
+			return nil, fmt.Errorf(`acquisition config: route %q: a holder of kind "transit" needs an OpenBao client`, route)
+		}
+		k, err := keys(h.TransitMount)
+		if err != nil || k == nil {
+			return nil, fmt.Errorf("acquisition config: route %q: no OpenBao client for transit_mount", route)
+		}
+		return transitholder.Holder{CredentialFile: h.CredentialFile, Key: h.TransitKey, Keys: k}, nil
+	}
+	return nil, fmt.Errorf(`acquisition config: route %q: verification_outcomes needs a holder of kind "file" or "transit"`, route)
 }
 
 func pemBlock(path, want1, want2 string) ([]byte, error) {

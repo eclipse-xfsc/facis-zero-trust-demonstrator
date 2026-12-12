@@ -1,0 +1,220 @@
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" .Values.image.digest) }}{{ fail "image.digest must be a sha256 digest" }}{{ end }}
+{{- $mesh := eq .Values.exposure "mesh" }}
+{{- if not (has .Values.exposure (list "mesh" "tls-proxy")) }}{{ fail "exposure must be mesh or tls-proxy" }}{{ end }}
+{{- if $mesh }}
+{{- if or (not .Values.trustDomain) (not .Values.ui.namespace) (not .Values.ui.serviceAccount) }}{{ fail "trustDomain and the UI's namespace and service account are required: the feed admits that identity only" }}{{ end }}
+{{- if hasKey .Values.podAnnotations "proxy.istio.io/config" }}{{ fail "podAnnotations: proxy.istio.io/config is refused at admission in a plane namespace" }}{{ end }}
+{{- else }}
+{{- include "feed-bridge.validateTLSProxy" . }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ztd-feed-bridge
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ztd-feed-bridge
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  {{- if not $mesh }}
+  # One forwarder at a time on the checkpoint and the entry's volume.
+  strategy: {type: Recreate}
+  {{- end }}
+  selector:
+    matchLabels: {app.kubernetes.io/name: ztd-feed-bridge}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ztd-feed-bridge
+        app.kubernetes.io/part-of: facis-zero-trust-demonstrator
+        {{- if $mesh }}
+        spiffe.io/spire-managed-identity: "true"
+        {{- end }}
+      {{- if $mesh }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- else }}
+      annotations:
+        checksum/tls-proxy: {{ include (print $.Template.BasePath "/tls-proxy.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      serviceAccountName: ztd-feed-bridge
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: feed-bridge
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- if $mesh }}
+          args: ["--budget-bytes={{ int .Values.budgetBytes }}"]
+          ports: [{name: http, containerPort: 8090}]
+          readinessProbe: {httpGet: {path: /healthz, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}}
+          {{- else }}
+          # The loopback only: what reaches the bridge from the network is what Envoy routes.
+          args: ["--budget-bytes={{ int .Values.budgetBytes }}", "--listen=127.0.0.1:8090"]
+          readinessProbe: {exec: {command: ["/feed-forwarder", "--probe=http://127.0.0.1:8090/healthz"]}}
+          livenessProbe: {exec: {command: ["/feed-forwarder", "--probe=http://127.0.0.1:8090/healthz"]}, periodSeconds: 20}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+        {{- if not $mesh }}
+        {{- $t := .Values.tlsProxy }}
+        - name: envoy
+          image: "{{ $t.image.repository }}@{{ $t.image.digest }}"
+          args: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warning", "--concurrency", "1"]
+          ports: [{name: https, containerPort: {{ $t.port }}}]
+          readinessProbe: {tcpSocket: {port: https}}
+          resources:
+            {{- toYaml $t.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: envoy, mountPath: /etc/envoy, readOnly: true}
+            - {name: tls, mountPath: /etc/tls, readOnly: true}
+        {{- $f := .Values.forwarder }}
+        - name: forwarder
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          command: ["/feed-forwarder"]
+          args:
+            - --dir=/var/lib/ztd-logs
+            - --checkpoint=/var/lib/feed-forwarder/checkpoint.json
+            - --bridge=http://127.0.0.1:8090
+            - --max-line-bytes={{ int $f.maxLineBytes }}
+            {{- range $zone, $sources := $f.zones }}
+            - --approve={{ $zone }}={{ join "," $sources }}
+            {{- end }}
+          resources:
+            {{- toYaml $f.resources | nindent 12 }}
+          securityContext:
+            runAsUser: {{ int $f.runAsUser }}
+            runAsGroup: {{ int $f.runAsUser }}
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: entry-logs, mountPath: /var/lib/ztd-logs, readOnly: true}
+            - {name: checkpoint, mountPath: /var/lib/feed-forwarder}
+        {{- end }}
+      {{- if not $mesh }}
+      volumes:
+        - name: envoy
+          configMap: {name: ztd-feed-bridge-envoy}
+        - name: tls
+          secret: {secretName: ztd-feed-bridge-tls, items: [{key: tls.crt, path: tls.crt}, {key: tls.key, path: tls.key}]}
+        - name: entry-logs
+          persistentVolumeClaim: {claimName: {{ .Values.forwarder.claimName }}, readOnly: true}
+        # The forwarder's read positions: kept across a restart of its container, gone with the pod,
+        # whose bridge starts empty and is filled again from the oldest files.
+        - name: checkpoint
+          emptyDir: {sizeLimit: 1Mi}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ztd-feed-bridge
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector: {app.kubernetes.io/name: ztd-feed-bridge}
+  {{- if $mesh }}
+  ports: [{name: http, port: 8090, targetPort: 8090}]
+  {{- else }}
+  ports: [{name: https, port: {{ .Values.tlsProxy.port }}, targetPort: https}]
+  {{- end }}
+{{- if $mesh }}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: ztd-feed-bridge-strict
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: ztd-feed-bridge}
+  mtls: {mode: STRICT}
+---
+# The feed for the UI's identity only, the ingest for the producers only; nothing else is allowed.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: ztd-feed-bridge-callers
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: ztd-feed-bridge}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [{{ printf "%s/ns/%s/sa/%s" .Values.trustDomain .Values.ui.namespace .Values.ui.serviceAccount | quote }}]
+      to:
+        - operation:
+            ports: ["8090"]
+            methods: ["GET"]
+            paths: ["/snapshot", "/events", "/v2/snapshot", "/v2/events"]
+    {{- if .Values.producers }}
+    - from:
+        - source:
+            principals:
+              {{- range .Values.producers }}
+              - {{ printf "%s/ns/%s/sa/%s" $.Values.trustDomain .namespace .serviceAccount | quote }}
+              {{- end }}
+      to:
+        - operation:
+            ports: ["8090"]
+            methods: ["POST"]
+            paths: ["/ingest"]
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ztd-feed-bridge
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: ztd-feed-bridge}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.ui.namespace }}}
+        {{- range .Values.producers }}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .namespace }}}
+        {{- end }}
+      ports: [{protocol: TCP, port: 8090}]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}, {protocol: UDP, port: 8053}, {protocol: TCP, port: 8053}]
+    {{- if .Values.networkPolicy.istiod.enabled }}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.networkPolicy.istiod.namespace }}}
+          podSelector:
+            matchLabels: {app: istiod}
+      ports: [{protocol: TCP, port: 15012}]
+    {{- end }}
+{{- end }}

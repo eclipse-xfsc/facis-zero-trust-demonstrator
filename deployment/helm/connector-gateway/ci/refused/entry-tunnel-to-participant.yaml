@@ -1,0 +1,33 @@
+# The tunnel's end is fixed, TRAIN's public read-only entry: a workload of the data plane is not it.
+# expect: the tunnel's end is fixed, the Service tspa-public of the namespace ztd-train
+name: ztd-edge
+trustDomain: kind.facis-ztd.local
+egress: {enabled: false}
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  service: {type: ClusterIP}
+  upstream: {name: ztd-participant}
+  behindChannel: {enabled: true}
+  peerAllowList:
+    enabled: true
+    image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    zone: b
+    tspaUrl: https://tspa.example/tspa-service/tspa/v1
+    framework: facis-ztd.example
+    issuerDid: did:web:tspa.example
+    clientCaCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+    egress:
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-train}}
+            podSelector: {matchLabels: {app.kubernetes.io/name: tspa-public}}
+        ports: [{protocol: TCP, port: 8443}]
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    service: ztd-participant
+    namespace: ztd-data
+    port: 8080

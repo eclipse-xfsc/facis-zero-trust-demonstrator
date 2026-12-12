@@ -1,0 +1,6 @@
+# The egress role whose caller is the Connector's zone gateway in its channel mode
+# (deployment/helm/connector-gateway, egress.channel), layered on ci/values.yaml.
+ingress: {enabled: false}
+egress:
+  callers:
+    - { serviceAccount: ztd-connector-gateway, podSelector: { app.kubernetes.io/name: ztd-connector-gateway } }

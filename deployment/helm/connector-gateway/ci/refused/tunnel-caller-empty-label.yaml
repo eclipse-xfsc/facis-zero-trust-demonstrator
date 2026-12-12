@@ -1,0 +1,11 @@
+# A label of the tunnel's caller has a value: an empty one is refused.
+# expect: egress.tunnel.caller: the label app.kubernetes.io/name
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    caller: {podSelector: {app.kubernetes.io/name: ""}}

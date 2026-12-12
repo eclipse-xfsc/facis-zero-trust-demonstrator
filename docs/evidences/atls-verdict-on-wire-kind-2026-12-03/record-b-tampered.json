@@ -1,0 +1,17 @@
+{
+  "component": "atls-gateway",
+  "zone": "zone-b",
+  "serviceTypeIdentifier": "spiffe://zone-b/gateway",
+  "image": "kind-registry-atls:5000/atls-gateway@sha256:248fdf8989c38c3689d67c4d124a4aa73a3a81b5caf49b71a4f6d51a3ed3fd85",
+  "measurement": {
+    "type": "TEEM-sha256",
+    "value": "d41b01feac66828d0f2cb425eb627edc962a9cade90c6dd15835563e0edc9311",
+    "configSha256": "96e2746822cfba72907962f6afd9b78e73193c42a5def320d13243f70a1d0023",
+    "rootfsSha256": "bf2702b0c16eb1838d7a10cbfd686464b3912e897da3918aa11edc0d5e0a258f"
+  },
+  "source": {
+    "commit": "d4446517c4852c0386837fa91e86d9c14905ea48",
+    "tool": "attestation-provision (cmc v0.9.15)",
+    "producedAt": "2026-12-03T22:56:36Z"
+  }
+}

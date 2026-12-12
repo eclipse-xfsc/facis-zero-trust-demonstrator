@@ -58,7 +58,19 @@ hook-weight scheme and the evidence are in [Umbrella chart](umbrella-chart.md) a
 ### Components after the umbrella
 
 Each component installs into the plane the layout gives it, with its own chart and its own README
-under `deployment/helm/`. The OCM W-Stack wallet lane installs into the management plane: the
+under `deployment/helm/`. The first is the TRAIN DNS zone manager, into the management plane:
+
+```bash
+helm upgrade --install train-zone-manager deployment/helm/train-zone-manager -n ztd-mgmt \
+  -f <zone values> --wait --wait-for-jobs
+```
+
+It needs the plane's egress lane to the Kubernetes API (`networkPolicy.kubeApi` in the zone file)
+for the hook that records the zone's DS, and a zone with a load balancer for its public address;
+what it installs, how its keys survive a reinstall and how the delegation records are derived are in
+the chart's README under `deployment/helm/train-zone-manager/` and in [TRAIN DNS zone](train-dns.md).
+
+The OCM W-Stack wallet lane also installs into the management plane: the
 zone's stores once, then one wallet per organisation of the zone. The wallet's public edge goes
 into a namespace of its own, `ztd-wallet`, outside the planes: created by hand without a label,
 never by the umbrella. The zone file must already name
@@ -88,22 +100,10 @@ They uninstall in the reverse order; the backbone keeps its Cassandra claim acro
 design. What the lane is, how the DID document is served and what survives a restart are in
 [OCM wallet](ocm-wallet.md) and the charts' READMEs under `deployment/helm/ocm-*/`.
 
-The TRAIN DNS zone manager also installs into the management plane:
-
-```bash
-helm upgrade --install train-zone-manager deployment/helm/train-zone-manager -n ztd-mgmt \
-  -f <zone values> --wait --wait-for-jobs
-```
-
-It needs the plane's egress lane to the Kubernetes API (`networkPolicy.kubeApi` in the zone file)
-for the hook that records the zone's DS, and a zone with a load balancer for its public address;
-what it installs, how its keys survive a reinstall and how the delegation records are derived are in
-the chart's README under `deployment/helm/train-zone-manager/` and in [TRAIN DNS zone](train-dns.md).
-
 ### Admission policy from Git
 
 Gatekeeper, the provider and the policy catalogue install with `scripts/admission/install.sh`
-([deployment/admission](../deployment/admission/README.md)). From then on the catalogue is kept equal
+([deployment/admission](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/deployment/admission/README.md)). From then on the catalogue is kept equal
 to Git by an Argo CD in the zone, installed after it:
 
 ```bash
@@ -115,14 +115,16 @@ scripts/argocd/install.sh
 A change merged to `deployment/admission/` on the revision the zone follows reaches the cluster on the
 next reconciliation, a constraint edited in the cluster is put back, and the sync status is exported
 as metrics. The layout, the lanes it needs and how it is operated are in
-[deployment/argocd/README.md](../deployment/argocd/README.md).
+[deployment/argocd/README.md](https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/deployment/argocd/README.md).
 
 To read the policy from the registry instead (ZT-12), where the publication workflow pushes it as a
 signed package, add `POLICY_REPOSITORY=<registry host>/<path of the package>` and
 `PULLER_IMAGE=<policy-puller image>@sha256:<digest>`: the installer adds the puller that verifies
 each package's signature before Argo CD reads it by digest, with a lane to the registry only (by its
 name under `CILIUM=1`)
-([Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)).
+([Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)). A zone on the
+package gets the two inputs again at every re-run: a re-run without them is refused before it
+changes anything, and `BACK_TO_GIT=1` is how a zone is sent back to Git.
 
 ### Through the ORCE workflow
 

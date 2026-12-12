@@ -1,0 +1,6 @@
+guarded_401_samples	100
+guarded_p50_ms	4.4
+guarded_p99_ms	5.8
+baseline_200_samples	100
+baseline_p50_ms	1.3
+baseline_p99_ms	5.0

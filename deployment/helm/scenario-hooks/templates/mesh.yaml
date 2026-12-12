@@ -1,0 +1,52 @@
+# Inbound: STRICT mutual TLS on every port but the public listener. 8443 takes ORCE's TLS 1.3 from
+# outside the mesh, terminated by the runner, which checks ORCE's bearer token; mesh mutual TLS is off
+# there and only there, as on the attested gateway's entry. The admission policy of zone-policy keeps
+# the sidecar's capture unchanged (no excludeInboundPorts), so the port stays behind the proxy.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ include "scenario-hooks.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "scenario-hooks.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "scenario-hooks.selector" . | nindent 6 }}
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8443: {mode: DISABLE}
+---
+# The mesh admits the public port alone, and only from ORCE's egress range(s): the namespace's
+# intra-plane NetworkPolicy admits every pod of the plane on every port (NetworkPolicies add up), so the
+# source condition is held here, at the sidecar, where nothing else widens it. ipBlocks is the source
+# address of the TCP connection as the proxy receives it; remoteIpBlocks would read X-Forwarded-For or
+# PROXY protocol, which this opaque TLS port never carries. The Service's externalTrafficPolicy Local
+# keeps the client's address; that the zone's load balancer and Cilium do not translate it is checked
+# on the zone (a call from ORCE's range answers, one from a pod of the plane is refused).
+# Address fields here are a declared administrative entry (ztd.facis.io/admin-entry), which
+# scripts/ci/check-policy-addresses.sh excuses in this exact shape only.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "scenario-hooks.name" . }}-public
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "scenario-hooks.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/admin-entry: scenario-hooks
+spec:
+  selector:
+    matchLabels:
+      {{- include "scenario-hooks.selector" . | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            ipBlocks:
+              {{- range .Values.service.sourceRanges }}
+              - {{ . | quote }}
+              {{- end }}
+      to:
+        - operation: {ports: ["8443"]}

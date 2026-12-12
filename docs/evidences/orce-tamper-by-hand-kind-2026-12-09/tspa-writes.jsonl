@@ -1,0 +1,13 @@
+{"ts":1796856108.228191,"method":"PUT","path":"/tspa-service/tspa/v1/init/json/train-tamper.kind.local/trust-list","status":201}
+{"ts":1796856108.2898633,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856108.3382852,"method":"PUT","path":"/tspa-service/tspa/v1/train-tamper.kind.local/trust-list/tsp","status":201}
+{"ts":1796856315.3051236,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856319.0748963,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856319.1352818,"method":"PATCH","path":"/tspa-service/tspa/v1/train-tamper.kind.local/trust-list/tsp/4989e45c-b9d1-56bd-8794-1a77faaba939","status":200}
+{"ts":1796856339.3368623,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856339.3814027,"method":"PATCH","path":"/tspa-service/tspa/v1/train-tamper.kind.local/trust-list/tsp/4989e45c-b9d1-56bd-8794-1a77faaba939","status":200}
+{"ts":1796856361.022814,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856364.9122243,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856364.9525,"method":"PATCH","path":"/tspa-service/tspa/v1/train-tamper.kind.local/trust-list/tsp/4989e45c-b9d1-56bd-8794-1a77faaba939","status":200}
+{"ts":1796856371.0086582,"method":"POST","path":"/realms/test/protocol/openid-connect/token","status":200}
+{"ts":1796856371.0460668,"method":"PATCH","path":"/tspa-service/tspa/v1/train-tamper.kind.local/trust-list/tsp/4989e45c-b9d1-56bd-8794-1a77faaba939","status":200}

@@ -1,0 +1,7 @@
+{"ts":"2026-12-10T13:21:34.503122176Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"2571d6a6ccd2db72"}
+{"ts":"2026-12-10T13:24:41.549635822Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"f5dbac69dfe2b1a5"}
+{"ts":"2026-12-10T13:25:42.737273273Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"5db1ed46be9a4d18"}
+{"ts":"2026-12-10T13:26:43.118938267Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"3d2183f6a7beb19b"}
+{"ts":"2026-12-10T13:28:00.833442053Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"3460fc8920030e8d"}
+{"ts":"2026-12-10T13:28:16.744706282Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:28:16.804090465Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}

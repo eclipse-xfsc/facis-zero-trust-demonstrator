@@ -1,0 +1,196 @@
+2026-12-04T09:43:50Z rc.2 manifest downloaded; cosign verify-blob (interim-cosign.pub) Verified OK; tag v0.1.0-rc.2 revision 005164e5 23 images (same names as rc.1)
+2026-12-04T09:43:54Z cosign verify ok admission-provider sha256:fd7227229be96e2c5fb5c43bfa46b70b9974821af1f12d40c316938c864c176d
+2026-12-04T09:43:56Z cosign verify ok envoy-runtime sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51
+2026-12-04T09:43:58Z cosign verify ok guard sha256:ee1f5ac6af2961b2284d68b4ad77009099daa3115915e9b2b4dd0fd0e1da320c
+2026-12-04T09:44:00Z cosign verify ok policy-evaluator sha256:52074a1aff1eb79172e248fb458e5690197e0972dafc3f1b2d70765e842de5ae
+2026-12-04T09:44:02Z cosign verify ok connector sha256:ef6ee90cdb82f4db855d5fce8327d4c9cb1e0ec1e163af7fc50bd8ff0e03c711
+2026-12-04T09:44:05Z cosign verify ok participant sha256:7480fc44520072e2c8f24a1254e4469e5efd84a9938b91b68099e7d16e3b4b62
+2026-12-04T09:44:07Z cosign verify ok protected-resource sha256:71f274f0d978df1668e460e829eaa18be16674fa1bc4d439e1ebabaa9dab9dca
+2026-12-04T09:44:09Z cosign verify ok token-store sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c
+2026-12-04T09:44:12Z cosign verify ok postgres-runtime sha256:c1097dbc2cb405c32a7fdcab3ab5b79d9bc694e00d350d905ffc619399c0eca8
+2026-12-04T09:44:14Z cosign verify ok proxy-runtime sha256:9ea7d6ae10dc76e3d07b4e89b763e8401c363c2d84b58697218cbb514ba5abe4
+2026-12-04T09:44:16Z cosign verify ok tcr sha256:2b98fe1abd68b833f42b861da38cf700f12968d6e7fa6221bdb20afc046497ff
+2026-12-04T09:44:19Z cosign verify ok train-writer sha256:73fe908dbe209d5b0533722f34eb82e52c724d622705fbdb7f72990b79fa9c39
+2026-12-04T09:46:42Z backups: helm get values -a + manifest for 15 releases, injector CM, ztd-postgres deploy, tfaa CM -> work/rc2-rollout-2026-12-04/backup (outside repo); stored charts extracted to work/.../{A,B}
+2026-12-04T09:46:42Z live re-verify: revisions A admission17 ztd-guard3 tenants2/2; B admission9 zone-policy8 connector5 edge3 guard4 participant5 resource8 token-store11 tcr9 train-writer3 tspa5 = plan; digests = plan; OpenBao B ready, unsealed, inodes 0%; injector CM: 4 occurrences of proxy-runtime@fd4b5075 all in data.config (plan said data.config+data.values; values holds proxyv2 only); zone A quiet; zone B probe pods of another session terminated 09:39:39Z, quiet since
+2026-12-04T09:48:32Z gate method: plain 'helm template' vs stored manifest was noisy (hooks not in stored manifest, generated client-secret in tenant charts, participant/edge stored-manifest formatting) -> per the plan's fallback, gate = 'helm upgrade --dry-run=server' with the stored chart + --reuse-values + new digest, compared object-by-object (manifest and hooks) against the live release
+2026-12-04T09:48:32Z sgate results: OK (only image digests differ) for A admission, A ztd-guard, A tenant-a, A tenant-b, B admission, B connector, B token-store, B resource, B participant, B edge, B tcr, B train-writer; B zone-policy: one non-image field, VAP proxy-takes-spire-socket spec.variables[6].expression, verified equal to the old expression with fd4b5075.. replaced by 9ea7d6ae.. (the proxy-runtime digest inside a CEL regex) -> accepted as digest-only; hooks identical
+2026-12-04T09:48:51Z A1 before: admission rev 17 digest e54967a2.. ; pre-check:
+admchk windows: Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-NOT-LINUX: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixture
+admchk app: pod/ztd-zt13-app 
+2026-12-04T09:49:02Z A1 upgrade start
+STATUS: deployed
+REVISION: 18
+2026-12-04T09:49:13Z A1 upgrade done in 11s
+deployment "ztd-admission-provider" successfully rolled out
+   2 true restarts=0 newdigest=true
+admchk windows: Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-NOT-LINUX: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixture
+admchk app: pod/ztd-zt13-app 
+2026-12-04T09:49:30Z A1 health: 2/2 Ready restarts 0 new digest; windows fixture refused ADM-NOT-LINUX, app admitted. PASS. admission rev17->18
+2026-12-04T09:49:30Z A2 before: ztd-guard rev3 guard a885b465.. policy 5f77bbe8.. envoy 0cd70a69..; config event_source:
+ztd-guard-config: event_source\":\"guard-a\"
+ztd-policy-config: event_source\":\"policy-a\"
+2026-12-04T09:49:37Z A2 upgrade start
+STATUS: deployed
+REVISION: 4
+2026-12-04T09:50:00Z A2 upgrade done in 23s
+deployment "ztd-guard" successfully rolled out
+   1 true restarts=0 newdigest=true
+deployment "ztd-guard" successfully rolled out
+   1 true restarts=0 newdigest=false
+   1 true restarts=0 newdigest=true
+deployment "ztd-policy-evaluator" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T09:50:24Z A2 health: ztd-guard 3/3 (guard, envoy new digests), ztd-policy-evaluator 2/2 new digest, restarts 0; evaluator logs show decisions as source policy-a (no start error); guard log empty. PASS. ztd-guard rev3->4
+2026-12-04T09:50:24Z A3 tenant-a before: rev 2 envoy 0cd70a69..; upgrade start
+STATUS: deployed
+REVISION: 3
+2026-12-04T09:50:39Z A3 tenant-a done in 15s
+deployment "tenant-data" successfully rolled out
+   1 true restarts=0 newdigest=true
+tenant-data-6bc4db446-ltwzl   2/2   Running   0     12s
+2026-12-04T09:50:42Z A3 tenant-b before: rev 2 envoy 0cd70a69..; upgrade start
+STATUS: deployed
+REVISION: 3
+2026-12-04T09:50:57Z A3 tenant-b done in 15s
+deployment "tenant-data" successfully rolled out
+   1 true restarts=0 newdigest=true
+tenant-data-58c7bd7f4c-fh2j8   2/2   Running   0     12s
+2026-12-04T09:51:05Z A3 PASS (tenant-a rev2->3, tenant-b rev2->3). Zone A complete.
+2026-12-04T09:51:06Z B1 before: admission rev9 e54967a2..; pre-check:
+admchk windows: Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-NOT-LINUX: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixture
+admchk app: pod/ztd-zt13-app 
+2026-12-04T09:51:16Z B1 upgrade start
+STATUS: deployed
+REVISION: 10
+2026-12-04T09:51:26Z B1 upgrade done in 10s
+deployment "ztd-admission-provider" successfully rolled out
+   2 true restarts=0 newdigest=true
+admchk windows: Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-NOT-LINUX: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixture
+admchk app: pod/ztd-zt13-app 
+2026-12-04T09:51:45Z B1 health: 2/2 Ready restarts 0 new digest; windows refused ADM-NOT-LINUX, app admitted. PASS. admission rev9->10
+2026-12-04T09:53:30Z B baseline: warm (9 new images) admitted on try 2 after ADM-PROVIDER-DOWN on try 1 (no other refusal code); public route https://160.44.12.245 health ok, state ready, POST /demo 200 success RESOURCE_REPORT_RETURNED CLOUD-PULL-REQUESTS (GitHub dock); TCR resolve via port-forward svc/tcr 8087: pointer zone-b.trust.facis.cloud -> did:web:tspa.facis.cloud didVerified true vcVerified true; train-writer 2/2 Running, lease renewing every ~60s, no write in progress
+2026-12-04T09:53:42Z B2 before: injector data.config proxy-runtime@fd4b5075.. (4 occurrences); zone-policy rev8 namespaceProxyImages.ztd-m3-b=proxy-runtime@fd4b5075..; patch diff verified digest-only
+2026-12-04T09:53:42Z B2 injector patch start
+configmap/istio-sidecar-injector patched
+2026-12-04T09:53:44Z B2 zone-policy upgrade start
+STATUS: deployed
+REVISION: 9
+2026-12-04T09:54:28Z B2 done in 46s (window between injector patch and zone-policy deployed)
+   4 proxy-runtime@sha256:9ea7d6ae10dc76e3d07b4e89b763e8401c363c2d84b58697218cbb514ba5abe4
+{"ztd-m3-b":"ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:9ea7d6ae10dc76e3d07b4e89b763e8401c363c2d84b58697218cbb514ba5abe4"}
+{"revision":8,"status":"superseded","description":"Upgrade complete"}
+{"revision":9,"status":"deployed","description":"Upgrade complete"}
+2026-12-04T09:54:43Z B3 before: ztd-postgres revision 5 image postgres-runtime@ac62b37e.. Recreate
+2026-12-04T09:54:44Z B3 warm: pod/ztd-rc2-warm
+2026-12-04T09:54:44Z B3 set image start (planned DB outage begins)
+deployment.apps/ztd-postgres image updated
+2026-12-04T09:55:00Z B3 ztd-postgres Ready again after 16s
+deployment "ztd-postgres" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T09:55:24Z B3 outage window: set image 09:54:44Z, old pod gone/new pod not ready 09:54:48Z, ztd-postgres Ready 09:55:00Z (16s); token-store 1/2 (readyz failing on DB) until 'ready' 09:55:02Z, 2/2 by 09:55:11Z; connector stayed 2/2. New pod injected with proxy-runtime 9ea7d6ae (confirms B2). Route after: health 200 ok state 200 ready demo 200 success RESOURCE_REPORT_RETURNED {"reportId": null, "report": {"content": "33 open pull requests on the first page of at most 100.", "id": "CLOUD-PULL-REQUESTS", "title": "Open pull requests"}, "summary": null, "title": null} ROUTE PASS 
+2026-12-04T09:55:37Z B4 before: ztd-connector rev 5
+2026-12-04T09:55:37Z B4 warm (connector,proxy-runtime): pod/ztd-rc2-warm
+2026-12-04T09:55:37Z B4 upgrade start
+STATUS: deployed
+REVISION: 6
+2026-12-04T09:56:00Z B4 upgrade rc=0 in 23s
+deployment "ztd-connector" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T09:56:05Z B4 route: ROUTE PASS (demo 200 success RESOURCE_REPORT_RETURNED {"reportId": null,)
+2026-12-04T09:56:14Z B3 note: old connector pod logged 'database unreachable'/'not ready' 09:54:47-09:54:57Z during the DB outage (readiness dipped), recovered without restart
+2026-12-04T09:56:14Z B4 health: connector 2/2 new digest restarts 0, new pod logs no WARN/ERROR, route PASS. ztd-connector rev5->6
+2026-12-04T09:56:15Z B5 before: ztd-token-store rev 11
+2026-12-04T09:56:16Z B5 warm (token-store,proxy-runtime): pod/ztd-rc2-warm
+2026-12-04T09:56:16Z B5 upgrade start
+STATUS: deployed
+REVISION: 12
+2026-12-04T09:56:51Z B5 upgrade rc=0 in 35s
+deployment "ztd-token-store" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T09:56:56Z B5 route: ROUTE PASS
+{"revision":12,"status":"deployed","description":"Upgrade complete"}
+2026-12-04T09:57:06Z B5 health: token-store 2/2 new digest restarts 0, pre-upgrade migrate hook passed, no WARN/ERROR/orphan-sweep failure in new pod logs, route PASS. ztd-token-store rev11->12
+2026-12-04T09:57:06Z B6 ztd-guard (zone B) SKIPPED by decision: stays on guard 038c3d47.. / policy-evaluator 30519d3e.. / envoy 0cd70a69.. (rc.2 guard needs event_source config change)
+2026-12-04T09:57:07Z B7 before: ztd-resource rev 8
+2026-12-04T09:57:08Z B7 warm (protected-resource,proxy-runtime): pod/ztd-rc2-warm
+2026-12-04T09:57:08Z B7 upgrade start
+STATUS: deployed
+REVISION: 9
+2026-12-04T09:57:22Z B7 upgrade rc=0 in 14s
+deployment "ztd-protected-resource" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T09:57:27Z B7 route/dock: demo 200 success RESOURCE_REPORT_RETURNED {"reportId": null, "report": {"content": "33 ope ROUTE PASS
+2026-12-04T09:57:33Z B7 health: protected-resource 2/2 new digest restarts 0 (Ready = live GitHub interface check passed), /demo 200 RESOURCE_REPORT_RETURNED CLOUD-PULL-REQUESTS, resource logged adapter cloud-api. PASS. ztd-resource rev8->9
+2026-12-04T09:57:34Z B8 before: ztd-participant rev 5
+2026-12-04T09:57:40Z B8 warm (participant,proxy-runtime): pod/ztd-rc2-warm
+2026-12-04T09:57:40Z B8 upgrade start
+STATUS: deployed
+REVISION: 6
+2026-12-04T09:57:51Z B8 upgrade rc=0 in 11s
+deployment "ztd-participant" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T09:57:58Z B8 route: health 200 ok state 200 ready demo 200 success RESOURCE_REPORT_RETURNED {"reportId": null, "report": {"content": "33 open pull requests on the first page of at most 100.", "id": "CLOUD-PULL-REQUESTS",
+2026-12-04T09:58:05Z B8 health: participant 2/2 new digest restarts 0, no WARN/ERROR, state ready, /demo PASS. ztd-participant rev5->6
+{"type":"LoadBalancer","lb":[{"ip":"160.44.12.245","ipMode":"VIP"}]}
+2026-12-04T09:58:06Z B9 before: ztd-edge rev 3
+2026-12-04T09:58:17Z B9 warm (envoy-runtime,proxy-runtime): pod/ztd-rc2-warm
+2026-12-04T09:58:17Z B9 upgrade start
+level=WARN msg="upgrade failed" name=ztd-edge error="conflict occurred while applying object ztd-m3-b/ztd-edge apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with \"kubectl-create\" using apps/v1: .spec.template.spec.containers[name=\"envoy\"].image"
+Error: UPGRADE FAILED: conflict occurred while applying object ztd-m3-b/ztd-edge apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with "kubectl-create" using apps/v1: .spec.template.spec.containers[name="envoy"].image
+2026-12-04T09:58:22Z B9 upgrade rc=1 in 5s
+deployment "ztd-edge" successfully rolled out
+   2 true restarts=0 newdigest=false
+{"type":"LoadBalancer","lb":[{"ip":"160.44.12.245","ipMode":"VIP"}]}
+2026-12-04T09:58:29Z B9 route: ROUTE PASS
+2026-12-04T09:58:51Z B9 upgrade FAILED before applying: SSA conflict, field .spec.template.spec.containers[envoy].image owned by manager 'kubectl-create'; Deployment unchanged (old digest 0cd70a69.., 2/2 Ready), LB 160.44.12.245 unchanged, route PASS
+2026-12-04T09:59:07Z B9 rollback start: helm rollback ztd-edge 3 (restore release record; Deployment content identical)
+Rollback was a success! Happy Helming!
+{"revision":5,"status":"deployed","description":"Rollback to 3"}
+2026-12-04T09:59:14Z B9 deployment generation before/after rollback: 6/6
+ztd-edge-56454f547b-g585n   2/2   Running   0     46h
+deployment "ztd-edge" successfully rolled out
+   2 true restarts=0 newdigest=false
+2026-12-04T09:59:19Z B9 after rollback route: ROUTE PASS
+2026-12-04T09:59:26Z B9 STOPPED for this release: ztd-edge stays on envoy-runtime 0cd70a69.., release rev3->4(failed)->5(rollback to 3, deployed), Deployment generation unchanged (6), pod not restarted, route PASS. Forcing the conflict (--force-conflicts) would transfer field ownership from kubectl-create: not approved, not done. Continuing with B10/B11: separate namespaces, their Deployments have only helm/kube-controller-manager managers (checked), so the same conflict cannot occur
+2026-12-04T09:59:28Z B10 before: ztd-tcr rev 9
+2026-12-04T09:59:28Z B10 upgrade start
+STATUS: deployed
+REVISION: 10
+2026-12-04T09:59:58Z B10 upgrade rc=0 in 30s
+deployment "ztd-tcr" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T10:00:05Z B10 TCR resolve after: {"pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"],"error":null}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"vcVerified":[true]}]} TCR PASS 
+2026-12-04T10:00:11Z B10 health: tcr 2/2 new digest restarts 0, resolve didVerified true vcVerified true. PASS. ztd-tcr rev9->10
+2026-12-04T10:00:13Z B11 before: train-writer rev 3
+2026-12-04T10:00:13Z B11 upgrade start
+STATUS: deployed
+REVISION: 4
+2026-12-04T10:02:01Z B11 upgrade rc=0 in 108s
+deployment "train-writer" successfully rolled out
+   1 true restarts=0 newdigest=true
+2026-12-04T10:02:43Z B11 health: train-writer 2/2 new digest restarts 0; new pod logged not-leader until the old lease expired (10:01:55Z), took the lease 10:01:57Z and renews; no pass-failed/retry/error events. PASS. train-writer rev3->4
+2026-12-04T10:02:43Z B12 tspa SKIPPED by decision (stays candidate-2c34b1e72933@5da11466..; hand-patched ConfigMap conflict, separate fix)
+ztd-connector-7f5b8cf56d-gzdbj istio-validation=9ea7d6ae,istio-proxy=9ea7d6ae ready=[true] restarts=[0]
+ztd-edge-56454f547b-g585n istio-validation=fd4b5075,istio-proxy=fd4b5075 ready=[true] restarts=[0]
+ztd-guard-69ffdd4ff5-vxz9h istio-validation=fd4b5075,istio-proxy=fd4b5075 ready=[true,true] restarts=[0,0]
+ztd-participant-bfcfb4ff8-zkrr9 istio-validation=9ea7d6ae,istio-proxy=9ea7d6ae ready=[true] restarts=[0]
+ztd-policy-evaluator-6d6d497645-dct4r istio-validation=fd4b5075,istio-proxy=fd4b5075 ready=[true] restarts=[0]
+ztd-postgres-554f6b8fc8-sflff istio-validation=9ea7d6ae,istio-proxy=9ea7d6ae ready=[true] restarts=[0]
+ztd-protected-resource-688bd9f4f7-wk8hg istio-validation=9ea7d6ae,istio-proxy=9ea7d6ae ready=[true] restarts=[0]
+ztd-token-store-5ddfcd477f-mjf9q istio-validation=9ea7d6ae,istio-proxy=9ea7d6ae ready=[true] restarts=[0]
+2026-12-04T09:55:53Z Unhealthy ztd-connector-7f5b8cf56d-gzdbj Startup probe failed: Get "http://100.64.3.64:15021/healthz/ready": dial tcp 100.64.3.64:15021: connect: connection refused
+2026-12-04T09:54:57Z Unhealthy ztd-connector-b48b555d9-zlbjf Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-04T09:54:56Z Unhealthy ztd-postgres-554f6b8fc8-sflff Startup probe failed: Get "http://100.64.3.36:15021/healthz/ready": dial tcp 100.64.3.36:15021: connect: connection refused
+2026-12-04T09:57:18Z Unhealthy ztd-protected-resource-688bd9f4f7-wk8hg Readiness probe failed: HTTP probe failed with statuscode: 500
+2026-12-04T09:57:11Z ReplicaSetCreateError ztd-protected-resource Failed to create new replica set "ztd-protected-resource-688bd9f4f7": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-i
+2026-12-04T09:56:45Z Unhealthy ztd-token-store-5ddfcd477f-mjf9q Startup probe failed: Get "http://100.64.3.214:15021/healthz/ready": dial tcp 100.64.3.214:15021: connect: connection refused
+2026-12-04T09:56:47Z Unhealthy ztd-token-store-675c4f6bc-j8kzz Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-04T09:56:52Z Unhealthy ztd-token-store-675c4f6bc-j8kzz Readiness probe failed: Get "http://100.64.3.102:15020/app-health/server/readyz": dial tcp 100.64.3.102:15020: connect: connection refused
+2026-12-04T09:56:30Z Unhealthy ztd-token-store-migrate-jf7qr Startup probe failed: Get "http://100.64.3.5:15021/healthz/ready": dial tcp 100.64.3.5:15021: connect: connection refused
+2026-12-04T09:56:24Z FailedCreate ztd-token-store-migrate Error creating: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish 
+2026-12-04T10:03:02Z zone B transient events during rollout: ReplicaSetCreateError ztd-protected-resource 09:57:11Z and FailedCreate ztd-token-store-migrate 09:56:24Z, both [ztd-verified-images] ADM-PROVIDER-DOWN (provider cold cache despite warm-up), retried by the controllers and succeeded within seconds; startup-probe refusals of new sidecars during start; all converged
+2026-12-04T10:03:02Z pods not recreated keep proxy-runtime fd4b5075..: ztd-edge, ztd-guard, ztd-policy-evaluator (excluded/stopped releases); they get 9ea7d6ae.. on their next recreation
+2026-12-04T10:05:43Z final route: ROUTE PASS
+2026-12-04T10:05:46Z final TCR: TCR PASS
+2026-12-04T10:05:46Z verify.sh (read-only, zone-a + zone-b; IONOS not read per scope) rc=0 -> verify/; mesh readback zone A 6/6 and zone B 11/11 own SPIFFE ID verified against SPIRE bundle, all native sidecars

@@ -1,0 +1,4 @@
+# expect: at '/openbao/auth/method'
+openbao:
+  auth:
+    method: approle

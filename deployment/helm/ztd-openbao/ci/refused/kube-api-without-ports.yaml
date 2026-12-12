@@ -1,0 +1,3 @@
+# The chart's Cilium lanes to the API server name their ports: an empty list would open every port.
+# expect: /cilium/kubeApi/ports
+cilium: {enabled: true, kubeApi: {ports: []}}

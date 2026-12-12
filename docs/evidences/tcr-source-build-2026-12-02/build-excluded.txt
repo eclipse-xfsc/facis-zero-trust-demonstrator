@@ -1,0 +1,27 @@
+start 20:20:42Z
+#13 201.0 [INFO] Running eu.xfsc.train.tcr.util.ResolveServiceLauncherTest
+#13 201.5 [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.472 s -- in eu.xfsc.train.tcr.util.ResolveServiceLauncherTest
+#13 201.8 [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+#13 377.5 [INFO] Running eu.xfsc.train.tcr.server.config.ResolverConfigTest
+#13 377.9 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.395 s -- in eu.xfsc.train.tcr.server.config.ResolverConfigTest
+#13 377.9 [INFO] Running eu.xfsc.train.tcr.server.service.DIDResolverTest
+#13 380.9 2026-12-09T20:27:06.116Z  INFO 276 --- [trusted-content-resolver] [main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@28ceb25e
+#13 382.7 2026-12-09T20:27:07.710Z DEBUG 276 --- [trusted-content-resolver] [main] e.x.t.tcr.server.service.DIDResolver     : resolveVC.enter; got uri: https://ec.europa.eu/tools/lotl/eu-lotl.xml
+#13 384.7 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.709 s -- in eu.xfsc.train.tcr.server.service.DIDResolverTest
+#13 384.7 [INFO] Running eu.xfsc.train.tcr.server.service.TLResolverTest
+#13 385.1 2026-12-09T20:27:10.261Z  INFO 276 --- [trusted-content-resolver] [main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@78405f00
+#13 385.8 2026-12-09T20:27:10.979Z DEBUG 276 --- [trusted-content-resolver] [main] e.x.train.tcr.server.service.TLResolver  : resolveCustomTL.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/bob.trust.train1.xfsc.dev/trust-list
+#13 460.8 java.net.ConnectException: Connection refused
+#13 460.9 2026-12-09T20:28:26.067Z DEBUG 276 --- [trusted-content-resolver] [main] e.x.train.tcr.server.service.TLResolver  : resolveCustomTL.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/alice.trust.train1.xfsc.dev/trust-list
+#13 535.9 java.net.ConnectException: Connection refused
+#13 535.9 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 151.2 s -- in eu.xfsc.train.tcr.server.service.TLResolverTest
+#13 535.9 [INFO] Running eu.xfsc.train.tcr.server.controller.HealthControllerTest
+#13 536.2 2026-12-09T20:29:41.376Z  INFO 276 --- [trusted-content-resolver] [main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@a632ae0
+#13 536.4 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.487 s -- in eu.xfsc.train.tcr.server.controller.HealthControllerTest
+#13 536.4 [INFO] Running eu.xfsc.train.tcr.server.controller.ResolutionControllerTest
+#13 538.2 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.823 s -- in eu.xfsc.train.tcr.server.controller.ResolutionControllerTest
+#13 538.7 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+#13 539.4 [INFO] BUILD SUCCESS
+#13 539.4 [INFO] Total time:  08:58 min
+build exit 0
+end 20:29:47Z

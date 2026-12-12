@@ -11,37 +11,56 @@ ztd.facis.io/zone: {{ .Values.zone.name }}
 
 {{/*
 The plane namespaces as a JSON list of {name, plane, mesh}: the two fixed planes, then
-planes.extra; an empty list on the demonstrator cluster (zone.role demonstrator), which has no planes. `mesh` is false only for an extra entry that sets `mesh: false` (the control-plane
-namespaces), which then carries no mesh label. Read it back with fromJsonArray.
+planes.extra, wherever the zone has planes (ztd.hasPlanes); an empty list on the demonstrator
+cluster without a mesh. `mesh` is false only for an extra entry that sets `mesh: false` (the
+control-plane namespaces), which then carries no mesh label. Read it back with fromJsonArray.
 */}}
 {{- define "ztd.planeNamespaces" -}}
 {{- $out := list -}}
-{{- if ne (include "ztd.role" .) "demonstrator" -}}
+{{- if include "ztd.hasPlanes" . -}}
 {{- $out = list (dict "name" .Values.planes.management.namespace "plane" "management" "mesh" true) (dict "name" .Values.planes.data.namespace "plane" "data" "mesh" true) -}}
 {{- range .Values.planes.extra -}}
-{{- $out = append $out (dict "name" .name "plane" .plane "mesh" (ne (toString .mesh) "false")) -}}
+{{- $out = append $out (dict "name" .name "plane" .plane "mesh" (ne (toString .mesh) "false") "tenant" (eq (toString .tenant) "true")) -}}
 {{- end -}}
 {{- end -}}
 {{- toJson $out -}}
 {{- end }}
 
 {{/*
-The cluster's role (zone.role): participant (default) or demonstrator. The demonstrator cluster has
-no plane namespaces, no allow matrix and no control-plane openings: ztd.planeNamespaces is empty
-there, and the templates of the matrix and the openings render nothing. It gets the namespace of the
-central observability backends instead (observability.yaml).
+The cluster's role (zone.role): participant (default) or demonstrator. The demonstrator cluster gets
+the namespace of the central observability backends (observability.yaml) and no telemetry export.
 */}}
 {{- define "ztd.role" -}}
 {{- .Values.zone.role | default "participant" -}}
 {{- end }}
 
 {{/*
-Namespace behind an allow-matrix endpoint: an explicit namespace, or the namespace of its plane.
-Called with (dict "root" $ "endpoint" <endpoint>).
+"true" when the zone has plane namespaces, an allow matrix and the control-plane openings: every
+participant zone, and the demonstrator cluster when it runs a mesh (mesh.mode ambient, ADR-0018),
+which then holds the planes and the backends' namespace together. Empty on the demonstrator cluster
+without a mesh (mesh.mode none), which holds the backends' namespace only: ztd.planeNamespaces is
+empty there, and the templates of the matrix and the openings render nothing.
+*/}}
+{{- define "ztd.hasPlanes" -}}
+{{- if or (ne (include "ztd.role" .) "demonstrator") (ne (toString .Values.mesh.mode) "none") -}}true{{- end -}}
+{{- end }}
+
+{{/*
+Namespace behind an allow-matrix endpoint: an explicit namespace; else, for an endpoint with
+namespaceOf (atlsGateway, trainWriter), that release block's namespace when the zone sets it; else the
+namespace of its plane; else, for a namespaceOf endpoint without a plane (trainWriter), empty: the row
+is not rendered (the zone does not run that release). Called with (dict "root" $ "endpoint"
+<endpoint>). scripts/install-zone resolves namespaceOf the same way when it copies the rows to
+zone-policy.
 */}}
 {{- define "ztd.endpointNamespace" -}}
+{{- $of := "" -}}
+{{- if .endpoint.namespaceOf -}}{{- $of = (index .root.Values (toString .endpoint.namespaceOf) | default dict).namespace -}}{{- end -}}
 {{- if .endpoint.namespace -}}
 {{- .endpoint.namespace -}}
+{{- else if $of -}}
+{{- $of -}}
+{{- else if and .endpoint.namespaceOf (not .endpoint.plane) -}}
 {{- else if eq (toString .endpoint.plane) "management" -}}
 {{- .root.Values.planes.management.namespace -}}
 {{- else if eq (toString .endpoint.plane) "data" -}}
@@ -52,9 +71,10 @@ Called with (dict "root" $ "endpoint" <endpoint>).
 {{- end }}
 
 {{/*
-Mesh label key and value for the plane namespaces, by mode. The only place the mode shapes the
-layout: sidecar (the ADR-0009 baseline) and ambient (parked) differ in one namespace label, so the
-chart is the same either way.
+Mesh label key and value for the plane namespaces, by mode: sidecar (the ADR-0009 baseline of the
+zones) and ambient (the demonstrator cluster's, ADR-0018; parked with Cilium) differ in this one
+namespace label, in the HBONE port of the allow-matrix lanes, and, under the declared CNI
+derogation, in the openings ("ztd.derogated").
 */}}
 {{- define "ztd.meshLabelKey" -}}
 {{- if eq .Values.mesh.mode "ambient" -}}istio.io/dataplane-mode
@@ -65,6 +85,25 @@ chart is the same either way.
 {{- define "ztd.meshLabelValue" -}}
 {{- if eq .Values.mesh.mode "ambient" -}}ambient
 {{- else if eq .Values.mesh.mode "sidecar" -}}{{ if .Values.mesh.revision }}{{ .Values.mesh.revision }}{{ else }}enabled{{ end }}
+{{- end -}}
+{{- end }}
+
+{{/*
+The declared CNI derogation (ADR-0018): "true" when the zone declares cni.derogation calico-ambient,
+which is valid only with mesh.mode ambient and Cilium disabled; empty otherwise. A derogation
+declared on any other zone fails the render, naming it (the schema refuses it first, but lint mode
+skips nothing here and a template guard keeps the message next to the code that relies on it).
+*/}}
+{{- define "ztd.derogated" -}}
+{{- $d := toString (.Values.cni.derogation | default "") -}}
+{{- if $d -}}
+{{- if ne $d "calico-ambient" -}}
+{{- fail (printf "cni.derogation %q is not a declared derogation (calico-ambient, ADR-0018)" $d) -}}
+{{- end -}}
+{{- if or (ne .Values.mesh.mode "ambient") .Values.cni.cilium.enabled -}}
+{{- fail (printf "cni.derogation calico-ambient applies to mesh.mode ambient without Cilium only (ADR-0018); this zone sets mesh.mode %s and cni.cilium.enabled %v" .Values.mesh.mode .Values.cni.cilium.enabled) -}}
+{{- end -}}
+true
 {{- end -}}
 {{- end }}
 

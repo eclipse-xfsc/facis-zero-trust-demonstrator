@@ -1,0 +1,44 @@
+2026-12-09T20:54:58Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-09T20:54:58Z	INFO	[secret] Secret scanning is enabled
+2026-12-09T20:54:58Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-09T20:54:58Z	INFO	[secret] Please see https://trivy.dev/docs/v0.74/guide/scanner/secret#recommendation for faster secret detection
+2026-12-09T20:54:58Z	INFO	Number of language-specific files	num=1
+2026-12-09T20:54:58Z	INFO	[node-pkg] Detecting vulnerabilities...
+2026-12-09T20:54:58Z	INFO	Table result includes only package filenames. Use '--format json' option to get the full path to the package file.
+
+Report Summary
+
+┌─────────────────────────────────────────────────┬──────────┬─────────────────┬─────────┐
+│                     Target                      │   Type   │ Vulnerabilities │ Secrets │
+├─────────────────────────────────────────────────┼──────────┼─────────────────┼─────────┤
+│ opt/vulnerable/node_modules/lodash/package.json │ node-pkg │        5        │    -    │
+└─────────────────────────────────────────────────┴──────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+Node.js (node-pkg)
+==================
+Total: 5 (HIGH: 4, CRITICAL: 1)
+
+┌───────────────────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│        Library        │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                             │
+├───────────────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ lodash (package.json) │ CVE-2019-10744 │ CRITICAL │ fixed  │ 4.17.4            │ 4.17.12       │ nodejs-lodash: prototype pollution in defaultsDeep function  │
+│                       │                │          │        │                   │               │ leading to modifying properties                              │
+│                       │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2019-10744                   │
+│                       ├────────────────┼──────────┤        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                       │ CVE-2018-16487 │ HIGH     │        │                   │ >=4.17.11     │ lodash: Prototype pollution in utilities function            │
+│                       │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2018-16487                   │
+│                       ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                       │ CVE-2020-8203  │          │        │                   │ 4.17.19       │ nodejs-lodash: prototype pollution in zipObjectDeep function │
+│                       │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2020-8203                    │
+│                       ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                       │ CVE-2021-23337 │          │        │                   │ 4.17.21       │ nodejs-lodash: command injection via template                │
+│                       │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2021-23337                   │
+│                       ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                       │ CVE-2026-4800  │          │        │                   │ 4.18.0        │ lodash: lodash: Arbitrary code execution via untrusted input │
+│                       │                │          │        │                   │               │ in template imports                                          │
+│                       │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-4800                    │
+└───────────────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘

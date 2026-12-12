@@ -7,4 +7,10 @@ bundles
 node_modules
 specs
 docs
+# The feed bridge image validates against the IF-01 event schemas.
+!docs/contracts/if01-event.v1.schema.json
+!docs/contracts/if01-event.v2.schema.json
 **/test
+# The contracts the train-writer image validates against (deployment/docker/train-writer)
+!docs/contracts/train-trust-list.v1.schema.json
+!docs/contracts/measurement-record.v1.schema.json

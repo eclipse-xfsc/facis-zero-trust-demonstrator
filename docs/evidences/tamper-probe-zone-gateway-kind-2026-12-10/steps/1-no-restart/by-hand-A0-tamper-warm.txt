@@ -1,0 +1,27 @@
+ok  tools: kubectl, curl, jq, python3, sha256sum, and bash 5 on PATH
+ok  zone A (the verifying gateway): https://<cluster-address>:45563, Kubernetes v1.35.8
+ok  zone B (the TSPA and the writer): https://<cluster-address>:39503, Kubernetes v1.35.8
+ok  the list: framework train-tamper.kind.local, TSPA http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service, token issuer http://tspa.ztd-mgmt.svc.cluster.local:16003/realms/test/protocol/openid-connect/token (the writer ztd-train-writer/train-writer in zone B)
+ok  the writer's Lease ztd-train-writer/train-writer-train-tamper.kind.local in zone B: no holder
+ok  the record of gateway-b: <run>/prepare/train-tamper-by-hand/record-b-baseline.json, spiffe://zone-b/gateway, TEEM-sha256 bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6
+ok  the TSPA answers from here: 200 to a read of the list of train-tamper.kind.local
+ok  the token issuer answers from here (HTTP 404 to a request without a credential)
+ok  the public list (http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service/tspa/v1/train-tamper.kind.local/trust-list) holds one entry for gateway-b with one value, the record's
+ok  zone A's verifying gateway: 1 pod(s) ready in ztd-data (app.kubernetes.io/name=atls-gateway,app.kubernetes.io/component=egress)
+ok  zone A's caller for the probe: ztd-data/deploy/ztd-caller
+ok  the state directory <run>/prepare/train-tamper-by-hand/state holds no tamper
+ok  the secret store that keeps the writer's client: the pod ztd-mgmt/ztd-openbao-0 is ready
+ok  the publisher's client: read by TAMPER_CLIENT_CMD each time the publisher is called, under the Lease; not read here
+
+tamper, as kind-operator (request by-hand-tamper-20261210T125814Z):
+  the list of train-tamper.kind.local, written through http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service under the Lease ztd-train-writer/train-writer-train-tamper.kind.local
+  gateway-b (spiffe://zone-b/gateway): bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6 is replaced by 77e2e7310f19a874c776e456e93ce475d79f2db06a8b8bb19874740b8a3f1b6f
+  from that write until the restore, zone A's gateway refuses every new channel to gateway-b
+  the publisher's client is read by TAMPER_CLIENT_CMD, only while the Lease names this scenario
+
+EVENT_JSON={"step":"lease","status":"running","ts":"2026-12-10T12:58:16Z"}
+EVENT_JSON={"step":"lease","status":"succeeded","ts":"2026-12-10T12:58:16Z","held":true,"lease":"ztd-train-writer/train-writer-train-tamper.kind.local","holder":"scenario-tamper:by-hand-tamper-20261210T125814Z","takenAt":"2026-12-10T12:58:16.000000Z","durationSeconds":3600,"replaced":null,"replacedWasLive":false,"quietSeconds":0}
+EVENT_JSON={"step":"baseline","status":"running","ts":"2026-12-10T12:58:16Z"}
+RESULT_JSON={"ok":false,"action":"tamper","requestId":"by-hand-tamper-20261210T125814Z","status":409,"code":"TAMPER-BASELINE-NOT-REPORTED","detail":"the verifier did not accept the running gateway under the published value","data":{"baseline":{"uuid":"4989e45c-b9d1-56bd-8794-1a77faaba939","values":["bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6"],"digests":["sha256:1c84d8bcdd7c34d7de284034b5640281bf9288f480e24538d911b7942ec4ac98"],"serviceTypeIdentifier":"spiffe://zone-b/gateway","listSha256":"899a345a4de685db6eea6faab0374ef03d4ba50dfbd55624e362b41c14818ae1","at":"2026-12-10T12:58:17Z"},"probe":null}}
+scenario-tamper: TAMPER-BASELINE-NOT-REPORTED: the verifier did not accept the running gateway under the published value
+EVENT_JSON={"step":"lease","status":"succeeded","ts":"2026-12-10T12:58:29Z","released":true,"lease":"ztd-train-writer/train-writer-train-tamper.kind.local"}

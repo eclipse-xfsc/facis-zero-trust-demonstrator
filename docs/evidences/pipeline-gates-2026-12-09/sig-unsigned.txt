@@ -1,0 +1,4 @@
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+Error: no signatures found
+error during command execution: no signatures found
+::error::cosign did not verify 127.0.0.1:65378/pipelinegates/unsigned@sha256:70273e3ca0597bd9cb1c04e5c118016be2f403777e755d89add775ecd725bbf6 with interim-cosign.pub - its error above says why

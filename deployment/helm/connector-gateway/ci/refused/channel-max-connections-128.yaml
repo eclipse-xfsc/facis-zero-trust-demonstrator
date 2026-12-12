@@ -1,0 +1,6 @@
+# The attested gateway accepts at most 128 connections per role: a zone gateway allowed 128 or more would
+# leave the 129th waiting, unaccepted, until its connect timeout.
+# expect: egress.channel.maxConnections must be an integer from 1 to 127
+egress:
+  channel: {enabled: true, maxConnections: 128}
+  peer: {address: "", serverName: ztd-edge.ztd-m3-b.svc.cluster.local}

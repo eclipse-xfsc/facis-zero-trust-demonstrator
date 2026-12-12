@@ -1,0 +1,33 @@
+# With the tunnel the entry's lane leads to the public entry's pods, by their labels: not to every pod of ztd-train (the TSPA's among them).
+# expect: on an entry that ends the tunnel every destination is the pods of TRAIN's public read-only entry
+name: ztd-edge
+trustDomain: kind.facis-ztd.local
+egress: {enabled: false}
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  service: {type: ClusterIP}
+  upstream: {name: ztd-participant}
+  behindChannel: {enabled: true}
+  peerAllowList:
+    enabled: true
+    image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    zone: b
+    tspaUrl: https://tspa.example/tspa-service/tspa/v1
+    framework: facis-ztd.example
+    issuerDid: did:web:tspa.example
+    clientCaCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+    egress:
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-train}}
+            podSelector: {}
+        ports: [{protocol: TCP, port: 8443}]
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    service: tspa-public
+    namespace: ztd-train
+    port: 443

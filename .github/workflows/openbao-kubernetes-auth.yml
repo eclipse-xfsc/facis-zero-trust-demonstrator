@@ -1,0 +1,87 @@
+name: OpenBao Kubernetes auth
+
+# The ztd-openbao release with the Kubernetes auth method on a throwaway kind cluster: the bootstrap
+# enables the method, creates a role's signing key and writes the role; a pod logs in with its
+# projected token, reads the key and signs with it and is refused everything else; the services'
+# token source runs against the real server; an upgrade that changes the roles of a configured
+# store fails loudly. The cases are in scripts/verify-openbao-kubernetes-auth/verify.sh; the records
+# are published as an artifact and never committed.
+on:
+  pull_request:
+    paths:
+      - 'deployment/helm/ztd-openbao/**'
+      - 'scripts/verify-openbao-kubernetes-auth/**'
+      - 'internal/transit/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'scripts/ci/verify-chart-dependencies.sh'
+      - 'scripts/tools/pins.env'
+      - 'scripts/tools/install.sh'
+      - '.github/workflows/openbao-kubernetes-auth.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deployment/helm/ztd-openbao/**'
+      - 'scripts/verify-openbao-kubernetes-auth/**'
+      - 'internal/transit/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'scripts/ci/verify-chart-dependencies.sh'
+      - 'scripts/tools/pins.env'
+      - 'scripts/tools/install.sh'
+      - '.github/workflows/openbao-kubernetes-auth.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per ref: a newer push replaces a run of the same PR.
+concurrency:
+  group: openbao-kubernetes-auth-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: Kubernetes auth on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v4.3.0
+
+      - name: Install the pinned kind and kubectl
+        run: scripts/tools/install.sh "$RUNNER_TEMP/bin" kind kubectl
+
+      # The records go to the runner's temp directory, outside the checkout.
+      - name: Run the proof on kind
+        run: BIN="$RUNNER_TEMP/bin" scripts/verify-openbao-kubernetes-auth/verify.sh --out "$RUNNER_TEMP/evidence"
+
+      - name: Write the verdict to the job summary
+        if: always()
+        run: |
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/evidence/verdict.txt" 2>/dev/null || echo "no verdict: the proof did not reach its exit trap (see the step log)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openbao-kubernetes-auth
+          path: ${{ runner.temp }}/evidence/
+
+      - name: The proof leaves the repository unchanged
+        if: always()
+        run: git status --porcelain | grep . && { echo "the proof changed tracked or added untracked files"; exit 1; } || true

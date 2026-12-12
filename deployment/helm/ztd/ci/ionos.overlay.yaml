@@ -1,0 +1,13 @@
+# A render fixture, not the cluster's addresses: the demonstrator cluster's zone file
+# (zones/ionos.yaml) keeps its API endpoint addresses and the zones' egress addresses out of the
+# repository. The CNI derogation it declares requires the first, and the installer refuses the zone
+# file while the second are empty (the entry is never published on a LoadBalancer without them), so
+# CI, scripts/ci/render-zones.sh and scripts/verify-umbrella render it with this overlay on top
+# (helm -f, or the installer's ZONE_OVERLAY). The addresses are from the documentation ranges of
+# RFC 5737 (192.0.2.0/24, 198.51.100.0/24), which no network routes.
+networkPolicy:
+  kubeApi:
+    cidrs: ["192.0.2.10/32", "192.0.2.11/32"]
+observabilityBackends:
+  entry:
+    sourceRanges: ["198.51.100.0/24"]

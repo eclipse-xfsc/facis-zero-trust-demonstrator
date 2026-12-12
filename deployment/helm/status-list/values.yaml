@@ -1,0 +1,66 @@
+# The service's image, by digest only - the chart refuses a tag.
+image:
+  repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/status-list
+  digest: ""
+
+# iss of the lists: the issuer of the credentials they cover. The verifiers' issuer-keys file names
+# it with the key `status-list issuer-key` prints.
+issuer: ""
+
+# The lists served, each with its number of entries (1 bit each). Their state is created once by the
+# init hook (`status-list init --keep-existing`): an existing list of the same size is kept.
+lists: []   # e.g. [{name: participant, size: 1024}]
+
+# The SPIFFE IDs allowed to set entries (PUT /lists/<name>/entries/<idx>): the scenario-hook
+# runner's, spiffe://<trust domain>/ns/ztd-data/sa/scenario-hooks. Refused for everyone else, by the
+# mesh and by the service.
+writers: []
+
+# The SPIFFE IDs allowed to read the lists (GET /lists/<name>.jwt): the verification service's,
+# and the runner's (its read-back).
+readers: []
+
+# OpenBao: the signing key lives in transit and never leaves it; the lists' state is in KV v2
+# (status-list/<name>), written check-and-set. The token is read from the credentials Secret at
+# every call. keyVersion pins the signing key's version (0: the latest at start).
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  existingSecret: ""
+  tokenKey: openbao-token
+  signingKey: demonstrator-issuer
+  keyVersion: 0
+
+replicas: 1
+
+# Its identity in the mesh: the ServiceAccount is the last segment of its SPIFFE ID, the pod
+# label the SPIRE registration selects. No pod mounts the account's token.
+serviceAccount:
+  create: true
+  name: status-list
+identity:
+  spireManagedIdentity: true
+
+mesh:
+  trustDomain: ""
+  # The zone's OpenBao server pods, which this release's identities (the server and the init Job) are
+  # admitted to on 8200.
+  openbaoSelector:
+    app.kubernetes.io/name: openbao
+    component: server
+
+networkPolicy:
+  enabled: false
+  # Peers allowed to the API port (NetworkPolicy `from` entries): the verification service, the
+  # scenario-hook runner.
+  ingressFrom: []
+  # Egress beyond DNS: OpenBao.
+  egress: []
+
+podAnnotations: {}
+nodeSelector: {}
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 64Mi

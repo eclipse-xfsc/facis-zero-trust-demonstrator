@@ -184,12 +184,14 @@ provisioned credentials, which this command produces.
 The chart `deployment/helm/connector` (its README documents the values) runs the connector as a
 Deployment with its own ServiceAccount, a Service on the API port and probes on the ops port, in
 the management plane beside the token store, whose chart applies the schema first and whose
-database Secret the connector reads. The chart never carries a credential: the database URL comes
+database Secret the connector reads; a connector with a database of its own applies the schema
+itself, by the chart's migration hook (`schema.enabled`, the chart's README). The chart never carries a credential: the database URL comes
 from a Secret of the release namespace, and the key-value store token and the connector's three
 secrets (the two HMAC secrets and the registrar's client secret) are the four keys of one
 credentials Secret, mounted as files. The zone (`zone`, `a` or `b`) names the source of the
 security-state events. The transit key that signs the access tokens is created before the install,
-`ecdsa-p256` and not exportable, and the key-value store token's policy allows reading
+`ecdsa-p256` and not exportable (on a zone by the `ztd-openbao` bootstrap, from the zone file's
+`openbaoKubernetesAuth.signingKeys`), and the key-value store token's policy allows reading
 `transit/keys/<key>` and updating `transit/sign/<key>`.
 
 Readiness is green only while all four checks answer `ok`
@@ -212,6 +214,89 @@ data plane reach it through a lane of the umbrella chart's allow matrix (data to
 8080, pods labelled `app.kubernetes.io/name: ztd-connector`), which joins the umbrella when the
 connector joins a zone; until then the connector is reachable within the management plane.
 
+## TRAIN allow list of the zone entry (ZT-18)
+
+ZT-18 has the Connector read TRAIN trust lists to allow counter-connector connections. The check
+sits where the counter-connector is accepted, the zone entry (the `connector-gateway` chart's ingress
+role, `ingress.peerAllowList`, off by default), and is answered by `connector admit-peers`, a
+container of the entry's pod that the entry's Envoy asks through `ext_authz` before it forwards any
+request.
+
+- **The peer's identity** is the subject alternative name (URI or DNS) of the client certificate
+  the counter-connector presents on the inter-zone TLS connection. The entry demands that
+  certificate and verifies it against `clientCaCert`; a client without one does not complete the
+  handshake. The identity is taken from the certificate the proxy forwards, never from a header the
+  caller can set. The counter-connector's gateway presents it with `egress.peer.clientTlsSecret`.
+- **The list** is the trust list of the configured trust framework, retrieved from the TSPA
+  (`GET <tspaUrl>/<framework>/vc/trust-list`, then the list the VC points at) and verified with the
+  code the verification service uses (`internal/trustlist`): the VC's JsonWebSignature2020 proof
+  under the configured issuer DID (its `did:web` document, fetched over HTTPS), its validity window,
+  and the list's hash. The issuer DID is configuration here; the TCR's DNS walk from the trust
+  framework pointer is not repeated.
+- **The decision.** The peer is admitted when one of its names is the `ServiceTypeIdentifier` of a
+  service whose `ServiceCurrentStatus` is `active`. Otherwise the request is refused with 403
+  `CHAN-ZONE-UNKNOWN`. When the list cannot be retrieved or verified (the TSPA down, the VC expired
+  or its proof wrong), every request is refused with 503 `CHAN-TRUST-UNREACHABLE`; so is every
+  request while `admit-peers` itself does not answer (503 from the proxy). The refusal's body is
+  `{"error", "reason_code"}` and its code is also in `x-facis-reason-code`.
+- **The record.** Each decision is one IF-01 `decision` event on the container's stdout, source
+  `connector-<zone>`, under the request id of the entry: `allowed` with the peer, the framework, the
+  issuer and the VC's expiry, or `denied` with the reason code.
+- **The reader's transport.** Every fetch is `https`: `--tspa-url` must be an `https` URL at start, and
+  a request for any other scheme (the list's location comes in the credential, so it is checked on every
+  fetch) is refused before it leaves the container and recorded; the reader then holds no new list. The
+  TLS is 1.3 only (an earlier version is refused at the handshake), verified against the image's public
+  roots, or `caCert` (`--trust-ca-file`) when it is set. No redirect is followed.
+- **The proxy.** With `--trust-proxy http://host:port` (`CONNECTOR_TRUST_PROXY`) every fetch goes
+  through that proxy as an HTTP `CONNECT` tunnel, the TLS session inside it the reader's own, end to end
+  to the public entry: the proxy and anything behind it carry bytes they cannot read. There is no
+  fallback: when the proxy does not answer the read fails, and nothing is sent directly. Unset, nothing is
+  proxied, and `HTTPS_PROXY` and the other proxy variables of the environment are never read. Envoy, the
+  proxy of the zones, documents its `CONNECT` support as alpha; the payload it carries is the reader's own
+  TLS.
+- **Refresh.** The list is read in the background, at start and then ahead of the end of the held list,
+  never on a request's path: a request is answered from the held list, or refused at once with 503
+  `CHAN-TRUST-UNREACHABLE` while none is held. A verified list is used for `refresh` (default 5 minutes)
+  counted from its verification, and never past its VC's expiry; a failed or pending refresh does not
+  extend it, so a withdrawn peer is refused once the interval has passed, and so is every peer once the
+  list cannot be read for longer than the interval. Every read is a full verification, whatever the last
+  one fetched: the VC, the issuer's DID document and the list are each fetched and checked again (the reader
+  verifies each read with a verifier of its own, so `internal/trustlist`'s 5 minute cache of a result by
+  the VC's bytes never answers a refresh), and a read that cannot fetch one of the three fails and renews
+  nothing. Each fetch may take 40 s and the three fetches of a
+  read 100 s together (a cold attested channel costs a connect attempt of 15 s and one retry); the next
+  read starts that long plus 10 s before the held list ends (at most half the interval before), and
+  after a failed read the next follows after 5 s, doubled up to 60 s. A held list nearer to its end than
+  that margin (a VC about to expire, which every read returns again until its issuer renews it) is read
+  again after half of what is left, never later than 60 s nor sooner than 5 s, or than that margin where it
+  is shorter (1 s at an interval of 2 s; 5 s at the default and on the zones): a handful of reads before
+  the expiry. Idle connections are closed after
+  each read, so no tunnel stays open between reads. On kind, through the zone gateway, the attested channel
+  and zone B's entry, the 35 verified reads of one run took 0.11 to 0.75 s (median 0.26 s), a new channel
+  each time ([record](evidences/connector-channel-trust-list-read-kind-2026-12-08/README.md)),
+  far inside the 100 s. Each read leaves one record on stderr (`log/slog`
+  JSON, `msg` `trust-list refresh`, `outcome` `verified` or `failed` with its `cause`, and `held_until`),
+  and each refused or failed fetch one more (`msg` `trust-list fetch`, the URL and the transport's own
+  error), since the decision event names only "unreachable".
+- **Behind the attested channel** (`ingress.behindChannel`, the composition of
+  [Zero Trust Connector routing](architecture.md#through-the-attested-channel)): unchanged. The
+  counter-connector's gateway keeps its own TLS to the entry end to end, and the attested gateways
+  carry those bytes without terminating or reading them, so the client certificate the entry verifies
+  and the allow list decides on is the counter-connector's own, with the same reason codes. The
+  attested channel's identity and evidence checks (and the TRAIN measurement check at its handshake,
+  when it lands) come on top of this decision, not in place of it.
+
+`scripts/verify-train-allow-list/verify.sh` proves it on local Docker services with our TSPA image,
+read over HTTPS: a listed counter-connector served, an unlisted one refused, a withdrawn one refused, and
+every one refused while the TSPA is stopped. It has not run on a zone: the entry of zone B does not demand a
+client certificate today. On the zones both entries are to run it, in both directions, reading the list
+from TRAIN's public read-only entry (`tspa.facis.cloud`): zone B's entry inside its own cluster, zone A's
+through its zone gateway's tunnel port and the attested channel to zone B's entry, which ends the tunnel at
+the public entry ([Through the attested channel](architecture.md#through-the-attested-channel)); the
+runbook switches it on at zone B's entry right after the A → B cutover, then installs zone A's entry with it
+on ([OSC](environments/osc.md)). `scripts/verify-connector-channel/` proves that read on kind
+([record](evidences/connector-channel-trust-list-read-kind-2026-12-08/README.md)).
+
 ## Verification
 
 - **The policy and the gate**, in `services/connector`: a table over every rule, the accepted
@@ -233,9 +318,15 @@ connector joins a zone; until then the connector is reachable within the managem
   expected state, code and rule; and the client secret, the registration access token and the
   registrar's token appear in no record and no row. `connector register` against the binary writes
   a file whose credentials obtain a token, and exits 1 on a refusal.
-- **On kind**, `scripts/verify-connector/verify.sh`, which the `Connector` workflow runs: both
-  charts installed against PostgreSQL and OpenBao from the pinned images, the connector ready on
-  all four checks, a client registered by a pod running `connector register` out of the connector's
+- **On kind**, `scripts/verify-connector/verify.sh`, which the `Connector` workflow runs: the
+  chart installed against PostgreSQL and OpenBao from the pinned images, its hook applying the
+  schema to the empty database, the connector ready on all four checks, not ready
+  (`schema_behind`) once the newest migration is reverted and ready again after an upgrade whose
+  hook applies it, a client registered by a pod running `connector register` out of the connector's
   image, a registration the policy refuses with its specific error, exactly the two audit rows and
   the two events for them, the identity (ServiceAccount, label, no restart), a clean drain, and an
-  uninstall that leaves the schema empty. Its records are the run's artefact.
+  uninstall that leaves the schema in place; and PostgreSQL, then OpenBao, taken away after the start:
+  not ready naming the dependency, token requests and `connector register` refused, nothing written,
+  the same pod ready again with no restart. Its records are the run's artefact; the run of 11 December
+  2026 is recorded in [connector-kind-2026-12-11](evidences/connector-kind-2026-12-11/README.md)
+  ([Fail-closed behaviour](fail-closed.md#the-connector)).

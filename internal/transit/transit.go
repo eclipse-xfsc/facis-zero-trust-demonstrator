@@ -77,14 +77,17 @@ type Config struct {
 }
 
 var (
-	ErrExists          = errors.New("transit: secret exists")
-	ErrNotFound        = errors.New("transit: not found")
+	ErrExists   = errors.New("transit: secret exists")
+	ErrNotFound = errors.New("transit: not found")
+	// ErrVersionConflict is an Update refused by check-and-set: the secret is not at the version given.
+	ErrVersionConflict = errors.New("transit: secret changed since read")
 	ErrVersionMismatch = errors.New("transit: signed with another key version")
 	// ErrUnsupportedKey is an existing key that is not what this package creates: another type,
 	// exportable, or with a plaintext backup allowed. It is never used, whatever its versions.
 	ErrUnsupportedKey = errors.New("transit: key is not a non-exportable ecdsa-p256 key")
-	// ErrTokenSource is a token source that failed or yielded nothing: the token file is missing,
-	// unreadable or empty. The source's own error is never wrapped.
+	// ErrTokenSource is a token source that failed or yielded nothing: the Kubernetes auth login
+	// failed with no valid token left, or the token file is missing, unreadable or empty. The
+	// source's own error is never wrapped.
 	ErrTokenSource = errors.New("transit: token source failed")
 )
 
@@ -93,8 +96,16 @@ var (
 // is refused when the configuration is read, not at the first request.
 func ValidName(n string) error { return validName(n) }
 
+// ValidMount reports whether m is a mount path this package accepts: one or more segments, each a
+// valid key name, joined by "/" (for example "transit" or "ocm/acme"). As for ValidName,
+// configuration readers call it so a bad mount is refused when the configuration is read.
+func ValidMount(m string) error { return validMount(m) }
+
 // Client implements Signer and Secrets.
 type Client struct{ cfg Config }
+
+// DefaultMount is the transit engine of a Config that names none.
+const DefaultMount = "transit"
 
 var (
 	_ Signer  = (*Client)(nil)
@@ -113,7 +124,7 @@ func New(cfg Config) (*Client, error) {
 	}
 	cfg.Addr = u.Scheme + "://" + u.Host
 	if cfg.TransitMount == "" {
-		cfg.TransitMount = "transit"
+		cfg.TransitMount = DefaultMount
 	}
 	if cfg.KVMount == "" {
 		cfg.KVMount = "secret"
@@ -174,7 +185,32 @@ func (c *Client) PublicKey(ctx context.Context, key KeyVersion) (*ecdsa.PublicKe
 	if err := info.accept("public key"); err != nil {
 		return nil, err
 	}
-	raw, ok := info.Keys[strconv.Itoa(key.Version)]
+	return info.publicKey(key.Version)
+}
+
+// LatestPublicKey reads, in one request, the latest non-exportable key version and that version's
+// public key, with the acceptance of LatestKey; it creates and changes nothing.
+func (c *Client) LatestPublicKey(ctx context.Context, name string) (KeyVersion, *ecdsa.PublicKey, error) {
+	if err := validName(name); err != nil {
+		return KeyVersion{}, nil, err
+	}
+	info, err := c.readKey(ctx, "latest public key", name)
+	if err != nil {
+		return KeyVersion{}, nil, err
+	}
+	if err := info.accept("latest public key"); err != nil {
+		return KeyVersion{}, nil, err
+	}
+	pub, err := info.publicKey(info.LatestVersion)
+	if err != nil {
+		return KeyVersion{}, nil, err
+	}
+	return KeyVersion{Name: name, Version: info.LatestVersion}, pub, nil
+}
+
+// publicKey is the P-256 public key of version in the key's answer.
+func (info keyInfo) publicKey(version int) (*ecdsa.PublicKey, error) {
+	raw, ok := info.Keys[strconv.Itoa(version)]
 	if !ok {
 		return nil, &StatusError{Op: "public key", Status: http.StatusNotFound}
 	}
@@ -333,6 +369,54 @@ func (c *Client) Read(ctx context.Context, path string) ([]byte, error) {
 	return out.Data.Data.Value, nil
 }
 
+// ReadVersion is Read with the KV v2 version the value carries, for a later Update.
+func (c *Client) ReadVersion(ctx context.Context, path string) ([]byte, int, error) {
+	if err := validPath(path); err != nil {
+		return nil, 0, err
+	}
+	var out struct {
+		Data struct {
+			Data struct {
+				Value []byte `json:"value"`
+			} `json:"data"`
+			Metadata struct {
+				Version int `json:"version"`
+			} `json:"metadata"`
+		} `json:"data"`
+	}
+	if _, err := c.do(ctx, "read", http.MethodGet, c.kvPath("data", path), nil, &out); err != nil {
+		return nil, 0, err
+	}
+	if out.Data.Data.Value == nil || out.Data.Metadata.Version < 1 {
+		return nil, 0, errors.New("transit: read: secret has no value")
+	}
+	return out.Data.Data.Value, out.Data.Metadata.Version, nil
+}
+
+// Update writes value as the next version of path, only if version is still the current one (KV v2
+// check-and-set); 0 creates, as Create does. A newer version, or an existing secret for 0, is
+// ErrVersionConflict: the caller reads again and decides.
+func (c *Client) Update(ctx context.Context, path string, value []byte, version int) error {
+	if err := validPath(path); err != nil {
+		return err
+	}
+	if len(value) == 0 || len(value) > maxValue {
+		return errors.New("transit: update: value size out of bounds")
+	}
+	if version < 0 {
+		return errors.New("transit: update: version must be 0 or more")
+	}
+	body := map[string]any{
+		"data":    map[string]any{"value": value},
+		"options": map[string]any{"cas": version},
+	}
+	status, err := c.do(ctx, "update", http.MethodPost, c.kvPath("data", path), body, nil)
+	if status == http.StatusBadRequest && errors.Is(err, errCAS) {
+		return ErrVersionConflict
+	}
+	return err
+}
+
 func (c *Client) Delete(ctx context.Context, path string) error {
 	if err := validPath(path); err != nil {
 		return err
@@ -340,6 +424,11 @@ func (c *Client) Delete(ctx context.Context, path string) error {
 	_, err := c.do(ctx, "delete", http.MethodDelete, c.kvPath("metadata", path), nil, nil)
 	return err
 }
+
+// listPage is how many keys one list answer carries: OpenBao's paginated list (limit, after), so a
+// prefix of any size is read in answers far below maxBody. An unpaginated list of ~27,000 token ids
+// exceeds maxBody and could never be read at all.
+const listPage = 1000
 
 // List lists the entries directly under prefix; "" lists the mount's root. A trailing "/" is
 // accepted. Sub-folders end with "/".
@@ -350,20 +439,36 @@ func (c *Client) List(ctx context.Context, prefix string) ([]string, error) {
 			return nil, err
 		}
 	}
-	var out struct {
-		Data struct {
-			Keys []string `json:"keys"`
-		} `json:"data"`
+	var keys []string
+	after := ""
+	for {
+		var out struct {
+			Data struct {
+				Keys []string `json:"keys"`
+			} `json:"data"`
+		}
+		// GET with list=true, not the LIST method: the mesh sidecar answers 400 to non-standard methods.
+		q := url.Values{"list": {"true"}, "limit": {strconv.Itoa(listPage)}}
+		if after != "" {
+			q.Set("after", after)
+		}
+		_, err := c.do(ctx, "list", http.MethodGet, c.kvPath("metadata", prefix)+"?"+q.Encode(), nil, &out)
+		if errors.Is(err, ErrNotFound) {
+			return keys, nil // nothing (more) under the prefix
+		}
+		if err != nil {
+			return nil, err
+		}
+		page := out.Data.Keys
+		if after != "" && len(page) > 0 && page[0] <= after {
+			return keys, nil // a server that ignores after answers the first page again
+		}
+		keys = append(keys, page...)
+		if len(page) != listPage { // short: the last page; longer: the server does not paginate
+			return keys, nil
+		}
+		after = page[len(page)-1]
 	}
-	// GET with list=true, not the LIST method: the mesh sidecar answers 400 to non-standard methods.
-	_, err := c.do(ctx, "list", http.MethodGet, c.kvPath("metadata", prefix)+"?list=true", nil, &out)
-	if errors.Is(err, ErrNotFound) {
-		return nil, nil // nothing under the prefix
-	}
-	if err != nil {
-		return nil, err
-	}
-	return out.Data.Keys, nil
 }
 
 func (c *Client) CreatedTime(ctx context.Context, path string) (time.Time, error) {

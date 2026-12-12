@@ -1,0 +1,6 @@
+# Zone A's declared public entries besides the Connector's entry (docs/architecture.md, the ZT-26 bypass
+# list), read by verify.sh (DECLARED_FILE) with ROLE=ingress once zone A runs B -> A: ENTRY_NAMESPACE=ztd-data,
+# ENTRY_NAME=ztd-edge (behind the attested channel) and ENTRY_SERVICE=ztd-atls-gateway-ingress, the one
+# Service that exposes it. Zone A declares no other: it sends its telemetry out to the demonstrator cluster
+# and serves nothing else from outside, so any other exposed Service, externalIPs or host port fails the
+# entry section as undeclared.

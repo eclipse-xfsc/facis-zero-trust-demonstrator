@@ -1,0 +1,4 @@
+# The egress's lane out names the peer ingress's address: 0.0.0.0 is no address.
+# expect: egress.peer.address must be the peer ingress's IPv4 address (four octets 0-255, not 0.0.0.0)
+egress:
+  peer: {address: 0.0.0.0}

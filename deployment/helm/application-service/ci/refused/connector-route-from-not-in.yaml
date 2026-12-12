@@ -1,0 +1,10 @@
+# The entry's pods by NotIn: every pod of the namespace without that value, which the -entry
+# NetworkPolicy would admit on the port.
+# expect: connectorRoute.from must be a bare podSelector peer that selects by a non-empty matchLabels only
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: NotIn, values: [other]}]}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

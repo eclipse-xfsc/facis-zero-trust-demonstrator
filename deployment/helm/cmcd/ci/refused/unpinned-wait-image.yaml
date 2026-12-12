@@ -1,0 +1,4 @@
+# The init container's image is pinned by digest too.
+# expect: wait.image.digest must be a sha256 digest
+wait:
+  image: {digest: "8.10.1"}

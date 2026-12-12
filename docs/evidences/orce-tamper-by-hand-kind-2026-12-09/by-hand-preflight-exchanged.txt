@@ -1,0 +1,11 @@
+ok  tools: kubectl, curl, jq, python3, sha256sum, and bash 5 on PATH
+ok  zone A (the verifying gateway): https://127.0.0.1:53551, Kubernetes v1.35.8
+ok  zone B (the TSPA and the writer): https://127.0.0.1:53341, Kubernetes v1.35.8
+no  the writer ztd-train-writer/train-writer cannot be read in zone B: Error from server (NotFound): deployments.apps "train-writer" not found 
+no  the writer's Lease: not known without the framework
+ok  the record of gateway-b: <kept run>/train-tamper-by-hand/record-b-baseline.json, spiffe://zone-b/gateway, TEEM-sha256 bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6
+no  the public list: no address to read it at
+ok  zone A's verifying gateway: 1 pod(s) ready in ztd-data (app.kubernetes.io/name=atls-gateway,app.kubernetes.io/component=egress)
+ok  zone A's caller for the probe: ztd-data/deploy/ztd-caller
+ok  the state directory <work>/state holds no tamper
+preflight: 4 point(s) do not hold; a tamper would not start

@@ -1,0 +1,44 @@
+# Zone A: ztd-resource (deployment/helm/application-service): the protected resource in token mode,
+# reading the docked cloud API (the first page of open pull requests of the configured repository).
+# Its callers are the guard chart's (ztd-protected-resource-caller: the guard alone), so none is
+# declared here. Before the install: the Secret protected-resource-cloud-api (key token), created
+# by the zone owner, never by the install script, which only checks that it is there with that key.
+# Image: protected-resource of release v0.1.0-rc.2, by digest.
+name: ztd-protected-resource
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource, digest: "sha256:71f274f0d978df1668e460e829eaa18be16674fa1bc4d439e1ebabaa9dab9dca"}
+serviceAccount: {create: true, name: ztd-protected-resource}
+identity: {spireManagedIdentity: true}
+eventSource: protected-resource-a
+ingress: {enabled: false}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+env:
+  PROTECTED_RESOURCE_MODE: token
+  PROTECTED_RESOURCE_ADDRESS: ":8080"
+  PROTECTED_RESOURCE_TOKEN_ISSUER: https://connector.zone-a.invalid
+  PROTECTED_RESOURCE_JWKS_URL: http://ztd-connector:8080/.well-known/jwks.json
+  PROTECTED_RESOURCE_AUDIENCE: https://resource.facis.invalid
+  PROTECTED_RESOURCE_PUBLIC_BASE_URL: http://ztd-guard:8080
+  PROTECTED_RESOURCE_ADAPTER_MODE: cloud-api
+  PROTECTED_RESOURCE_CLOUD_TOKEN_FILE: /var/run/cloud-api/token
+secretMounts:
+  - {name: cloud-api, secretName: protected-resource-cloud-api, mountPath: /var/run/cloud-api}
+# HTTPS to the docked API only (a CiliumNetworkPolicy by name, a ServiceEntry and a REGISTRY_ONLY
+# Sidecar). The DNS pods and their port are the zone's (zone-a.yaml, networkPolicy.dns: CoreDNS in
+# kube-system, k8s-app=kube-dns, listening on 8053).
+egressHttps:
+  hosts: [api.github.com]
+  dns:
+    namespace: kube-system
+    podSelector: {k8s-app: kube-dns}
+    ports: [8053]
+networkPolicy:
+  # No caller here: the guard chart's policy ztd-protected-resource-guard-path names the guard. Where
+  # the plane has the umbrella's allow-intra-plane lane (networkPolicy.intraPlane, on in zone A), every
+  # pod of the plane reaches this one at the network layer all the same: what keeps the others out
+  # is the mesh rule ztd-protected-resource-caller (the direct call of `prove`).
+  ingressFrom: []
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

@@ -1,0 +1,2 @@
+I1209 15:55:13.655284       1 log.go:245] GET /echo?msg=accepted-bbc5fa4f42e9&code=
+I1209 15:57:52.158597       1 log.go:245] GET /echo?msg=restored-e85b82ac3d0d&code=

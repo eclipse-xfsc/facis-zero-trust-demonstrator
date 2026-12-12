@@ -9,6 +9,7 @@
 //	token-store migrate down --to N    revert to version N; 0 leaves the schema empty
 //	token-store migrate status         report the database against the embedded migrations, as JSON
 //	token-store acquire --route NAME   acquire and activate one upstream token for a route (D10)
+//	token-store retire --route NAME    retire the route's live upstream token (the revocation hook)
 //	token-store sweep-orphans          delete upstream token values that have no row and are older than 10 min
 //	token-store keys ensure            register the store's signing key: its latest transit version and thumbprint
 //	token-store keys rotate            move the store to the next key version and retire the previous one
@@ -49,6 +50,7 @@ const usage = `usage:
   token-store migrate down --to N     revert to version N; 0 leaves the schema empty
   token-store migrate status          report the database against the embedded migrations, as JSON
   token-store acquire --route NAME    acquire and activate one upstream token for the route; prints its id, never the token
+  token-store retire --route NAME     retire the route's live upstream token, so the next use acquires again; prints the retired ids
   token-store sweep-orphans           delete upstream token values without a row, older than 10 min
   token-store keys ensure             register the store's signing key (created in transit if missing); prints its reference and thumbprint
   token-store keys rotate             next key version in transit, previous one retired with its tokens; transit signs with nothing older
@@ -64,8 +66,20 @@ flags of serve (each defaults to the TOKEN_STORE_* variable of the same name):
   --shutdown-timeout DURATION   drain of the listeners on SIGTERM (default 10s)
   --log-level LEVEL             debug, info, warn or error (default info)
   --replay-callers IDS          comma-separated SPIFFE IDs allowed to call /internal/replay-check
+  --retire-callers IDS          comma-separated SPIFFE IDs allowed to call /internal/retire
+  --acquire-callers IDS         comma-separated SPIFFE IDs allowed to call /internal/acquire
   --acquire-config PATH         routes file, JSON: enables /internal/substitute and renewal
   --openbao-token-file PATH     file holding the OpenBao token, read on every call (with --acquire-config)
+  --openbao-auth-role ROLE      OpenBao Kubernetes auth role: log in with the projected service-account token instead of a token file
+  --openbao-auth-mount PATH     OpenBao Kubernetes auth mount (default kubernetes)
+  --openbao-jwt-file PATH       projected service-account token, reread at every login (default /var/run/secrets/openbao/token)
+
+flags of retire (each defaults to the TOKEN_STORE_* variable named):
+  --database-url URL          PostgreSQL connection URL ($TOKEN_STORE_DATABASE_URL)
+  --acquire-config PATH       acquisition configuration, JSON ($TOKEN_STORE_ACQUIRE_CONFIG)
+  --route NAME                the route
+  --actor NAME                who asked, recorded with the retirement
+  --timeout DURATION          deadline for the whole run (default 1m)
 
 flags of every migrate command:
   --database-url URL   PostgreSQL connection URL (default: $TOKEN_STORE_DATABASE_URL)
@@ -97,6 +111,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return migrate(args[1:], stdout, stderr)
 	case "acquire", "sweep-orphans":
 		return acquireCmd(args[0], args[1:], stdout, stderr)
+	case "retire":
+		return retireCmd(args[1:], os.Getenv, stdout, stderr)
 	case "keys":
 		return keysCmd(args[1:], stdout, stderr)
 	case "help", "-h", "--help":

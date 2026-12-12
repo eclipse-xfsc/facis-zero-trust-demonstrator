@@ -1,0 +1,3 @@
+# The ingress forwards bytes, unread: an upstream the sidecar would route as HTTP is refused.
+# expect: ingress.upstream.protocol must be tcp or tls
+ingress: {upstream: {protocol: http}}

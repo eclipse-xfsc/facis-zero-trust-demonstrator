@@ -1,17 +1,28 @@
+{{- /* Release ztd only; the admission release renders admission-policy.yaml and the admission subcharts. */ -}}
+{{- if not .Values.gatekeeper.enabled }}
 {{- /*
 Network-layer baseline per plane namespace: default deny in both directions, the DNS bypass, the
 intra-plane lane, (management plane only, when configured) egress to the Kubernetes API, and the
 declared opening from the meshed plane namespaces to istiod on the xDS port. With Cilium the API
 lane is a CiliumNetworkPolicy by entity (ciliumnetworkpolicy-control-planes.yaml), not the ipBlock
-form below: Cilium does not select an API server that runs on a cluster node by its address.
+form below: Cilium does not select an API server that runs on a cluster node by its address. Under
+the declared CNI derogation (ADR-0018) that address form is the zone's API lane, and the policy also
+carries the annotation ztd.facis.io/derogation: calico-ambient (scripts/ci/check-policy-addresses.sh
+declares its addresses only with that annotation, in a management-plane namespace of a zone with the
+derogation, each an egress /32 listed in networkPolicy.kubeApi.cidrs).
 */ -}}
 {{- $cilium := .Values.cni.cilium.enabled }}
-{{- /* A meshed zone without Cilium is refused by ciliumnetworkpolicy-control-planes.yaml, naming the
-derogation; this check covers the zones without a mesh, so that a meshed zone file whose API lane is
-by entity (no cidrs) gets that message rather than this one. */ -}}
-{{- if and .Values.networkPolicy.kubeApi.enabled (not $cilium) (not .Values.networkPolicy.kubeApi.cidrs) (eq .Values.mesh.mode "none") }}
+{{- $derogated := include "ztd.derogated" . }}
+{{- /* A meshed zone without Cilium and without the declared derogation is refused by
+ciliumnetworkpolicy-control-planes.yaml, naming the derogation; this check covers the zones without
+a mesh and the derogated zone (ADR-0018), so that a meshed zone file whose API lane is by entity (no
+cidrs) gets that message rather than this one. */ -}}
+{{- if and .Values.networkPolicy.kubeApi.enabled (not $cilium) (not .Values.networkPolicy.kubeApi.cidrs) (or (eq .Values.mesh.mode "none") $derogated) }}
 {{- fail "networkPolicy.kubeApi.enabled needs at least one entry in networkPolicy.kubeApi.cidrs; an empty destination would open every address" }}
 {{- end }}
+{{- /* Under the derogation the xDS client is ztunnel, not the plane workloads: the plane namespaces
+get no egress to istiod, and istiod's xDS ingress is the ztunnel opening of
+networkpolicy-ambient-calico.yaml. */ -}}
 {{- $mcp := .Values.networkPolicy.meshControlPlane }}
 {{- $meshed := list }}
 {{- if ne .Values.mesh.mode "none" }}
@@ -105,6 +116,12 @@ metadata:
   labels:
     {{- include "ztd.labels" $ | nindent 4 }}
     ztd.facis.io/plane: {{ $plane }}
+    ztd.facis.io/declared-opening: kubeApi
+  annotations:
+    {{- if $derogated }}
+    ztd.facis.io/derogation: calico-ambient
+    {{- end }}
+    ztd.facis.io/declared-opening: kubeApi
 spec:
   podSelector: {}
   policyTypes:
@@ -121,7 +138,7 @@ spec:
           protocol: TCP
         {{- end }}
 {{- end }}
-{{- if and $mcp.enabled (has $ns $meshed) }}
+{{- if and $mcp.enabled (has $ns $meshed) (not $derogated) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -150,7 +167,7 @@ spec:
           protocol: TCP
 {{- end }}
 {{- end }}
-{{- if and $mcp.enabled $meshed }}
+{{- if and $mcp.enabled $meshed (not $derogated) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -180,4 +197,5 @@ spec:
       ports:
         - port: {{ $mcp.port }}
           protocol: TCP
+{{- end }}
 {{- end }}

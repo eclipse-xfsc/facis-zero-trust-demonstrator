@@ -1,0 +1,4 @@
+# A key is named once.
+# expect: /kubernetesAuth/signingKeys
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, signingKeys: [a, a], roles: [{name: r, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

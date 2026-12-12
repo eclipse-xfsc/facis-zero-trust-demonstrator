@@ -1,0 +1,47 @@
+# The token path's two services log in to OpenBao with their own service-account identity
+# (docs/secrets.md, Kubernetes auth). The bootstrap writes the roles and creates the signing keys
+# while it holds the root token: at the first install of ztd-openbao on the zone.
+openbaoKubernetesAuth:
+  enabled: true
+  signingKeys: [connector-at, ztd-token-store]
+  roles:
+    - name: ztd-connector
+      namespace: ztd-data
+      serviceAccount: ztd-connector
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/connector-at" { capabilities = ["read"] }
+        path "transit/sign/connector-at" { capabilities = ["update"] }
+    - name: ztd-token-store
+      namespace: ztd-data
+      serviceAccount: ztd-token-store
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/ztd-token-store" { capabilities = ["read"] }
+        path "transit/sign/ztd-token-store" { capabilities = ["update"] }
+        path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"] }
+        path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
+        path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read", "list", "delete"] }
+
+# The namespace guard, release ztd-guard of the zone installer, in the data plane.
+guard:
+  install: true
+  namespace: ztd-data
+  values:
+    zone: a
+    images:
+      guard: {repository: kind-registry-token-path:5000/guard, digest: "sha256:05c29ca41b22e18c549ea8cec147ae6ad804255f4db2c37e3ea84493169664d9"}
+      policy: {repository: kind-registry-token-path:5000/policy-evaluator, digest: "sha256:1c00e54a4b671881f3ebe58d3bb8d525ac32463751770386c05ec9d7593549c3"}
+      envoy: {repository: kind-registry-token-path:5000/envoy-runtime, digest: "sha256:479938930409ed875b1e6d06c8a7a0270b12818259da883ca315ba56228ba284"}
+    config:
+      issuer: https://connector.zone-a.invalid
+      jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+      inbound_audience: https://guard.facis.invalid
+      upstream_audience: https://resource.facis.invalid
+      published_base_url: http://ztd-guard:8080
+      peer_zone: zone-a
+    policyRevision: kind-token-path-1
+    networkPolicy: {istiod: {enabled: true}}
+    podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}

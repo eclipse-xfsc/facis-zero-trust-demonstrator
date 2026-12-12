@@ -1,0 +1,9 @@
+# An entry principal that -callers does not admit: the -entry AuthorizationPolicy would widen it.
+# expect: connectorRoute.principal default/ztd-edge is not one of callers
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-other}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

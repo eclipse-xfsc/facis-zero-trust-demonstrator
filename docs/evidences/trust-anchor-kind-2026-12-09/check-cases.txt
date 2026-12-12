@@ -1,0 +1,32 @@
+ok    served: the document, over an entry that speaks TLS 1.3 only
+ok    served: one byte more than the release's document fails the bytes
+ok    served: an entry that also accepts TLS 1.2 fails the TLS line
+ok    served: the document as text/plain fails the answer
+ok    served: the document as application/did+json passes
+ok    served: a redirect to the document is not followed
+ok    served: a TLS 1.2 probe cut off during the handshake (the entry gone) is not a refusal, though curl exits 35 for it too
+ok    served: nothing listening fails all three lines
+ok    arguments: a flag without its value is a usage error
+ok    arguments: a DID with a dot segment is refused
+ok    arguments: a DID that ends in a colon is refused
+ok    arguments: --service-name without --tcr is a usage error
+ok    linked: an active, named entry in a verified list of a verified framework passes
+ok    linked: a framework whose DID configuration was not verified fails when that is required
+ok    linked: and passes when it is not required
+ok    linked: a trust-list credential that was not verified fails
+ok    linked: a suspended entry fails
+ok    linked: the DID listed as a connector fails when the service name is asked for
+ok    linked: and passes when it is not
+ok    linked: a list that does not name the DID fails
+ok    linked: a pointer that leads nowhere fails the pointers
+ok    linked: an answer for other pointers than the ones asked fails the pointers
+ok    linked: a second framework that does not list the DID fails, though the first does
+ok    linked: a second framework with an unverified credential fails, though the first lists the DID
+ok    linked: a second framework without a result fails
+ok    linked: a result with an error fails, though it lists the DID
+ok    linked: an error on another result fails
+ok    linked: pointers without results fail
+ok    linked: verified flags given as strings are not taken for true
+ok    linked: an answer that is not JSON fails
+ok    linked: a resolver that answers 500 fails
+31 cases, 0 failed

@@ -1,0 +1,5 @@
+# The trust-list tunnel only in the channel mode: in the direct mode `peer` is the peer entry's address outside
+# the cluster, and the read would leave the attested channel.
+# expect: egress.tunnel needs egress.channel.enabled
+egress:
+  tunnel: {enabled: true, authority: "tspa.example:443"}

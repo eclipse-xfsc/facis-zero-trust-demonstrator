@@ -1,0 +1,2 @@
+FACIS_IF01_BASE_URL=https://ztd-feed-bridge.ztd-observability.svc:8443
+NODE_EXTRA_CA_CERTS=/etc/ztd/if01-feed/ca.crt

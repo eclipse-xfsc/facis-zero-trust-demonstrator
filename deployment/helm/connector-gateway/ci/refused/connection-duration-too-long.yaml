@@ -1,0 +1,5 @@
+# A duration of more digits than any connection needs could wrap when summed into seconds and come out
+# short; it is refused instead.
+# expect: egress.peer.maxConnectionDuration must be a duration in m and s of at most four digits each
+egress:
+  peer: {maxConnectionDuration: "307445734561825862m"}

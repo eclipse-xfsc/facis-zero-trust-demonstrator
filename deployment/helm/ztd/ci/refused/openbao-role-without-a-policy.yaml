@@ -1,0 +1,3 @@
+# The zone key for OpenBao roles is checked here as the chart that takes it checks it.
+# expect: /openbaoKubernetesAuth/roles/0
+openbaoKubernetesAuth: {enabled: true, signingKeys: [], roles: [{name: r, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h}]}

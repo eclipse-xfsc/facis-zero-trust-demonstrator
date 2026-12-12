@@ -1,0 +1,10 @@
+HTTP/1.1 401 Unauthorized
+content-type: application/json
+x-facis-reason-code: TOK-MISSING
+x-request-id: c58c31127c2bc840a9c2ac8dab84ebcd
+content-length: 55
+date: Fri, 11 Dec 2026 14:42:36 GMT
+server: envoy
+x-envoy-upstream-service-time: 3
+
+{"error":"request_refused","reason_code":"TOK-MISSING"}

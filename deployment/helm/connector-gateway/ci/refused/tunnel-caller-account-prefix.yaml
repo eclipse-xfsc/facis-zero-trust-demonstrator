@@ -1,0 +1,11 @@
+# The tunnel's caller is one service account by its exact name: `ztd-*` in a mesh principal is every account of that prefix.
+# expect: egress.tunnel.caller: serviceAccount must be one service account's exact name
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    caller: {serviceAccount: "ztd-*"}

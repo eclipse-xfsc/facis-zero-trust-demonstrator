@@ -39,6 +39,12 @@ both dependencies answered.
 | `database.existingSecret` | none, required | Secret in the release namespace holding the connection URL under `database.secretKey` |
 | `database.secretKey` | `url` | Key of the connection URL in that Secret |
 | `openbao.address` | `http://ztd-openbao.ztd-mgmt.svc:8200` | The key-value store's base URL, `http(s)://host[:port]` without a path; the chart refuses anything else |
+| `openbao.auth.method` | `token` | `token`: runtime mode reads `runtime.openbaoTokenKey` from the credentials Secret. `kubernetes`: log in with a projected service-account token ([Secrets: Kubernetes auth](../../../docs/secrets.md#kubernetes-auth)) |
+| `runtime.credentialKeys` | `[]` | With `kubernetes`: the only keys of the credentials Secret mounted (the routes' files); the OpenBao token key is refused, so a static token left in the Secret never reaches the pod |
+| `openbao.auth.role` | `""` | The OpenBao role; required with `kubernetes` |
+| `openbao.auth.mount` | `kubernetes` | The auth mount |
+| `openbao.auth.audience` | `openbao` | The projected token's audience, bound by the role |
+| `openbao.auth.expirationSeconds` | `600` | The projected token's lifetime; the kubelet rotates it, 600 to 86400 |
 | `replicas` | `1` | Pods of the service |
 | `server.readinessTimeoutSeconds` | `2` | Budget of one `/readyz` evaluation; the probe's `timeoutSeconds` is this plus one |
 | `server.drainDelaySeconds` | `5` | On SIGTERM, how long `/readyz` answers 503 while the listeners stay open, so routing leaves the pod before it stops answering |
@@ -152,14 +158,27 @@ Public issuer keys can be included in the ConfigMap; use absolute paths below
 `/var/run/token-store/credentials`; do not put credentials in values or ConfigMaps.
 
 Runtime mode requires SPIRE identity and NetworkPolicy. It renders STRICT
-PeerAuthentication and enforces inbound `SANITIZE_SET` for XFCC, preserving other
-JSON `proxy.istio.io/config` fields. This annotation is a prerequisite, not proof
+PeerAuthentication; inbound `SANITIZE_SET` for XFCC is mesh-wide, set by the platform in
+`zone-policy` (`EnvoyFilter` `xfcc-sanitize-set`), and the chart refuses a
+`proxy.istio.io/config` in `podAnnotations` (`zone-policy` refuses it at admission in a
+plane namespace). That setting is a prerequisite, not proof
 of effective mesh configuration: verify the injected proxy and refuse forged XFCC
 before live use. `runtime.replayCallers` lists allowed SPIFFE service accounts;
-acquisition route callers remain in the acquisition configuration.
+acquisition route callers remain in the acquisition configuration. The mesh layer's rule for the
+same callers is `runtime.callers` with `trustDomain` (namespace and service account each): the
+AuthorizationPolicy `ztd-token-store-callers` admits them to `POST /internal/substitute` and
+`/internal/replay-check` on port 8080 and to `GET /readyz` there, which a caller's own readiness
+asks; none listed, none renders, and the mesh default deny refuses
+every caller. `runtime.retireCallers` (namespace and service account each, with `trustDomain`) is the
+scenario-hook runner: the store's own list for `POST /internal/retire` (`TOKEN_STORE_RETIRE_CALLERS`)
+and a rule in the same policy admitting it to that path only. When the database runs in the mesh, `database.mesh.selector` (its pod labels) and
+`database.mesh.port` render `ztd-token-store-database`, admitting the store's two accounts and
+`database.mesh.callers` (the connector) to that port.
 
 Configure explicit ingress peers and egress rules for PostgreSQL, OpenBao,
-Connector and mesh control traffic. DNS allows both service port 53 and Gardener's
+Connector and mesh control traffic, and for the verification service of every
+route that uses the presentation hook: egress is denied by default, and without
+that rule each acquisition of such a route ends without an outcome. DNS allows both service port 53 and Gardener's
 translated port 8053. Set `networkPolicy.schemaEgress` to the schema Jobs' database peers. A separate
 egress-only NetworkPolicy hook is created one weight before migrate/drop Jobs;
 it permits DNS and, in runtime mode, istiod TCP 15012 in
@@ -177,7 +196,8 @@ slice; do not leave a token endpoint exposed while removing its identity control
 version and thumbprint. Before a runtime-mode install, register it with the operator's token:
 `token-store keys ensure` (from the image, with the same flags as `acquire`); the service's own
 token then needs only `read` on `transit/keys/<signing_key>`, `update` on
-`transit/sign/<signing_key>` and its KV prefix. Without that step the service creates the key at
+`transit/sign/<signing_key>` and its KV prefix, and, for a route whose holder is of kind `transit`,
+`read` on `<transit_mount>/keys/<transit_key>` and `update` on `<transit_mount>/sign/<transit_key>`. Without that step the service creates the key at
 startup, which needs `update` on the key path. `token-store keys rotate` moves to the next version
 and retires the previous one with its tokens in one transaction, then raises transit's signing
 floor; `keys status` lists the versions, transit's latest and the floor. The two policies, the
@@ -195,7 +215,17 @@ OpenBao policy must permit only the selected prefix.
 The acquisition ConfigMap is mounted in full at `/etc/token-store`, including
 public issuer key files referenced by `trusted_issuers[].public_key_file`.
 `runtime.configKey` selects its acquisition JSON file. Keep private fixture keys
-and client secrets in the credentials Secret, never this ConfigMap. Configure
+and client secrets in the credentials Secret, never this ConfigMap. The same
+holds for a route's presentation hook (`verification_outcomes.holder`): the
+credential it presents and its holder key (for example `holder-credential.sd-jwt`
+and `holder-key.pem`) are keys of the credentials Secret, referenced by their
+paths below `/var/run/token-store/credentials`. They are read at every
+presentation, so a credential replaced in the Secret is used without a restart. A
+holder of kind `transit` has no key file: its key is the wallet's transit key
+(`transit_mount`, `transit_key`), which stays in OpenBao, and the store's OpenBao
+policy then also needs `read` on `<transit_mount>/keys/<transit_key>` and `update`
+on `<transit_mount>/sign/<transit_key>`, nothing else in that engine
+([docs/token-store.md](../../../docs/token-store.md#presentation-hook)). Configure
 `connector_signing_key` with the issuer's transit key name; the optional name check rejects equality with the store's `signing_key`.
 Readiness independently compares the public key material against every route
 Connector JWKS, and fails closed on overlap or unavailable keys. These roles need separate

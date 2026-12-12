@@ -1,7 +1,7 @@
 # Release `spire` of the zone: the SPIRE server, the agents, the SPIFFE CSI driver and the SPIRE
 # controller-manager, installed as the upstream chart ships it.
 #   chart repository  https://spiffe.github.io/helm-charts-hardened/
-#   chart             spire 0.30.2 (SPIRE v1.15.3)
+#   chart             spire 0.30.4 (SPIRE v1.15.5)
 #   namespace         spire-system (created by the umbrella chart, never by this release)
 # Pinned in scripts/install-zone/install.sh and docs/dependencies.md. Every value set here is
 # listed with its reason in README.md next to this file. Values marked "zone fact" are filled by
@@ -10,7 +10,7 @@
 # Images: every image the release runs is pinned by tag and digest (the multi-arch index digest of
 # that tag, read from its registry), in the `tag` value as "<tag>@sha256:<digest>", which the chart
 # renders as <registry>/<repository>:<tag>@sha256:<digest>. The tags are the chart's own defaults
-# for 0.30.2; an upgrade of the chart re-reads every digest (docs/dependencies.md).
+# for 0.30.4; an upgrade of the chart re-reads every digest (docs/dependencies.md).
 global:
   spire:
     trustDomain: ""            # zone fact: zone.trustDomain (required)
@@ -28,9 +28,21 @@ global:
       commonName: ""           # zone fact: zone.trustDomain (required)
 
 spire-server:
+  # The key of the server's X.509 CA and of its JWT signing keys. The chart's default is a
+  # short RSA key, below the cryptographic baseline (docs/crypto-baseline.md).
+  caKeyType: ec-p256
+  # The server's listener refuses every TLS version below 1.3 (ADR 005, docs/adr/tdr-decisions.md); its
+  # default minimum is TLS 1.2. SPIRE has a plain setting for it (tls_config.min_tls_version), which this
+  # chart does not render. The option it does render requires a post-quantum hybrid key exchange, which
+  # exists in TLS 1.3 only, and raises the minimum with it. The agents offer it by default. Before SPIRE
+  # v1.15.4 the server ignores the option on this listener. The chart writes the block's four other keys
+  # at the server's own defaults.
+  experimental:
+    enabled: true
+    requirePQKEM: true
   # The datastore stays the chart's SQLite on the server's volume, one replica.
   image:
-    tag: "1.15.3@sha256:4082f30d3e0ddc4000a171392c4ea174345ee44d161ee917c70b97b2ecfba141"
+    tag: "1.15.5@sha256:584a9c5cc95b9457f5033e7e4488d603fffe5ec48a80c4dba14b05c5e1c2c384"
   chown:
     image:                     # the init container that fixes the datastore volume's ownership
       tag: "1.37.0-uclibc@sha256:31b72538c3019a20336b04c4cebcd47c36511d0b45aa76666804c2845055bbd3"
@@ -54,7 +66,9 @@ spire-server:
   controllerManager:
     enabled: true              # reconciles the ClusterSPIFFEID of the zone-policy release
     image:
-      tag: "0.7.0@sha256:d7b9e710f5428ea25daa35a07083fe517ed70c23df902d21c54a0f444455a84b"
+      tag: "0.8.0@sha256:19e418e9d7f23fe82cbabccdc3e71861590f69a1fa8451bfdb267d7371b2b73e"
+    tlsConfig:
+      minTLSVersion: VersionTLS13   # its webhook; the default minimum is TLS 1.2
     identities:
       clusterSPIFFEIDs:
         # The chart's own registrations are switched off: the zone's one registration, by
@@ -74,7 +88,7 @@ spire-agent:
   # host's loopback and no kubelet opening exists. The umbrella opens the server to the agents by
   # node entity (networkPolicy.identityServer).
   image:
-    tag: "1.15.3@sha256:41b0dcd8b258a69db9e2768292a060766fb76fd866e4bc925849981ea1b825ff"
+    tag: "1.15.5@sha256:3652c732b0f0d36f4dd78394230a1b1cd0ddcc29548a46c67a996b1a78c14481"
   hostNetwork: auto
   kubeletAddress:
     mode: auto

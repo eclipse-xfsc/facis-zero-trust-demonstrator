@@ -1,0 +1,49 @@
+time="2026-11-30T19:58:38Z" level=warning msg="UNSAFE: Verification of EK certificate chain turned off via config"
+time="2026-11-30T19:58:38Z" level=info msg="OMSP not configured, OMSP requests will not be served"
+time="2026-11-30T19:58:38Z" level=info msg="Running estserver from working directory /"
+time="2026-11-30T19:58:38Z" level=debug msg="Using the following configuration:"
+time="2026-11-30T19:58:38Z" level=debug msg="\tEST server address  : 0.0.0.0:9000"
+time="2026-11-30T19:58:38Z" level=debug msg="\tEST CA key file     : /etc/estserver/tls/tls.key"
+time="2026-11-30T19:58:38Z" level=debug msg="\tEST CA cert chain   : /etc/estserver/tls/tls.crt"
+time="2026-11-30T19:58:38Z" level=debug msg="\tTLS Key File        : /etc/estserver/tls/tls.key"
+time="2026-11-30T19:58:38Z" level=debug msg="\tTLS CA cert chain   : /etc/estserver/tls/tls.crt"
+time="2026-11-30T19:58:38Z" level=debug msg="\tTrusted root CAs    : /etc/estserver/tls/tls.crt"
+time="2026-11-30T19:58:38Z" level=debug msg="\tFolders to be served: /srv/metadata-signed"
+time="2026-11-30T19:58:38Z" level=debug msg="\tVerify EK Cert      : false"
+time="2026-11-30T19:58:38Z" level=debug msg="\tTPM EK DB           : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tVCEK Cache Folder   : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tLog Level           : debug"
+time="2026-11-30T19:58:38Z" level=debug msg="\tAuth Methods        : token"
+time="2026-11-30T19:58:38Z" level=debug msg="\tToken Path          : /var/estserver/tokens"
+time="2026-11-30T19:58:38Z" level=debug msg="\tPublish Results     : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tPublish OCSF        : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tPublish Network     : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tPublish File        : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tPublish Token       : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tOMSP folder         : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tOMSP Key File       : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tOMSP CA cert chain  : "
+time="2026-11-30T19:58:38Z" level=debug msg="\tOMSP URL            : "
+time="2026-11-30T19:58:38Z" level=info msg="Starting EST server.."
+time="2026-11-30T19:58:38Z" level=debug msg="Serving Directory: /srv/metadata-signed"
+time="2026-11-30T19:58:38Z" level=info msg="Waiting for EST requests on 0.0.0.0:9000 (https)"
+2026/11/30 19:58:39 http: TLS handshake error from 127.0.0.6:39301: EOF
+time="2026-11-30T19:58:46Z" level=debug msg="Received request: GET /metadata-signed/manifest.json from 127.0.0.6:39103"
+time="2026-11-30T19:58:46Z" level=debug msg="Received request: GET /metadata-signed/ from 127.0.0.6:33295"
+time="2026-11-30T19:58:46Z" level=debug msg="Received request: GET /metadata-signed/image-description.json from 127.0.0.6:33295"
+time="2026-11-30T19:58:46Z" level=debug msg="Received request: GET /metadata-signed/manifest.json from 127.0.0.6:33295"
+2026/11/30 19:58:49 http: TLS handshake error from 127.0.0.6:36777: EOF
+2026/11/30 19:58:59 http: TLS handshake error from 127.0.0.6:55443: EOF
+2026/11/30 19:59:09 http: TLS handshake error from 127.0.0.6:42781: EOF
+2026/11/30 19:59:19 http: TLS handshake error from 127.0.0.6:47599: EOF
+2026/11/30 19:59:29 http: TLS handshake error from 127.0.0.6:59731: EOF
+2026/11/30 19:59:39 http: TLS handshake error from 127.0.0.6:48657: EOF
+2026/11/30 19:59:49 http: TLS handshake error from 127.0.0.6:48635: EOF
+2026/11/30 19:59:59 http: TLS handshake error from 127.0.0.6:55683: EOF
+2026/11/30 20:00:09 http: TLS handshake error from 127.0.0.6:58643: EOF
+2026/11/30 20:00:19 http: TLS handshake error from 127.0.0.6:54235: EOF
+2026/11/30 20:00:29 http: TLS handshake error from 127.0.0.6:46781: EOF
+2026/11/30 20:00:39 http: TLS handshake error from 127.0.0.6:57321: EOF
+2026/11/30 20:00:49 http: TLS handshake error from 127.0.0.6:43999: EOF
+2026/11/30 20:00:59 http: TLS handshake error from 127.0.0.6:35325: EOF
+2026/11/30 20:01:09 http: TLS handshake error from 127.0.0.6:37397: EOF
