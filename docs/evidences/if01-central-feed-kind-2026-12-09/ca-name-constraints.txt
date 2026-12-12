@@ -1,0 +1,7 @@
+X509v3 Name Constraints: critical
+    Permitted:
+      DNS:ztd-feed-bridge.ztd-observability.svc
+      DNS:ztd-feed-bridge.ztd-observability.svc.cluster.local
+    Excluded:
+      IP:0.0.0.0/0.0.0.0
+      IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0

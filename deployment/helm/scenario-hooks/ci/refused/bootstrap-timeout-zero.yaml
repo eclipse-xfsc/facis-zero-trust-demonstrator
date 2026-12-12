@@ -1,0 +1,3 @@
+# A zero wait: observe-bootstrap would give up at once, and the process refuses it.
+# expect: bootstrapTimeout must be a positive duration
+bootstrapTimeout: 0s

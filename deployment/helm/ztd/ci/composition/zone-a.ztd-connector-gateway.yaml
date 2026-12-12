@@ -1,0 +1,20 @@
+# The composition's zone A: the Connector's zone gateway (deployment/helm/connector-gateway) in its
+# channel mode, installed in atlsGateway.namespace of zone-a.yaml, with the trust-list tunnel whose one
+# caller is the zone's entry ztd-edge. Render-only.
+trustDomain: kind.facis-ztd.local
+egress:
+  enabled: true
+  callers:
+    - { serviceAccount: ztd-participant, podSelector: { app.kubernetes.io/name: ztd-participant } }
+  channel: {enabled: true}
+  peer:
+    name: zone-b
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+    clientTlsSecret: ztd-connector-gateway-client-tls
+    caCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+  tunnel:
+    enabled: true
+    authority: tspa.facis.cloud:443

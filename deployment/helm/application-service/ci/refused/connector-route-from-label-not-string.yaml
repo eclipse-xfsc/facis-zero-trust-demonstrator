@@ -1,0 +1,9 @@
+# A matchLabels value that is not a string (YAML reads true as a boolean).
+# expect: connectorRoute.from.podSelector.matchLabels mesh must be a string
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {mesh: true}}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

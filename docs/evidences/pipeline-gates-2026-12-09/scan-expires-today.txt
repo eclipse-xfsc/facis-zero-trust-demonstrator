@@ -1,0 +1,19 @@
+2026-12-09T20:54:59Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-09T20:54:59Z	INFO	[secret] Secret scanning is enabled
+2026-12-09T20:54:59Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-09T20:54:59Z	INFO	[secret] Please see https://trivy.dev/docs/v0.74/guide/scanner/secret#recommendation for faster secret detection
+2026-12-09T20:54:59Z	INFO	Number of language-specific files	num=0
+2026-12-09T20:54:59Z	WARN	[report] Supported files for scanner(s) not found.	scanners=[vuln]
+2026-12-09T20:54:59Z	INFO	[report] No issues detected with scanner(s).	scanners=[secret]
+
+Report Summary
+
+┌────────┬──────┬─────────────────┬─────────┐
+│ Target │ Type │ Vulnerabilities │ Secrets │
+├────────┼──────┼─────────────────┼─────────┤
+│   -    │  -   │        -        │    -    │
+└────────┴──────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+

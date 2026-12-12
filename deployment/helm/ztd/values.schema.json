@@ -2,57 +2,418 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ztd umbrella chart values",
   "type": "object",
-  "required": ["zone", "planes", "mesh", "cni", "networkPolicy", "allowMatrix", "verification"],
+  "required": [
+    "zone",
+    "planes",
+    "mesh",
+    "cni",
+    "networkPolicy",
+    "allowMatrix",
+    "verification"
+  ],
   "properties": {
+    "guard": {
+      "type": "object",
+      "description": "The namespace guard release (deployment/helm/guard), installed by the installer when install is true; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "install": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "namespace": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "estserver": {
+      "type": "object",
+      "description": "The zone's enrolment server release (deployment/helm/estserver, CMC's estserver), installed by the installer into the attester's namespace before the attester when install is true; it serves the attester its signed reference metadata. The umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "install": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "namespace": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cmcd": {
+      "type": "object",
+      "description": "The zone's attester release (deployment/helm/cmcd, CMC's cmcd), installed by the installer into the management plane when install is true; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "install": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "namespace": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "demonstrator": {
+      "type": "object",
+      "description": "The demonstrator issuer and its one seeded credential, shared by the status-list, verification-service, seed-credential and scenario-hooks releases so they cannot diverge (docs/scenario-hooks.md). The installer derives the canonical status-list URI from it; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "issuer": { "type": "string", "pattern": "^(https://.+)?$" },
+        "signingKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]*$" },
+        "keyVersion": { "type": "integer", "minimum": 1 },
+        "profile": { "type": "string" },
+        "route": { "type": "string" },
+        "statusList": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "pattern": "^[a-z0-9-]*$" },
+            "size": { "type": "integer", "minimum": 1 },
+            "index": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "statusList": {
+      "type": "object",
+      "description": "The status-list release (deployment/helm/status-list), installed by the installer into the management plane when install is true, before the verification service; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "verificationService": {
+      "type": "object",
+      "description": "The verification service release (deployment/helm/verification-service), installed by the installer into the management plane when install is true; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "seedCredential": {
+      "type": "object",
+      "description": "The seeded-credential provisioning release (deployment/helm/seed-credential, a Job), installed by the installer into the management plane when install is true, after the status list; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "scenarioHooks": {
+      "type": "object",
+      "description": "The scenario-hook runner release (deployment/helm/scenario-hooks), installed by the installer into the data plane when install is true, last; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "atlsGateway": {
+      "type": "object",
+      "description": "The attested-channel gateway release (deployment/helm/atls-gateway), installed by the installer into the data plane when install is true; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "install": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "namespace": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "tcr": {
+      "type": "object",
+      "description": "The zone's TRAIN Trust Content Resolver release (deployment/helm/tcr), installed by the installer into the management plane before the attested-channel gateway when install is true; the gateway's train check asks it over the lane atls-gateway-to-tcr. The umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "install": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "namespace": {
+            "minLength": 1
+          }
+        }
+      }
+    },
     "zone": {
       "type": "object",
       "description": "Recorded per zone from the cluster baseline; no defaults on purpose.",
-      "required": ["name", "kubernetesVersion", "storageClass", "loadBalancer"],
+      "required": [
+        "name",
+        "kubernetesVersion",
+        "storageClass",
+        "loadBalancer"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
-        "kubernetesVersion": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+" },
-        "storageClass": { "type": "string", "minLength": 1 },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "kubernetesVersion": {
+          "type": "string",
+          "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+"
+        },
+        "storageClass": {
+          "type": "string",
+          "minLength": 1
+        },
         "trustDomain": {
           "type": "string",
           "description": "The zone's SPIFFE trust domain, a name under the DNS zone delegated to the trust framework, one per zone; required (non-empty) whenever mesh.mode is not none.",
           "maxLength": 255,
           "pattern": "^$|^[a-z0-9]([-a-z0-9_]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9_]*[a-z0-9])?)*$"
         },
-        "role": { "type": "string", "enum": ["participant", "demonstrator"], "description": "participant (a zone: planes, mesh, identity path, collectors) or demonstrator (the demonstrator cluster: the central observability backends only); scripts/install-zone/install.sh chooses the releases by it" },
+        "role": {
+          "type": "string",
+          "enum": [
+            "participant",
+            "demonstrator"
+          ],
+          "description": "participant (a zone: planes, mesh, identity path, collectors) or demonstrator (the demonstrator cluster: the central observability backends, and with mesh.mode ambient (ADR-0018) also the planes of the ambient mesh; mesh.mode none or ambient, never sidecar); scripts/install-zone/install.sh chooses the releases by it"
+        },
         "loadBalancer": {
           "type": "object",
-          "required": ["type"],
-          "properties": { "type": { "type": "string", "enum": ["cloud", "metallb", "none"] } }
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "cloud",
+                "metallb",
+                "none"
+              ]
+            }
+          }
         }
       }
     },
     "planes": {
       "type": "object",
-      "required": ["management", "data"],
+      "required": [
+        "management",
+        "data"
+      ],
       "properties": {
-        "management": { "$ref": "#/$defs/plane" },
-        "data": { "$ref": "#/$defs/plane" },
+        "management": {
+          "$ref": "#/$defs/plane"
+        },
+        "data": {
+          "$ref": "#/$defs/plane"
+        },
         "extra": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "plane"],
+            "required": [
+              "name",
+              "plane"
+            ],
             "properties": {
-              "name": { "$ref": "#/$defs/namespaceName" },
-              "plane": { "type": "string", "enum": ["management", "data"] },
-              "mesh": { "type": "boolean", "description": "false leaves out the mesh label (control-plane namespaces); default true" }
+              "name": {
+                "$ref": "#/$defs/namespaceName"
+              },
+              "plane": {
+                "type": "string",
+                "enum": [
+                  "management",
+                  "data"
+                ]
+              },
+              "mesh": {
+                "type": "boolean",
+                "description": "false leaves out the mesh label (control-plane namespaces); default true"
+              },
+              "tenant": {
+                "type": "boolean",
+                "description": "a tenant's namespace (ZT-53): a meshed data-plane entry that admission.enforceDataPlane labels for admission control like planes.data.namespace; default false"
+              }
             }
           }
         },
-        "namespaceLabels": { "type": "object", "additionalProperties": { "type": "string" }, "description": "labels the cluster's provider asks of the namespaces it should leave alone, set on every namespace the umbrella creates; never the plane or the mesh label" }
+        "namespaceLabels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "labels the cluster's provider asks of the namespaces it should leave alone, set on every namespace the umbrella creates; never the plane, the mesh or the admission label"
+        }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enforceDataPlane": {
+          "type": "boolean",
+          "description": "label the data-plane namespace (planes.data.namespace) and every planes.extra entry with tenant: true facis.ztd/admission-proof=true, putting them under the Gatekeeper image policy; default false"
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "keep": {
+              "type": "boolean",
+              "description": "mark the policy objects helm.sh/resource-policy: keep, the first step of handing them to Argo CD; default false"
+            },
+            "managedBy": {
+              "type": "string",
+              "enum": [
+                "helm",
+                "argocd"
+              ],
+              "description": "who owns the admission policy objects: the admission release (helm) or an Argo CD on the cluster (argocd, the release renders none of them); default helm"
+            }
+          }
+        },
+        "install": {
+          "type": "boolean",
+          "description": "the zone installer installs and upgrades the admission stack from this chart, as release gatekeeper in gatekeeper-system; default false"
+        }
+      }
+    },
+    "admissionPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "templates": {
+          "type": "boolean",
+          "description": "admission release only: the constraint templates and the exemptions"
+        },
+        "constraints": {
+          "type": "boolean",
+          "description": "admission release only: the four constraints; needs the CRDs Gatekeeper generates from the templates"
+        }
       }
     },
     "mesh": {
       "type": "object",
-      "required": ["mode"],
+      "required": [
+        "mode"
+      ],
       "properties": {
-        "mode": { "type": "string", "enum": ["ambient", "sidecar", "none"] },
-        "revision": { "type": "string" }
+        "mode": {
+          "type": "string",
+          "enum": [
+            "ambient",
+            "sidecar",
+            "none"
+          ]
+        },
+        "revision": {
+          "type": "string"
+        },
+        "namespaceProxyImages": {
+          "type": "object",
+          "description": "Namespace -> injected proxy image by digest, admitted by zone-policy in that namespace only",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?@sha256:[a-f0-9]{64}$"
+          }
+        }
       }
     },
     "cni": {
@@ -61,69 +422,180 @@
         "cilium": {
           "type": "object",
           "properties": {
-            "enabled": { "type": "boolean" },
+            "enabled": {
+              "type": "boolean"
+            },
             "version": {
               "type": "string",
               "description": "The Cilium version the zone is verified against, bare major.minor.patch as read off the cilium DaemonSet's image tag; required whenever cni.cilium.enabled is true. The mesh identity proof fails when the running Cilium differs.",
               "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
             }
           },
-          "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
-          "then": { "required": ["version"] }
-        }
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          },
+          "then": {
+            "required": [
+              "version"
+            ]
+          }
+        },
+        "derogation": { "type": "string", "enum": ["", "calico-ambient"], "description": "The declared CNI derogation (ADR-0018): calico-ambient lets mesh.mode ambient render without Cilium, with plain NetworkPolicy openings; empty declares none" }
       }
     },
     "networkPolicy": {
       "type": "object",
       "properties": {
-        "defaultDeny": { "type": "boolean" },
-        "intraPlane": { "type": "boolean" },
+        "defaultDeny": {
+          "type": "boolean"
+        },
+        "intraPlane": {
+          "type": "boolean"
+        },
         "dns": {
           "type": "object",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "namespace": { "$ref": "#/$defs/namespaceName" },
-            "podSelector": { "type": "object" },
-            "ports": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1, "maximum": 65535 }, "description": "the port the resolver pods listen on (the targetPort of the DNS Service), UDP and TCP" }
+            "enabled": {
+              "type": "boolean"
+            },
+            "namespace": {
+              "$ref": "#/$defs/namespaceName"
+            },
+            "podSelector": {
+              "type": "object"
+            },
+            "ports": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "description": "the port the resolver pods listen on (the targetPort of the DNS Service), UDP and TCP"
+            }
           }
         },
         "kubeApi": {
           "type": "object",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "cidrs": { "type": "array", "items": { "type": "string" } },
-            "ports": { "type": "array", "items": { "type": "integer" } }
+            "enabled": {
+              "type": "boolean"
+            },
+            "cidrs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ports": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
           }
         },
         "meshControlPlane": {
           "type": "object",
-          "description": "Declared opening: sidecars of every meshed plane namespace -> istiod on the xDS port.",
+          "description": "Declared opening: the xDS clients -> istiod on the xDS port: the sidecars of every meshed plane namespace, or, under cni.derogation calico-ambient, the ztunnel pods.",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "namespace": { "$ref": "#/$defs/namespaceName" },
-            "podSelector": { "$ref": "#/$defs/labels" },
-            "port": { "$ref": "#/$defs/port" }
+            "enabled": {
+              "type": "boolean"
+            },
+            "namespace": {
+              "$ref": "#/$defs/namespaceName"
+            },
+            "podSelector": {
+              "$ref": "#/$defs/labels"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            }
           },
-          "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
-          "then": { "required": ["namespace", "podSelector", "port"] }
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          },
+          "then": {
+            "required": [
+              "namespace",
+              "podSelector",
+              "port"
+            ]
+          }
         },
         "controlPlaneWebhooks": {
           "type": "object",
           "description": "Declared opening: the API server (entities kube-apiserver, host, remote-node) -> the control planes' admission webhooks.",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "fromEntities": { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["kube-apiserver", "host", "remote-node"] } },
-            "fromEndpoints": { "type": "array", "description": "Cilium endpoint selectors (matchLabels, with k8s:io.kubernetes.pod.namespace) of the pods through which the provider's API server reaches in-cluster webhooks, such as Gardener's vpn-shoot; a zone fact, empty by default; never an address", "items": { "type": "object", "minProperties": 2, "required": ["k8s:io.kubernetes.pod.namespace"], "additionalProperties": { "type": "string" } } },
+            "enabled": {
+              "type": "boolean"
+            },
+            "fromEntities": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "kube-apiserver",
+                  "host",
+                  "remote-node"
+                ]
+              }
+            },
+            "fromPods": { "type": "array", "description": "Without Cilium, under cni.derogation calico-ambient: the provider's pods through which the API server reaches in-cluster webhooks, by namespace and labels (demonstrator cluster: kube-system, k8s-app=konnectivity-agent); a zone fact; never an address", "items": { "type": "object", "required": ["namespace", "podSelector"], "additionalProperties": false, "properties": { "namespace": { "$ref": "#/$defs/namespaceName" }, "podSelector": { "$ref": "#/$defs/labels" } } } },
+            "fromEndpoints": {
+              "type": "array",
+              "description": "Cilium endpoint selectors (matchLabels, with k8s:io.kubernetes.pod.namespace) of the pods through which the provider's API server reaches in-cluster webhooks, such as Gardener's vpn-shoot; a zone fact, empty by default; never an address",
+              "items": {
+                "type": "object",
+                "minProperties": 2,
+                "required": [
+                  "k8s:io.kubernetes.pod.namespace"
+                ],
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
             "targets": {
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["name", "namespace", "podSelector", "port"],
+                "required": [
+                  "name",
+                  "namespace",
+                  "podSelector",
+                  "port"
+                ],
                 "properties": {
-                  "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-                  "namespace": { "$ref": "#/$defs/namespaceName" },
-                  "podSelector": { "$ref": "#/$defs/labels" },
-                  "port": { "$ref": "#/$defs/port" }
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$"
+                  },
+                  "namespace": {
+                    "$ref": "#/$defs/namespaceName"
+                  },
+                  "podSelector": {
+                    "$ref": "#/$defs/labels"
+                  },
+                  "port": {
+                    "$ref": "#/$defs/port"
+                  }
                 }
               }
             }
@@ -133,27 +605,106 @@
           "type": "object",
           "description": "Declared opening: the host-networked SPIRE agents (entities host, remote-node) -> the SPIRE server.",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "namespace": { "$ref": "#/$defs/namespaceName" },
-            "podSelector": { "$ref": "#/$defs/labels" },
-            "port": { "$ref": "#/$defs/port" },
-            "fromEntities": { "type": "array", "minItems": 1, "items": { "type": "string", "enum": ["host", "remote-node"] } }
+            "enabled": {
+              "type": "boolean"
+            },
+            "namespace": {
+              "$ref": "#/$defs/namespaceName"
+            },
+            "podSelector": {
+              "$ref": "#/$defs/labels"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            },
+            "fromEntities": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "host",
+                  "remote-node"
+                ]
+              }
+            }
           },
-          "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
-          "then": { "required": ["namespace", "podSelector", "port", "fromEntities"] }
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          },
+          "then": {
+            "required": [
+              "namespace",
+              "podSelector",
+              "port",
+              "fromEntities"
+            ]
+          }
         },
         "observabilityScrape": {
           "type": "object",
           "description": "Declared opening: the zone gateway -> the SPIRE server's and the controller-manager's metrics ports, and a Service on those ports.",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "namespace": { "$ref": "#/$defs/namespaceName" },
-            "podSelector": { "$ref": "#/$defs/labels" },
-            "service": { "$ref": "#/$defs/namespaceName" },
-            "ports": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["name", "port"], "additionalProperties": false, "properties": { "name": { "type": "string", "pattern": "^[a-z0-9-]+$", "maxLength": 15 }, "port": { "$ref": "#/$defs/port" } } } }
+            "enabled": {
+              "type": "boolean"
+            },
+            "namespace": {
+              "$ref": "#/$defs/namespaceName"
+            },
+            "podSelector": {
+              "$ref": "#/$defs/labels"
+            },
+            "service": {
+              "$ref": "#/$defs/namespaceName"
+            },
+            "ports": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "port"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$",
+                    "maxLength": 15
+                  },
+                  "port": {
+                    "$ref": "#/$defs/port"
+                  }
+                }
+              }
+            }
           },
-          "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
-          "then": { "required": ["namespace", "podSelector", "service", "ports"] }
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          },
+          "then": {
+            "required": [
+              "namespace",
+              "podSelector",
+              "service",
+              "ports"
+            ]
+          }
         }
       }
     },
@@ -162,15 +713,44 @@
       "description": "The data plane -> management plane rows: a network-policy lane here, an allow rule by SPIFFE identity in zone-policy.",
       "items": {
         "type": "object",
-        "required": ["name", "from", "to", "l7Owner"],
+        "required": [
+          "name",
+          "from",
+          "to",
+          "l7Owner"
+        ],
         "properties": {
-          "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-          "from": { "allOf": [{ "$ref": "#/$defs/endpoint" }, { "$ref": "#/$defs/sourceAccount" }] },
-          "to": { "$ref": "#/$defs/endpoint" },
-          "enforcedBy": { "type": "string", "enum": ["mesh", "networkPolicy", "both"] },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/endpoint"
+              },
+              {
+                "$ref": "#/$defs/sourceAccount"
+              }
+            ]
+          },
+          "to": {
+            "$ref": "#/$defs/endpoint"
+          },
+          "enforcedBy": {
+            "type": "string",
+            "enum": [
+              "mesh",
+              "networkPolicy",
+              "both"
+            ]
+          },
           "l7Owner": {
             "type": "string",
-            "enum": ["sidecar", "none"],
+            "enum": [
+              "sidecar",
+              "none"
+            ],
             "description": "The single L7 enforcement owner of the row's path: sidecar (the destination's Envoy sidecar) or none (no component takes an L7 decision). Never cilium: under the mesh-wide STRICT mTLS Cilium sees only ciphertext on the path."
           }
         }
@@ -181,21 +761,47 @@
       "description": "Pairs inside one plane namespace between components of different releases: an allow rule by SPIFFE identity in zone-policy, nothing at the network layer (open inside a plane namespace).",
       "items": {
         "type": "object",
-        "required": ["name", "from", "to"],
+        "required": [
+          "name",
+          "from",
+          "to"
+        ],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-          "from": { "allOf": [{ "$ref": "#/$defs/endpoint" }, { "$ref": "#/$defs/sourceAccount" }] },
-          "to": { "$ref": "#/$defs/endpoint" }
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/endpoint"
+              },
+              {
+                "$ref": "#/$defs/sourceAccount"
+              }
+            ]
+          },
+          "to": {
+            "$ref": "#/$defs/endpoint"
+          }
         }
       }
     },
     "verification": {
       "type": "object",
-      "required": ["enabled", "image"],
+      "required": [
+        "enabled",
+        "image"
+      ],
       "properties": {
-        "enabled": { "type": "boolean" },
-        "image": { "type": "string", "pattern": "@sha256:[0-9a-f]{64}$" }
+        "enabled": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "pattern": "@sha256:[0-9a-f]{64}$"
+        }
       }
     },
     "openbao": {
@@ -213,26 +819,66 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "address": { "type": "string", "pattern": "^$|^[0-9]{1,3}(\\.[0-9]{1,3}){3}/32$", "description": "the entry's address as a /32 CIDR; empty until the demonstrator cluster's entry is known" },
-            "port": { "$ref": "#/$defs/port" },
-            "serverName": { "type": "string", "minLength": 1 },
-            "transport": { "type": "string", "enum": ["contingency-public-transit", "cug", "in-cluster"] },
+            "address": {
+              "type": "string",
+              "pattern": "^$|^[0-9]{1,3}(\\.[0-9]{1,3}){3}/32$",
+              "description": "the entry's address as a /32 CIDR; empty until the demonstrator cluster's entry is known"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            },
+            "serverName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "transport": {
+              "type": "string",
+              "enum": [
+                "contingency-public-transit",
+                "cug",
+                "in-cluster"
+              ]
+            },
             "inCluster": {
               "type": "object",
               "description": "kind only: the entry as a pod of the same cluster",
               "additionalProperties": false,
               "properties": {
-                "namespace": { "$ref": "#/$defs/namespaceName" },
-                "podSelector": { "$ref": "#/$defs/labels" },
-                "host": { "type": "string", "minLength": 1 }
+                "namespace": {
+                  "$ref": "#/$defs/namespaceName"
+                },
+                "podSelector": {
+                  "$ref": "#/$defs/labels"
+                },
+                "host": {
+                  "type": "string",
+                  "minLength": 1
+                }
               },
-              "dependentRequired": { "namespace": ["podSelector", "host"] }
+              "dependentRequired": {
+                "namespace": [
+                  "podSelector",
+                  "host"
+                ]
+              }
             }
           }
         },
-        "gateway": { "type": "object", "properties": { "podSelector": { "$ref": "#/$defs/labels" } } },
-        "revocationStatusListUrl": { "type": "string", "pattern": "^$|^https?://" },
-        "clientSecret": { "$ref": "#/$defs/namespaceName" }
+        "gateway": {
+          "type": "object",
+          "properties": {
+            "podSelector": {
+              "$ref": "#/$defs/labels"
+            }
+          }
+        },
+        "revocationStatusListUrl": {
+          "type": "string",
+          "pattern": "^$|^https?://"
+        },
+        "clientSecret": {
+          "$ref": "#/$defs/namespaceName"
+        }
       }
     },
     "observabilityBackends": {
@@ -240,29 +886,81 @@
       "description": "Demonstrator role: the namespace of the central backends, the entry's listeners and sources, and Prometheus's retention.",
       "additionalProperties": false,
       "properties": {
-        "namespace": { "$ref": "#/$defs/namespaceName" },
+        "namespace": {
+          "$ref": "#/$defs/namespaceName"
+        },
         "entry": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "podSelector": { "$ref": "#/$defs/labels" },
-            "serverName": { "type": "string", "minLength": 1 },
-            "zones": { "type": "array", "items": { "type": "object", "required": ["name", "port"], "additionalProperties": false, "properties": { "name": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "port": { "$ref": "#/$defs/port" } } } },
-            "sourceRanges": { "type": "array", "items": { "type": "string", "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/[0-9]{1,2}$" } },
+            "podSelector": {
+              "$ref": "#/$defs/labels"
+            },
+            "serverName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "zones": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "port"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$"
+                  },
+                  "port": {
+                    "$ref": "#/$defs/port"
+                  }
+                }
+              }
+            },
+            "sourceRanges": { "type": "array", "description": "the zones' egress addresses, IPv4 CIDRs of prefix /16 to /32: never 0.0.0.0/0 or another range wider than /16 (the entry's listeners and its LoadBalancer open to them; scripts/ci/check-policy-addresses.sh holds the same bound)", "items": { "type": "string", "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/(1[6-9]|2[0-9]|3[0-2])$" } },
             "inClusterSources": {
               "type": "object",
               "description": "kind only: the zone gateway's namespaces and the node collectors' entities in the same cluster",
               "additionalProperties": false,
               "properties": {
-                "namespaces": { "type": "array", "items": { "$ref": "#/$defs/namespaceName" } },
-                "entities": { "type": "array", "items": { "type": "string", "enum": ["host", "remote-node"] } }
+                "namespaces": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/namespaceName"
+                  }
+                },
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "host",
+                      "remote-node"
+                    ]
+                  }
+                }
               }
             }
           }
         },
-        "retention": { "type": "string", "pattern": "^[0-9]+(h|d|w|y)$" },
-        "retentionSize": { "type": "string", "pattern": "^[0-9]+(MB|GB|TB)$" },
-        "volumes": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$" } }
+        "retention": {
+          "type": "string",
+          "pattern": "^[0-9]+(h|d|w|y)$"
+        },
+        "retentionSize": {
+          "type": "string",
+          "pattern": "^[0-9]+(MB|GB|TB)$"
+        },
+        "volumes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9]+(Mi|Gi|Ti)$"
+          }
+        }
       }
     },
     "openbaoServiceTokens": {
@@ -279,9 +977,43 @@
         }
       }
     },
+    "openbaoKubernetesAuth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "signingKeys", "roles"],
+      "description": "Read by the zone installer only, for ztd-openbao's kubernetesAuth and its auth-delegator binding (that chart checks each entry); nothing is rendered here.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "signingKeys": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 } },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "namespace", "serviceAccount", "audience", "ttl", "policy"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+              "namespace": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+              "serviceAccount": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+              "audience": { "type": "string", "pattern": "^[A-Za-z0-9._:/-]+$" },
+              "ttl": { "type": "string", "pattern": "^[1-9][0-9]*[smh]$" },
+              "policy": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
     "openbaoBootstrap": {
       "description": "Refused: the bootstrap moved to deployment/helm/ztd-openbao (bootstrap.image).",
       "not": {}
+    },
+    "trainWriter": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The TRAIN trust list's single writer (deployment/helm/train-writer). Its allow-matrix lane renders only when the zone names its namespace.",
+      "properties": {
+        "namespace": { "anyOf": [{ "$ref": "#/$defs/namespaceName" }, { "const": "" }] }
+      }
     },
     "openbaoExternal": {
       "description": "Refused: the external mode moved to deployment/helm/ztd-openbao (external.address, external.verifyTokenSecret).",
@@ -291,43 +1023,160 @@
   "allOf": [
     {
       "description": "A meshed zone (mesh.mode not none) needs its trust domain and the lane to the Kubernetes API: the SPIRE server, the controller-manager and istiod call the API.",
-      "if": { "properties": { "mesh": { "properties": { "mode": { "not": { "const": "none" } } } } } },
+      "if": {
+        "properties": {
+          "mesh": {
+            "properties": {
+              "mode": {
+                "not": {
+                  "const": "none"
+                }
+              }
+            }
+          }
+        }
+      },
       "then": {
         "properties": {
-          "zone": { "required": ["trustDomain"], "properties": { "trustDomain": { "minLength": 1 } } },
+          "zone": {
+            "required": [
+              "trustDomain"
+            ],
+            "properties": {
+              "trustDomain": {
+                "minLength": 1
+              }
+            }
+          },
           "networkPolicy": {
-            "required": ["kubeApi"],
-            "properties": { "kubeApi": { "required": ["enabled"], "properties": { "enabled": { "const": true } } } }
+            "required": [
+              "kubeApi"
+            ],
+            "properties": {
+              "kubeApi": {
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     {
-      "description": "The demonstrator cluster runs no mesh and lists at least one zone's listener on its entry.",
-      "if": { "properties": { "zone": { "properties": { "role": { "const": "demonstrator" } }, "required": ["role"] } } },
+      "description": "The demonstrator cluster runs no mesh or the ambient mesh (ADR-0018), never the sidecar mode, and lists at least one zone's listener on its entry.",
+      "if": {
+        "properties": {
+          "zone": {
+            "properties": {
+              "role": {
+                "const": "demonstrator"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          }
+        }
+      },
       "then": {
         "properties": {
-          "mesh": { "properties": { "mode": { "const": "none" } } },
-          "observabilityBackends": { "required": ["namespace", "entry"], "properties": { "entry": { "required": ["zones"], "properties": { "zones": { "minItems": 1 } } } } }
+          "mesh": {
+            "properties": {
+              "mode": {
+                "enum": ["none", "ambient"]
+              }
+            }
+          },
+          "observabilityBackends": {
+            "required": [
+              "namespace",
+              "entry"
+            ],
+            "properties": {
+              "entry": {
+                "required": [
+                  "zones"
+                ],
+                "properties": {
+                  "zones": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "The declared CNI derogation calico-ambient (ADR-0018) is allowed only with mesh.mode ambient and Cilium disabled, and then needs the API endpoint addresses (networkPolicy.kubeApi.cidrs, each a /32) and the webhook source pods (networkPolicy.controlPlaneWebhooks.fromPods).",
+      "if": { "properties": { "cni": { "properties": { "derogation": { "const": "calico-ambient" } }, "required": ["derogation"] } }, "required": ["cni"] },
+      "then": {
+        "properties": {
+          "mesh": { "properties": { "mode": { "const": "ambient" } } },
+          "cni": { "required": ["cilium"], "properties": { "cilium": { "required": ["enabled"], "properties": { "enabled": { "const": false } } } } },
+          "networkPolicy": {
+            "required": ["kubeApi", "controlPlaneWebhooks"],
+            "properties": {
+              "kubeApi": { "required": ["cidrs"], "properties": { "cidrs": { "minItems": 1, "items": { "type": "string", "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/32$", "description": "under the derogation each API endpoint address as a single /32: the lane becomes the egress of every pod of the management-plane namespaces on the API ports" } } } },
+              "controlPlaneWebhooks": { "required": ["enabled", "fromPods"], "properties": { "enabled": { "const": true }, "fromPods": { "minItems": 1 } } }
+            }
+          }
         }
       }
     }
   ],
   "$defs": {
-    "labels": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } },
-    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-    "namespaceName": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+    "labels": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "namespaceName": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63
+    },
     "plane": {
       "type": "object",
-      "required": ["namespace"],
-      "properties": { "namespace": { "$ref": "#/$defs/namespaceName" } }
+      "required": [
+        "namespace"
+      ],
+      "properties": {
+        "namespace": {
+          "$ref": "#/$defs/namespaceName"
+        }
+      }
     },
     "endpoint": {
       "type": "object",
       "properties": {
-        "plane": { "type": "string", "enum": ["management", "data"] },
-        "namespace": { "$ref": "#/$defs/namespaceName" },
-        "podSelector": { "type": "object" },
+        "plane": {
+          "type": "string",
+          "enum": [
+            "management",
+            "data"
+          ]
+        },
+        "namespace": {
+          "$ref": "#/$defs/namespaceName"
+        },
+        "podSelector": {
+          "type": "object"
+        },
         "serviceAccount": {
           "$ref": "#/$defs/namespaceName",
           "description": "The service account the endpoint's pods run under, the last segment of their SPIFFE ID. Required on a source that names a workload; documentation on a destination."
@@ -336,21 +1185,72 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["port"],
+            "required": [
+              "port"
+            ],
             "properties": {
-              "port": { "type": "integer" },
-              "protocol": { "type": "string", "enum": ["TCP", "UDP", "SCTP"] }
+              "port": {
+                "type": "integer"
+              },
+              "protocol": {
+                "type": "string",
+                "enum": [
+                  "TCP",
+                  "UDP",
+                  "SCTP"
+                ]
+              }
             }
           }
+        },
+        "namespaceOf": {
+          "type": "string",
+          "enum": [
+            "atlsGateway",
+            "trainWriter"
+          ],
+          "description": "The release block whose namespace the endpoint is in when the zone sets it (atlsGateway.namespace, trainWriter.namespace); the plane's namespace otherwise, and for an endpoint without a plane none: the row renders nothing."
         }
       },
-      "anyOf": [{ "required": ["plane"] }, { "required": ["namespace"] }]
+      "anyOf": [
+        {
+          "required": [
+            "plane"
+          ]
+        },
+        {
+          "required": [
+            "namespace"
+          ]
+        },
+        {
+          "required": [
+            "namespaceOf"
+          ]
+        }
+      ]
     },
     "sourceAccount": {
       "description": "A source that names a workload (a non-empty podSelector) names its service account, which the mesh rule admits by SPIFFE identity; a whole-plane source (podSelector {} or absent) names none, as the mesh rule admits its namespace.",
-      "if": { "properties": { "podSelector": { "maxProperties": 0 } } },
-      "then": { "not": { "required": ["serviceAccount"] } },
-      "else": { "required": ["serviceAccount"] }
+      "if": {
+        "properties": {
+          "podSelector": {
+            "maxProperties": 0
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "serviceAccount"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "serviceAccount"
+        ]
+      }
     }
   }
 }

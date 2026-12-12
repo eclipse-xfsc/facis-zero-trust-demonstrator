@@ -1,0 +1,5 @@
+# The CA without the address: one without the other is a mistake, not a choice.
+# expect: feed.baseUrl must be
+feed:
+  baseUrl: ""
+  caSecret: if01-feed-ca

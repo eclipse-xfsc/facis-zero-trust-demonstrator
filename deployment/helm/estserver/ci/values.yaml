@@ -1,0 +1,4 @@
+# Render-only. Never deploy this placeholder digest.
+image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+metadataConfigMap: attestation-metadata
+tlsSecret: estserver-tls

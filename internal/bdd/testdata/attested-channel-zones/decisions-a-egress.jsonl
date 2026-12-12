@@ -1,0 +1,3 @@
+{"role":"egress","decision":"started","reason":"evidence_verified"}
+{"role":"egress","decision":"refused","reason":"atls: peer rejected by verifier"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b.trust.facis.cloud/gateway","binding":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","tlsVersion":772,"train":{"entryUUID":"00000000-0000-5000-8000-000000000002","trustList":"https://tspa.example/tspa-service/tspa/v1/trust.facis.cloud/trust-list","expectedCount":1,"fromCache":false}}

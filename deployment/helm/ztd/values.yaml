@@ -21,9 +21,11 @@ zone:
   # What the cluster is for (scripts/install-zone/install.sh reads it to choose the releases):
   #   participant   a participant zone (zone A, zone B, kind): the plane namespaces, the allow matrix,
   #                 the identity path, the mesh and the zone's telemetry collectors (telemetryExport)
-  #   demonstrator  the demonstrator cluster (IONOS): no planes and no mesh, only the namespace of the
-  #                 central observability backends and its entry (observabilityBackends); the cluster
-  #                 sits outside both trust domains (docs/adr/0017-central-observability-backends.md)
+  #   demonstrator  the demonstrator cluster: the namespace of the central observability backends
+  #                 and its entry (observabilityBackends), outside both participant trust domains
+  #                 (docs/adr/0017-central-observability-backends.md); mesh.mode none or ambient, never
+  #                 sidecar. With ambient (IONOS, ADR-0018) also the planes of the ambient mesh; with
+  #                 none (the kind demonstrator) the backends' namespace only
   role: participant
 
 # --------------------------------------------------------------------------------------------
@@ -56,24 +58,93 @@ planes:
   namespaceLabels: {}
 
 # --------------------------------------------------------------------------------------------
-# Mesh mode. ADR-0009 baselines Istio sidecar mode with Cilium as the CNI, superseding the ambient
-# baseline of ADR-0001 (the mesh cannot take SPIRE-issued identities under ambient). Ambient is
-# parked, not abandoned: the value stays accepted and the Cilium host-probe exception below still
-# renders in that mode, so returning is a zone value, not a chart change. Only the namespace label
-# changes between the modes, so the chart is the same either way:
+# Admission (ZT-02, ZT-36; deployment/admission). true labels the data-plane namespace
+# (planes.data.namespace) and every tenant entry of planes.extra (tenant: true, ZT-53) - never the
+# management plane, another extra plane namespace or a control-plane namespace - with
+# facis.ztd/admission-proof=true, which puts its
+# workloads under the Gatekeeper image policy: digest references, allowed repositories or the digest
+# allow-list, signature and attestations, naming. Gatekeeper and the provider must be installed and
+# the injected Istio proxy digest allow-listed first (admissionProvider.trust.allowedDigests, or
+# scripts/admission/install.sh ALLOWED_DIGESTS); run scripts/admission/preflight-data-plane.sh
+# <namespace> before turning it on. With the label, a Gatekeeper or provider outage denies admission
+# in the data plane (fail closed). Default off.
+#
+# install: true makes the zone installer install and upgrade the admission stack from this chart - as
+# a second release of it, `gatekeeper` in gatekeeper-system (the admission release, README.md) - with
+# the zone file's gatekeeper, admissionProvider and admissionPool values. Default off: a zone whose
+# admission stack is still installed by scripts/admission/install.sh is not touched; moving it over
+# is the migration in docs/umbrella-chart.md.
+# --------------------------------------------------------------------------------------------
+admission:
+  enforceDataPlane: false
+  install: false
+  # Who owns the admission policy objects (constraint templates, constraints, exemptions): helm -
+  # the admission release renders them (kind, IONOS) - or argocd - an Argo CD on the cluster keeps
+  # them from Git and the release renders none of them; the installer then waits for Argo CD's
+  # constraints to be enforced instead of applying them (zone A, zone B).
+  policy:
+    managedBy: helm
+    # true marks the policy objects helm.sh/resource-policy: keep, so that switching managedBy to
+    # argocd afterwards leaves them in place for Argo CD (the handoff in docs/umbrella-chart.md); the
+    # installer refuses that switch while the release holds a policy object without the mark.
+    keep: false
+
+# --------------------------------------------------------------------------------------------
+# The admission release only (admission.install, above). The zone installer sets every `enabled`
+# below and the two admissionPolicy switches - stage by stage on a first install, because the
+# constraints need the CRDs Gatekeeper generates from the templates - and adds Gatekeeper's values
+# from deployment/admission/gatekeeper-values.yaml and its image pins from scripts/tools/pins.env.
+# A zone file sets only the settings: gatekeeper.replicas, admissionProvider.* (the
+# deployment/helm/admission values: image digest, trust policy, replicas) and admissionPool.*.
+# With gatekeeper.enabled the chart renders the admission stack and nothing else; the chart refuses
+# any other admission part without it, so release ztd never renders one.
+# --------------------------------------------------------------------------------------------
+gatekeeper:
+  enabled: false
+admissionProvider:
+  enabled: false
+admissionPool:
+  enabled: false
+# The constraint templates and the exemptions (deployment/admission/templates, exemptions.yaml), and
+# the four constraints (deployment/admission/constraints), whose allowed repositories and digest
+# allow-list are admissionProvider.trust.repositories and .allowedDigests.
+admissionPolicy:
+  templates: false
+  constraints: false
+
+# --------------------------------------------------------------------------------------------
+# Mesh mode. ADR-0009 baselines Istio sidecar mode with Cilium as the CNI on the participant zones,
+# superseding the ambient baseline of ADR-0001 (the mesh cannot take SPIRE-issued identities under
+# ambient). Ambient is used on the demonstrator cluster alone, on its provider's Calico and without
+# SPIRE (ADR-0018, zones/ionos.yaml, with the CNI derogation below); with Cilium it stays the parked
+# mode, whose Cilium host-probe exception still renders. The namespace label changes between the
+# modes:
 #   sidecar -> istio-injection=enabled             ambient -> istio.io/dataplane-mode=ambient
 #   none    -> no mesh label (a cluster without Istio, such as a plain kind cluster)
-# Istio itself is installed by the mesh task after this chart; until then the label is inert.
+# Istio itself is installed by scripts/install-zone after this chart; until then the label is inert.
+# In ambient mode the allow-matrix lanes that name ports also name the HBONE port 15008: ztunnel
+# delivers captured traffic to the destination pod on that port, not on the application's.
 # --------------------------------------------------------------------------------------------
 mesh:
   mode: sidecar
   revision: ""  # sidecar mode may pin an Istio revision (istio.io/rev) instead of the default injector
+  # Namespaces whose injected proxy runs another image than istiod's (namespace: image by digest);
+  # zone-policy's admission check admits that image there and nowhere else. Empty on most zones.
+  namespaceProxyImages: {}
 
 # --------------------------------------------------------------------------------------------
 # CNI-specific pieces. The openings whose source is an entity (the API server, the
 # host-networked SPIRE agents) and the API lane (networkPolicy, below) are Cilium policies; with a
 # mesh and without Cilium the chart refuses to render, because another CNI needs a declared
-# derogation (docs/workload-identity.md). Under Istio ambient (the parked mode) with Cilium, a
+# derogation (docs/workload-identity.md). The one declared derogation is `calico-ambient`
+# (ADR-0018): the demonstrator cluster, whose CNI is the provider's Calico, runs the mesh in ambient
+# mode without SPIRE. It is allowed only with mesh.mode ambient and cilium.enabled false, and then
+# requires networkPolicy.kubeApi.cidrs and networkPolicy.controlPlaneWebhooks.fromPods. The openings
+# are then plain Kubernetes NetworkPolicies (templates/networkpolicy-ambient-calico.yaml): the
+# webhook source pods to istiod's webhook port, ztunnel to istiod's xDS port, the node's network
+# namespace (SNAT-ed to 169.254.7.127: the kubelet's probes, and any host-network pod, on every
+# port) into every meshed plane namespace, and the API lane by address. Empty
+# (the default) declares none. Under Istio ambient with Cilium (the parked mode), a
 # default-deny NetworkPolicy blocks the kubelet health probes, which Istio SNATs to 169.254.7.127;
 # the documented remedy is a cluster-wide Cilium policy admitting that address. Rendered only with
 # cilium enabled AND mode ambient; nothing is rendered in sidecar mode.
@@ -86,6 +157,7 @@ cni:
     # (the cilium DaemonSet's image tag without the leading v), recorded in the zone file and required
     # whenever enabled is true (values.schema.json); scripts/verify-mesh-identity compares it with the
     # running Cilium.
+  derogation: ""   # "" | calico-ambient (ADR-0018)
 
 # --------------------------------------------------------------------------------------------
 # Network-layer baseline: default DENY in both directions in every plane namespace. The only
@@ -151,6 +223,13 @@ networkPolicy:
     # fact (k8s:io.kubernetes.pod.namespace and at least one pod label); the lane stays on the
     # webhook port of the webhook pod. Empty by default; never an address.
     fromEndpoints: []
+    # Without Cilium, under the declared derogation calico-ambient (ADR-0018), the webhook source is
+    # a pod of the provider's, named by its namespace and labels, a zone fact (on the demonstrator
+    # cluster: kube-system, k8s-app=konnectivity-agent, through which the managed API server reaches
+    # the pods). Each entry: {namespace, podSelector}. Required with the derogation; empty by
+    # default; never an address. Only targets in a plane namespace of the zone are opened: the
+    # derogated zone has no SPIRE, so its zone file lists istiod alone.
+    fromPods: []
     targets:
       - name: istiod
         namespace: istio-system
@@ -218,18 +297,26 @@ networkPolicy:
 # the participant backend obtains its authorization from the connector (docs/keycloak.md).
 # --------------------------------------------------------------------------------------------
 allowMatrix:
+  # The PDP adapter is the guard chart's policy evaluator (deployment/helm/guard), the IF-05 caller.
   - name: pdp-adapter-to-tsa
-    from: { plane: data, podSelector: { app.kubernetes.io/name: pdp-adapter }, serviceAccount: pdp-adapter }
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-policy-evaluator }, serviceAccount: ztd-policy-evaluator }
     to: { plane: management, podSelector: { app.kubernetes.io/name: tsa-policy-engine }, serviceAccount: tsa-policy-engine }
     enforcedBy: mesh
     l7Owner: sidecar
+  # The aTLS gateway's lanes (IF-07, v0, not frozen): the label and account below are the contract
+  # the gateway chart (deployment/helm/atls-gateway, release ztd-atls-gateway) and the attester chart
+  # (deployment/helm/cmcd, release ztd-cmcd) honour; the TCR lane is the path of the gateway's
+  # `train` check (deployment/helm/tcr, release ztd-tcr, Service tcr on 8087). They hold the ZT-55 design's Attestation and TRAIN
+  # (resolution) roles.
+  # The source is the gateway's namespace (atlsGateway.namespace: zone B installs it beside its
+  # entry, in ztd-m3-b), the data plane when the zone does not set one.
   - name: atls-gateway-to-cmcd
-    from: { plane: data, podSelector: { app.kubernetes.io/name: atls-gateway }, serviceAccount: atls-gateway }
+    from: { plane: data, namespaceOf: atlsGateway, podSelector: { app.kubernetes.io/name: atls-gateway }, serviceAccount: atls-gateway }
     to: { plane: management, podSelector: { app.kubernetes.io/name: cmcd }, serviceAccount: cmcd }
     enforcedBy: mesh
     l7Owner: sidecar
   - name: atls-gateway-to-tcr
-    from: { plane: data, podSelector: { app.kubernetes.io/name: atls-gateway }, serviceAccount: atls-gateway }
+    from: { plane: data, namespaceOf: atlsGateway, podSelector: { app.kubernetes.io/name: atls-gateway }, serviceAccount: atls-gateway }
     to: { plane: management, podSelector: { app.kubernetes.io/name: tcr }, serviceAccount: tcr }
     enforcedBy: mesh
     l7Owner: sidecar
@@ -244,11 +331,85 @@ allowMatrix:
         - { port: 4318, protocol: TCP }
     enforcedBy: mesh  # export only, egress-restricted by the mesh (ZT-26)
     l7Owner: sidecar
-  - name: backend-to-verification-service
-    from: { plane: data, podSelector: { app.kubernetes.io/name: backend }, serviceAccount: backend }
-    to: { plane: management, podSelector: { app.kubernetes.io/name: verification-service }, serviceAccount: verification-service }
+  # The verification service's caller is the token store's presentation hook (IF-03), on its API
+  # port.
+  - name: token-store-to-verification-service
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-token-store, app.kubernetes.io/component: server }, serviceAccount: ztd-token-store }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: verification-service }
+      serviceAccount: verification-service
+      ports:
+        - { port: 8080, protocol: TCP }
     enforcedBy: mesh
     l7Owner: sidecar
+  # The scenario-hook runner's lanes (docs/scenario-hooks.md): it publishes and reads back the seeded
+  # status-list entry, and probes the verification service with the seeded credential, on their API
+  # ports. The runner is in the data plane, so both lanes go data -> management; nothing in the
+  # management plane calls it back.
+  - name: scenario-hooks-to-status-list
+    from: { plane: data, podSelector: { app.kubernetes.io/name: scenario-hooks }, serviceAccount: scenario-hooks }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: status-list }
+      serviceAccount: status-list
+      ports:
+        - { port: 8080, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  - name: scenario-hooks-to-verification-service
+    from: { plane: data, podSelector: { app.kubernetes.io/name: scenario-hooks }, serviceAccount: scenario-hooks }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: verification-service }
+      serviceAccount: verification-service
+      ports:
+        - { port: 8080, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  # The connector's and the token store's OpenBao lanes: transit, KV and the Kubernetes auth login
+  # (docs/secrets.md#kubernetes-auth), on the API port only.
+  - name: connector-to-openbao
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-connector }, serviceAccount: ztd-connector }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: openbao, component: server }
+      serviceAccount: ztd-openbao
+      ports:
+        - { port: 8200, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  - name: token-store-to-openbao
+    from: { plane: data, podSelector: { app.kubernetes.io/name: ztd-token-store, app.kubernetes.io/component: server }, serviceAccount: ztd-token-store }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: openbao, component: server }
+      serviceAccount: ztd-openbao
+      ports:
+        - { port: 8200, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  # The TRAIN trust list's single writer (deployment/helm/train-writer) to OpenBao: its Kubernetes
+  # auth login and its two KV reads (scripts/train-writer/openbao), on the API port only. The source
+  # is the writer's own namespace, trainWriter.namespace; a zone that does not set it renders neither
+  # this lane nor its allow rule.
+  - name: train-writer-to-openbao
+    from: { namespaceOf: trainWriter, podSelector: { app.kubernetes.io/name: train-writer }, serviceAccount: train-writer }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: openbao, component: server }
+      serviceAccount: ztd-openbao
+      ports:
+        - { port: 8200, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+
+# The TRAIN trust list's single writer (deployment/helm/train-writer), when the zone runs it: its
+# namespace, which the zone also declares under planes.extra as a meshed management-plane namespace
+# (the writer's pod gets its sidecar and its SPIFFE ID there). Empty: the zone does not run the
+# writer, and its allow-matrix lane renders nothing.
+trainWriter:
+  namespace: ""
 
 # --------------------------------------------------------------------------------------------
 # Pairs inside one plane namespace between components of different releases, at the mesh layer
@@ -256,13 +417,18 @@ allowMatrix:
 # this chart renders nothing for them and only checks that both endpoints are in one namespace.
 # Same endpoint shape as allowMatrix (`from.serviceAccount` required with a non-empty
 # `from.podSelector`); scripts/install-zone copies them to zone-policy after the matrix rows, and
-# each renders an AuthorizationPolicy allow-<name> there. Empty today: the component task that
-# brings a same-plane caller adds its pair here. A release whose own pods call one another declares
+# each renders an AuthorizationPolicy allow-<name> there. The component that brings a same-plane
+# caller adds its pair here. A release whose own pods call one another declares
 # those pairs in its own chart (ztd-openbao does), not here; so does a release whose service
 # accounts carry its release name, for the pairs from its pods to another release's pods in the
 # same plane (ocm-wallet: to the OpenBao server, NATS and Cassandra).
 # --------------------------------------------------------------------------------------------
-intraPlanePairs: []
+intraPlanePairs:
+  # The zone's attester fetches its signed reference metadata from the zone's enrolment server when it
+  # starts (docs/attestation-provisioning.md): both in the management plane, in two releases.
+  - name: cmcd-to-estserver
+    from: { plane: management, podSelector: { app.kubernetes.io/name: cmcd }, serviceAccount: cmcd }
+    to: { plane: management, podSelector: { app.kubernetes.io/name: estserver }, serviceAccount: estserver, ports: [{ port: 9000, protocol: TCP }] }
 # - name: connector-to-token-store
 #   from: { plane: data, podSelector: { app.kubernetes.io/name: connector }, serviceAccount: connector }
 #   to: { plane: data, podSelector: { app.kubernetes.io/name: token-store }, ports: [{ port: 8080, protocol: TCP }] }
@@ -294,6 +460,20 @@ openbaoServiceTokens: []
 # - name: ocm-wallet          # Secret ztd-openbao-ocm-wallet, policy ztd-svc-ocm-wallet
 #   transitMount: ocm/zone-a  # the component's own transit engine
 #   period: 768h              # default
+
+# openbaoKubernetesAuth: the workloads of the zone that log in to OpenBao with their own
+# service-account identity instead of holding a token (docs/secrets.md, Kubernetes auth): `roles`
+# (name, namespace, serviceAccount, audience, ttl, policy) and `signingKeys`, the transit keys
+# those policies name. This chart renders nothing from it; the installer passes it to ztd-openbao
+# as kubernetesAuth and turns on that release's auth-delegator binding with `enabled`. The
+# bootstrap applies it while it holds the root token, at the first install of ztd-openbao: on a
+# zone bootstrapped earlier a change here stops the bootstrap until an administrator has applied it.
+# Zone B's roles were applied by its recovery procedure, which recorded no hash: its zone file does
+# not state them, or the bootstrap would stop there.
+openbaoKubernetesAuth:
+  enabled: false
+  signingKeys: []
+  roles: []
 
 # --------------------------------------------------------------------------------------------
 # Telemetry export (participant role; docs/adr/0017-central-observability-backends.md). A zone sends
@@ -381,3 +561,51 @@ observabilityBackends:
     prometheus: 10Gi
     jaeger: 10Gi
     logs: 10Gi
+
+# The namespace guard of a participant zone (deployment/helm/guard: Envoy with its ext_authz hook,
+# the policy evaluator, their STRICT mTLS, caller rules and network policy), installed by
+# scripts/install-zone/install.sh as release ztd-guard into guard.namespace when guard.install is
+# true. guard.values are the guard chart's values (deployment/helm/guard/README.md);
+# trustDomain comes from zone.trustDomain. The umbrella renders nothing from this block.
+guard:
+  install: false
+  namespace: ""
+  values: {}
+
+# The attested-channel gateway and the zone's attester (docs/atls-gateway.md): installed by
+# scripts/install-zone/install.sh as release ztd-cmcd into cmcd.namespace (the management plane)
+# and release ztd-atls-gateway into atlsGateway.namespace (the data plane) when their install is
+# true. Their values are the charts' values (deployment/helm/cmcd/README.md,
+# deployment/helm/atls-gateway/README.md); the gateway's trustDomain comes from zone.trustDomain,
+# its attestation.zone from deployment/attestation/<zone.name>.json and its
+# attestation.metadataCaCert from the installer's metadata CA file (ATTESTATION_CA), each unless the
+# values give it.
+# The zone's enrolment server, release ztd-estserver (deployment/helm/estserver), goes into
+# estserver.namespace, which must be cmcd.namespace, before the attester when estserver.install is
+# true; the attester then fetches its metadata from it (the pair cmcd-to-estserver below), and a zone
+# that installs the attester installs it too.
+# The umbrella renders nothing from these blocks.
+estserver:
+  install: false
+  namespace: ""
+  values: {}
+cmcd:
+  install: false
+  namespace: ""
+  values: {}
+atlsGateway:
+  install: false
+  namespace: ""
+  values: {}
+
+# The zone's TRAIN Trust Content Resolver (deployment/helm/tcr), the destination of the lane
+# atls-gateway-to-tcr above: installed by scripts/install-zone/install.sh as release ztd-tcr into
+# tcr.namespace, which must be the management plane's namespace (the lane's destination), before the
+# attested-channel gateway, when tcr.install is true. tcr.values are the chart's values
+# (deployment/helm/tcr/README.md). A gateway whose train check is on asks it at
+# http://tcr.<tcr.namespace>.svc.cluster.local:<port>; the installer refuses any other origin while it
+# installs the resolver. The umbrella renders nothing from this block.
+tcr:
+  install: false
+  namespace: ""
+  values: {}

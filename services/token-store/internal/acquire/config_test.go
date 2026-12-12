@@ -43,7 +43,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 	raw, _ := json.Marshal(cfg)
 	path := filepath.Join(dir, "acquire.json")
 	_ = os.WriteFile(path, raw, 0o600)
-	got, err := LoadConfig(path)
+	got, err := LoadConfig(path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 	cfg["kv_prefix"] = "ztd/example/upstream"
 	raw, _ = json.Marshal(cfg)
 	_ = os.WriteFile(path, raw, 0o600)
-	isolated, err := LoadConfig(path)
+	isolated, err := LoadConfig(path, nil)
 	if err != nil || isolated.KVPrefix != "ztd/example/upstream" {
 		t.Fatal("isolated KV prefix not loaded")
 	}
@@ -61,7 +61,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 		cfg["kv_prefix"] = invalid
 		raw, _ = json.Marshal(cfg)
 		_ = os.WriteFile(path, raw, 0o600)
-		if _, err := LoadConfig(path); err == nil {
+		if _, err := LoadConfig(path, nil); err == nil {
 			t.Error("unsafe KV prefix accepted")
 		}
 	}
@@ -92,7 +92,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 	// Unknown members and missing fields are refused.
 	for _, bad := range []struct{ raw, reason string }{{`{"signing_key":"k","extra":1}`, `unknown field "extra"`}, {`{"trusted_issuers":[]}`, "signing_key is required"}, {`{"signing_key":"k"}`, "at least one trusted issuer"}} {
 		_ = os.WriteFile(path, []byte(bad.raw), 0o600)
-		if _, err := LoadConfig(path); err == nil || !strings.Contains(err.Error(), bad.reason) {
+		if _, err := LoadConfig(path, nil); err == nil || !strings.Contains(err.Error(), bad.reason) {
 			t.Errorf("wrong refusal for %s: %v", bad.raw, err)
 		}
 	}
@@ -117,7 +117,7 @@ func TestLoadConfigBuildsTheSubstitutionRoutes(t *testing.T) {
 		raw, _ := json.Marshal(map[string]any{"signing_key": "k", "connector_signing_key": "issuer", "trusted_issuers": issuers, "routes": routes})
 		path := filepath.Join(dir, "acquire.json")
 		_ = os.WriteFile(path, raw, 0o600)
-		return LoadConfig(path)
+		return LoadConfig(path, nil)
 	}
 	got, err := load(route("a", "", sub), route("cli-only", "t1", nil))
 	if err != nil {
@@ -154,7 +154,7 @@ func TestLoadConfigRefusesSharedSigningKey(t *testing.T) {
 		if err := os.WriteFile(p, raw, 0600); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadConfig(p)
+		_, err := LoadConfig(p, nil)
 		if issuer == "shared" {
 			if err == nil || !strings.Contains(err.Error(), "connector_signing_key") {
 				t.Fatal("shared key name not refused")
@@ -180,7 +180,7 @@ func TestLoadConfigRefusesABadKeyName(t *testing.T) {
 		raw, _ := json.Marshal(cfg)
 		path := filepath.Join(dir, "acquire.json")
 		_ = os.WriteFile(path, raw, 0o600)
-		_, err := LoadConfig(path)
+		_, err := LoadConfig(path, nil)
 		return err
 	}
 	if err := load("ztd-token_store.1", ""); err != nil {
@@ -193,5 +193,45 @@ func TestLoadConfigRefusesABadKeyName(t *testing.T) {
 		if err := load("good", bad); err == nil || !strings.Contains(err.Error(), "transit key name") {
 			t.Errorf("connector_signing_key %q: %v", bad, err)
 		}
+	}
+}
+
+// Whether a route's token is renewed without a person is decided here: a route is given an outcome
+// source only by one of the two blocks. One that names neither, or names them as null, is loaded
+// with none, which is what the renewal worker reads as not eligible.
+func TestARouteThatNamesNoOutcomeSourceIsLoadedWithNone(t *testing.T) {
+	dir := t.TempDir()
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	pub, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	path := filepath.Join(dir, "acquire.json")
+	for name, extra := range map[string]map[string]any{
+		"neither block":       {},
+		"both blocks null":    {"fixture_outcomes": nil, "verification_outcomes": nil},
+		"the hook block null": {"verification_outcomes": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			route := map[string]any{
+				"name": "zone-b-api", "peer_zone": "zone-b", "audience": audience, "connector_url": "https://connector.zone-b.test/",
+				"client_id": clientID, "client_secret_file": filepath.Join(dir, "secret"),
+			}
+			for k, v := range extra {
+				route[k] = v
+			}
+			raw, _ := json.Marshal(map[string]any{
+				"signing_key":     "token-store",
+				"trusted_issuers": []any{map[string]any{"issuer": vpIssuer, "kid": vpKid, "public_key_file": writePEM(t, dir, "pub.pem", "PUBLIC KEY", pub)}},
+				"routes":          []any{route},
+			})
+			if err := os.WriteFile(path, raw, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			got, err := LoadConfig(path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r, ok := got.Routes["zone-b-api"]; !ok || r.Outcomes != nil {
+				t.Errorf("loaded %v with outcome source %v; want the route with none", ok, r.Outcomes)
+			}
+		})
 	}
 }

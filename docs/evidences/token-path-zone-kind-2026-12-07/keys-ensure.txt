@@ -1,0 +1,6 @@
+# registered before the command: transit:ztd-token-store:v1 active;
+# pod phase: Succeeded
+# login:
+Kubernetes auth login: HTTP 200, role ztd-token-store
+# token-store keys ensure:
+{"jkt":"EeWVUaTfU_jsgO_onxjr81L-YbO2xpKjzaS4KlnM6Rc","key":"ztd-token-store","key_ref":"transit:ztd-token-store:v1","state":"active"}

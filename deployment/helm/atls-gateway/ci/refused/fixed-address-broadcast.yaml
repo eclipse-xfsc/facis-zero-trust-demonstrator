@@ -1,0 +1,5 @@
+# A fixed balancer address is never the broadcast address.
+# expect: ingress.service.loadBalancerIP: 255.255.255.255 is in 240.0.0.0/4
+egress: {enabled: false}
+ingress:
+  service: {type: LoadBalancer, loadBalancerIP: 255.255.255.255}

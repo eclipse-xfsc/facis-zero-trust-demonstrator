@@ -1,0 +1,22 @@
+NAME                                   READY   STATUS    RESTARTS     AGE   IP            NODE                            NOMINATED NODE   READINESS GATES
+pod/entry-writer                       1/1     Running   0            91s   10.244.0.10   if01feed-f11c8e-control-plane   <none>           <none>
+pod/ztd-feed-bridge-868d444c69-66bxn   3/3     Running   1 (9s ago)   77s   10.244.0.11   if01feed-f11c8e-control-plane   <none>           <none>
+
+NAME                                              READY   SECRET                ISSUER                       STATUS                                          AGE
+certificate.cert-manager.io/ztd-feed-bridge-ca    True    ztd-feed-bridge-ca    ztd-feed-bridge-selfsigned   Certificate is up to date and has not expired   77s
+certificate.cert-manager.io/ztd-feed-bridge-tls   True    ztd-feed-bridge-tls   ztd-feed-bridge-ca           Certificate is up to date and has not expired   77s
+
+NAME                                                     POD-SELECTOR                             AGE
+networkpolicy.networking.k8s.io/allow-between-backends   <none>                                   91s
+networkpolicy.networking.k8s.io/default-deny             <none>                                   91s
+networkpolicy.networking.k8s.io/ztd-feed-bridge          app.kubernetes.io/name=ztd-feed-bridge   77s
+
+NAME                    READY   STATUS    RESTARTS   AGE   LABELS
+curl-reader             1/1     Running   0          64s   app.kubernetes.io/instance=orce,app.kubernetes.io/name=orce
+name-only               1/1     Running   0          64s   app.kubernetes.io/name=orce
+orce-54c6f457b7-h68kx   1/1     Running   0          63s   app.kubernetes.io/instance=orce,app.kubernetes.io/managed-by=Helm,app.kubernetes.io/name=orce,app.kubernetes.io/part-of=facis-ztd,pod-template-hash=54c6f457b7
+unlabelled              1/1     Running   0          64s   <none>
+NAME       READY   STATUS    RESTARTS   AGE   LABELS
+outsider   1/1     Running   0          64s   app.kubernetes.io/instance=orce,app.kubernetes.io/name=orce
+
+ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:2c1ab64f4ccc54a4c8ce79419ee94b89d6464a06b950b311bb8859d32245cc88

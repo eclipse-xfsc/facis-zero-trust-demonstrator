@@ -1,0 +1,112 @@
+# The service's image, by digest only - the chart refuses a tag.
+image:
+  repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/verification-service
+  digest: ""
+
+# iss of the outcomes it signs; the consumers' trusted-issuers files name it with the key that
+# `verification-service trust-set` prints.
+issuer: ""
+
+# The SPIFFE IDs allowed to call it: the token store's
+# (spiffe://<trust domain>/ns/<namespace>/sa/ztd-token-store). The service refuses every other
+# forwarded identity; the mesh's own allow rule for the same pair is the zone's
+# (intraPlanePairs or allowMatrix of the umbrella chart).
+callers: []
+
+# The PostgreSQL holding the requests (each answered once, each challenge accepted once). The
+# connection URL lives in a Secret of the release namespace, created before the install; the role
+# needs CREATE on its schema, since the service creates its one table at start.
+database:
+  existingSecret: ""
+  secretKey: url
+  # Where that PostgreSQL runs. It must be the service's own namespace, in the management plane:
+  # the chart refuses any other (a data-plane database would be a management -> data path, which the
+  # architecture denies). Empty means the release namespace. With networkPolicy.enabled, the egress
+  # lane to it is rendered from podSelector and port.
+  namespace: ""
+  podSelector: {}   # e.g. {app.kubernetes.io/name: ztd-postgres, app.kubernetes.io/instance: verification-postgres}
+  port: 5432
+
+# OpenBao: the outcome key lives in transit and never leaves it. With auth.method token the token
+# is read from the credentials Secret (existingSecret, tokenKey) at every call; with kubernetes
+# neither is used and no Secret is mounted.
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  existingSecret: ""              # not used with openbao.auth.method kubernetes
+  tokenKey: openbao-token         # not used with openbao.auth.method kubernetes
+  signingKey: verification-service-outcome
+  # How the service authenticates to OpenBao. token (the default): the token file from the
+  # credentials Secret. kubernetes: OpenBao's Kubernetes auth method with a projected service-account
+  # token for `audience`, which the kubelet rotates (expirationSeconds, 600 to 86400) and the service
+  # rereads at every login; the service logs in again at half its OpenBao token's lease and before it
+  # expires, so no token is held in a Secret and none expires under the service
+  # (docs/secrets.md#kubernetes-auth). role names the OpenBao role, which must bind this namespace,
+  # the ServiceAccount and the audience; its policy reads and signs with signingKey, which must then
+  # exist (docs/verification-service.md#configuration).
+  auth:
+    method: token
+    role: ""
+    mount: kubernetes
+    audience: openbao
+    expirationSeconds: 600
+
+# Trust in credential issuers: the issuers and their keys (if03 trust-set format) from a
+# ConfigMap, kept only while the trust source lists them. The trust source is TRAIN's TCR
+# (tcr.url and tcr.trustSchemePointers). fixtureTrustListKey instead reads a pinned trust list
+# from the same ConfigMap, a FIXTURE: neither its signature nor its hash is checked, and it is never
+# a zone's trust source of record. Set exactly one of the two. With the FIXTURE the service needs no
+# egress out of the cluster, so networkPolicy.egress may then carry no ipBlock.
+trust:
+  existingConfigMap: ""
+  issuerKeysKey: issuer-keys.json
+  tcr:
+    url: ""
+    trustSchemePointers: []
+  fixtureTrustListKey: ""
+  refresh: 5m
+# Credential types accepted, and where their status lists may be fetched from (absolute
+# http(s) URL prefixes ending in /). In a zone, the status-list service's in-zone URL
+# (http://status-list.<management namespace>.svc.cluster.local:8080/lists/): plain HTTP inside the
+# mesh, which carries it as mutual TLS.
+acceptedVCT: []
+statusPrefixes: []
+
+replicas: 1
+
+# Its identity in the mesh: the ServiceAccount is the last segment of its SPIFFE ID, the pod
+# label the SPIRE registration selects. No pod mounts the account's API token; with
+# openbao.auth.method kubernetes it mounts one for the OpenBao audience only, which the API server
+# refuses.
+serviceAccount:
+  create: true
+  name: verification-service
+identity:
+  spireManagedIdentity: true
+
+# Mutual TLS both ways. The PeerAuthentication makes the API port refuse anything but the mesh's
+# mutual TLS, so the forwarded client certificate the service reads is the sidecar's (the
+# zone-wide SANITIZE_SET of zone-policy replaces any a client sent). The DestinationRule makes
+# every caller's proxy verify that the server certificate is this service's SPIFFE ID, so a caller
+# that reaches another workload under this name refuses it.
+mesh:
+  trustDomain: ""
+  # The zone's OpenBao server pods, which the service's identity is admitted to on 8200.
+  openbaoSelector:
+    app.kubernetes.io/name: openbao
+    component: server
+
+networkPolicy:
+  enabled: false
+  # Peers allowed to the API port (NetworkPolicy `from` entries).
+  ingressFrom: []
+  # Egress beyond DNS: PostgreSQL, OpenBao, the TCR, the status-list hosts.
+  egress: []
+
+podAnnotations: {}
+nodeSelector: {}
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

@@ -1,0 +1,3 @@
+# A wildcard writer would admit any account of the namespace.
+# expect: without wildcards
+writers: ["spiffe://zone-a.trust.invalid/ns/ztd-data/sa/*"]

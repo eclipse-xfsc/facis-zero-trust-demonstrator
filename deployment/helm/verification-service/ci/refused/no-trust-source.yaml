@@ -1,0 +1,6 @@
+# Neither TRAIN's TCR nor the FIXTURE trust list: refused.
+trust:
+  tcr:
+    url: ""
+    trustSchemePointers: []
+  fixtureTrustListKey: ""

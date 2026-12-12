@@ -1,0 +1,21 @@
+2026-12-10T13:04:13Z warm: 4 calls, 0 channel(s) established at zone A's egress
+2026-12-10T13:04:13.467Z restart ztd-connector-gateway started
+2026-12-10T13:04:32.813Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:04:32.920Z by-hand A1-tamper-after-restart (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo) started
+2026-12-10T13:04:52.727Z by-hand A1-tamper-after-restart exit 0: {"status":200,"code":null}
+2026-12-10T13:04:52.835Z restart ztd-connector-gateway started
+2026-12-10T13:05:10.362Z restart ztd-connector-gateway ready (1 pod(s))
+B1-journey-after-restart-1: 503
+B1-journey-after-restart-2: 503
+B1-journey-after-restart-3: 503
+B1-journey-after-restart-4: 503
+B1-journey-after-restart-5: 503
+B1-journey-after-restart-6: 503
+B1-journey-after-restart-7: 503
+B1-journey-after-restart-8: 503
+B1-journey-after-restart-9: 503
+B1-journey-after-restart-10: 503
+2026-12-10T13:05:29Z B1-journey-after-restart: egress decisions since the first call: ["refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH"]
+2026-12-10T13:05:29.639Z by-hand C0-restore-after-B1 (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo) started
+2026-12-10T13:05:49.370Z by-hand C0-restore-after-B1 exit 0: {"status":200,"code":null}
+2026-12-10T13:06:03Z collected since 2026-12-10T13:04:06Z: egress-a established 2, refused 20; ingress-b 22; listed gateway records 11

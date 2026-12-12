@@ -1,0 +1,8 @@
+# A tunnel ends before the attested channel under it is cut: a stream of 14m30s or more is refused.
+# expect: egress.tunnel.maxStreamDuration must be below 14m30s
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+  tunnel: {enabled: true, authority: "tspa.example:443", maxStreamDuration: 14m30s}

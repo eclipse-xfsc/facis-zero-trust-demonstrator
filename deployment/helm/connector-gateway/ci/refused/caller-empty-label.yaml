@@ -1,0 +1,5 @@
+# A label of a caller has a value: an empty one is refused.
+# expect: egress.callers: the label app.kubernetes.io/name
+egress:
+  callers:
+    - {serviceAccount: backend, podSelector: {app.kubernetes.io/name: ""}}

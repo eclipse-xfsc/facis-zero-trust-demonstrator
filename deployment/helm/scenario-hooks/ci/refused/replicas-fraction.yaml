@@ -1,0 +1,3 @@
+# A fractional replica count would pass an integer coercion; the runner runs exactly one.
+# expect: replicas must be 1
+replicas: 1.5

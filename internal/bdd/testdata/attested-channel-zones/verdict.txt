@@ -1,0 +1,6 @@
+PASS  zone A: the attested gateway's pods run one image, sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+PASS  zone B: the attested gateway's pods run one image, sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+PASS  zone A egress: 3 decision line(s) recorded, 1 established
+PASS  zone B ingress: 2 decision line(s) recorded, 1 established
+PASS  one channel from zone A's egress to zone B's ingress: established after mutual attestation, TLS 1.3, binding 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef at both ends, each end naming the other zone's gateway and the TRAIN entry that vouched for it
+verdict: all checks passed

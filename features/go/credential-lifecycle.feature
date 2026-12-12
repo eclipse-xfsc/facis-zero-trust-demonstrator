@@ -8,7 +8,7 @@ Feature: Credential lifecycle
     When it accesses the counter-side protected resource through the ZT Connector
     Then the Connector obtains/maintains the counter-side access token via OCM/OID4VP, validates DPoP, substitutes the correct upstream authorization and returns the protected response AND revoked/invalid credentials, invalid DPoP or unusable tokens result in denial.
 
-  @ZT-51 @BDD-ZT-051 @pending
+  @ZT-51 @BDD-ZT-051 @cluster
   Scenario: Credential Revocation
     Given a credential is revoked or revocation status cannot be verified
     When the credential is presented for protected access

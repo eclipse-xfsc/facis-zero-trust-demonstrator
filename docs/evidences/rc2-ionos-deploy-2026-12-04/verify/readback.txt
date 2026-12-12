@@ -1,0 +1,172 @@
+read at 2026-12-04T23:33:31Z; HELM_DRIVER=configmap, TZ=UTC
+kubectl v1.37.2, helm v4.3.1+gc0d08d0, server v1.35.6
+
+$ helm -n ztd-orce history orce
+REVISION	UPDATED                 	STATUS    	CHART          	APP VERSION	DESCRIPTION     
+1       	Thu Dec  3 17:52:01 2026	superseded	orce-0.1.0-rc.1	0.1.0-rc.1 	Install complete
+2       	Fri Dec  4 09:38:36 2026	deployed  	orce-0.1.0-rc.2	0.1.0-rc.2 	Upgrade complete
+
+$ kubectl -n ztd-orce get deployment orce -o json | jq '{image: .spec.template.spec.containers[0].image, generation: .metadata.generation, observedGeneration: .status.observedGeneration, replicas: .spec.replicas, readyReplicas: .status.readyReplicas, updatedReplicas: .status.updatedReplicas, labels: .metadata.labels}'
+{
+  "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9",
+  "generation": 6,
+  "observedGeneration": 6,
+  "replicas": 1,
+  "readyReplicas": 1,
+  "updatedReplicas": 1,
+  "labels": {
+    "app.kubernetes.io/instance": "orce",
+    "app.kubernetes.io/managed-by": "Helm",
+    "app.kubernetes.io/name": "orce",
+    "app.kubernetes.io/part-of": "facis-ztd"
+  }
+}
+
+$ kubectl -n ztd-orce get deployment orce -o json --show-managed-fields | jq -c '.metadata.managedFields[] | {manager, operation, time, ownsImage: (.fieldsV1["f:spec"]["f:template"]["f:spec"]["f:containers"]["k:{\"name\":\"orce\"}"]["f:image"] != null)}'
+{"manager":"helm","operation":"Apply","time":"2026-12-04T09:38:39Z","ownsImage":true}
+{"manager":"before-first-apply","operation":"Update","time":"2026-12-03T17:52:04Z","ownsImage":false}
+{"manager":"kube-controller-manager","operation":"Update","time":"2026-12-04T11:49:25Z","ownsImage":false}
+
+$ kubectl -n ztd-orce get pods -l app.kubernetes.io/name=orce -o json | jq '.items[] | {name: .metadata.name, labels: .metadata.labels, created: .metadata.creationTimestamp, started: .status.startTime, phase: .status.phase, owner: .metadata.ownerReferences[0].name, node: .spec.nodeName, conditions: [.status.conditions[] | {type, status, lastTransitionTime}], containers: [.status.containerStatuses[] | {name, ready, restartCount, imageID}]}'
+{
+  "name": "orce-ff74bffb5-w87gq",
+  "labels": {
+    "app.kubernetes.io/instance": "orce",
+    "app.kubernetes.io/managed-by": "Helm",
+    "app.kubernetes.io/name": "orce",
+    "app.kubernetes.io/part-of": "facis-ztd",
+    "pod-template-hash": "ff74bffb5",
+    "topology.kubernetes.io/region": "de-txl",
+    "topology.kubernetes.io/zone": "AUTO"
+  },
+  "created": "2026-12-04T11:38:20Z",
+  "started": "2026-12-04T11:49:08Z",
+  "phase": "Running",
+  "owner": "orce-ff74bffb5",
+  "node": "ztdpool-2xliv4w2d6",
+  "conditions": [
+    {
+      "type": "PodReadyToStartContainers",
+      "status": "True",
+      "lastTransitionTime": "2026-12-04T11:49:19Z"
+    },
+    {
+      "type": "Initialized",
+      "status": "True",
+      "lastTransitionTime": "2026-12-04T11:49:08Z"
+    },
+    {
+      "type": "Ready",
+      "status": "True",
+      "lastTransitionTime": "2026-12-04T11:49:25Z"
+    },
+    {
+      "type": "ContainersReady",
+      "status": "True",
+      "lastTransitionTime": "2026-12-04T11:49:25Z"
+    },
+    {
+      "type": "PodScheduled",
+      "status": "True",
+      "lastTransitionTime": "2026-12-04T11:49:08Z"
+    }
+  ],
+  "containers": [
+    {
+      "name": "orce",
+      "ready": true,
+      "restartCount": 0,
+      "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9"
+    }
+  ]
+}
+
+$ kubectl -n ztd-orce get rs -l app.kubernetes.io/name=orce -o json | jq -r '.items | sort_by(.metadata.creationTimestamp)[] | [.metadata.name, "revision " + .metadata.annotations["deployment.kubernetes.io/revision"], .metadata.creationTimestamp, "replicas " + (.status.replicas|tostring), .spec.template.spec.containers[0].image] | @tsv'
+orce-7b4cbdc8d	revision 1	2026-09-23T18:42:06Z	replicas 0	ghcr.io/fune5tiatlas/facis-ztd-orce@sha256:57ca2293e36e0995e5396dcb8910214d4a0f942a14ca2d41d94f147802de4085
+orce-5b44f6767	revision 2	2026-09-23T21:25:09Z	replicas 0	ghcr.io/fune5tiatlas/facis-ztd-orce@sha256:cacd8f0e338f3e6393240c0c496c144fe4747a161148f7696da809f859295cd7
+orce-7d88bc4b46	revision 3	2026-09-23T21:57:15Z	replicas 0	ghcr.io/fune5tiatlas/facis-ztd-orce@sha256:12dd5d4f42805319b3512f893ca318285efbc7eb258e65ca4a35200445cec15d
+orce-57ff69499c	revision 4	2026-09-23T22:35:43Z	replicas 0	ghcr.io/fune5tiatlas/facis-ztd-orce@sha256:e37a5a80bc3061452ff991409bbdf572edc9ab374ca42a6d9a1791c0101fabd4
+orce-87bfb74d8	revision 5	2026-12-03T17:52:04Z	replicas 0	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:d365173a8edc683ebdb1fe634ce87b7494dea947ef649005ceb8ddd0e74ff4cc
+orce-ff74bffb5	revision 6	2026-12-04T09:38:39Z	replicas 1	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9
+
+$ kubectl -n ztd-orce get networkpolicy,ingress,service,deployment -o json | jq -r '.items[] | [.kind + "/" + .metadata.name, "created " + .metadata.creationTimestamp] | @tsv'
+NetworkPolicy/orce-ingress	created 2026-09-23T18:42:07Z
+Ingress/orce	created 2026-12-03T17:52:05Z
+Service/orce	created 2026-12-03T17:50:53Z
+Deployment/orce	created 2026-09-23T18:42:06Z
+
+$ kubectl get namespace ztd-orce -o json | jq -c .metadata.labels
+{"app.kubernetes.io/part-of":"facis-ztd","facis.ztd/plane":"management","kubernetes.io/metadata.name":"ztd-orce"}
+
+$ kubectl -n ztd-orce get events -o json | jq -r '.items | sort_by(.lastTimestamp // .eventTime) | ("events in the namespace: " + (length | tostring)), (.[] | [(.lastTimestamp // .eventTime), .involvedObject.kind + "/" + .involvedObject.name, .reason] | @tsv)'
+events in the namespace: 24
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	WaitingForApproval
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	WaitingForApproval
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	WaitingForApproval
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	WaitingForApproval
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	WaitingForApproval
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	cert-manager.io
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	OrderCreated
+2026-12-04T22:35:12Z	CertificateRequest/orce-public-tls-1	OrderPending
+2026-12-04T22:35:12Z	Certificate/orce-public-tls	Issuing
+2026-12-04T22:35:12Z	Certificate/orce-public-tls	Generated
+2026-12-04T22:35:12Z	Certificate/orce-public-tls	Requested
+2026-12-04T22:35:13Z	Order/orce-public-tls-1-2580695856	Created
+2026-12-04T22:35:14Z	Pod/cm-acme-http-solver-d76g9	Scheduled
+2026-12-04T22:35:14Z	Challenge/orce-public-tls-1-2580695856-28227368	Started
+2026-12-04T22:35:14Z	Challenge/orce-public-tls-1-2580695856-28227368	Presented
+2026-12-04T22:35:16Z	Pod/cm-acme-http-solver-d76g9	Pulling
+2026-12-04T22:35:18Z	Pod/cm-acme-http-solver-d76g9	Pulled
+2026-12-04T22:35:18Z	Pod/cm-acme-http-solver-d76g9	Created
+2026-12-04T22:35:18Z	Pod/cm-acme-http-solver-d76g9	Started
+2026-12-04T22:35:35Z	Pod/cm-acme-http-solver-d76g9	Killing
+2026-12-04T22:35:35Z	Challenge/orce-public-tls-1-2580695856-28227368	DomainVerified
+2026-12-04T22:35:37Z	Order/orce-public-tls-1-2580695856	Complete
+2026-12-04T22:35:37Z	CertificateRequest/orce-public-tls-1	CertificateIssued
+2026-12-04T22:35:37Z	Certificate/orce-public-tls	Issuing
+
+$ kubectl get nodes -o json | jq -r '.items[] | [.metadata.name, "created " + .metadata.creationTimestamp, "Ready " + ([.status.conditions[] | select(.type=="Ready")][0] | .status + " since " + .lastTransitionTime)] | @tsv'
+ztdpool-2xliv4w2d6	created 2026-11-21T10:40:16Z	Ready True since 2026-12-04T11:49:08Z
+
+$ kubectl get pods -A -o json | jq -r '[.items[] | select(.status.startTime != null) | {ns: .metadata.namespace, t: .status.startTime}] | group_by(.t[0:16]) | .[] | select(.[0].t >= "2026-12-04T11:3" and .[0].t < "2026-12-04T12:0") | [.[0].t[0:16], (length|tostring) + " pod(s) started", ([.[].ns] | unique | join(","))] | @tsv'
+2026-12-04T11:49	14 pod(s) started	cert-manager,gatekeeper-system,istio-system,keycloak,xfsc-orce-dev,ztd-edge,ztd-orce
+
+$ kubectl get pods -A -o json | jq -r '"pods on the cluster: " + (.items | length | tostring) + "; started before 2026-12-04T11:38Z: " + ([.items[] | select(.status.startTime != null and .status.startTime < "2026-12-04T11:38")] | length | tostring)'
+pods on the cluster: 25; started before 2026-12-04T11:38Z: 11
+
+$ helm -n ztd-orce get values orce -o json | tee work/values.json | jq -c .
+{"image":{"digest":"sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9","repository":"ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce"}}
+
+$ helm -n ztd-orce get manifest orce > work/stored.yaml; grep '^kind:' work/stored.yaml | sort | uniq -c
+   1 kind: Deployment
+   1 kind: Ingress
+   1 kind: NetworkPolicy
+   1 kind: Service
+
+$ helm -n ztd-orce get hooks orce > work/hooks.yaml; grep -c '^kind:' work/hooks.yaml || [ $? -eq 1 ]
+0
+
+$ helm template orce release/orce-0.1.0-rc.2.tgz -n ztd-orce -f work/values.json > work/rendered.yaml; grep -c '^kind:' work/rendered.yaml
+4
+
+$ diff <(grep -v '^#' work/stored.yaml | sed '/^---$/d;/^$/d') <(grep -v '^#' work/rendered.yaml | sed '/^---$/d;/^$/d') && echo 'no difference (comment lines, separators and blank lines aside)'
+no difference (comment lines, separators and blank lines aside)
+
+$ python3 verify/live-objects.py work/rendered.yaml ztd-orce
+NetworkPolicy/orce-ingress: on the live object as rendered: spec (3 field(s)), metadata.labels (4 field(s))
+  field managers (last write): before-first-apply/Update 2026-12-03T17:52:03Z, helm/Apply 2026-12-03T17:52:03Z
+Service/orce: on the live object as rendered: spec (2 field(s)), metadata.labels (4 field(s))
+  field managers (last write): helm/Apply 2026-12-03T17:52:04Z, kubectl-create/Update 2026-12-03T17:50:53Z
+Deployment/orce: on the live object as rendered: spec (3 field(s)), metadata.labels (4 field(s))
+  field managers (last write): before-first-apply/Update 2026-12-03T17:52:04Z, helm/Apply 2026-12-04T09:38:39Z, kube-controller-manager/Update 2026-12-04T11:49:25Z
+Ingress/orce: on the live object as rendered: spec (3 field(s)), metadata.labels (4 field(s)), metadata.annotations (3 field(s))
+  field managers (last write): helm/Apply 2026-12-03T17:52:05Z, traefik/Update 2026-12-03T17:52:05Z
+4 object(s) of the render compared
+
+$ curl -sS -o /dev/null -w 'HTTP %{http_code}, certificate verification %{ssl_verify_result} (0 = accepted)\n' --proto '=https' https://orce.85-215-131-155.sslip.io/
+HTTP 200, certificate verification 0 (0 = accepted)
+
+$ curl -sS -o /dev/null -w 'TLS 1.2 at most: HTTP %{http_code}\n' --tls-max 1.2 --proto '=https' https://orce.85-215-131-155.sslip.io/ || { [ $? -eq 35 ] && echo 'TLS 1.2 at most: refused (curl 35, the handshake failed)'; }
+TLS 1.2 at most: HTTP 200
+
+finished at 2026-12-04T23:33:45Z

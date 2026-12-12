@@ -1,0 +1,97 @@
+name: Attestation provisioning proof
+
+# Provisions each zone's mock attestation evidence from its configuration in Git, from zero, on a
+# hosted runner and without containers: the pinned estserver and cmcd per zone as plain processes,
+# the reference values signed by the pipeline's signing step with CMC's metatool, and the gateway's
+# startup check against each zone's cmcd. It then changes one measurement and shows the evidence
+# change, refuses reference values signed outside the metadata CA, by the gateway's check and by a
+# peer zone's cmcd, and shows that the estserver's own key signs nothing a peer accepts and that a
+# cmcd without its estserver, or without trust in it, has no evidence that verifies. Before the
+# proof, the signing step's own cases: as the release runs it, and each way it must refuse. The
+# signing key is created for the run and discarded. Then the published gateway measurement: each
+# zone's rootfs digest, its TRAIN record and the gateway image it pins agree, and a value that is not
+# the declared mock is measured from that image, copied from the registry by its digest with the
+# pinned oras (check-measurement.sh).
+on:
+  pull_request:
+    paths:
+      - cmd/attestation-provision/**
+      - internal/atls/provision/**
+      - deployment/attestation/**
+      - deployment/helm/ztd/zones/**
+      - deployment/train/measurements/**
+      - scripts/attestation-provision/**
+      - scripts/supplychain/metadata-key-ceremony.sh
+      - scripts/tools/install.sh
+      - scripts/tools/pins.env
+      - go.mod
+      - go.sum
+      - .github/workflows/attestation-provision.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    name: Attestation provisioning proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+
+      - name: Unit tests of the provisioning package
+        run: go test -count=1 ./internal/atls/provision/... ./cmd/attestation-provision/...
+
+      # The image extraction keeps owners and the capability attribute, so its tests need root; run
+      # unprivileged above they are skipped.
+      - name: Unit tests of the image measurement, as root
+        run: |
+          sudo env "PATH=$PATH" "GOMODCACHE=$(go env GOMODCACHE)" "GOCACHE=$RUNNER_TEMP/gocache-root" \
+            go test -count=1 -run 'ImageRootfs|ApplyLayer' ./internal/atls/provision/
+
+      - name: The signing step's cases
+        run: scripts/attestation-provision/sign_test.sh
+
+      - name: The measurement check's cases
+        run: scripts/attestation-provision/check-measurement_test.sh
+
+      - name: Provision every zone from Git and check the evidence
+        run: scripts/attestation-provision/prove.sh --out "$RUNNER_TEMP/evidence"
+
+      # The image is copied from the registry with oras, not saved by docker: the runner image lists
+      # Docker 28.0.4, and `docker save` from a Docker 28.0.4 daemon with its default (classic) image
+      # store names a manifest it generates, not the pinned one. The check's facts line shows the
+      # runner daemon's store.
+      - name: Install the pinned oras
+        run: |
+          scripts/tools/install.sh "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # The gateway package is public: the copy by digest needs no packages permission. Each stage's
+      # output and the archive's facts go to the log and to the uploaded records.
+      - name: The published gateway measurement matches the pinned image
+        run: scripts/attestation-provision/check-measurement.sh --out "$RUNNER_TEMP/evidence/check-measurement"
+
+      - name: Upload this run's records
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: attestation-provision-evidence
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+
+      - name: The repository is unchanged
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::the proof changed files in the repository"
+            exit 1
+          fi

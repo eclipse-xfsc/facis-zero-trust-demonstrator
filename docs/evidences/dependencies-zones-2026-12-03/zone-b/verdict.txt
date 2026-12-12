@@ -1,0 +1,7 @@
+- PASS: probe pod ztd-network-check/probe-dep-223005-30363 Running (image `docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b`, no proxy)
+- PASS: Keycloak OIDC discovery `https://keycloak.85.215.131.155.sslip.io/realms/facis-ztd/.well-known/openid-configuration`: HTTP 200 over verified TLS, issuer equal to the configured realm, authorization, token and JWKS endpoints under it
+- PASS: Keycloak JWKS `https://keycloak.85.215.131.155.sslip.io/realms/facis-ztd/protocol/openid-connect/certs`: HTTP 200, at least one signing key
+- PASS: meshed stand-in ztd-data/tcr-caller-dep-223005-30363 Running with service account `atls-gateway` (created by this run: 1)
+- PASS: TCR resolve: HTTP 200 through the mesh; pointer `zone-b.trust.facis.cloud` resolved in DNS to `did:web:tspa.facis.cloud`; its DID document verified; an endpoint with the trust-list credential verified and the trust list read
+- PASS: every object labelled app.kubernetes.io/part-of=verify-dependencies removed
+verdict: all checks passed

@@ -1,0 +1,22 @@
+{
+  "zone": "zone-b",
+  "validity_days": 30,
+  "components": [
+    {
+      "name": "atls-gateway",
+      "rootfs_sha256": "d8361e8b5bb2a44ef0fa3dbe76d78341f23c87eb924b4950c2bbf797fc860374",
+      "oci_config": {
+        "ociVersion": "1.2.0",
+        "process": {
+          "user": {"uid": 65532, "gid": 65532},
+          "args": ["/atls-gateway"],
+          "env": ["PATH=/usr/local/bin:/usr/bin:/bin"],
+          "cwd": "/",
+          "noNewPrivileges": true
+        },
+        "root": {"path": "rootfs", "readonly": true},
+        "hostname": "atls-gateway"
+      }
+    }
+  ]
+}

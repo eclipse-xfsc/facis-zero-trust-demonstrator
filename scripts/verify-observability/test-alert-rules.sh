@@ -19,6 +19,9 @@
 #      ALERTS_FOR_STATE, in each spelling that Prometheus stores under that name (other separators,
 #      leading or trailing ones, another case). The promtool tests add forged workload series,
 #      recorded-series names included, that neither hide a failure nor raise an alert.
+#   4. checks that the node collector's logs pipeline stamps ztd.source=collector and the gateway's OTLP
+#      logs pipeline removes every ztd.source and sets workload, the stamp the IF-01 feed forwarder
+#      requires (internal/feedforward; scripts/verify-if01-central-feed/stamp.sh runs it).
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../.." && pwd)
@@ -139,6 +142,15 @@ for form in ("uptime", "request_count", "ztdx", "ztd_proof_zone_claim"):   # unr
 wl = gw["processors"]["transform/workload"]["metric_statements"]
 if not any('set(resource.attributes["ztd.source"], "workload")' in st for b in wl for st in b["statements"]):
     trust.append("the gateway's OTLP pipeline does not set ztd.source=workload")
+# The IF-01 feed forwarder takes events only from log records stamped ztd.source=collector: the node
+# collector stamps what it reads from the pods' log files, the gateway's OTLP logs are stamped workload.
+if not any(stamp in (node["processors"].get(p, {}).get("attributes") or []) for p in node["service"]["pipelines"]["logs"]["processors"]):
+    trust.append("otel-node's logs pipeline does not stamp ztd.source=collector")
+if "transform/workload" not in gw["service"]["pipelines"]["logs"]["processors"]:
+    trust.append("otel-gateway's OTLP logs pipeline lacks transform/workload")
+wl_logs = [st for b in gw["processors"]["transform/workload"].get("log_statements", []) for st in b["statements"]]
+if wl_logs[-1:] != ['set(resource.attributes["ztd.source"], "workload")'] or not any(st.startswith("delete_matching_keys(resource.attributes") for st in wl_logs):
+    trust.append("the gateway's OTLP logs pipeline does not remove every ztd.source and set workload")
 if trust: sys.exit("trusted signals: " + "; ".join(trust))
 print("trusted signals: the rules read " + ", ".join(sorted(names)) + " with ztd_source=\"collector\" only; OTLP is stamped workload and drops " + ", ".join(reserved) + " in every spelling")
 print("detection budget: rendered intervals match; worst cases " + ", ".join(f"{k} {v} s" for k, v in budgets.items()))

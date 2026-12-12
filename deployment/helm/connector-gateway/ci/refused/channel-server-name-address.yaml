@@ -1,0 +1,3 @@
+# In the channel mode the server name is the DNS name on the peer entry's certificate, never an address.
+# expect: egress.peer.serverName must be a DNS name in the channel mode
+egress: {channel: {enabled: true}, peer: {serverName: 192.0.2.10}}

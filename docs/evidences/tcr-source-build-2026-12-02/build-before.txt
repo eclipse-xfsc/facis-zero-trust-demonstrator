@@ -1,0 +1,35 @@
+start 20:19:39Z
+#14 221.6 [INFO] Running eu.xfsc.train.tcr.util.ResolveServiceLauncherTest
+#14 222.2 [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.605 s -- in eu.xfsc.train.tcr.util.ResolveServiceLauncherTest
+#14 222.6 [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+#14 434.8 [INFO] Running eu.xfsc.train.tcr.server.config.ResolverConfigTest
+#14 435.3 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.538 s -- in eu.xfsc.train.tcr.server.config.ResolverConfigTest
+#14 435.3 [INFO] Running eu.xfsc.train.tcr.server.service.DIDResolverTest
+#14 438.5 2026-12-09T20:27:06.936Z  INFO 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@278c67a7
+#14 440.2 2026-12-09T20:27:08.665Z DEBUG 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.service.DIDResolver     : resolveVC.enter; got uri: https://ec.europa.eu/tools/lotl/eu-lotl.xml
+#14 441.2 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.891 s -- in eu.xfsc.train.tcr.server.service.DIDResolverTest
+#14 441.2 [INFO] Running eu.xfsc.train.tcr.server.service.TLResolverTest
+#14 441.6 2026-12-09T20:27:10.076Z  INFO 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@35ca0dac
+#14 441.8 2026-12-09T20:27:10.302Z DEBUG 282 --- [trusted-content-resolver] [main] e.x.train.tcr.server.service.TLResolver  : resolveCustomTL.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/bob.trust.train1.xfsc.dev/trust-list
+#14 441.8 java.net.ConnectException: Connection refused
+#14 441.8 2026-12-09T20:27:10.358Z DEBUG 282 --- [trusted-content-resolver] [main] e.x.train.tcr.server.service.TLResolver  : resolveCustomTL.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/alice.trust.train1.xfsc.dev/trust-list
+#14 441.8 java.net.ConnectException: Connection refused
+#14 441.9 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.626 s -- in eu.xfsc.train.tcr.server.service.TLResolverTest
+#14 441.9 [INFO] Running eu.xfsc.train.tcr.server.service.VCResolveTest
+#14 441.9 2026-12-09T20:27:10.393Z DEBUG 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.service.DIDResolver     : resolveVC.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/alice.trust.train1.xfsc.dev/vc
+#14 441.9 2026-12-09T20:27:10.415Z DEBUG 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.service.DIDResolver     : resolveVC.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/bob.trust.train1.xfsc.dev/vc
+#14 441.9 2026-12-09T20:27:10.426Z DEBUG 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.service.DIDResolver     : resolveVC.enter; got uri: https://tspa.train1.xfsc.dev/tspa-service/tspa/v1/bob.trust.train1.xfsc.dev/vc
+#14 441.9 [ERROR] Tests run: 3, Failures: 0, Errors: 3, Skipped: 0, Time elapsed: 0.062 s <<< FAILURE! -- in eu.xfsc.train.tcr.server.service.VCResolveTest
+#14 441.9 [INFO] Running eu.xfsc.train.tcr.server.controller.HealthControllerTest
+#14 442.6 2026-12-09T20:27:11.089Z  INFO 282 --- [trusted-content-resolver] [main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@12f4b3a2
+#14 443.0 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.060 s -- in eu.xfsc.train.tcr.server.controller.HealthControllerTest
+#14 443.0 [INFO] Running eu.xfsc.train.tcr.server.controller.ResolutionControllerTest
+#14 444.4 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.417 s -- in eu.xfsc.train.tcr.server.controller.ResolutionControllerTest
+#14 444.8 [ERROR]   VCResolveTest.testVCResolutionFCRsa:128 » Did JsonLdError[code=The document could not be loaded or parsed [code=LOADING_DOCUMENT_FAILED]., message=The document could not be loaded or parsed [code=LOADING_DOCUMENT_FAILED].]
+#14 444.8 [ERROR]   VCResolveTest.testVCResolutionFHWeb:143 » Did JsonLdError[code=The document could not be loaded or parsed [code=LOADING_DOCUMENT_FAILED]., message=The document could not be loaded or parsed [code=LOADING_DOCUMENT_FAILED].]
+#14 444.8 [ERROR]   VCResolveTest.testVCResolutionSigner:113 » Did JsonLdError[code=The document could not be loaded or parsed [code=LOADING_DOCUMENT_FAILED]., message=The document could not be loaded or parsed [code=LOADING_DOCUMENT_FAILED].]
+#14 444.8 [ERROR] Tests run: 15, Failures: 0, Errors: 3, Skipped: 0
+#14 444.8 [INFO] BUILD FAILURE
+#14 444.8 [INFO] Total time:  07:24 min
+build exit 1
+end 20:27:13Z

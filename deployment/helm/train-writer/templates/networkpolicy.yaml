@@ -1,0 +1,66 @@
+# No ingress; egress to the TSPA, the token endpoint and OpenBao by namespace and pod labels.
+# DNS, the Kubernetes API and GitHub are the Cilium policy's below: GitHub by name (toFQDNs) needs
+# Cilium's DNS proxy to see the lookups. Cilium applies the union of both policies.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: train-writer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "train-writer.selector" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- range $k := list "tspa" "keycloak" "openbao" }}
+    {{- $d := index $.Values.networkPolicy $k }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $d.namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $d.podSelector | nindent 14 }}
+      ports: [{port: {{ int $d.port }}, protocol: TCP}]
+    {{- end }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: train-writer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "train-writer.selector" . | nindent 6 }}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: {{ .Values.networkPolicy.dns.namespace | quote }}
+            {{- range $k, $v := .Values.networkPolicy.dns.podSelector }}
+            k8s:{{ $k }}: {{ $v | quote }}
+            {{- end }}
+      toPorts:
+        - ports:
+            {{- range .Values.networkPolicy.dns.ports }}
+            - {port: {{ . | quote }}, protocol: ANY}
+            {{- end }}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            {{- range .Values.networkPolicy.kubeApi.ports }}
+            - {port: {{ . | quote }}, protocol: TCP}
+            {{- end }}
+    - toFQDNs:
+        {{- range .Values.githubHosts }}
+        - matchName: {{ . | quote }}
+        {{- end }}
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]

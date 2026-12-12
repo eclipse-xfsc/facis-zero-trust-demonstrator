@@ -39,5 +39,8 @@ kubeconfig*
 .tools/
 /scripts/verify-tspa-api/bodies/
 
-# Python bytecode from the scripts
+# Python bytecode caches (the TSPA stand-in and the scripts under scripts/secrets/ are Python)
 __pycache__/
+
+# The connector binary a local "go build ./services/connector" leaves behind
+/services/connector/connector

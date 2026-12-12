@@ -1,0 +1,62 @@
+# ztd-connector (deployment/helm/connector) in the data plane. Before the install: the Secrets
+# ztd-issuer-db (key url) and ztd-connector-credentials (keys token-hmac, registration-hmac,
+# registrar-secret; no OpenBao token), the ConfigMap ztd-connector-verification (trusted-issuers.json,
+# scope-map.json), and in OpenBao the role ztd-connector and the key connector-at (the zone file's
+# openbaoKubernetesAuth).
+image: {repository: kind-registry-token-path:5000/connector, digest: "sha256:fb0faf0de9241ef84332e863b1b9fba84191d068093c9fee6cca133dd1c57df2"}
+zone: a
+database:
+  existingSecret: ztd-issuer-db
+  secretKey: url
+# The issuer schema, applied by the chart's own hook Job from the token-store image of the same build.
+schema:
+  enabled: true
+  image: {repository: kind-registry-token-path:5000/token-store, digest: "sha256:e6f4453560ea2a0b5f3a657e4a8fb5ef1d4744227ea339ddc242fb6f67173555"}
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]
+credentials:
+  existingSecret: ztd-connector-credentials
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  signingKey: connector-at
+  signingKeyVersion: 1
+  auth:
+    method: kubernetes
+    role: ztd-connector
+oauth:
+  issuer: https://connector.zone-a.invalid
+  registrationEndpoint: http://ztd-connector:8080/oauth2/register
+  registrarID: ztd-registrar
+  # One registrar provisions both roles: the Participant's client (the guard's audience) and the
+  # token store's route client (the resource's audience).
+  registrarAudiences: [http://ztd-connector:8080/oauth2/register, https://guard.facis.invalid, https://resource.facis.invalid]
+  registrarDelegableScopes: [report:summary]
+verifiedPresentation:
+  existingConfigMap: ztd-connector-verification
+trustDomain: kind.facis-ztd.local
+callers:
+  oauth:
+    - {namespace: ztd-data, name: ztd-participant}
+    - {namespace: ztd-data, name: ztd-token-store}
+    - {namespace: ztd-data, name: operator}        # the operator's registration pod
+  keySet:
+    - {namespace: ztd-data, name: ztd-guard}
+    - {namespace: ztd-data, name: ztd-protected-resource}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-participant}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-protected-resource}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: operator}}
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

@@ -1,0 +1,92 @@
+{{- $e := .Values.egressHttps }}
+{{- if $e.hosts }}
+{{- range $e.endpoints }}
+{{- if or (not .namespace) (not .podSelector) }}{{ fail "egressHttps.endpoints: each entry needs a namespace and a non-empty podSelector (an empty one opens the whole namespace)" }}{{ end }}
+{{- $p := toString .port }}{{ if or (not (regexMatch "^[1-9][0-9]{0,4}$" $p)) (gt (atoi $p) 65535) }}{{ fail "egressHttps.endpoints: port must be one TCP port, 1-65535 (0 opens every port)" }}{{ end }}
+{{- end }}
+{{- range $e.hosts }}{{ if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" (toString .)) }}{{ fail "egressHttps.hosts must be DNS names, no wildcard" }}{{ end }}{{ end }}
+# HTTPS to the named hosts, and DNS through Cilium's proxy (which toFQDNs needs to learn the
+# addresses). Applied with the namespace's policies: Cilium allows their union.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .Values.name }}-egress
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.name }}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: {{ $e.dns.namespace | quote }}
+            {{- range $k, $v := $e.dns.podSelector }}
+            k8s:{{ $k }}: {{ $v | quote }}
+            {{- end }}
+      toPorts:
+        - ports:
+            {{- range $e.dns.ports }}
+            - {port: {{ . | quote }}, protocol: ANY}
+            {{- end }}
+          rules:
+            dns:
+              - matchPattern: "*"
+    {{- range $e.endpoints }}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: {{ .namespace | quote }}
+            {{- range $k, $v := .podSelector }}
+            k8s:{{ $k }}: {{ $v | quote }}
+            {{- end }}
+      toPorts:
+        - ports: [{port: {{ .port | quote }}, protocol: TCP}]
+    {{- end }}
+    - toFQDNs:
+        {{- range $e.hosts }}
+        - matchName: {{ . | quote }}
+        {{- end }}
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+---
+# toFQDNs opens addresses, and shared hosting serves other names at them: the TLS server name is held
+# to the same list by the workload's sidecar, the L7 owner of plane namespaces (Cilium policies stay L3/L4
+# there, admission policy l7-owner-is-the-mesh). The sidecar knows only these hosts (REGISTRY_ONLY)
+# and routes TLS by SNI, so a connection naming any other host is dropped, whatever its address.
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: {{ .Values.name }}-egress
+  namespace: {{ .Release.Namespace }}
+spec:
+  exportTo: ["."]
+  hosts:
+    {{- range $e.hosts }}
+    - {{ . | quote }}
+    {{- end }}
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+    - {number: 443, name: tls, protocol: TLS}
+---
+apiVersion: networking.istio.io/v1
+kind: Sidecar
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  workloadSelector:
+    labels:
+      app.kubernetes.io/name: {{ .Values.name }}
+  outboundTrafficPolicy:
+    mode: REGISTRY_ONLY
+  egress:
+    # The namespace's Kubernetes Services, the listed hosts and the cluster DNS Service (TCP retries
+    # of truncated answers; UDP is not captured). A wider import (./*) would also take in any other
+    # ServiceEntry here, whose TLS name could share an allowed host's address.
+    - hosts:
+        - "./*.svc.cluster.local"
+        {{- range $e.hosts }}
+        - {{ printf "./%s" . | quote }}
+        {{- end }}
+        - {{ printf "%s/kube-dns.%s.svc.cluster.local" $e.dns.namespace $e.dns.namespace | quote }}
+{{- end }}

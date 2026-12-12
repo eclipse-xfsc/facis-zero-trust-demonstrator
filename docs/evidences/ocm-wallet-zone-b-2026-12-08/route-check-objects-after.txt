@@ -261,13 +261,14 @@ ztd-mgmt/pod/ocm-cassandra-0
 ztd-mgmt/pod/ocm-nats-84fbc76c64-vx8lm
 ztd-mgmt/pod/ocm-wallet-key-pxdmn
 ztd-mgmt/pod/ocm-wallet-publisher-cflnt
+ztd-mgmt/pod/ocm-wallet-renew-29949317-wmnjn
 ztd-mgmt/pod/ocm-wallet-retrieval-7799f7fb8c-nd4bk
 ztd-mgmt/pod/ocm-wallet-signer-5cc6ccd59d-wxdlv
 ztd-mgmt/pod/ocm-wallet-storage-79c84fcbb7-vghhj
 ztd-mgmt/pod/ztd-openbao-0
-ztd-mgmt/pod/ztd-openbao-bootstrap-eb3cbeb8-tvgjp
+ztd-mgmt/pod/ztd-openbao-bootstrap-0b826e79-rchxn
 ztd-mgmt/pod/ztd-tcr-5b5c6598c-t4pks
-ztd-mgmt/pod/ztd-verify-openbao-2mrnd
+ztd-mgmt/pod/ztd-verify-openbao-wmcbh
 ztd-mgmt/serviceaccount/default
 ztd-mgmt/serviceaccount/ocm-cassandra
 ztd-mgmt/serviceaccount/ocm-nats

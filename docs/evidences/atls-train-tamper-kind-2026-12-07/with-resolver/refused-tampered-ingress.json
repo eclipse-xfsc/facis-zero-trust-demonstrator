@@ -1,0 +1,1 @@
+{"role":"ingress","decision":"refused","reason":"atls: peer rejected by verifier","peer":"spiffe://zone-b/gateway","code":"CHAN-MEASUREMENT-MISMATCH","detail":"the peer presented 1 measurement(s) [227cbcb7807d...], TRAIN expects 1 value(s) [bfce0413046b...]"}

@@ -1,0 +1,16 @@
+# ztd-postgres (deployment/helm/ztd-postgres), a second release, in ztd-mgmt: the verification
+# service's database. Before the install: the Secret ztd-postgres-init (password, init.sql: the role
+# and database verification).
+image: {repository: kind-registry-wallet-presentation:5000/postgres-runtime, digest: "sha256:41b33432bf845d808319b37eb7b545fb3f1a7c95a70b28d0cd623842e61f3300"}
+init:
+  existingSecret: ztd-postgres-init
+storage:
+  size: 1Gi
+  storageClass: standard
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: verification-service}}
+trustDomain: kind.facis-ztd.local
+callers:
+  - {namespace: ztd-mgmt, name: verification-service}

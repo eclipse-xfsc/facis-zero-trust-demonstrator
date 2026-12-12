@@ -1,7 +1,10 @@
 # Workload identity
 
 Every workload of a zone proves who it is with an X.509 SVID that SPIRE issues, and the service
-mesh uses that SVID, and nothing else, for its mutual TLS. This page describes the identity path as
+mesh uses that SVID, and nothing else, for its mutual TLS. The zones are the participant clusters
+(and the local kind cluster); the IONOS demonstrator cluster runs no SPIRE, and its ambient mesh takes
+its identities from istiod's CA ([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md),
+"Another CNI" below). This page describes the identity path as
 the repository installs it: where its parts live and why, how the zone's trust domain is named, how
 a workload is registered, which network openings the two control planes need under the default
 deny, the contract between the SPIRE agent and the mesh proxy, and how to check on a live cluster
@@ -62,14 +65,14 @@ trust domain itself is never resolved; only the trust framework's records are.
 | Zone | `zone.trustDomain` |
 |---|---|
 | kind (local proof) | `kind.facis-ztd.local`, the local fixture zone the trust-list verification uses; a `.local` name is acceptable here and nowhere else |
-| zone A, zone B (final) | `zone-a.<zone>` and `zone-b.<zone>`, where `<zone>` is the delegated trust-framework zone; recorded in the zone files once the zone is named and the Technical Design Authority confirms the names |
-| zone A, zone B (interim) | `zone-a.trust.invalid` and `zone-b.trust.invalid`, in `zones/zone-a.yaml` and `zones/zone-b.yaml` until then, so that SPIRE and the mesh can be installed and proven on the participant clusters before the delegation lands. `.invalid` is reserved and can never resolve or be delegated, so an interim name is never taken for a real one. A zone installed on an interim name is re-installed with the final one, and is not acceptance evidence until then |
-| IONOS | none: `mesh.mode: none`, no identity path |
+| zone A, zone B | `zone-a.trust.facis.cloud` and `zone-b.trust.facis.cloud`, under the delegated trust-framework zone `trust.facis.cloud`; both zones re-installed on these names on 2 December 2026 |
+| zone A, zone B (until 2 December 2026) | `zone-a.trust.invalid` and `zone-b.trust.invalid`: interim names, so that SPIRE and the mesh could be installed and proven on the participant clusters before the delegation landed. `.invalid` is reserved and can never resolve or be delegated. Evidence recorded on these names is not acceptance evidence |
+| IONOS | `ionos.trust.invalid`, interim: istiod's mesh trust domain, without SPIRE ([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md)); not federated with the zones, replaced when the final trust domains are decided |
 
 `zone.trustDomain` is a zone fact with no default; the umbrella's schema requires it wherever
 `mesh.mode` is not `none`. The zone installer passes the same value to SPIRE
 (`global.spire.trustDomain`) and to the mesh (`meshConfig.trustDomain`), so the three cannot
-disagree; a mismatch would otherwise fail only at the first mTLS handshake. **The name is fixed at
+disagree (on the IONOS cluster, which runs no SPIRE, to the mesh alone); a mismatch would otherwise fail only at the first mTLS handshake. **The name is fixed at
 install:** it is baked into the SPIRE server's root CA, so changing it means reinstalling SPIRE and
 reissuing every identity. That is why a zone installed on an interim name is re-installed (a new
 SPIRE CA, new SVIDs) when the final name is confirmed. The `spiffe://zone-a…` examples in the attested
@@ -225,8 +228,9 @@ arrived as that node, and one from the webhook pod's own node as the `vpn-shoot`
 names that pod, so without an opening for it the webhook times out. Their zone files therefore add `networkPolicy.controlPlaneWebhooks.fromEndpoints`
 with that pod's namespace and labels (`app: vpn-shoot`, `type: tunnel`): the same two webhook
 ports, opened to that one pod by identity; no workload lane admits a pod by address, and the lanes
-are not widened to node addresses (the one address the chart admits is the kubelet probe address
-of the parked ambient mode, rendered only in that mode). Every Cilium rule sets
+are not widened to node addresses (on Cilium, the one address the chart admits is the kubelet probe
+address of the parked ambient mode, rendered only in that mode; under the IONOS cluster's derogation,
+below, the chart admits that probe address and the API server's addresses). Every Cilium rule sets
 `enableDefaultDeny` false: it adds its lane and leaves the deny to the baseline's `default-deny`.
 
 **Nothing else.** The sidecar reaches its agent over the mounted socket and the agent reaches the
@@ -237,7 +241,16 @@ any port but istiod's xDS port.
 **Another CNI.** With a mesh and without Cilium (`cni.cilium.enabled: false`) the umbrella refuses
 to render: the control planes cannot be opened under the default deny. A zone on another CNI needs
 a declared derogation of the preferred stack, written with the client before the zone is
-installed, with its own way of expressing these openings.
+installed, with its own way of expressing these openings. The one declared is `cni.derogation:
+calico-ambient` ([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md)): the IONOS
+cluster, on the provider's Calico, runs the mesh in ambient mode **without SPIRE**, so it has no
+identity control plane to open. Its mesh openings are Kubernetes NetworkPolicies by pod selector
+(the webhook source pods and ztunnel to istiod, the node's network namespace SNAT-ed to one address
+for the kubelet's probes, the API lane by address;
+[Umbrella chart](umbrella-chart.md#the-declared-cni-derogation)), and its identities come from
+istiod's CA. That cluster is the exception to every statement on this page that a mesh's identities
+are SPIRE's; ZT-24, SRS § 5.1.2 and ZT-60 are declared not met there
+([Specification changes](specifications.md)).
 
 ## The SDS contract
 
@@ -374,7 +387,7 @@ merged over the injected one without that annotation. A mesh proxy is therefore 
 namespace with the injection label, only under the name `istio-proxy` (no second proxy under
 another name), with the image `proxySocketPolicy.proxyImage` (which must equal the `istiod`
 release's `global.proxy.image`; the installer refuses a zone where they differ), no command, the
-arguments the 1.31.1 injector writes (`proxy sidecar --domain $(POD_NAMESPACE).svc.<cluster
+arguments the 1.31.5 injector writes (`proxy sidecar --domain $(POD_NAMESPACE).svc.<cluster
 domain>` and the three log-level flags, with only `--stsPort`, `--log_as_json` or
 `--outlierLogPath` besides), no `envFrom`, only the environment variables the injector writes, with
 `PILOT_CERT_PROVIDER`, `CA_ADDR`, `ISTIO_META_INTERCEPTION_MODE` and `TRUST_DOMAIN` at the
@@ -473,12 +486,12 @@ are not meshed and are not concerned; neither are the identity-band checks, whic
 destination's namespace that selects the destination by its pod labels and admits the caller by its
 SPIFFE principal, `<trust domain>/ns/<namespace>/sa/<service account>` (the SPIFFE ID without its
 scheme), or, for a source that is a whole plane, by its namespace, on the destination's ports when
-the pair names any. Pairs are declared in three places:
+the pair names any. Pairs are declared in four places:
 
 | Where | For | Rendered by |
 |---|---|---|
 | a row of the umbrella's `allowMatrix`, with the caller's `from.serviceAccount` (none for a whole-plane source, `from.podSelector: {}`) | a data-plane workload → a management-plane destination | the same row renders the NetworkPolicy pair in the umbrella; `scripts/install-zone/install.sh` copies the rows into `zone-policy`'s `pairs`, and its one pair template renders the mesh rule |
-| an entry of the umbrella's `intraPlanePairs` (same shape) | two components of different releases in one plane namespace, which the network layer already lets through (`allow-intra-plane`) | `zone-policy`, the same template, after the matrix rows; nothing at the network layer. Empty today |
+| an entry of the umbrella's `intraPlanePairs` (same shape) | two components of different releases in one plane namespace, which the network layer already lets through (`allow-intra-plane`) | `zone-policy`, the same template, after the matrix rows; nothing at the network layer. One entry today, `cmcd-to-estserver` |
 | the release's own chart | the pods of one release calling one another | that release: `ztd-openbao` admits its bootstrap Job (`…/sa/ztd-openbao-bootstrap`) and verification hook (`…/sa/ztd-verify-openbao`) to its server on port 8200 ([Secrets](secrets.md)) |
 | the caller's own chart, when its service accounts carry the release name | the pods of that release calling pods of another release in the same plane namespace; a decision, not a limit of the umbrella: the entry would repeat in the zone values a release name chosen at install (one release per organization) | that release, by the caller's principal and the destination's port: `ocm-wallet` admits its signer and its key and renewal Jobs to the OpenBao server on 8200, its three services to NATS on 4222, its storage and retrieval services to Cassandra on 9042 ([OCM wallet](ocm-wallet.md#on-a-meshed-zone)). The rule lives in the caller's release and selects the destination by its pod labels; the coupling check below does not count it, as it does not count a release's own pairs |
 
@@ -496,9 +509,10 @@ injection label ([the capture rule](#the-capture-rule)), and STRICT refuses its 
 (`meshConfig.extensionProviders`: an Envoy file access log to the proxy's stdout, one JSON object
 per line), and `zone-policy` renders the mesh-wide `Telemetry` `mesh-default` in `istio-system`,
 which enables it for refusals only: its filter is the authorization decision,
-`response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied")`
-(the RBAC filter's detail for an HTTP request, the termination detail for a TCP connection), never
-the status code, so a served request and an application's own 403 are not logged. The destination's
+`response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied") || response.code_details == "filter_chain_not_found"`
+(the RBAC filter's detail for an HTTP request, the termination detail for a TCP connection, and the
+listener's detail for a connection without mutual TLS, which no filter chain of a STRICT listener
+takes), never the status code, so a served request and an application's own 403 are not logged. The destination's
 proxy is the one place that holds both identities, its own certificate and the caller's, so the line
 is read there:
 
@@ -515,12 +529,44 @@ kubectl -n <namespace> logs <pod> -c istio-proxy | grep rbac_access_denied
 | `detail` | `%RESPONSE_CODE_DETAILS%` | for an HTTP request, `rbac_access_denied_matched_policy[none]`: no ALLOW policy matched |
 | `termination` | `%CONNECTION_TERMINATION_DETAILS%` | for a TCP connection (a port the pair does not name, served as TCP), the same decision; `detail` is then empty |
 | `flags`, `time` | `%RESPONSE_FLAGS%`, `%START_TIME%` | Envoy's response flags and the request's start |
+| `address` | `%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%` | the caller's address: all that is known of a caller without an identity |
 
-No body and no other header is logged. A workload refused during the mutual TLS handshake (one
-without a SPIRE entry, whose proxy has no certificate) presents no identity: STRICT refuses it
-before authorization, so no denial line names it. The line is evidence in Envoy's format, not an
+No body and no other header is logged. A workload outside the mesh (one without a proxy, or
+without a SPIRE entry, whose proxy has no certificate) presents no identity: STRICT closes its
+connection before authorization, so no denial line names it. The listener writes a line for the
+closed connection instead: `source` and `destination` empty, `detail` `filter_chain_not_found`,
+`flags` `NR` and the caller's `address`
+(`kubectl -n <namespace> logs <pod> -c istio-proxy | grep filter_chain_not_found`). The line is evidence in Envoy's format, not an
 IF-01 event; its form as a security-state event is pending the observability work
 ([IF-04](api-docs.md#if-04-observability-and-evidence)).
+
+**The reachability proof.** That the two layers hold together on a running zone is shown by
+`scripts/verify-plane-separation/verify.sh`, the verifier the Annex scenario for ZT-55 runs
+([BDD: Tags](bdd.md#tags)). It executes the allow matrix of
+[Architecture §6](architecture.md#allow-matrix-data-plane-management-plane) from every data-plane
+namespace and attributes each refusal to its layer. The denial line above is its evidence for the
+mesh layer:
+
+- a caller with a row's labels under another identity is refused by the destination's proxy;
+- a denied destination with a proxy refuses a prober admitted only for the probe by a network
+  opening that the verifier applies and removes.
+
+**On the ambient mesh.** The IONOS demonstrator cluster
+([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md)) adopts the same authorization:
+the same `default-deny`, one `allow-<name>` per pair (by the principals istiod's CA issues in its
+trust domain) and the same `Telemetry`, with the `denial-log` provider defined in
+`deployment/helm/values/istiod-ambient.yaml` under the same name. ztunnel enforces them, on L4
+only: no proxy is injected and no waypoint is deployed, so every allow rule there records the L7
+owner `none`, as the umbrella's policies do under `mesh.mode: ambient`. A lane that names ports gets
+a ztunnel-enforced DENY policy on top (`lane-ports-<lane>`, also owner `none`), which holds its
+source namespace to those ports: the pair's ALLOW and that DENY together give the lane's ports and
+nothing else. A denial on this path is read in **ztunnel's own log** (`kubectl -n istio-system logs
+-l app=ztunnel`): ztunnel writes one access line per connection (`connection complete`), naming
+the source and destination workloads and identities (`src.workload=`, `src.identity=`,
+`dst.workload=`), at level `info` for a served connection and `error` for a refused one. The
+`denial-log` provider is an Envoy file access log, for proxies; that ztunnel's denials reach it is not
+assumed. The cluster proof (`scripts/verify-ambient-mesh/verify.sh`, check 6) requires a default-deny
+refusal's line in ztunnel's log, and check 7 a lane-port refusal's line naming its policy.
 
 ## Telemetry
 
@@ -603,11 +649,11 @@ record). A run shows:
 | `svid-over-csi-socket` | a labelled pod gets, over the mounted socket, the SVID of its service account in the zone's trust domain, chained to the SPIRE CA; an unlabelled pod gets no entry and no SVID |
 | `native-sidecar-version` | the server is 1.33 or later and the proxy is an init container with `restartPolicy: Always` |
 | `mesh-identity-issued-by-spire` | the proxy's certificate has `O = SPIRE`, the SPIRE CA as issuer and the SVID's URI SAN, and its `ROOTCA` bundle is the SPIRE CA; under the capture rule (`capture-at-injector-defaults`), a pod in a plane namespace with an excluded application port, capture mode `NONE`, a moved status port, a proxy-config override, an injection opt-out, a swapped proxy image or a pod-supplied `istio-proxy` is refused at admission, an ordinary pod is admitted carrying the injector's status-port exclusion and `REDIRECT`, and the istiod and `istio-cni` pods, which opt out of injection, are admitted in `istio-system` |
-| `unregistered-workload-cut-off` | an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from it, made from a node other than the peer's, while the labelled pod's call succeeds |
+| `unregistered-workload-cut-off` | an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from it, made from a node other than the peer's, while the labelled pod's call succeeds; the same call from a pod without a proxy is refused too, and the peer's proxy logs both refused connections with the caller's address (`out-of-mesh-call-blocked-and-logged`) |
 | `traffic-through-the-proxies` | the peer sees the caller's own SPIFFE ID (`sa/caller`, its own service account) in `X-Forwarded-Client-Cert` and both proxies count the request as mTLS |
 | `mesh-on-every-node` | on every node with a SPIRE agent, a meshed stand-in of its own is Ready and its proxy holds a SPIRE-issued certificate for that stand-in's own SPIFFE ID, one check per node |
 | `cross-node-calls` | every node's meshed stand-in calls the next node's across a node boundary; the receiver sees the caller's own SPIFFE ID and both proxies count the request as mTLS, one check per call |
-| `stand-in-identities` | every meshed stand-in runs in a service account of its own, named after the pod, and its proxy holds a SPIRE-issued certificate for `spiffe://<trust domain>/ns/<namespace>/sa/<pod>`; the matrix lane's caller `pdp-adapter` and the refused caller `data-plain` carry different SPIFFE IDs, and so do the management-plane stand-ins one from another |
+| `stand-in-identities` | every meshed stand-in runs in a service account of its own, named after the pod, and its proxy holds a SPIRE-issued certificate for `spiffe://<trust domain>/ns/<namespace>/sa/<pod>`; the matrix lane's caller `ztd-policy-evaluator` and the refused caller `data-plain` carry different SPIFFE IDs, and so do the management-plane stand-ins one from another |
 | `default-deny-with-chained-cni` | the Istio plugin runs after Cilium, `cni-exclusive=false`, and the umbrella's cross-plane denial (from a node other than the peer's) and matrix lane hold with the proxies in place, the lane served through its mesh rule; every refusal is recorded with the layer that refused it (network, mesh or handshake) |
 | `mesh-default-deny` | under the mesh default deny, an impostor with the matrix lane's pod labels but its own service account, and a registered neighbour in the peer's namespace without a pair, pass the network layer and are refused by the destination's proxy with `RBAC: access denied`, each refusal logged there as one line with both SPIFFE IDs; the lane's caller and the proof's own pair are served, and neither they nor an application's own 403 leave a line |
 | `control-planes-under-default-deny` | only the declared openings exist in the two namespaces, the agents and the proxies are served, and a stand-in pod's probes on every other port are denied |

@@ -41,6 +41,9 @@ planes:
     - name: ztd-otel-node
       plane: management
       mesh: false
+    # The TRAIN trust list's writer (deployment/helm/train-writer): meshed, management plane.
+    - name: ztd-train-writer
+      plane: management
 networkPolicy:
   # The API server of the kind cluster listens on 6443 on the control-plane node, an address in
   # kind's Docker network 172.18.0.0/16 (`kubectl get endpointslices -n default -l
@@ -73,3 +76,5 @@ telemetryExport:
         app.kubernetes.io/name: otel-entry
       host: otel-entry.ztd-observability.svc.cluster.local
   revocationStatusListUrl: http://status-list.ztd-mgmt.svc.cluster.local:8080/status/1
+trainWriter:
+  namespace: ztd-train-writer

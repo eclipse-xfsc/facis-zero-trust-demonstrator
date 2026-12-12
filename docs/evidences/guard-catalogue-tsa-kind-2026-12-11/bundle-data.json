@@ -1,0 +1,23 @@
+{
+  "config": {
+    "audience": "https://guard.facis.invalid",
+    "host": "ztd-guard:8080",
+    "participant_callers": [
+      "spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant"
+    ],
+    "scope_tenants": {
+      "report:read": "report-read",
+      "report:summary": "report-summary"
+    },
+    "withdrawn_scopes": [],
+    "grpc_methods": [
+      "/grpc.health.v1.Health/Check"
+    ],
+    "presentation": {
+      "scopes": [
+        "report:full"
+      ],
+      "oid4vp_link": "openid4vp://authorize?client_id=verifier.verify.invalid&request_uri=https%3A%2F%2Fverifier.verify.invalid%2Frequest"
+    }
+  }
+}

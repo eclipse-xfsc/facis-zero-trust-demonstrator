@@ -1,0 +1,4 @@
+{"ts":"2026-12-10T12:58:08.106407706Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"e3305cd5658b7417"}
+{"ts":"2026-12-10T12:58:45.987005534Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"2b453b8cfeb40fc3"}
+{"ts":"2026-12-10T13:00:53.789149924Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"70cb2472c8bc1c7b"}
+{"ts":"2026-12-10T13:01:00.511280784Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"437ed1a75965f3fe"}

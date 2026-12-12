@@ -1,0 +1,1 @@
+connector register: registration refused: registration_rejected (400): dpop_bound_access_tokens must be true: this connector issues DPoP-bound tokens only.

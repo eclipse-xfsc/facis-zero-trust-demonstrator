@@ -19,6 +19,8 @@
 #   spire-lane-is-narrow        from the gateway's pods, 9988 and 8082 answer, the registration port not
 #   workload-otlp-accepted      a data-plane workload's OTLP is accepted on 4317/4318, another port not
 #   correlated-trace            one trace holds the proxy's span and the echo's child span
+#   silent-component-is-a-gap   a caller that hands on a span and emits no telemetry is the one
+#                               missing parent of the stored trace; with its span exported, none
 #   revocation-probe-reports    the probe reports the status list up, and down when it stops
 #   export-buffered-while-down  telemetry of a 60 s outage of the entry arrives afterwards; a full
 #                               queue counts what it refuses and no workload restarts
@@ -470,6 +472,24 @@ if [ "$ecode" = 200 ] && until_true 90 correlated; then
   record correlated-trace passed "trace $tid holds the echo's span as the child of a proxy span (services: $services)"
 else record correlated-trace failed "echo HTTP $ecode; trace $tid: $(jaeger_trace "$tid" | jq -c '[.data[0].processes[]?.serviceName]')"; fi
 
+# A component that emits no telemetry. The client application of the request above handed on the span
+# $psid in traceparent and exports nothing, so the trace's spans name $psid as a parent the trace does
+# not hold: that missing parent is the gap, and it is the only one. The control is the same request with
+# the caller's span exported (through the gateway, as a workload's): that trace has no missing parent.
+missing_parents() { # missing_parents <trace id>: the parents the trace's spans name and the trace does not hold
+  jaeger_trace "$1" | jq -r '.data[0] as $t | [$t.spans[].spanID] as $ids
+    | [$t.spans[].references[]? | select(.refType == "CHILD_OF") | .spanID | select(. as $p | $ids | index($p) | not)] | unique | join(",")'
+}
+gap_is() { [ "$(missing_parents "$1")" = "$2" ]; }
+whole() { correlated && gap_is "$tid" ""; }
+gap_tid=$tid; gap_psid=$psid
+tid=$(hex 16); psid=$(hex 8)
+ccode=$(span_json "$tid" "$psid" obs-client | post_otlp traces)
+ecode2=$(client curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "traceparent: 00-$tid-$psid-01" "http://trace-echo.$NSD.svc.cluster.local:8080/correlated")
+if [ "$ecode" = 200 ] && until_true 60 gap_is "$gap_tid" "$gap_psid" && [ "$ccode" = 200 ] && [ "$ecode2" = 200 ] && until_true 90 whole; then
+  record silent-component-is-a-gap passed "trace $gap_tid: the client application handed on span $gap_psid and emits no telemetry; no span of the trace has that ID, and it is the only parent the trace's spans name that the trace does not hold. Trace $tid, the same request with the caller's span exported: no missing parent"
+else record silent-component-is-a-gap failed "trace $gap_tid (silent caller, span $gap_psid): missing parents '$(missing_parents "$gap_tid")'; trace $tid (caller's span exported, HTTP $ccode, echo HTTP $ecode2): missing parents '$(missing_parents "$tid")'"; fi
+
 # ---------------------------------------------------------------- revocation probe
 probe_up() { [ "$(pqv "max(last_over_time(httpcheck_status{zone=\"$ZONE\",http_status_class=\"2xx\",ztd_source=\"collector\"}[10s]))")" = 1 ] && [ -z "$(pqv "max(last_over_time(httpcheck_error{zone=\"$ZONE\",ztd_source=\"collector\"}[10s])) > 0")" ]; }
 probe_down() { [ -n "$(pqv "max(last_over_time(httpcheck_error{zone=\"$ZONE\",ztd_source=\"collector\"}[10s])) > 0")" ] || [ "$(pqv "max(last_over_time(httpcheck_status{zone=\"$ZONE\",http_status_class=\"2xx\",ztd_source=\"collector\"}[10s]))")" = 0 ]; }
@@ -553,6 +573,12 @@ tls_try() { # tls_try <extra curl args...>: curl's exit status of a TLS handshak
     --connect-to "$SERVER_NAME:$ZPORT:$ENTRY_HOST:$ZPORT" "https://$SERVER_NAME:$ZPORT/" "$@" </dev/null
   echo $?
 }
+# The entry may still be coming back from export-buffered-while-down (or any earlier stop): the
+# refusals below mean something only once it accepts the zone's own certificate, so wait for that
+# first (up to 120 s), whatever ran before.
+own_cert_accepted() { [ "$(tls_try --cert /etc/ztd-telemetry/tls.crt --key /etc/ztd-telemetry/tls.key)" = 0 ]; }
+entry_back=yes
+until_true 120 own_cert_accepted || entry_back=no
 ok_cert=$(tls_try --cert /etc/ztd-telemetry/tls.crt --key /etc/ztd-telemetry/tls.key)
 no_cert=$(tls_try)
 tls12=$(tls_try --cert /etc/ztd-telemetry/tls.crt --key /etc/ztd-telemetry/tls.key --tls-max 1.2)
@@ -573,7 +599,9 @@ if [ -n "$OTHER_ZONE" ] && [ "$MODE" = kind ]; then
 fi
 # 0: handshake done (any HTTP answer); 35/56: refused in the handshake.
 refused_code() { [ "$1" != 0 ] && [ "$1" != 28 ] && [ "$1" != 7 ]; }
-if [ "$ok_cert" = 0 ] && refused_code "$no_cert" && refused_code "$foreign" && refused_code "$tls12" && { [ "$other" = skipped ] || refused_code "$other"; }; then
+if [ "$entry_back" = no ]; then
+  record unknown-client-refused failed "the entry did not accept the zone's own certificate within 120 s (curl exit $ok_cert), so its refusals prove nothing: no certificate $no_cert, foreign CA $foreign, other zone $other, TLS 1.2 $tls12"
+elif [ "$ok_cert" = 0 ] && refused_code "$no_cert" && refused_code "$foreign" && refused_code "$tls12" && { [ "$other" = skipped ] || refused_code "$other"; }; then
   record unknown-client-refused passed "listener $ZPORT: own certificate accepted; refused (curl exit): no certificate $no_cert, foreign CA $foreign, ${OTHER_ZONE:+certificate of ${OTHER_ZONE%%:*} $other, }TLS 1.2 $tls12"
 else record unknown-client-refused failed "own certificate $ok_cert, no certificate $no_cert, foreign CA $foreign, other zone $other, TLS 1.2 $tls12"; fi
 
@@ -695,8 +723,10 @@ kd -n "$NSB" rollout status deploy/prometheus-server --timeout=180s >>"$LOG" 2>&
 prom_ready() { probe curl -sf http://prometheus-server/-/ready; }
 until_true 120 prom_ready || true
 after=$(pqv "count_over_time(up{job=\"spire-server\",zone=\"$ZONE\",ztd_source=\"collector\"}[1m] @ $mark)")
-if [ -n "$before" ] && [ "${before:-0}" -gt 0 ] && [ "$after" = "$before" ]; then
-  record metrics-survive-restart passed "$before samples of the minute before the restart, the same after it"
+# Remote write can still deliver a sample of that minute after the first count, so the count may grow;
+# a lost sample makes it shrink.
+if [ -n "$before" ] && [ "${before:-0}" -gt 0 ] && [ "${after:-0}" -ge "$before" ]; then
+  record metrics-survive-restart passed "$before samples of the minute before the restart, $after after it (none lost)"
 else record metrics-survive-restart failed "before $before, after $after"; fi
 
 # ---------------------------------------------------------------- key material

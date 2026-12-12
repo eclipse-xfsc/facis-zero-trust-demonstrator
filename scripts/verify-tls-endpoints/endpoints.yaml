@@ -1,0 +1,46 @@
+# The TLS endpoints of a zone, read by verify.sh and by the decider of TDR-BDD-07
+# (internal/bdd/tls_records_test.go). One entry per Service and port:
+#
+#   name         unique
+#   group        public, inter-zone or control-plane
+#   service      <namespace>/<name>; the API server has none
+#   port         the Service's port; the pods and their container port come from its EndpointSlices
+#   path         pod (a port-forward to every ready pod), load-balancer (the Service's public address)
+#                or api-server (the address of the kubectl context)
+#   serverName   the name asked for (SNI); none when absent
+#   zones        the zones that must have it. On kind every entry counts, except the ones
+#                the run is told are not installed (NOT_INSTALLED in verify.sh)
+#   deviation    the anchor of the row in docs/specifications.md that declares the endpoint by its name: it
+#                is probed, and may accept TLS 1.2, nothing older
+#   notRelevant  why the Service and port need no probe: no TLS, or none that completes a handshake
+#
+# verify.sh fails on a LoadBalancer Service or a webhook's Service outside kube-system that is missing here.
+endpoints:
+  - {name: api-server, group: control-plane, path: api-server, zones: [zone-a, zone-b], deviation: tls-1-2-endpoints}
+  - {name: istiod-xds, group: control-plane, service: istio-system/istiod, port: 15012, path: pod, zones: [zone-a, zone-b]}
+  - {name: istiod-webhook, group: control-plane, service: istio-system/istiod, port: 443, path: pod, zones: [zone-a, zone-b]}
+  - {name: spire-server, group: control-plane, service: spire-system/spire-server, port: 443, path: pod, zones: [zone-a, zone-b]}
+  - {name: spire-controller-manager-webhook, group: control-plane, service: spire-system/spire-controller-manager-webhook, port: 443, path: pod, zones: [zone-a, zone-b]}
+  - {name: gatekeeper-webhook, group: control-plane, service: gatekeeper-system/gatekeeper-webhook-service, port: 443, path: pod, zones: [zone-a, zone-b]}
+  - {name: admission-provider, group: control-plane, service: gatekeeper-system/ztd-admission-provider, port: 8443, path: pod, zones: [zone-a, zone-b]}
+  - {name: argocd-server, group: control-plane, service: argocd/argocd-server, port: 443, path: pod, zones: [zone-a, zone-b]}
+  - {name: argocd-repo-server, group: control-plane, service: argocd/argocd-repo-server, port: 8081, path: pod, zones: [zone-a, zone-b]}
+  - {name: estserver, group: control-plane, service: ztd-mgmt/estserver, port: 9000, path: pod, zones: [zone-a, zone-b], deviation: tls-1-2-endpoints}
+  # Review this entry if OpenBao ever runs with high availability: its cluster port then accepts TLS 1.2.
+  - {name: openbao-cluster, group: control-plane, service: ztd-mgmt/ztd-openbao, port: 8201, zones: [zone-a, zone-b], notRelevant: "OpenBao's port between cluster members; the zone runs one server, and no handshake completes in any TLS version"}
+  # The privileged-operations runner (deployment/helm/access, TLS 1.3 only in its code) is in no zone file; its
+  # Service joins the list in the commit that installs it in a zone.
+
+  # The attested ingress admits the peer zone's address only, so it is probed at its pods.
+  - {name: attested-ingress-a, group: inter-zone, service: ztd-data/ztd-atls-gateway-ingress, port: 443, path: pod, zones: [zone-a]}
+  - {name: attested-ingress-b, group: inter-zone, service: ztd-m3-b/ztd-atls-gateway-ingress, port: 443, path: pod, zones: [zone-b]}
+  - {name: zone-entry-a, group: inter-zone, service: ztd-data/ztd-edge, port: 8443, path: pod, zones: [zone-a]}
+  - {name: zone-entry-b, group: inter-zone, service: ztd-m3-b/ztd-edge, port: 8443, path: pod, zones: [zone-b]}
+
+  - {name: tspa, group: public, service: ztd-train/tspa-public, port: 443, path: load-balancer, serverName: tspa.facis.cloud, zones: [zone-b]}
+  - {name: wallet, group: public, service: ztd-wallet/ocm-wallet-edge, port: 443, path: load-balancer, serverName: wallet.zone-b.trust.facis.cloud, zones: [zone-b]}
+  # Zone A's scenario-hook runner is not installed (scenarioHooks.install: false in zones/zone-a.yaml). Its entry
+  # joins the list in the commit that installs it: listed earlier, a run on zone A fails on the missing Service;
+  # later, on a load balancer the list does not name. It admits ORCE's range only, so it is probed at its pods.
+  # - {name: scenario-hooks, group: public, service: ztd-data/scenario-hooks, port: 443, path: pod, zones: [zone-a]}
+  - {name: train-dns, group: public, service: ztd-train/train-zone-manager-dns, port: 53, zones: [zone-b], notRelevant: "DNS over UDP and TCP, no TLS; its answers are signed (DNSSEC)"}

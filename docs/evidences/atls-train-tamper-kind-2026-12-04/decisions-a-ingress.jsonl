@@ -1,0 +1,3 @@
+{"role":"ingress","decision":"started","reason":"evidence_verified"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"dc487aa18adc8c990441d8b1b9d85b086f82eb78cb75e91b598c7497167aa9fc","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train-tamper.kind.local/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"ingress","decision":"refused","reason":"atls: peer rejected by verifier","peer":"spiffe://zone-b/gateway","code":"CHAN-MEASUREMENT-MISMATCH","detail":"the peer presented 1 measurement(s) [227cbcb7807d...], TRAIN expects 1 value(s) [2046cf3f09b5...]"}

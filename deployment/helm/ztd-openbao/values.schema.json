@@ -3,7 +3,7 @@
   "title": "ztd-openbao chart values",
   "type": "object",
   "additionalProperties": false,
-  "required": ["managementNamespace", "cilium", "mesh", "trustDomain", "openbao", "bootstrap", "external"],
+  "required": ["managementNamespace", "cilium", "mesh", "trustDomain", "openbao", "bootstrap", "kubernetesAuth", "external"],
   "properties": {
     "managementNamespace": {
       "$ref": "#/$defs/name",
@@ -12,9 +12,23 @@
     "cilium": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled"],
+      "required": ["enabled", "kubeApi"],
       "properties": {
-        "enabled": { "type": "boolean", "description": "Open the bootstrap Job's API lane with a CiliumNetworkPolicy (zone fact cni.cilium.enabled)." }
+        "enabled": { "type": "boolean", "description": "Open the bootstrap Job's API lane with a CiliumNetworkPolicy (zone fact cni.cilium.enabled)." },
+        "kubeApi": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ports"],
+          "properties": {
+            "ports": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "description": "The API server's endpoint ports (zone fact networkPolicy.kubeApi.ports); the chart's Cilium lanes to the API server open the kubernetes Service port 443 and these."
+            }
+          }
+        }
       }
     },
     "mesh": {
@@ -76,6 +90,37 @@
         }
       }
     },
+    "kubernetesAuth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "roles"],
+      "description": "The Kubernetes auth method and its roles (docs/secrets.md#kubernetes-auth); needs openbao.server.authDelegator.enabled.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "signingKeys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/name" },
+          "description": "Transit signing keys (ECDSA P-256) the bootstrap creates with the roles, when missing."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "namespace", "serviceAccount", "audience", "ttl", "policy"],
+            "properties": {
+              "name": { "$ref": "#/$defs/name", "description": "The role's and its policy's name." },
+              "namespace": { "$ref": "#/$defs/name", "description": "The only namespace the role admits." },
+              "serviceAccount": { "$ref": "#/$defs/name", "description": "The only ServiceAccount the role admits." },
+              "audience": { "type": "string", "pattern": "^[A-Za-z0-9._:/-]+$", "description": "The audience the projected token must carry." },
+              "ttl": { "type": "string", "pattern": "^[1-9][0-9]*[smh]$", "description": "token_ttl and token_max_ttl of the issued token." },
+              "policy": { "type": "string", "minLength": 1, "description": "The role's ACL policy (HCL), least privilege." }
+            }
+          }
+        }
+      }
+    },
     "external": {
       "type": "object",
       "additionalProperties": false,
@@ -86,18 +131,25 @@
       }
     }
   },
-  "if": {
-    "properties": {
-      "openbao": { "properties": { "server": { "properties": { "enabled": { "const": true } } } } },
-      "external": { "properties": { "address": { "minLength": 1 } } }
+  "allOf": [
+    {
+      "if": {
+        "required": ["openbao", "external"],
+        "properties": {
+          "openbao": { "required": ["server"], "properties": { "server": { "required": ["enabled"], "properties": { "enabled": { "const": true } } } } },
+          "external": { "required": ["address"], "properties": { "address": { "minLength": 1 } } }
+        }
+      },
+      "then": {
+        "$comment": "Both modes at once are refused. The required name is the message Helm prints: either the release installs OpenBao or it verifies an existing one.",
+        "required": ["openbao.server.enabled and external.address are exclusive"]
+      }
+    },
+    {
+      "if": { "properties": { "mesh": { "properties": { "mode": { "not": { "const": "none" } } } } } },
+      "then": { "properties": { "trustDomain": { "minLength": 1 } } }
     }
-  },
-  "then": {
-    "$comment": "Both modes at once are refused. The required name is the message Helm prints: either the release installs OpenBao or it verifies an existing one.",
-    "required": ["openbao.server.enabled and external.address are exclusive"]
-  },
-  "if": { "properties": { "mesh": { "properties": { "mode": { "not": { "const": "none" } } } } } },
-  "then": { "properties": { "trustDomain": { "minLength": 1 } } },
+  ],
   "$defs": {
     "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 }
   }

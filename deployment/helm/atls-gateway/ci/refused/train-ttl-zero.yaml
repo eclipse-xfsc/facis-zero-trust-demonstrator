@@ -1,0 +1,3 @@
+# A cache window of zero would ask the resolver inside every handshake.
+# expect: train.ttlSeconds must be at least 1
+train: {enabled: true, tcr: http://tcr.ztd-mgmt.svc.cluster.local:8080, ttlSeconds: 0}

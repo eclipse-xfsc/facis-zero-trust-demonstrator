@@ -1,0 +1,9 @@
+# An Istio wildcard in the trust domain: the principal would match every trust domain ending so.
+# expect: trustDomain "*.invalid" must be a SPIFFE trust domain name
+trustDomain: "*.invalid"
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

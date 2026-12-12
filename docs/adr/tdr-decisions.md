@@ -3,7 +3,10 @@
 The Technical Development Requirements prescribe six architecture decisions for the project. They
 are binding and not reopened here; this page records how each is applied, where to see it, and
 what is not in place yet. The project's own decisions are the numbered records in the
-[overview](index.md). A deviation from one of the six would be its own record, and there is none.
+[overview](index.md). Two deviations are open, both from ADR 005, neither approved yet and both declared in
+[Specification changes](../specifications.md#tls-1-2-endpoints): the managed API servers and the enrolment
+server, which accept TLS 1.2 (accepted by the Project Leader on 9 December 2026; the Technical Design Authority's approval is pending, through the deviation package), and the public ingress of the IONOS cluster, which accepts it until its TLS
+option is applied.
 
 Status as of 23 September 2026 (the M2 BDD submission).
 
@@ -19,7 +22,7 @@ rendered on every pull request (`deployment/helm/README.md` lists the charts).
 Every chart passes lint, render and a server-side dry-run against a disposable cluster before a
 release candidate is built (TDR-BDD-11, the chart gate in `release.yml`).
 
-**Not yet:** the ORCE chart; ORCE is installed from interim manifests until then. Since 30 September 2026 the umbrella chart for a
+The ORCE chart (`deployment/helm/orce`) replaces the interim manifests and is deployed to IONOS by `deploy-ionos.yml`. Since 30 September 2026 the umbrella chart for a
 zone (`deployment/helm/ztd`) is in place, but it is not yet the release the lifecycle scenarios
 deploy (see [bdd.md](../bdd.md#the-release-under-test)).
 
@@ -77,9 +80,16 @@ pending.
   peer's proxy completing a TLS 1.3 handshake with the caller's SPIRE SVID and refusing one capped
   at TLS 1.2 with a protocol alert, in section 8 (`mesh-identity-issued-by-spire`) of every run's
   record (see `scripts/verify-mesh-identity/README.md`).
+- **TLS 1.3 on the other listeners of a zone.** istiod's own servers, the SPIRE server, its
+  controller-manager's webhook and the Gatekeeper webhook have the minimum in their values, asserted
+  in the CI renders; the zone entries have it in every mode of their chart. Argo CD's API and repo
+  servers have it in `deployment/argocd/argocd-values.yaml`, and its installer refuses a render without it.
+  `scripts/verify-tls-endpoints/verify.sh` probes them on an installed zone. The managed API servers
+  and the enrolment server accept TLS 1.2 ([declared deviation](../specifications.md#tls-1-2-endpoints),
+  not approved yet: accepted by the Project Leader on 9 December 2026; the Technical Design Authority's approval is pending, through the deviation package).
 
-**Not yet:** TLS 1.3 on ORCE's endpoints. ORCE has no ingress yet and is reached by port-forward;
-TLS 1.3 termination comes with its exposure, together with the ORCE chart. The rows that check the baseline at run
+**Not yet:** TLS 1.3 on ORCE's endpoints. The ORCE chart exposes ORCE through the IONOS ingress,
+whose TLS 1.3 minimum is the controller's default TLSOption; neither is applied to the cluster yet. The rows that check the baseline at run
 time: TLS 1.3 (TDR-BDD-07) is pending; secrets and log masking (TDR-BDD-08) is proven on every
 release candidate by a canary scan and a pipeline-log audit ([Secrets](../secrets.md)).
 

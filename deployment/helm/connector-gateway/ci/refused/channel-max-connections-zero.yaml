@@ -1,0 +1,6 @@
+# The channel mode's connection cap is a number of connections: 0 would admit none (and a `default` would
+# turn it into 100), so it is refused, not replaced.
+# expect: egress.channel.maxConnections must be an integer from 1 to 127
+egress:
+  channel: {enabled: true, maxConnections: 0}
+  peer: {address: "", serverName: ztd-edge.ztd-m3-b.svc.cluster.local}

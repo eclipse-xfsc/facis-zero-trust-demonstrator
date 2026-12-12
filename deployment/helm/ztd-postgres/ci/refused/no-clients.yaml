@@ -1,0 +1,3 @@
+# With the policy on, the clients are named.
+# expect: networkPolicy.ingressFrom must name
+networkPolicy: {ingressFrom: []}

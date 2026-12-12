@@ -92,6 +92,8 @@ wins. Neither URL is ever logged.
 | `--shutdown-timeout` | `TOKEN_STORE_SHUTDOWN_TIMEOUT` | `10s` | Drain of the listeners after that delay |
 | `--log-level` | `TOKEN_STORE_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `--replay-callers` | `TOKEN_STORE_REPLAY_CALLERS` | none | Comma-separated SPIFFE IDs allowed to call `/internal/replay-check` (the connector's, the guard's); with none, every call is refused |
+| `--acquire-callers` | `TOKEN_STORE_ACQUIRE_CALLERS` | none | Comma-separated SPIFFE IDs allowed to call `/internal/acquire` (the scenario-hook runner's); with none, every call is refused |
+| `--retire-callers` | `TOKEN_STORE_RETIRE_CALLERS` | none | Comma-separated SPIFFE IDs allowed to call `/internal/retire` (the scenario-hook runner's); with none, every call is refused |
 | `--acquire-config` | `TOKEN_STORE_ACQUIRE_CONFIG` | none | The routes file ([below](#acquisition-of-upstream-tokens)), read at start: the routes `/internal/substitute` authorizes and acquires for, and with it the [renewal](#renewal) worker. Without it every substitution caller is refused and nothing is renewed |
 | `--openbao-token-file` | `TOKEN_STORE_OPENBAO_TOKEN_FILE` | none | The OpenBao token, read on every call; required with `--acquire-config` |
 
@@ -219,8 +221,8 @@ migrations only add, so an older build runs against a newer schema and treats it
 
 ## Verification
 
-Two proofs, both run by `.github/workflows/token-store.yml` on every change to the store, its image,
-its chart or the pinned images:
+Three proofs, all run by `.github/workflows/token-store.yml` on every change to the store, its
+image, its chart or the pinned images:
 
 - **The runner, the queries and the service against an ephemeral database.**
   `go test ./services/token-store/...` with `TOKEN_STORE_TEST_DATABASE_URL` set runs against a
@@ -264,6 +266,24 @@ its chart or the pinned images:
   (`runtime-openbao-down-readyz.json`, `runtime-store-logs.txt`). The records and the verdict are
   the run's artefact and go to the job summary; nothing is committed. Locally, the script writes to
   the git-ignored `.dev/token-store-evidence/`.
+- **The failure catalogue on kind.** `scripts/verify-token-store-failures/verify.sh` runs the
+  store from the chart in runtime mode, with the real connector from the working tree as the peer
+  zone's issuer and one route registered at it through dynamic client registration, and induces
+  each failure the store was designed for, one at a time, as the guard would see it: a caller and
+  a target the routes refuse, a replay storm of one proof, PostgreSQL unreachable and then
+  crash-recovered (the unlogged replay record emptied, the bounded exposure logged and observed
+  once), OpenBao unreachable, the issuer down through a renewal until the row ends `failed` and
+  substitution answers `TOK-NO-UPSTREAM`, every token expired with the issuer refusing
+  (`TOK-NO-UPSTREAM` at once) and then silent (`TOK-STORE-UNAVAILABLE` at the caller's deadline),
+  and a renewer that died holding its claim. Each row is recorded with its status, reason code,
+  readiness words and audit rows and judged against this page; recovery is always the dependency
+  coming back, the two rows whose state the run cannot reach in time are induced with one `UPDATE`
+  each, and every statement the script ran is listed, so "no manual database surgery" is checked,
+  not assumed. The matrix, what each row expects and what is left to the Go tests are in
+  `scripts/verify-token-store-failures/README.md`; the records are the negative evidence of the
+  token-storage requirement. The run of 11 December 2026 is recorded in
+  [token-store-failures-kind-2026-12-11](evidences/token-store-failures-kind-2026-12-11/README.md)
+  ([Fail-closed behaviour](fail-closed.md#the-token-store)).
 - **Key custody in the Go tests.** Against a real OpenBao (`TRANSIT_TEST_ADDR`,
   `TRANSIT_TEST_TOKEN`): the transit client's rotation and signing floor
   (`TestOpenBaoMinSigningVersionRefusesOlderVersions`), the database refusing a second active
@@ -304,9 +324,9 @@ are one proof. Refusals carry the reason code and the correlation id and nothing
 the `X-Forwarded-Client-Cert` its own sidecar sets from the client certificate it verified, and
 admits it only if its SPIFFE ID is on `--replay-callers`; otherwise 403 `TOK-CALLER-DENIED`. That is
 sound only under two deployment prerequisites, which the chart owes when the endpoints are
-deployed: the store's sidecar replaces any such header a client sent (pod annotation
-`proxy.istio.io/config: {"proxyHeaders":{"forwardedClientCert":"SANITIZE_SET"}}`, and no
-ProxyConfig overriding it), and the API port is reachable only through the sidecar (STRICT mTLS and
+deployed: the store's sidecar replaces any such header a client sent (`SANITIZE_SET`, mesh-wide through
+the `EnvoyFilter` `xfcc-sanitize-set` of `zone-policy`, as `zone-policy` refuses a per-pod
+`proxy.istio.io/config`; and no ProxyConfig overriding it), and the API port is reachable only through the sidecar (STRICT mTLS and
 a NetworkPolicy). As a second line the store accepts exactly one certificate element across every
 header field: a client-supplied element next to the sidecar's, which the default `APPEND_FORWARD`
 would produce, is refused.
@@ -334,8 +354,10 @@ for either.
 
 The calls to the Connector (the challenge, the grant with its DPoP proof and one nonce retry, and the
 response checks below) are the shared client `internal/connectorclient`, which the Participant also
-uses with its own key; acquire maps its errors to the reason codes below. The fixture outcome signer
-is `internal/if03/if03fixture`, and the zone-B harness of the tests is `internal/connectortest`
+uses with its own key; acquire maps its errors to the reason codes below. The outcome source that
+presents a credential is the presentation hook, `internal/verificationclient`
+([below](#presentation-hook)); the fixture outcome signer is `internal/if03/if03fixture`, and the
+zone-B harness of the tests is `internal/connectortest`
 (`acquiretest` configures it for the store's route).
 
 **Order.** For one route `(peer_zone, audience, tenant)`:
@@ -368,7 +390,8 @@ and the version it mints with is the one active `signing_key` row of that key, r
 transit before every acquisition; a row with another thumbprint or a retired one stops acquisition
 (`ACQ-STORE-UNAVAILABLE`), and a key retired between the grant and the activation activates
 nothing (`ACQ-KEY-RETIRED`). Proofs are signed by transit with the caller's context; no private
-key enters the process. The rules, the startup assertion, rotation and the OpenBao policies are
+key of the store's enters the process (a route's [presentation hook](#presentation-hook) has a
+holder key of its own). The rules, the startup assertion, rotation and the OpenBao policies are
 [key custody](#key-custody).
 
 **Recovery (D10).**
@@ -382,7 +405,8 @@ key enters the process. The rules, the startup assertion, rotation and the OpenB
 | The store's key was retired between the grant and the activation (`keys rotate`) | Nothing activated: the activation holds the key's row `FOR SHARE` only while it is active, finds none, deletes the value and audits `upstream.failed` `ACQ-KEY-RETIRED`. The next attempt signs with the new version ([key custody](#key-custody)) |
 | The transaction is confirmed rolled back: an error before COMMIT was sent, the receipt no longer consumable (`ACQ-ACTIVATION-REFUSED`), or COMMIT answered `ROLLBACK` because the transaction had already failed (`ACQ-ACTIVATION-FAILED`) | The KV value is deleted; audit `upstream.failed` |
 | COMMIT was sent and any other answer came back: none, a transport error, or a server error. A server error is not proof of a rollback: a FATAL termination can arrive after the commit took effect | The value is kept until reconciliation decides. It waits until the transaction has ended (the transaction holds an advisory lock on `token_id` from its first statement; `statement_timeout` 5 s and `idle_in_transaction_session_timeout` 10 s bound it), then, in an explicit READ COMMITTED transaction and in a statement after the wait, reads `upstream_token` by `token_id`: a row means the token is active; no row means the value is deleted, while the lock is still held (`ACQ-ACTIVATION-FAILED`). A COMMIT refused with a deferred-constraint violation or a serialization failure ends here with no row. If it cannot tell, or the caller's context ends first (reconciliation runs under it; a caller already gone does not reconcile at all), the value stays (`ACQ-COMMIT-UNKNOWN`) for the sweep |
-| A KV value under the prefix has no row | The orphan sweep first checks the value's age by its KV `created_time` (more than 10 minutes, longer than any transaction can stay open), then takes the same advisory lock in READ COMMITTED, checks again that no row exists, and deletes the value before releasing the lock, so an activation that committed after the sweep first looked keeps its value. A value with a row, in any state, is never touched (`upstream.orphan_deleted`, `ACQ-ORPHAN-DELETED`) |
+| A KV value under the prefix has no row | The orphan sweep deletes it once the store's own sweeps have found it without a row for more than 10 minutes, measured by the store's clock between two sweeps (longer than any activation can take between writing its value and committing its row); no time written by OpenBao or the database is compared with the store's clock, so clock skew between them changes nothing. At the deletion it takes the same advisory lock in READ COMMITTED, checks again that no live row exists, and deletes the value before releasing the lock, so an activation that committed after the sweep looked keeps its value (`upstream.orphan_deleted`, `ACQ-ORPHAN-DELETED`) |
+| A KV value whose row is `retired` or `failed` | No token can use it any more: both states are terminal. The same sweep deletes it under the same rule, once found so for more than 10 minutes by the store's clock, longer than any substitution that read the row as live can still be reading the value. The age counts only while the value is found unused in the same way: a value first seen without a row and later with its row retired was live in between, so its age starts again at the first sight of it retired, and the locked check deletes only if the row is still as the sweeps saw it. The row stays as history; no audit row is written, the row's state already records the token's end. A value whose row is `active` or `renewing` is never touched. Without this every renewal left one value behind for good: on zone B the KV mount reached 30,694 values, its file storage ran out of inodes and every OpenBao write failed |
 
 Only a committed live row permits substitution: the route's `active` row, or its committed
 `renewing` row, which stays the route's token until its replacement commits. Audit rows carry the route, the peer zone, the
@@ -414,23 +438,302 @@ never secrets:
 
 `fixture_outcomes` is the fixture `OutcomeSource` for tests and the demo: it signs a verified IF-03
 outcome for each challenge with the configured key, a new `outcome_id` per call, valid 60 to 120 s
-(default 90 s). A route without an outcome source cannot be acquired. `callers`, `methods` and
+(default 90 s). `verification_outcomes` is the [presentation hook](#presentation-hook), which
+presents a credential to the verification service; a route has one of the two, never both. A route
+without an outcome source cannot be acquired. `callers`, `methods` and
 `target_prefix` make the route substitutable ([Substitution](#substitution)); a route without
 callers is acquired by the command line only, and `methods` or `target_prefix` without callers is
 refused. Two routes with the same `(peer_zone, audience, tenant)` are refused, so a route key names
 one route. Unknown members are refused.
 
+### Presentation hook
+
+A route with `verification_outcomes` gets its outcomes from a presentation: at every acquisition
+and at every renewal the store presents a credential to a verification service and uses the
+outcome that service signs. No person takes part, and no outcome is ever reused: the peer Connector
+has no refresh grant, so each renewal is a new challenge, a new presentation and a new outcome.
+
+This is the client side. The service it calls is specified by the
+[verification contract](contracts/verification.v1.openapi.yaml) and implemented by the
+[verification service](verification-service.md); the hook's own tests run it against an in-test
+implementation of that contract, the end-to-end test against the service. The holder that
+presents is one of two kinds, described below: a stand-in that holds its key in a file, or a holder
+whose key stays in OpenBao.
+
+```json
+"verification_outcomes": {"url": "https://verification.zone-b.example", "timeout_seconds": 5,
+                          "holder": {"kind": "file",
+                                     "credential_file": "/var/run/token-store/credentials/holder-credential.sd-jwt",
+                                     "key_file": "/var/run/token-store/credentials/holder-key.pem"}}
+```
+
+| Member | Meaning |
+|---|---|
+| `url` | The verification service's base URL: absolute `http(s)`, no credentials, query or fragment |
+| `timeout_seconds` | The whole exchange, request to outcome: 1 to 10; absent or 0 means 5 |
+| `holder.kind` | Who presents: `file`, the stand-in holder below, or `transit`, the holder whose key stays in OpenBao |
+| `holder.credential_file` | Both kinds: the SD-JWT VC to present, as issued, with exactly the disclosures to reveal and a trailing tilde |
+| `holder.key_file` | `file` only: PEM, P-256, the key the credential's `cnf` names; it signs the key-binding JWT |
+| `holder.transit_mount` | `transit` only: the transit engine that holds the key, for example `ocm/<tenant>`; plain path segments of `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` |
+| `holder.transit_key` | `transit` only: the key in that engine the credential's `cnf` names, for example `wallet-<tenant>`; never the store's own `signing_key` |
+
+Each kind takes exactly its own members: `key_file` with `transit`, or `transit_mount` or
+`transit_key` with `file`, is refused when the routes file is read, as is a malformed mount or key
+name and any member not listed. A holder of kind `transit` looks like this:
+
+```json
+"holder": {"kind": "transit",
+           "credential_file": "/var/run/token-store/credentials/holder-credential.sd-jwt",
+           "transit_mount": "ocm/acme", "transit_key": "wallet-acme"}
+```
+
+The hook is one step of an acquisition and shares its time. A renewal attempt has 30 s; an
+acquisition on demand runs inside the 10 s of a [substitution](#substitution), which is why the
+bound is 10 s. A value close to it leaves the on-demand path no time for the grant: the caller's
+deadline then ends the call with 503, and the next call starts again. The bound holds against the
+holder as well: when the time is up the hook stops waiting for a holder that has not answered. A
+holder left that way, at the deadline or because the caller gave up, is not asked again until it
+has returned. An acquisition on the route that reaches the hook in between has no outcome: the
+hook does not wait for the holder, and the record has stage `holder` and `busy`. So the calls a
+holder does not answer do not pile up behind it, and it is not entered again because an earlier
+call was given up. The bound is per route. Two acquisitions of one route that are in the holder
+together before either is left, a renewal and one on demand, are both let in, and each can be left
+there.
+
+For one challenge the hook (`internal/verificationclient`) does three things:
+
+1. `POST {url}/v1/requests` with the challenge, the route's client and audience, and the challenge's
+   expiry. The answer is an OID4VP request; it is used only when its `request_id` has the
+   contract's form, its `nonce` is the challenge, its `client_id` is the audience, its
+   `response_mode` is `direct_post` and it carries a query.
+2. The **holder** answers the request with a presentation: the credential and a key-binding JWT
+   over it whose `nonce` is the challenge and whose `aud` is the audience.
+3. `POST {url}/v1/responses/{request_id}` with the presentation as `vp_token`. The answer carries
+   the signed IF-03 outcome, which the hook returns unchanged when it has the shape of a compact
+   JWS and is about the credential presented: an outcome names the credential it judged
+   (`credential_refs`, the issuer and the `jti`, or the `vct` of a credential without one), and
+   one that names another credential is not this presentation's answer. A name built from the
+   `vct` is shared by every credential of that issuer and type, so the comparison tells one
+   credential from another only when the holder's credential has a `jti`. Naming the credential
+   is optional in the outcome's schema, and an outcome that names none is passed on as it is.
+
+The presentation is posted to the configured `url`. The `response_uri` of the service's answer is
+not used, and the holder is told the hook's own address, so no answer can direct the credential
+elsewhere. A redirect is never followed, and an answer larger than 64 KiB is not read.
+
+**What the hook does not do.** It does not authenticate the verification service and it does not
+protect the transport: `http` is accepted, as for the peer Connector, because inside a zone the
+mesh carries the mutual TLS and between zones the attested channel does. Whatever answers at `url`
+with a request for the credential's type receives the credential with its disclosures. It cannot
+obtain a token that way: only an outcome signed by one of the store's `trusted_issuers` passes the
+store's verification, and the peer Connector checks again. Point `url` only at an address those
+layers protect. What answers there can also withhold the outcome, which fails the acquisition as
+any outage does. When the holder's credential has a `jti` and the verification service names the
+credential in its outcomes, it cannot make the store read a revocation of that credential out of
+somebody else's: an answer about a credential the holder did not present is not taken, even when
+the verification service signed it for this very challenge (a relay that presented a revoked
+credential of its own would obtain exactly that). Without a `jti` there is no such protection
+against another credential of the same issuer and type, and none at all against a service whose
+outcomes name no credential, so issue the holder's credential with a `jti` and have the service
+name what it judged. The hook also does not judge the outcome. A service that answers with a signed
+`failed` or `revoked` outcome has answered: the store's own verification (step 3 of the order
+above) refuses it with `CRED-OUTCOME-NOT-VERIFIED`, audited `upstream.refused`, and no grant is
+requested, so the peer Connector never sees it. The refusal records the outcome's own reason as
+its cause (below).
+
+**Failures.** Everything that leaves the hook without an outcome is `ACQ-OUTCOME-UNAVAILABLE`,
+the code an acquisition on a route with no outcome source also gets: an unreachable, refusing or
+silent service, an answer that is not bound to the challenge, is not a compact JWS or is about
+another credential, and a holder that presents nothing, does not answer in time or is still at work
+on an earlier request. The audit row does not say which. The store's log does: each such attempt
+writes one `outcome source failed` record with the route, the attempt's id (the one in the audit
+row) and a `stage` (`config`, `request`, `holder` or `response`; empty for a source that names
+none), and `cancelled` or `timed_out` when the attempt was cut short. Two holder failures are not
+a wallet that declined, and the record marks them. `busy` is a holder that was not asked because a
+call it was left in has not returned. `panicked` is a fault to repair: the record carries the
+`stack` of the panic as functions, files and lines, never the panic's own text or the values of
+its arguments, and the store goes on. A panic that happens after the hook has stopped waiting is
+not recorded.
+
+A signed outcome that is not verified is not a failure of the hook: the store refuses it with
+`CRED-OUTCOME-NOT-VERIFIED` and records the reason the verification service signed as the
+refusal's **cause**. A revoked credential and a status list that could not be read are therefore
+the same refusal with different causes:
+
+| Cause | The verification service says |
+|---|---|
+| `CRED-REVOKED` | The credential is revoked or suspended |
+| `CRED-STATUS-UNAVAILABLE` | The status list could not be read, so revocation is unknown |
+| `CRED-INVALID` | The presentation is not a credential it accepts |
+| `CRED-ISSUER-UNTRUSTED` | It does not trust the credential's issuer |
+
+The cause is recorded in five places: the attempt's audit row (`detail.cause`); the `upstream
+acquisition refused or failed` record; the `renewal.failed` row and record of a renewal that ends
+with it; the record of a substitution whose acquisition on demand was refused; and the output of
+`token-store acquire`. It is recorded only when the outcome answers this request, inside its
+validity interval, with a reason the IF-03 contract pairs with its status. An outcome signed for
+another challenge, an old one, or one with a reason of its own is refused with the same code and
+no cause: it says nothing about this request. The reason code stays the store's own refusal in
+every case, and the answer of a [substitution](#substitution) does not change.
+
+Either way no token is issued, and a renewal ends as in [Renewal](#renewal): at the attempt that
+meets a revoked credential, after the bounded attempts for every other cause; the row `failed`,
+then `TOK-NO-UPSTREAM`.
+
+**The holder.** The hook asks a holder through one interface, `verificationclient.Holder`: one
+OID4VP request in, one `dc+sd-jwt` presentation out, key binding signed with the credential's
+holder key. Kind `file` is a stand-in (`internal/verificationclient/fixtureholder`): it reads one
+credential and its key from two files and presents when the request's one query asks for an SD-JWT
+VC of the credential's type. It is not a wallet of record. A wallet that can answer an OID4VP
+request takes its place as another `kind`, behind the same interface. The interface asks one more
+thing of a holder: to return when the call's context ends. The hook does not depend on it (above),
+but a holder that does not return keeps a goroutine until it does and is not asked again
+meanwhile, so its route has no outcome for as long. The credential it holds should carry a `jti`,
+which is what lets the hook tell an outcome about it from one about another credential.
+
+The two files are read at every presentation, like the route's client secret, and not when the
+routes file is read. A credential issued again is therefore presented from the next acquisition
+on, without a restart, and the commands that only read the routes (`keys`, `sweep-orphans`) need
+neither file. Before presenting, the holder refuses material a verifier would refuse whatever the
+request: a credential that is malformed, outside its validity, carrying a disclosure that is not
+its own, already bound, or too large to leave room for the key binding, and a key the credential's
+`cnf` does not name. That is a `holder` failure in the log, at the first acquisition, not a
+start-up error. The issuer's signature and the revocation state are the verifier's to judge.
+
+The holder key is the credential's, fixed when the credential was issued, and with this holder it
+is in the process while a presentation is built. It is not the store's transit key: that key signs
+the store's DPoP proofs and rotates, and a credential bound to it would have to be issued again at
+every rotation. Both files are credential-class: mount them from the credentials Secret, never
+from a ConfigMap.
+
+**Kind `transit`** (`internal/verificationclient/transitholder`) presents the same credential the
+same way, but its holder key never leaves OpenBao and never enters the store: it is the
+organisational wallet's own transit key (engine `ocm/<tenant>`, key `wallet-<tenant>`, created
+`ecdsa-p256` and not exportable by the wallet chart's key Job), whose public JWK is the one the
+wallet publishes in its DID document. At every presentation the holder:
+
+1. reads the credential file and refuses what the `file` kind refuses (above), and presents only
+   to a request for an SD-JWT VC of the credential's type;
+2. reads the key's latest version and that version's public key from OpenBao. A key that is not
+   `ecdsa-p256`, is exportable or allows a plaintext backup is refused, whatever its versions;
+3. refuses a credential whose `cnf` is not that public key;
+4. has OpenBao sign the key-binding JWT with that same version (`key_version` pinned; an answer
+   signed with another version is refused), and checks the signature against the public key of
+   step 3 before the presentation leaves the holder.
+
+Only the credential file is read from disk, at every presentation as for `file`, so a credential
+issued again is presented from the next acquisition on; nothing is asked of OpenBao when the routes
+file is read. A failure at any step is a `holder` failure in the log, not a start-up error. When
+the wallet key is rotated, its new version is the one the holder checks against, so the credential
+has to be issued again for the new public key; until it is, every presentation fails at step 3.
+
+The holder reaches OpenBao as the store does, with the same address and token (the token file, or
+the Kubernetes auth login of `serve`), through a client of its own for `transit_mount`. The store's
+token therefore needs, in the wallet's engine, exactly these two capabilities and nothing else
+there: no `create` or `update` on the key, no rotation, no export, no other key.
+
+```hcl
+path "<transit_mount>/keys/<transit_key>"   { capabilities = ["read"] }
+path "<transit_mount>/sign/<transit_key>"   { capabilities = ["update"] }
+```
+
+The policy is the only barrier around which key the holder uses: the routes file refuses the
+store's `signing_key` and the `connector_signing_key` it names in the default engine, but it cannot
+know which keys are a wallet's, so a holder configured with another tenant's key, or the
+verification service's, is stopped by OpenBao and by nothing before it.
+
+**Accepted limitation: the store signs with the organisation's DID key.** The key this holder signs
+with is the key the wallet publishes in its DID document, so with this holder the token store is a
+second signer for the organisation's DID. OpenBao's `sign` capability cannot restrict what is
+signed: the holder's code limits it to a key-binding JWT for the request in hand (a fixed header,
+the request's nonce and audience, the version pinned, the signature checked before it leaves),
+but whoever holds the store's OpenBao token could have OpenBao sign anything with that key, as the
+organisation. That is accepted for this step, which shows a verified presentation with a holder key
+that never leaves OpenBao; it is not the end state. The two ways out are a holder key of its own
+(a transit key only the store's role may use, published as a second verification method, so a
+leaked store token signs only as the store's holder) and signing through the W-Stack's own signer,
+so the wallet keeps its key to itself and the store asks it for a presentation.
+
+For the demonstrator the credential is issued by the fixture issuer of
+[the OID4VP fixtures](../features/fixtures/oid4vp/README.md), bound to the wallet key's public
+JWK (the latest version, as the DID document lists it):
+
+```bash
+go run ./cmd/sdjwt-fixture issue --holder-jwk wallet-key.jwk --role participant-operator \
+  --entitlement write --status-uri https://status.zone-b.example/lists/participant.jwt \
+  --status-index 42 --valid-for 720h --out holder-credential.sd-jwt
+```
+
+`--holder-jwk` is a public P-256 JWK; one with a private member (`d`) is refused. The credential
+carries a fresh `jti`, is written with mode 0600 and, as for `file`, is credential-class: it goes
+into the credentials Secret, never a ConfigMap. The fixture issuer's key is built from a scalar in
+the source, so anyone can sign as it: a verification service whose trust set lists it accepts any
+credential of that issuer, and the fixtures' own rule (never in a deployed trust set) holds for
+every zone that is more than a demonstration.
+
+**Verification.** `go test ./internal/verificationclient/... ./internal/verificationtest/...`
+runs the hook against the in-test verification service (`internal/verificationtest`: the
+contract's two endpoints, the presentation policy of `internal/presentation`, outcomes signed with
+a test key). Each call presents again and yields a new outcome. For a verified, a revoked, a
+status-unavailable and a not-a-credential presentation, what comes out of the hook carries only
+the members the IF-03 v1 schemas define and is accepted or refused by `internal/if03` as the
+contract says; that pins the exchange and the test service, since the hook passes the outcome on
+unchanged. An answer not bound to the challenge, a redirect or an oversized answer at either step,
+an outcome that is not a compact JWS, an unreachable and a silent service yield no outcome and an
+error that repeats nothing the service said. A holder that never answers is left at the hook's
+deadline and not asked again until it returns (the calls in between say `busy`), one the caller
+gave up on is left at once, one that panics has presented nothing and is reported as a panic with
+its stack, and one that ends without an answer is known at once. A relay that passes the request
+to the service and presents a revoked credential of its own obtains a signed `revoked` outcome for
+the challenge, and the hook does not take it; a presentation in the query-result form is matched
+like a bare one. The test service's own request rules (one answer per
+request, one open request per challenge, the expiry bounds) have tests of their own. With the
+database and OpenBao variables above, `go test ./services/token-store/internal/renew` runs the
+renewal worker with the hook on the route against the real `connector` binary: one acquisition and
+three renewals are four presentations and four outcomes, each the one zone B consumed, and a new
+active row per renewal; a credential revoked before a renewal ends at the store at that attempt,
+with one presentation, `CRED-OUTCOME-NOT-VERIFIED` and the cause `CRED-REVOKED` on the attempt and
+on `renewal.failed`, zone B issues nothing, and the next substitution presents once more, records
+the same cause and has no upstream token; a refusing or silent service, a holder that never
+answers, an unavailable status list, an outcome for another audience, a revocation signed for
+another audience and a presentation that is not a credential each leave the row `failed` with the
+attempt's code audited three times, the first three with their `stage` in the log, the status list
+with its cause `CRED-STATUS-UNAVAILABLE` and the unreadable presentation with `CRED-INVALID`; and a
+route whose outcome source was removed is failed at once with `REN-NOT-AUTOMATED`, its record
+naming the route, with nothing presented and nothing asked of zone B. `internal/acquire` checks
+that a routes file gives a route an outcome source only through one of the two blocks, and that a
+holder takes the members of its kind only. `go test ./internal/verificationclient/transitholder`
+runs the `transit` kind against a key in memory behind the holder's OpenBao interface: its
+presentation is verified by the presentation policy the verification service runs, signed once
+with the version whose public key was checked; a credential bound to another key or to a rotated
+one, a request for another type or format, a missing, malformed, expired or oversized credential, a
+failing or foreign signature and an unreachable OpenBao each present nothing, and no refusal
+repeats a path, the credential or the key name. With `TRANSIT_TEST_ADDR` and `TRANSIT_TEST_TOKEN`
+it also runs against a real OpenBao, on an engine of its own at `ocm/<random>` with a key created
+as the wallet's key Job creates it, and refuses the credential once the key is rotated.
+
+On a cluster, `scripts/verify-wallet-presentation/verify.sh` runs the whole path on kind under the
+mesh: the token path's slice, the verification service with Kubernetes auth, the wallet lane with
+its key in OpenBao (or, when the whole lane does not come up, the wallet chart's key Job alone), a
+credential issued for the wallet's key, and the store presenting
+with the `transit` holder through the connector's verified-presentation grant, then a credential
+bound to another key and a revoked one refused. The recorded run is
+[the wallet presentation record](evidences/wallet-presentation-kind-2026-12-10/README.md).
+
 **Commands.**
 
 ```bash
 token-store acquire --route NAME   # acquire and activate one token; prints {"route","token_id","expires_at"}, never the token
-token-store sweep-orphans          # run the orphan sweep once; prints {"deleted": N}
+token-store sweep-orphans          # sweep twice, 10 minutes apart; prints {"deleted": N}
+token-store retire --route NAME    # retire the route's live token ([Retirement](#retirement)); prints {"route","retired":[ids]}; needs the database and the routes file only
 ```
 
 Both take `--database-url`, `--openbao-url`, `--openbao-token-file` (the OpenBao token, read on every
 call, as for the connector) and `--acquire-config`, each defaulting to the `TOKEN_STORE_*` variable
-of the same name, and `--timeout` (default 1m). Exit 0 on success, 1 on a failed acquisition (the
-reason code is printed), 2 for a usage error.
+of the same name, and `--timeout` (default 1m; 15m for `sweep-orphans`, whose first sweep only records what no token
+uses and whose second deletes what is still unused). Exit 0 on success, 1 on a failed acquisition (the
+route and the reason code are printed, with the `cause` when the store refused a signed outcome that
+gives one), 2 for a usage error.
 
 **Verification.** `go test ./services/token-store/internal/acquire` with
 `TOKEN_STORE_TEST_DATABASE_URL`, `TRANSIT_TEST_ADDR` and `TRANSIT_TEST_TOKEN` runs the real `connector` binary
@@ -445,7 +748,10 @@ transaction; COMMIT committed with its acknowledgement lost or followed by a FAT
 back, refused by a real deferred-constraint violation and by a real serialization failure, and
 never delivered; a commit that lands while reconciliation waits on a database whose default
 isolation is REPEATABLE READ; the orphan sweep, including an activation that commits between its
-first look and its deletion;
+first look and its deletion, and the values of `retired` and `failed` rows deleted with their
+metadata while a live one and one retired after the sweep first looked stay, with the store's clock
+an hour ahead of the database and OpenBao deleting nothing on that account, and a value first seen
+without a row and next seen retired kept for another full age;
 the response checks; and a canary that no credential reaches logs, errors or audit rows.
 
 ## Key custody
@@ -564,9 +870,18 @@ path "transit/keys/<signing_key>/rotate"  { capabilities = ["update"] }
 path "transit/keys/<signing_key>/config"  { capabilities = ["update"] }
 ```
 
+A route whose holder is of kind `transit` ([presentation hook](#presentation-hook)) adds two lines
+to the service's policy, for the wallet's key on its own engine, and nothing else:
+
+```hcl
+path "<transit_mount>/keys/<transit_key>" { capabilities = ["read"] }
+path "<transit_mount>/sign/<transit_key>" { capabilities = ["update"] }
+```
+
 Startup creates the key only when it is missing, which needs `update` on
 `transit/keys/<signing_key>` (transit creates a key on an update of its path; `create` alone is
-refused); a key pre-provisioned with `keys ensure` keeps the service's token read-only there.
+refused); a key pre-provisioned with `keys ensure`, or by the `ztd-openbao` bootstrap from the zone
+file's `openbaoKubernetesAuth.signingKeys`, keeps the service's token read-only there.
 Readiness reads the key and never creates one.
 
 **Limits, by choice.** Startup keeps provisioning a missing key, as the build before this one did,
@@ -666,10 +981,65 @@ and KV failures answer 503 and a peer refusing the outcome 409; the
 `no-store` header; and a canary that no token, proof or client secret reaches a record or a refusal.
 `internal/caller` tests the router and the canonical-target rule on their own.
 
+## Retirement
+
+The revocation hook ([Scenarios](scenarios.md#revocation), step 3) takes a route's live upstream token
+out of service, so the next use of the route acquires again and presents the credential anew. Code:
+`acquire.RetireRoute` (`services/token-store/internal/acquire/retire.go`); callers: `token-store retire
+--route NAME [--actor NAME]` and `POST /internal/retire`.
+
+- **What it changes.** The route's row in state `active` or `renewing` becomes `retired`, by the
+  route's `(peer_zone, audience, tenant)` from the routes file; an `audit_event` of kind
+  `upstream.retired` (route, tuple, actor, scenario and request ids, the retired token ids) is written in
+  the same transaction, so a failed record retires nothing. Signing keys, token values (the orphan
+  sweep removes them later, as for any retired row), `proof_jti`, `replay_epoch` and `verified_outcome`
+  are untouched. A route with no live row has nothing to retire: success with no ids. Either way the
+  route's generation (`route_generation`, migration 6) is raised in the same transaction. An unknown
+  route name is refused (CLI exit 2, HTTP 404 `TOK-ROUTE-UNKNOWN`).
+- **Ordering.** Activation (an acquisition, or a renewal's replacement) and retirement take the same
+  transaction-scoped advisory lock on the route (`route:<peer_zone>|<audience>|<tenant>`), after
+  activation's lock on its token id. A renewal claimed before the retirement loses its claim: its
+  fence needs the old row still `renewing`. Every acquisition (and renewal replacement) reads the
+  route's generation before it asks for an outcome, and its activation re-reads it under the route lock:
+  a retirement committed in between changed it, and the activation is refused `ACQ-ACTIVATION-REFUSED`,
+  so a token obtained before the operator retired the route never comes back. An acquisition started
+  after the retirement activates. No clock takes part, and both transactions pin READ COMMITTED, so a
+  retirement committed while the activation waited for the lock is seen whatever the session default.
+- **`POST /internal/retire`.** Body `{"route", "actor", "scenarioId", "requestId"}` (route required,
+  each at most 256 characters, no other field); 200 `{"route","retired":[token ids]}`. Admitted only to
+  `--retire-callers`, its own list: a replay or substitution caller is refused 403 `TOK-CALLER-DENIED`.
+  The chart's `runtime.retireCallers` sets the list and a mesh rule for that path only.
+- **`POST /internal/acquire`.** The revocation run's explicit acquisition of a named route, the same
+  acquisition as `token-store acquire --route`. Same body and limits as `/internal/retire`; admitted only
+  to `--acquire-callers` (`TOKEN_STORE_ACQUIRE_CALLERS`, chart `runtime.acquireCallers`, with its own
+  mesh rule for that path). 200 `{"route","outcome":"activated","tokenId"}`; a refusal (a `CRED-*`
+  code, `ACQ-PEER-REFUSED`, `ACQ-TOKEN-INVALID`, `ACQ-ACTIVATION-REFUSED`) is 409
+  `{"route","outcome":"refused","code","cause"}`, `cause` being the verifier's reason when the store
+  refused a signed outcome (e.g. `CRED-OUTCOME-NOT-VERIFIED` with `CRED-REVOKED`); any other failure is
+  503 `{"outcome":"failed","code"}`. The token value is never in the answer.
+- **Tests.** `internal/acquire/retire_test.go` (PostgreSQL): the route's row retired and the other
+  tenant's kept, replay and consumption records untouched, idempotence, the unknown route, a renewal
+  claim ended, the rollback when the record fails, the generation raised, the route lock; with OpenBao,
+  through the real `Acquire` and `Replace`: an acquisition started before a retirement refused and the
+  next one activated, the same with the application clock 30 s ahead and behind, with REPEATABLE READ as
+  the sessions' default, and a renewal racing a retirement; `internal/server/retire_test.go` and
+  `acquire_test.go`: the caller lists, the unknown route, the request shape, the outcome mapping.
+
 ## Renewal
 
 Every `token-store serve` with a routes file runs the renewal worker (`services/token-store/internal/renew`,
-D11), in every replica; the replica's pod name is its `claimed_by`. Each cycle, every 15 s:
+D11), in every replica; the replica's pod name is its `claimed_by`.
+
+**Eligibility.** The peer Connector has no refresh grant, so every renewal presents a credential
+again, and the worker does it without a person. A route's outcome source is the only thing in the
+store that presents, so the routes file decides which routes are renewed: a route with
+`verification_outcomes` (the [presentation hook](#presentation-hook)) is, and so is one with
+`fixture_outcomes` in tests and the demonstrator. A route that names neither is not eligible. The
+store has no attended path for it: such a route cannot acquire a token either, so it has one to
+renew only when its outcome source was taken out of the routes file after the token was acquired.
+That token is not renewed, and its row ends as step 4 says. There is no other setting.
+
+Each cycle, every 15 s:
 
 1. **Staleness sweep.** A claim older than 5 minutes belongs to a worker taken to be dead: the row
    goes back to `active` with the claim cleared when the token is still valid (it is due, so the next
@@ -692,7 +1062,8 @@ D11), in every replica; the replica's pod name is its `claimed_by`. Each cycle, 
    repeat the inner ones, so a row that changed meanwhile is never claimed twice. The returned
    `(claimed_by, claimed_at)` is the claim's fence.
 3. **Renew** through `Acquirer.Replace(route, fence)`: a full acquisition with a fresh challenge and
-   outcome and a new `token_id`. Its transaction consumes the receipt, retires the old row **only if
+   outcome and a new `token_id`. On a route with the [presentation hook](#presentation-hook) this
+   is where the credential is presented again, unattended. Its transaction consumes the receipt, retires the old row **only if
    it is still `renewing` under exactly this fence**, inserts the new row `active` and audits
    `upstream.renewed` (with `replaces`, the old `token_id`), in one commit: the route goes from the old
    live row to the new one, never through none or two (migration 4 refuses two). If the fence no
@@ -702,13 +1073,30 @@ D11), in every replica; the replica's pod name is its `claimed_by`. Each cycle, 
    stops if not.
 4. **Fail.** After three failed attempts, with 2 s then 4 s of backoff, the row becomes `failed`,
    again only under the worker's fence, audited `renewal.failed` with the last attempt's reason code
-   in the same statement. `failed` is terminal: substitution never reads it, and the route's next
-   substitution acquires on demand, or answers `TOK-NO-UPSTREAM` while the peer is down. A row whose
-   route is no longer configured fails at once (`REN-NO-ROUTE`).
+   in the same statement, and its cause when the store refused a signed outcome (the failures of
+   the [presentation hook](#presentation-hook)). The attempts are for what may pass: an outcome
+   source that cannot be reached or does not answer, a peer that is down, a status list that could
+   not be read, and also a presentation the verification could not accept or an issuer it does not
+   trust (`CRED-INVALID`, `CRED-ISSUER-UNTRUSTED`), which can be its side of a rollout. A revoked
+   credential does not pass, and a suspended one reads the same in an outcome, so an attempt that
+   ends with the cause `CRED-REVOKED` is the last one, whichever of the three it is: the row fails
+   without the remaining attempts, and this renewal does not present the credential again.
+   `failed` is terminal: substitution never reads it. The route's next substitution acquires on
+   demand, which is one full attempt with no retry of its own: it presents the credential again
+   and answers `TOK-NO-UPSTREAM` while the peer is down or the credential stays revoked, on every
+   call, since the store keeps no memory of a refusal. Two rows fail at once, with no attempt at
+   all: one whose route is no longer configured (`REN-NO-ROUTE`), and one whose route no longer
+   names an outcome source (`REN-NOT-AUTOMATED`).
 
 While a row is `renewing` it is still the route's token: substitution keeps serving it until the
 replacement commits (see [Substitution](#substitution)). The worker also runs the orphan sweep of
-acquisition every 5 minutes, bounded to 2 minutes a run. Every statement of the worker is bounded to
+acquisition every 5 minutes, bounded to 2 minutes a run; a run that fails logs `orphan sweep failed`
+with what it deleted and the cause (the operation, the KV path and the status, never a value), and a
+run that deleted something logs `upstream token values swept` with the count. The sweep lists the
+prefix in pages of 1,000 (OpenBao's paginated list), so a large backlog is read, and a run cut by its
+bound keeps what it deleted: the next run goes on from there. What a run found unused is kept in
+the process's memory; a restart only delays the deletion by one more age. A backlog left by an older build is
+removed by these runs, or at once by [`scripts/cleanup-token-store-kv`](../scripts/cleanup-token-store-kv/README.md). Every statement of the worker is bounded to
 5 s, every attempt to 30 s; a cycle interrupted by shutdown leaves its claim to the staleness sweep.
 
 **Operations.** A token stuck `renewing` beyond the staleness window is released by the next cycle
@@ -716,7 +1104,12 @@ of any replica. A `failed` token stays `failed` (it is history, as `retired` is)
 by the next substitution acquiring on demand once the peer answers, or by
 `token-store acquire --route NAME`. `audit_event` holds the whole trail of a route: `upstream.acquired`,
 `upstream.renewed`, `upstream.failed` and `upstream.refused` per attempt, `renewal.*` for the
-worker's own decisions, all with the reason code.
+worker's own decisions, all with the reason code, and with the cause where the store refused a
+signed outcome. A route that failed for a revoked credential recovers the same way, once the
+holder has a credential that verifies or a suspension is lifted; one that failed with
+`REN-NOT-AUTOMATED` needs its outcome source back in the routes file and a restart, and the
+`upstream token renewal failed; token failed` record names the route, since no acquisition was
+attempted that would have.
 
 **Verification.** `go test ./services/token-store/internal/renew` with the three variables above,
 against zone A's database, OpenBao and the real `connector` binary as zone B: two workers started
@@ -728,7 +1121,9 @@ on an expired token is failed and not renewed; a slow worker whose claim was tak
 other worker has already renewed or is still renewing, has its late completion refused
 (`ACQ-CLAIM-LOST`) and its value deleted, and its late failure changes nothing; a sampler running
 through three renewals never sees the route with no live row, two live rows or two active rows, and a
-second live row is refused by the index; and `Run` renews and sweeps orphans on its own.
+second live row is refused by the index; `Run` renews and sweeps orphans on its own; and twelve
+renewals, each followed by a sweep, leave two values under the prefix: the live token's and the one
+retired since the last sweep.
 `internal/server` checks that a served store renews a due token at start.
 
 ## What follows

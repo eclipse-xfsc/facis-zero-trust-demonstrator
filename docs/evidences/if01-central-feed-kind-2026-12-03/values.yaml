@@ -1,0 +1,9 @@
+exposure: tls-proxy
+image: {repository: if01feed-registry-d80ee2:5000/feed-bridge, digest: "sha256:00ca0960f1b6e1d7d16b352fc07cc10b6e50c4817f0367016d4698316c1a45fb"}
+tlsProxy:
+  image: {repository: docker.io/envoyproxy/envoy, digest: "sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"}
+  readers: [{namespace: xfsc-orce-dev, podLabels: {app.kubernetes.io/name: orce}}]
+forwarder:
+  zones:
+    zone-a: [guard-a@ztd-data, policy-a@ztd-data]
+    zone-b: [guard-b@ztd-data]

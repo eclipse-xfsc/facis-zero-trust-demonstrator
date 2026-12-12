@@ -1,0 +1,3 @@
+# The ConfigMap is named as Kubernetes names objects.
+# expect: metadataConfigMap must be the name of a ConfigMap
+metadataConfigMap: Attestation_Metadata

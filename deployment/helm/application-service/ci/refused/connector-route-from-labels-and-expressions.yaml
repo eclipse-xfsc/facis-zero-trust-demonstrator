@@ -1,0 +1,10 @@
+# matchLabels narrowed by expressions: the policy check compares a selector with expressions only when
+# equal, so this -entry would never be compared with the entry's own policy as one path.
+# expect: connectorRoute.from must be a bare podSelector peer that selects by a non-empty matchLabels only
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}, matchExpressions: [{key: zz, operator: DoesNotExist}]}}
+  principal: {namespace: default, serviceAccount: ztd-edge}

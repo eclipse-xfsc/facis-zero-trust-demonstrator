@@ -1,0 +1,4 @@
+# The method is turned on for its roles.
+# expect: needs at least one role
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true}

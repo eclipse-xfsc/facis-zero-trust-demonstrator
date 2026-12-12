@@ -1,0 +1,7 @@
+NAME: ztd-verification-service
+LAST DEPLOYED: Wed Dec  9 10:45:00 2026
+NAMESPACE: ztd-mgmt
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

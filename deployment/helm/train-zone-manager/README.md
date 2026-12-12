@@ -28,7 +28,7 @@ plane's egress lane to the Kubernetes API (`networkPolicy.kubeApi` of the umbrel
 | `PersistentVolumeClaim` `train-zone-manager-data` | the state: database with the keys, zone file, NSD zone list; kept across `helm uninstall` |
 | `PersistentVolumeClaim` `train-zone-manager-backup` | the keeper's backups; kept across `helm uninstall` |
 | `ConfigMap` `train-zone-manager-zone`, `Secret` `train-zone-manager-auth` | the zone configuration and the API's OIDC settings, values quoted by the chart |
-| `NetworkPolicy` and `CiliumNetworkPolicy` `train-zone-manager-dns-ingress` | port 53 from anywhere, including node-translated sources under Cilium; nothing else is opened |
+| `CiliumNetworkPolicy` `train-zone-manager-dns-ingress` (with `networkPolicy.cilium`, the default), else a `NetworkPolicy` of the same name | port 53 from anywhere: under Cilium by the world and node entities, with no address, so node-translated sources are admitted too; without Cilium an `ipBlock` to any address; nothing else is opened |
 | `Job` `train-zone-manager-record-ds` and its `ServiceAccount`, `Role`, `RoleBinding` | post-install hook: writes the DS of the served key-signing key into `ConfigMap` `train-zone-manager-ds` |
 
 ## Values
@@ -51,7 +51,7 @@ plane's egress lane to the Kubernetes API (`networkPolicy.kubeApi` of the umbrel
 | `keeper.resignAt` | `00:05` | Time of day (UTC) the keeper re-signs the zone and takes a backup |
 | `dsRecord.enabled`, `dsRecord.configMap` | `true`, `train-zone-manager-ds` | The DS record hook and the ConfigMap it writes |
 | `mesh.optOut` | `true` | Keep the pod out of the mesh (sidecar opt-out annotation, ambient opt-out label) |
-| `networkPolicy.enabled`, `networkPolicy.cilium` | `true`, `true` | The DNS ingress policies; `cilium` adds the entity-based one |
+| `networkPolicy.enabled`, `networkPolicy.cilium` | `true`, `true` | The DNS ingress policy; with `cilium` the entity-based CiliumNetworkPolicy, without it the `ipBlock` NetworkPolicy |
 | `networkPolicy.issuerEgress.cidrs`, `.port` | `[]`, `443` | Egress to the OIDC issuer when it is outside the plane |
 
 ## How it behaves

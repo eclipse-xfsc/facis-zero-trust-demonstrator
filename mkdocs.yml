@@ -23,6 +23,7 @@ nav:
   - Environments:
       - Overview: environments/index.md
       - T-Systems OSC: environments/osc.md
+      - The zone window: environments/zone-window.md
       - IONOS Cloud: environments/ionos.md
       - Application workloads: environments/application-workloads.md
       - Capability sheets: environments/capabilities/index.md
@@ -31,6 +32,9 @@ nav:
   - Application service verification: application-services-verification.md
   - Orchestrated flows: flows.md
   - Scenario decisions: scenarios.md
+  - Scenario-hook runner: scenario-hooks.md
+  - Seeded credential: seed-credential.md
+  - Status-list service: status-list.md
   - Keycloak integration: keycloak.md
   - Demonstrator UI and identity: demonstrator-handoff.md
   - Identity model: identity-model.md
@@ -38,9 +42,18 @@ nav:
   - Connector service: connector.md
   - Token store: token-store.md
   - Guard policy hook: policy-hook.md
+  - TSA policy evaluation: tsa-policy.md
+  - Verification service: verification-service.md
   - API documentation: api-docs.md
   - Interface contracts: contracts/index.md
+  - Attested channel control: attested-channel.md
+  - Attestation evidence provisioning: attestation-provisioning.md
+  - Attested-channel gateway: atls-gateway.md
+  - The channel's certificates: channel-certificates.md
   - TRAIN trust-list publishing: tspa-publish-api.md
+  - TRAIN publication step: train-publish.md
+  - TRAIN trust lists: train-trust-lists.md
+  - TRAIN resolution at the handshake: train-resolve.md
   - TRAIN DNS zone: train-dns.md
   - BDD acceptance:
       - Harness and pack: bdd.md
@@ -48,6 +61,9 @@ nav:
       - M3 evidence: evidence-m3.md
   - CI/CD: ci-cd.md
   - Secrets: secrets.md
+  - Cryptographic baseline: crypto-baseline.md
+  - Fail-closed behaviour: fail-closed.md
+  - Privileged access: privileged-access.md
   - Troubleshooting: troubleshooting.md
   - OSS dependencies: dependencies.md
   - Licenses: licenses.md
@@ -55,6 +71,32 @@ nav:
   - Evidence:
       - "Mesh mode, upstream state: about": evidences/mesh-mode-upstream-state/README.md
       - "Mesh mode, upstream state: record": evidences/mesh-mode-upstream-state/upstream-state.md
+      - "Admission pack: zone A, 21 Nov": evidences/admission/zone-a-2026-11-21.md
+      - "Admission pack: IONOS, 21 Nov": evidences/admission/ionos-2026-11-21.md
+      - "Attested channel binding: about": evidences/cmc-atls-channel-binding/README.md
+      - "Attested channel binding: session-loss findings": evidences/cmc-atls-channel-binding/session-loss/reconnect-findings.md
+      - "Connector gateway in the attested channel: kind, 30 Nov and 1 Dec": evidences/connector-channel-kind-2026-11-30/README.md
+      - "Connector gateway in the attested channel, both directions with the allow list: kind, 7 Dec": evidences/connector-channel-kind-2026-12-07/README.md
+      - "Zone A's trust-list read through the attested channel: kind, 8 Dec": evidences/connector-channel-trust-list-read-kind-2026-12-08/README.md
+      - "Attestation error message on the wire: 8 Dec, before the dialer's fix": evidences/atls-error-message-2026-12-08/README.md
+      - "Attestation error message on the wire: 8 Dec, after the dialer's fix": evidences/atls-error-message-close-2026-12-08/README.md
+      - "Attestation error message: the racing response, 8 Dec": evidences/atls-error-message-race-2026-12-08/README.md
+      - "Attested channel gateway on kind with the fixed dialer: 8 Dec": evidences/atls-gateway-kind-2026-12-08/README.md
+      - "Install-time values file on kind: 9 Dec": evidences/install-values-kind-2026-12-09/README.md
+      - "BDD row ZT-33: 8 Dec": evidences/bdd-zt-033-2026-12-08/README.md
+      - "Image-signing trust anchor served and linked: kind, 9 Dec": evidences/trust-anchor-kind-2026-12-09/README.md
+      - "Image-signing trust anchor, install step rehearsed: zone B, 9 Dec": evidences/trust-anchor-zone-b-dry-run-2026-12-09/README.md
+      - "Tamper probe through the zone gateway, the pooled channel: kind, 10 Dec": evidences/tamper-probe-zone-gateway-kind-2026-12-10/README.md
+      - "Ambient mesh, demonstrator cluster: 2026-11-23": evidences/ambient-mesh-demonstrator/2026-11-23.md
+      - "SPIRE upgraded to the pin and rolled back with the same CA: kind, 9 Dec": evidences/spire-upgrade-kind-2026-12-09/README.md
+      - "Fail closed, the guard's catalogue with each dependency away: kind, 11 Dec": evidences/guard-catalogue-kind-2026-12-11/README.md
+      - "Fail closed, guarding through the TSA and the TSA away: kind, 11 Dec": evidences/guard-catalogue-tsa-kind-2026-12-11/README.md
+      - "Fail closed, the guard's Go test with the alerts: 11 Dec": evidences/guard-fail-closed-go-2026-12-11/README.md
+      - "Fail closed, the token store's failure catalogue: kind, 11 Dec": evidences/token-store-failures-kind-2026-12-11/README.md
+      - "Fail closed, revocation and the verification service behind the token store: kind, 11 Dec": evidences/scenario-hooks-kind-2026-12-11/README.md
+      - "Fail closed, the verification service without OpenBao or PostgreSQL: kind, 11 Dec": evidences/verification-service-kind-2026-12-11/README.md
+      - "Fail closed, the connector without PostgreSQL or OpenBao: kind, 11 Dec": evidences/connector-kind-2026-12-11/README.md
+      - "Published release verified again from its set, with a control: v0.1.0-rc.5, 11 Dec": evidences/release-verified-2026-12-11/README.md
   - Architecture decisions:
       - Overview: adr/index.md
       - Decision ledger: adr/decision-ledger.md
@@ -66,10 +108,12 @@ nav:
       - 0005 Three-cluster target environment: adr/0005-three-cluster-reading-of-the-target-environment.md
       - 0009 Service mesh mode (sidecar, supersedes 0001): adr/0009-service-mesh-mode-istio-sidecar-with-cilium.md
       - 0008 Guard policy hook: adr/0008-envoy-ext-authz-as-the-guard-policy-hook.md
+      - 0010 Session attestation through cmcd: adr/0010-session-attestation-through-cmcd.md
       - 0011 Mock TEE evidence: adr/0011-mock-tee-evidence-format-and-provisioning.md
       - 0014 OCM W-Stack packaged by the demonstrator: adr/0014-ocm-wstack-packaged-by-the-demonstrator.md
       - 0016 OAuth2 library: adr/0016-oauth2-library-behind-the-connector-provider-contract.md
       - 0017 Central observability backends: adr/0017-central-observability-backends.md
+      - 0018 Service mesh on the demonstrator cluster: adr/0018-service-mesh-on-the-demonstrator-cluster.md
 
 markdown_extensions:
   - admonition

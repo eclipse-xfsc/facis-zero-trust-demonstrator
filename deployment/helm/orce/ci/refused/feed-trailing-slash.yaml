@@ -1,0 +1,5 @@
+# A trailing slash: the flows append the feed's paths to the address.
+# expect: feed.baseUrl must be
+feed:
+  baseUrl: https://ztd-feed-bridge.ztd-observability.svc:8443/
+  caSecret: if01-feed-ca

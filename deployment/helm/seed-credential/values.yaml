@@ -1,0 +1,58 @@
+# The seeded credential's provisioning Job (cmd/seed-credential, docs/seed-credential.md). It runs in
+# the release namespace, the zone's management plane, where the OpenBao server and the API lane are,
+# and writes into one Secret in the token store's namespace through the Kubernetes API (a Role on that
+# Secret's name only). Post-install and post-upgrade; a credential that still verifies is kept.
+
+image:
+  repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential
+  digest: ""          # sha256:...; deployed by digest only
+
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  existingSecret: ""  # Secret with the token in tokenKey; the token needs the transit key's create/read/sign
+  tokenKey: openbao-token
+  signingKey: demonstrator-issuer
+  # Pins the issuer key's version, as status-list's openbao.keyVersion (0: the latest). Set both from
+  # one zone setting: a rotation then cannot move the credential off the version the list and the
+  # verifier's issuer-keys file use.
+  keyVersion: 0
+
+# The demonstrator issuer and the credential it issues.
+issuer: ""            # e.g. https://issuer.zone-a.trust.facis.cloud
+credential:
+  vct: https://facis.example/credentials/participant
+  jti: ""             # stable id, e.g. urn:uuid:...
+  organisation: Zone A GmbH
+  statusURI: ""       # the status list the credential names (the status-list service's canonical URI)
+  statusIndex: 0
+  validity: 2160h
+  minRemaining: 168h
+
+# The Secret the token store's file holder reads (its runtime.credentialsSecret). With create, the
+# chart creates it empty and keeps it on uninstall; without, it must exist (e.g. a Secret that also
+# holds the store's other credentials: only the two keys below are written).
+secret:
+  namespace: ztd-data
+  name: seeded-credential
+  create: true
+  credentialKey: credential.sdjwt
+  holderKeyKey: holder-key.pem
+
+serviceAccount:
+  name: seed-credential
+
+# Under the zone's mesh: a native sidecar, the SPIRE identity label, and an allow rule on the zone's
+# OpenBao for this Job's identity on 8200.
+mesh:
+  enabled: false
+  trustDomain: ""
+  openbaoSelector:
+    app.kubernetes.io/name: openbao
+    component: server
+
+hooks:
+  weight: "40"
+
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 64Mi}

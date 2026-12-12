@@ -11,7 +11,8 @@ namespace):
   gets `spiffe://<trust domain>/ns/<namespace>/sa/<service account>`. A regular resource that the
   SPIRE controller-manager reconciles into entries, never a hook.
 - **`PeerAuthentication` `default`** in `istio-system`: mesh-wide mutual TLS in `STRICT` mode, so a
-  workload without a SPIRE entry has no mesh connection.
+  workload without a mesh certificate (a SPIRE entry, where the zone runs SPIRE) has no mesh
+  connection.
 - **`ValidatingAdmissionPolicy` `proxy-takes-spire-socket`** and its binding: in every namespace
   with the plane label, a pod may not choose its injection templates (`inject.istio.io/templates`),
   and every mesh proxy of a pod (a container, init container or ephemeral container named
@@ -74,26 +75,44 @@ naming a path, a method, a host or an address:
   default `sidecar`), the record of the path's single L7 decision point: the installer copies it from
   the umbrella's `allowMatrix` row, and an intra-plane pair, which names none, records `sidecar`. The
   rules themselves take no L7 decision (no path, method or host); the owner is the destination's
-  sidecar, and [the L7 owner rule](#the-l7-owner-rule) keeps Cilium from adding a second one.
+  sidecar, and [the L7 owner rule](#the-l7-owner-rule) keeps Cilium from adding a second one. In a
+  zone without SPIRE (`spire.enabled: false`, the ambient mesh) every rule records `none`, whatever
+  the pair says, as the umbrella's policies do under `mesh.mode: ambient`: no proxy is injected
+  there and ztunnel enforces the rules on L4 only ([A zone without SPIRE](#a-zone-without-spire)).
+- **Caller identity over XFCC** (sidecar mode only: in ambient mode no sidecar runs and none is
+  rendered). `xfcc-sanitize-set`, an `EnvoyFilter` in the root namespace, sets
+  `forward_client_cert_details: SANITIZE_SET` on every inbound sidecar: the destination replaces any
+  `X-Forwarded-Client-Cert` a client sent with the one it builds from the certificate it verified,
+  so the guard and the token store, which take their caller from it, see only the authenticated
+  caller. It is mesh-wide and not per pod because the proxy rule below refuses `proxy.istio.io/config`
+  and any `PROXY_CONFIG` but `{}`; `meshConfig.defaultConfig.proxyHeaders` would be written into
+  every pod's `PROXY_CONFIG` by the injector.
 - **The denial log.** `mesh-default`, a `Telemetry` in the mesh root namespace, enables the
   access-log provider `denialLog.provider` (`denial-log`, defined by the `istiod` release in
   `deployment/helm/values/istiod.yaml`) with the filter
-  `response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied")`:
-  only the requests (HTTP) and connections (TCP) the proxy's authorization refused. The filter is
+  `response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied") || response.code_details == "filter_chain_not_found"`:
+  only the requests (HTTP) and connections (TCP) the proxy's authorization refused, and the
+  connections without mutual TLS a STRICT listener closed. The filter is
   on the authorization decision, not on the status code, so an application's own `403` and every
   served request leave no line. The destination's proxy writes one JSON line to its stdout with the
   caller's SPIFFE ID (`source`), its own (`destination`), the authority, the code and the decision
   detail (`rbac_access_denied_matched_policy[none]`); read it with
-  `kubectl logs <pod> -c istio-proxy`. A workload refused during the mutual TLS handshake (no
-  SPIRE entry) presents no identity, so it leaves no such line.
+  `kubectl logs <pod> -c istio-proxy`. A workload outside the mesh (no proxy, or no
+  SPIRE entry) presents no identity, so no line names it: the listener logs its closed connection
+  with an empty `source`, the detail `filter_chain_not_found` and the caller's `address`. On the
+  ambient path the provider is defined in `deployment/helm/values/istiod-ambient.yaml` under the
+  same name and the `Telemetry` is rendered alike; ztunnel enforces the authorization there, and
+  whether its denials reach this provider has not been shown yet (a render does not show it; the
+  cluster proof will).
 
-The pairs come from three places, rendered by one template here or by the release that owns them:
+The pairs come from four places, rendered by one template here or by the release that owns them:
 
 | Where a pair is declared | How it reaches a rule |
 |---|---|
 | a row of the umbrella's `allowMatrix` (data plane → management plane), with the caller's `serviceAccount`, or a whole-plane source (`podSelector: {}`) | `scripts/install-zone/install.sh` copies the merged rows into `pairs`; the umbrella renders the network-policy lane of the same row |
 | an entry of the umbrella's `intraPlanePairs` (two components of different releases in one plane) | copied after the rows into `pairs`; the umbrella renders nothing for it, as the network layer is open inside a plane |
 | a release whose own pods call one another (the secret store's jobs → its server) | that release's chart renders its own `AuthorizationPolicy` (`deployment/helm/ztd-openbao`), not this one |
+| a release whose service accounts carry its release name, calling another release's pods in the same plane (the OCM wallet → the OpenBao server, NATS, Cassandra) | the caller's chart renders the `AuthorizationPolicy`, by its principal and the destination's port (`deployment/helm/ocm-wallet`), not this one, so that the zone values need not repeat a release name chosen at install. Like a release's own pairs, these rules are outside the installer's coupling check below |
 
 The installer refuses a zone whose rendered `allow-*` rules are not exactly one per row and
 intra-plane pair, with the row's namespaces, selector, principal or source namespace and ports
@@ -149,7 +168,7 @@ without the annotation). So a mesh proxy is admitted only:
 - in a namespace with the injection label (none in a `mesh: false` plane namespace, where nothing is
   injected), and only under the name `istio-proxy`, so there is no second proxy under another name;
 - with the image `proxySocketPolicy.proxyImage` and no command;
-- with the arguments the 1.31.1 injector writes: `proxy sidecar --domain
+- with the arguments the 1.31.5 injector writes: `proxy sidecar --domain
   $(POD_NAMESPACE).svc.<cluster domain>`, the three log-level flags, and only `--stsPort`,
   `--log_as_json` or `--outlierLogPath` besides;
 - with no `envFrom`, only the environment variables the injector writes, `PILOT_CERT_PROVIDER`,
@@ -176,7 +195,7 @@ without the annotation). So a mesh proxy is admitted only:
   `windowsOptions`. `sidecar.istio.io/capNetBindService: "true"`, with which the injector runs the
   proxy as root with `NET_BIND_SERVICE`, is therefore refused.
 
-The allowed environment variables (`proxyEnv`) are the ones the 1.31.1 injector writes for this
+The allowed environment variables (`proxyEnv`) are the ones the 1.31.5 injector writes for this
 zone, from the template and from its code after the template: `ISTIO_KUBE_APP_PROBERS` when it
 rewrites an application's probes, and `ISTIO_PROMETHEUS_ANNOTATIONS` when a pod carries
 `prometheus.io/*` annotations (the mesh sets `enablePrometheusMerge`). Variables it writes only
@@ -240,7 +259,11 @@ two proxy images or two status ports differ, and CI runs that check with every r
 
 On every path between plane namespaces the L7 enforcement owner is the mesh: the destination's Envoy
 sidecar, recorded per path as the annotation `ztd.facis.io/l7-owner` on the umbrella's NetworkPolicy
-pair and on the rule `allow-<name>` of this chart (the umbrella's `allowMatrix` field `l7Owner`). SRS
+pair and on the rule `allow-<name>` of this chart (the umbrella's `allowMatrix` field `l7Owner`). In
+ambient mode (a zone without SPIRE, ADR-0018) there is no sidecar and no waypoint: ztunnel enforces
+on L4 only, nothing takes an L7 decision, and the owner recorded on every path is `none` (on the
+umbrella's policies, on `allow-<name>` and on the lane-port policies). The rule below is the same
+there: Cilium's proxy may still not take an L7 decision on a path whose owner is `none`. SRS
 2.3.3 (Table 4) forbids the mesh and Cilium to enforce L7 policy on the same traffic. Anything that
 sends a meshed path's traffic to Cilium's own Envoy proxy, a `CiliumNetworkPolicy` with HTTP rules
 or a `CiliumEnvoyConfig`, applied by hand or by another release, would be a second L7 decision point
@@ -314,11 +337,91 @@ identity proof sends every case of its fixture to the API server and records eac
 admission (`scripts/verify-mesh-identity/README.md`, `cilium-l7-refused-in-planes`). Rollback:
 uninstall or roll back this release; the `l7Owner` record is inert without the rule.
 
+## A zone without SPIRE
+
+`spire.enabled: false` is the zone without SPIRE: the demonstrator cluster, which runs the mesh in
+ambient mode with istiod's CA as the only certificate source (`docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md`).
+The chart then renders the `PeerAuthentication`, the admission policy `no-sidecar-in-planes`, the
+lane-port policies, and, as in a sidecar zone, [the mesh authorization](#mesh-authorization) (the
+mesh default deny, enforced by ztunnel, one `allow-<name>` per pair, every one with the L7 owner
+`none`, and the denial log) and [the L7 owner rule](#the-l7-owner-rule). The `ClusterSPIFFEID`, the
+admission policy `proxy-takes-spire-socket` (there is no injected proxy and no SPIRE socket) and the
+identity-band checks are left out. `scripts/install-zone/install.sh` sets `spire.enabled: false`
+and `tracing.enabled: false` (the path has no zone gateway, and `istiod-ambient.yaml` defines no
+tracing provider) on its ambient path; a sidecar zone keeps the defaults and renders exactly as
+before.
+
+- `no-sidecar-in-planes` (`templates/validatingadmissionpolicy-no-sidecar.yaml`): in a namespace with
+  the plane label, a pod may not choose its injection templates (`inject.istio.io/templates`) and may
+  not ask for injection (`sidecar.istio.io/inject: "true"`, label or annotation). istiod still ships
+  its injector and templates in ambient mode, and other requests reach it too (a pod label
+  `istio.io/rev`, a namespace label `istio-injection` or `istio.io/rev`). Admission policies are
+  evaluated after the mutating webhooks, so the policy also refuses what the injector leaves behind,
+  whatever asked for it: the annotation `sidecar.istio.io/status`, an init container `istio-init` or
+  `istio-validation`, and, outside the mesh root namespace (`mesh.namespace`), a container or init
+  container named `istio-proxy`. The root namespace carries the plane label as well; ztunnel's own
+  container there is named `istio-proxy` and istiod there carries `istio.io/rev`, so neither the name
+  in that namespace nor the label as such is refused. This keeps the injector unused in the planes.
+  The name rule also refuses a hand-added proxy and a waypoint (istiod's waypoint pods run a
+  container `istio-proxy`) outside the root namespace; the ambient zone uses no waypoint, its policies
+  are L4 and enforced by ztunnel. In a namespace enrolled in the ambient mesh (namespace label
+  `istio.io/dataplane-mode=ambient`: the meshed plane namespaces, not the mesh root namespace) the
+  policy also keeps every pod in the mesh, as `proxy-takes-spire-socket` does on the sidecar path: a
+  pod label `istio.io/dataplane-mode` other than `ambient` (the opt-out `none`), the annotation
+  `ambient.istio.io/bypass-inbound-capture` (inbound traffic left uncaptured by ztunnel), and the
+  host network (`hostNetwork`, a `hostPort`) are refused. Istio SNATs every connection from a node's
+  network namespace to an ambient pod to `169.254.7.127`, which ztunnel lets past without mTLS (the
+  kubelet's probes need it), so a host-network pod there would reach every port of every ambient pod
+  in plaintext. So are the other ways into the node, its network or the pod's own capture rules,
+  the other controls of the Pod Security Standards `baseline` profile (Kubernetes 1.35): a
+  privileged container, `hostPID` (a privileged `hostPID` pod can `nsenter` the node's network
+  namespace), `hostIPC`, a `hostPath` volume; an added capability outside `baseline`'s list
+  (`AUDIT_WRITE`, `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `KILL`, `MKNOD`, `NET_BIND_SERVICE`,
+  `SETFCAP`, `SETGID`, `SETPCAP`, `SETUID`, `SYS_CHROOT`), compared case-insensitively and with or
+  without `CAP_`, so `NET_ADMIN` (which could delete the capture rules istio-cni writes in the pod's
+  network namespace), `SYS_ADMIN`, `ALL`, `SYS_MODULE`, `DAC_READ_SEARCH`, `SYS_RAWIO` and
+  `SYS_PTRACE` (`kubectl debug --profile=general`) are refused; seccomp or AppArmor `Unconfined`
+  (the field, or an annotation `container.apparmor.security.beta.kubernetes.io/*` other than
+  `runtime/default` or `localhost/*`); a `procMount` other than `Default`; a Windows `hostProcess`;
+  an SELinux type other than `container_t`, `container_init_t`, `container_kvm_t` or
+  `container_engine_t`, or an SELinux user or role; a sysctl outside `baseline`'s safe set; and a
+  host in a probe or a lifecycle hook (the kubelet would call it from the node's network
+  namespace). Each holds in containers, init containers and ephemeral containers, and at pod level
+  where the field exists there. The policy matches `pods`, `pods/status` (which can change a pod's labels and
+  annotations, so the opt-outs cannot be written there either) and `pods/ephemeralcontainers`
+  (`kubectl debug`), like `proxy-takes-spire-socket`. istio-cni and ztunnel, which add `NET_ADMIN`
+  and `SYS_ADMIN` (istio-cni also `SYS_PTRACE`, with AppArmor `Unconfined`) and mount `hostPath`
+  volumes (neither is privileged nor host-network), run in the
+  root namespace, which is not enrolled. The namespace label `istio.io/dataplane-mode=ambient` is the
+  trust anchor of all these rules: removing it takes the namespace out of the mesh and out of the
+  rules at once, which needs namespace-update rights. What stays open (what `baseline` admits and only `restricted` would
+  refuse: root containers, privilege escalation, `baseline`'s own capabilities; a
+  `hostPath`-backed PersistentVolume, a kernel or runtime escape, other namespaces, the node) is listed
+  in ADR-0018. CI checks each refusal and the mesh's own pod templates in a kind cluster
+  (`scripts/verify-ambient-mesh/admission-kind.sh`).
+- The lane-port policies (`templates/authorizationpolicy-lane-ports.yaml`): in ambient mode a lane of
+  the umbrella's allow matrix that names ports also opens the HBONE port 15008 at the network layer,
+  where ztunnel then delivers the connection to any port of the destination pod. One DENY
+  `AuthorizationPolicy` per destination of those lanes, enforced by ztunnel, refuses every other port
+  from the lane's source namespace. The mesh default deny and the lane's own `allow-<name>` (on the
+  same ports) already admit the lane on its ports only; the DENY holds the source namespace to those
+  ports whatever other ALLOW rule admits it, which an ALLOW cannot (ALLOW rules add up). Together
+  they give the lane's ports and nothing else; each carries `ztd.facis.io/l7-owner: none`, as it
+  belongs to an allow-matrix lane (`ztd.facis.io/allow-matrix`). Because DENY rules add up and the source
+  is a whole namespace, the render fails on a matrix whose policies would hold another lane to the
+  wrong ports: a lane that names ports without a destination `podSelector`; lanes between the same
+  namespaces and to the same destination of which only some name ports, or whose source
+  `podSelector`s differ; a lane that names ports whose destination selector overlaps another lane's
+  between the same namespaces (two selectors are disjoint only when they share a label key with
+  different values); and a port given by name or as a range (`endPort`). The installer fills `lanePorts` from the
+  zone document on its ambient path only.
+
 ## Values
 
 | Key | Default | Meaning |
 |---|---|---|
 | `trustDomain` | none, required | The zone's trust domain, `zone.trustDomain` of the zone file (the installer fills it) |
+| `spire.enabled` | `true` | `false` for a zone without SPIRE (ADR-0018): the `PeerAuthentication`, `no-sidecar-in-planes` and the lane-port policies are rendered, nothing of SPIRE |
 | `spire.namespace` | `spire-system` | Where the `spire` release runs |
 | `spire.className` | `spire-system-spire` | The controller-manager's class: `<release namespace>-<release name>` of the `spire` release |
 | `spire.serverStatefulSet`, `spire.agentDaemonSet` | `spire-server`, `spire-agent` | Read by `server-healthy` |
@@ -328,22 +431,24 @@ uninstall or roll back this release; the `l7Owner` record is inert without the r
 | `registration.identityLabel` | `spiffe.io/spire-managed-identity: "true"` | The switch a workload carries to get an identity |
 | `registration.planeLabel` | `ztd.facis.io/plane` | The umbrella's plane label; namespaces that carry it are selected |
 | `peerAuthentication.mode` | `STRICT` | The only value accepted |
-| `tracing.enabled`, `tracing.provider`, `tracing.randomSamplingPercentage` | `true`, `ztd-otel-gateway`, `100` | A mesh-wide `Telemetry` resource in the mesh root namespace that enables istiod's OpenTelemetry provider (`deployment/helm/values/istiod.yaml`, same name): every proxy reports a span per request to the zone gateway and propagates `traceparent` |
+| `tracing.enabled`, `tracing.provider`, `tracing.randomSamplingPercentage` | `true`, `ztd-otel-gateway`, `100` | A mesh-wide `Telemetry` resource in the mesh root namespace that enables istiod's OpenTelemetry provider (`deployment/helm/values/istiod.yaml`, same name): every proxy reports a span per request to the zone gateway and propagates `traceparent`. The installer sets `false` on the ambient path |
 | `proxySocketPolicy.name` | `proxy-takes-spire-socket` | Name of the admission policy and its binding |
 | `proxySocketPolicy.volume`, `proxySocketPolicy.mountPath`, `proxySocketPolicy.driver` | `workload-socket`, `/var/run/secrets/workload-spiffe-uds`, `csi.spiffe.io` | The volume, mount path and CSI driver every mesh proxy must have; those of Istio's `sidecar` template and the istiod values file |
 | `proxySocketPolicy.statusPort` | `15020` | The proxy's status port, the one inbound port the capture rule lets the injector exclude; must equal the `istiod` release's `global.proxy.statusPort` (integer, required) |
-| `proxySocketPolicy.proxyImage` | `docker.io/istio/proxyv2:1.31.1@sha256:d86c…` | The injected proxy's whole image reference, by digest; the proxy rule admits no other image for a mesh proxy; must equal the `istiod` release's `global.proxy.image` (string, required) |
-| `pairs` | `[]` | The declared pairs, each `{name, from: {plane\|namespace, serviceAccount \| wholePlane: true}, to: {plane\|namespace, podSelector, ports?}, l7Owner?}` (`l7Owner`: `sidecar` or `none`, default `sidecar`, rendered as the annotation `ztd.facis.io/l7-owner`); each renders `allow-<name>` in the destination's namespace. Filled by the installer from the umbrella's `allowMatrix` and `intraPlanePairs` |
+| `proxySocketPolicy.proxyImage` | `docker.io/istio/proxyv2@sha256:3a85…` | The injected proxy's whole image reference, by digest; the proxy rule admits no other image for a mesh proxy; must equal the `istiod` release's `global.proxy.image` (string, required) |
+| `pairs` | `[]` | The declared pairs, each `{name, from: {plane\|namespace, serviceAccount \| wholePlane: true}, to: {plane\|namespace, podSelector, ports?}, l7Owner?}` (`l7Owner`: `sidecar` or `none`, default `sidecar`, rendered as the annotation `ztd.facis.io/l7-owner`; `none` on every pair when `spire.enabled` is `false`); each renders `allow-<name>` in the destination's namespace. Filled by the installer from the umbrella's `allowMatrix` and `intraPlanePairs` |
 | `planes.management.namespace`, `planes.data.namespace` | `""` | The namespaces a pair's `plane` resolves to (zone facts; required when a pair names that plane) |
-| `denialLog.provider` | `denial-log` | The `istiod` release's access-log provider the `Telemetry` `mesh-default` enables for denials; must equal the provider's name in `deployment/helm/values/istiod.yaml` |
+| `denialLog.provider` | `denial-log` | The `istiod` release's access-log provider the `Telemetry` `mesh-default` enables for denials; must equal the provider's name in `deployment/helm/values/istiod.yaml` and, on the ambient path, `istiod-ambient.yaml` |
 | `l7OwnerPolicy.enabled` | `true` | The L7 owner rule ([The L7 owner rule](#the-l7-owner-rule)) |
 | `l7OwnerPolicy.name` | `l7-owner-is-the-mesh` | Name of the admission policy and its namespaced binding; the cluster-wide binding is `<name>-clusterwide` |
+| `noSidecarPolicy.name` | `no-sidecar-in-planes` | Name of the no-sidecar admission policy and its binding (zone without SPIRE) |
+| `lanePorts.allowMatrix`, `lanePorts.namespaces.management`, `lanePorts.namespaces.data` | `[]`, `""`, `""` | The zone's allow matrix and plane namespaces, filled by the installer on the ambient path; empty, no lane-port policy is rendered |
 | `checks.enabled` | `true` | The identity-band jobs |
 | `checks.image` | `curlimages/curl` by digest | Image of the jobs (the umbrella's verification image) |
 | `checks.timeoutSeconds` | `180` | How long each check waits before it fails the release |
 
 `ci/values.yaml` is the kind zone, the file the CI chart job renders with: its trust domain, its
-plane namespaces, the five `allowMatrix` rows in the shape the installer hands over, and one
+plane namespaces, the six `allowMatrix` rows in the shape the installer hands over, and one
 intra-plane pair that exists only there, so the render shows a same-plane rule as well.
 
 ```bash

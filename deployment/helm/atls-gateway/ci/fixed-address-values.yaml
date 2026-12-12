@@ -1,0 +1,5 @@
+# The ingress role with the fixed address the zone's balancer gives its Service (a documentation
+# address here; the zones' own address is a zone fact set at rollout), layered on ci/values.yaml.
+egress: {enabled: false}
+ingress:
+  service: {type: LoadBalancer, loadBalancerIP: 192.0.2.10}

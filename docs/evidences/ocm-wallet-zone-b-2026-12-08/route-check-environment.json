@@ -2,9 +2,9 @@
   "zone": "zone-b",
   "context": "zerotrust-b",
   "trustDomain": "zone-b.trust.facis.cloud",
-  "run": "20261208T170915Z-14947",
-  "started": "2026-12-08T17:09:15Z",
-  "ended": "2026-12-08T17:14:46Z (the record's last write)",
+  "run": "20261211T112821Z-96935",
+  "started": "2026-12-11T11:28:20Z",
+  "ended": "2026-12-11T11:33:42Z (the record's last write)",
   "result": {
     "pass": 41,
     "fail": 0
@@ -16,66 +16,57 @@
     "DECLARED_FILE": "scripts/verify-connector-routing/declared/zone-b.txt",
     "TSPA_FRAMEWORK": "trust.facis.cloud",
     "DIRECT_TARGETS": [
-      "ztd-m3-b/ztd-connector:8080",
-      "ztd-m3-b/ztd-guard:8080",
-      "ztd-m3-b/ztd-participant:8080",
-      "ztd-m3-b/ztd-protected-resource:8080",
-      "ztd-m3-b/ztd-token-store:8080"
+      "ztd-m3-b/ztd-connector:8080/http",
+      "ztd-m3-b/ztd-guard:8080/http",
+      "ztd-m3-b/ztd-participant:8080/http",
+      "ztd-m3-b/ztd-protected-resource:8080/http",
+      "ztd-m3-b/ztd-token-store:8080/http"
     ],
-    "outsideAddress": "the same as in the November records; masked"
+    "outsideAddress": "a public address outside the cluster, the same as in the November records and the 8 December run; masked",
+    "DIRECT_EXTERNAL": "<address>:443/https"
   },
-  "commit": "ccec0e888ffd6d36d0381227ca70ed726edfc875",
-  "commitNote": "a local merge, not pushed: d20501ca (the wallet lane's record) with the integration candidate ba0181ae; both parents are published, and `git merge-tree --write-tree d20501ca ba0181ae` reproduces its tree, 8e050780f55fc3bc45d1588b1cb31d70188d8ffb, conflict-free",
-  "parents": {
-    "d20501ca": "d20501cae5d61c2c620150df6e9a0704eafa648a",
-    "ba0181ae": "ba0181ae96a46f91d36717ebacfa0ccb3f6d3a79"
-  },
+  "commit": "73ca187e6862ea5921e427f33e6dc9561e54a9c3",
+  "commitNote": "the published integration candidate at the time of the run",
+  "tree": "dd0579113b27562b0b45d6435ba527df13b7620e",
   "workingTree": {
-    "state": "modified",
-    "readAt": "2026-12-08T17:08:52Z, by git status --short, 23 s before the run started",
-    "modified": [
-      "cmd/sdjwt-fixture/main.go",
-      "cmd/sdjwt-fixture/main_test.go",
-      "deployment/helm/token-store/README.md",
-      "deployment/helm/verification-service/templates/_helpers.tpl",
-      "deployment/helm/verification-service/templates/deployment.yaml",
-      "deployment/helm/verification-service/values.yaml",
-      "docs/secrets.md",
-      "docs/token-store.md",
-      "docs/verification-service.md",
-      "internal/transit/transit.go",
-      "internal/transit/transit_test.go",
-      "internal/verificationclient/fixtureholder/fixtureholder.go",
-      "internal/verificationclient/verificationclient.go",
-      "scripts/verify-token-path-zone/README.md",
-      "scripts/verify-token-path-zone/verify.sh",
-      "services/token-store/acquire.go",
-      "services/token-store/internal/acquire/config.go",
-      "services/token-store/internal/acquire/config_test.go",
-      "services/token-store/internal/acquire/config_verification_test.go",
-      "services/token-store/serve.go",
-      "services/verification-service/main.go"
-    ],
-    "untracked": [
-      "deployment/helm/verification-service/ci/kubernetes-auth-values.yaml",
-      "deployment/helm/verification-service/ci/refused/",
-      "internal/verificationclient/transitholder/",
-      "scripts/verify-wallet-presentation/",
-      "services/verification-service/openbao_test.go"
-    ],
-    "what": "the wallet presentation work in progress (transit holder, sdjwt-fixture issue, the verification service's Kubernetes auth, its kind proof); none of it is deployed on zone B",
-    "proofInputsUnchanged": true,
-    "proofInputs": {
-      "scripts/verify-connector-routing/verify.sh": "0c0996bf43b3a20f1ade0749b757a35b3ce31813",
-      "scripts/verify-connector-routing/declared/zone-b.txt": "3d1436239bbaedc4e107b5add8b70d0eaf94d83b",
-      "deployment/helm/ztd/zones/zone-b.yaml": "528d045fd611e301b5eec3b256c74e15c90a6ed7"
-    },
-    "proofInputsNote": "git blob ids at the commit, the same in the merged tree; no path under scripts/verify-connector-routing/, scripts/lib/ or deployment/helm/ztd/zones/ was modified in the working tree. zone-b.yaml at the commit is the merge of its two parents' versions (a13cb4d8 and e4f7ebca). The branch that carries this record has a later verify.sh and zone-b.yaml (from the integration candidate it is built on): re-running the proof from it is not the run recorded here"
+    "state": "clean",
+    "readAt": "2026-12-11T11:28:19Z, by git status --porcelain (empty), just before the run started"
   },
-  "tree": "8e050780f55fc3bc45d1588b1cb31d70188d8ffb",
+  "proofInputs": {
+    "scripts/verify-connector-routing/verify.sh": "de45c774718094aebff5b475e06817caadeaf184",
+    "scripts/verify-connector-routing/declared/zone-b.txt": "3d1436239bbaedc4e107b5add8b70d0eaf94d83b",
+    "scripts/verify-connector-routing/fixtures/stand-ins.yaml": "b3a0e089c1dcb06bf3873d70a0e5ad20d506ea17",
+    "scripts/verify-connector-routing/fixtures/otel-stand-in.yaml": "7af800d2d0bfb63abb5636f6ac0ae0822e92829e",
+    "scripts/verify-connector-routing/fixtures/gateway-spoof.yaml": "206179d55811e283cffbc8da25a489620050b0d5",
+    "scripts/lib/proof.sh": "759281dbeaeb82329920cd623a4860fa8ba4b05b",
+    "scripts/lib/probe.sh": "f5eb74066a114eca885ce88e21cc20a5527e889b",
+    "deployment/helm/ztd/values.yaml": "62ecf3053cc877a0243119d9c1b3a752a79d4716",
+    "deployment/helm/ztd/zones/zone-b.yaml": "7368d9d7b01f2035dd7791cfcdf201c1c357ee4e"
+  },
+  "writerLease": {
+    "lease": "ztd-train-writer/train-writer-trust.facis.cloud",
+    "before": {
+      "readAt": "2026-12-11T11:28:06Z or shortly after (the read was not timed)",
+      "holderIdentity": "train-writer-6c75b78cb9-pd7rx",
+      "renewTime": "2026-12-11T11:28:06.891175Z"
+    },
+    "after": {
+      "readAt": "2026-12-11T11:49:05Z",
+      "holderIdentity": "train-writer-6c75b78cb9-pd7rx",
+      "acquireTime": "2026-12-08T10:30:20.460990Z",
+      "renewTime": "2026-12-11T11:48:28.519354Z",
+      "leaseTransitions": 3
+    },
+    "what": "the TRAIN writer's pod held the Lease at both reads, and the read after the run shows it had held it without a break since 8 December 10:30 UTC (a tamper takes the Lease and its restore releases it, which would move acquireTime): no tamper of the trust list held the Lease during the run"
+  },
   "objects": {
-    "before": "route-check-objects-before.txt",
     "after": "route-check-objects-after.txt",
-    "what": "pods, service accounts, NetworkPolicies and CiliumNetworkPolicies of every namespace, as namespace/kind/name, listed before the proof created its stand-ins and after it removed them; the two lists are identical (338 lines)"
-  }
+    "afterReadAt": "2026-12-11T11:34:18Z",
+    "kinds": "pods, service accounts, NetworkPolicies and CiliumNetworkPolicies of every namespace, as namespace/kind/name (339 lines)",
+    "createdByTheRun": "named at the end of route-check.md: two service accounts and two pods in ztd-data, a service account, a pod and a Service in ztd-mgmt",
+    "removed": "none of the six pods and service accounts is in the list after; the Service ztd-mgmt/route-otel-stand-in, a kind the list does not hold, was read by name after the run and again at 2026-12-11T11:49:05Z: not found both times",
+    "before": "no list was taken before this run",
+    "againstThePreviousRun": "against the list after the 8 December run (the previous version of this file, at 73ca187e) the only differences are Job pods in ztd-mgmt: a run of the wallet's renewal CronJob on 11 December 03:17 UTC, and the bootstrap and verify hook Jobs of the ztd-openbao upgrade of 8 December 23:32:55 UTC (release revision 6); this record reads neither"
+  },
+  "proofInputsNote": "git blob ids at the commit of the proof script, its fixtures and libraries, the declared file, the umbrella values (the plane namespaces) and the zone file; the tree id pins every input"
 }

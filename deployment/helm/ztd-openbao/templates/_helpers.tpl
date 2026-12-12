@@ -380,7 +380,8 @@ if [ "$state" = initialized ]; then
   use_token "$root"
   mount secret kv '{"version":"2"}' '"type":"kv".*"version":"2"'
   mount transit transit '{}' '"type":"transit"'
-  printf '{}' > "$W/req"
+  # The type is stated, not left to the server's default: AES-256-GCM (docs/crypto-baseline.md).
+  printf '{"type":"aes256-gcm96"}' > "$W/req"
   code=$(bao POST transit/keys/ztd-fixture "$W/req")
   case "$code" in 200|204) ;; *) die "transit key ztd-fixture: HTTP $code" ;; esac
   code=$(bao GET secret/data/ztd-fixture/canary)
@@ -410,6 +411,50 @@ if [ "$state" = initialized ]; then
   [ "$(bao GET auth/token/lookup-self)" = 200 ] || die "the verification token does not work"
   [ "$(bao GET secret/data/ztd-fixture/canary)" = 200 ] || die "the verification token cannot read the fixture"
   rm -f "$W/bbody"
+  if [ -n "$AUTH_HASH" ]; then
+    use_token "$root"
+    code=$(bao GET sys/auth)
+    [ "$code" = 200 ] || die "listing the auth methods: HTTP $code"
+    if ! tr -d '\n ' < "$W/bbody" | grep -q '"kubernetes/":{'; then
+      printf '{"type":"kubernetes"}' > "$W/req"
+      code=$(bao POST sys/auth/kubernetes "$W/req"); rm -f "$W/req"
+      [ "$code" = 204 ] || die "enabling the Kubernetes auth method at auth/kubernetes/: HTTP $code"
+    fi
+    code=$(bao POST auth/kubernetes/config /auth/config.json)
+    [ "$code" = 204 ] || die "configuring auth/kubernetes/: HTTP $code"
+    # The signing keys the roles' policies name: a role may sign with its key and read it, never
+    # create it, so the key exists before the first login. One that exists is checked, not replaced.
+    for f in /auth/key-*.json; do
+      [ -e "$f" ] || continue
+      n=${f#/auth/key-}; n=${n%.json}
+      code=$(bao GET "transit/keys/$n") || die "reading signing key $n: OpenBao did not answer"
+      case "$code" in
+        200) # Left as it is only when it is what a created one would be: a key of another type
+             # could not sign, and an exportable or imported one exists, or can, outside the store.
+             key=$(tr -d '\n ' < "$W/bbody")
+             case "$key" in *'"type":"ecdsa-p256"'*) ;; *) die "signing key $n exists and is not an ecdsa-p256 key" ;; esac
+             case "$key" in *'"exportable":false'*) ;; *) die "signing key $n exists and is exportable" ;; esac
+             # Stated, not absent: a store that does not say whether a key was imported is not
+             # taken to mean that it was not.
+             case "$key" in *'"imported_key":false'*) ;; *) die "signing key $n exists and is not stated as not imported" ;; esac
+             say "signing key $n exists" ;;
+        404) code=$(bao POST "transit/keys/$n" "$f") || die "creating signing key $n: OpenBao did not answer"
+             case "$code" in 200|204) say "signing key $n created" ;; *) die "signing key $n: HTTP $code" ;; esac ;;
+        *) die "reading signing key $n: HTTP $code" ;;
+      esac
+    done
+    for f in /auth/role-*.json; do
+      n=${f#/auth/role-}; n=${n%.json}
+      code=$(bao PUT "sys/policies/acl/$n" "/auth/policy-$n.json")
+      [ "$code" = 204 ] || die "policy $n: HTTP $code"
+      code=$(bao POST "auth/kubernetes/role/$n" "$f")
+      [ "$code" = 204 ] || die "Kubernetes auth role $n: HTTP $code"
+      say "Kubernetes auth role $n"
+    done
+    rm -f "$W/bbody"
+    patch_secret "{\"stringData\":{\"kubernetes-auth\":\"$AUTH_HASH\"}}"
+    say "Kubernetes auth at auth/kubernetes/"
+  fi
   use_token "$root"
   service_tokens; tokens_done=yes
   patch_secret '{"stringData":{"state":"configured"}}'
@@ -419,6 +464,9 @@ if [ "$state" = initialized ]; then
 fi
 
 [ "$state" = configured ] || die "unknown state '$state' in Secret $SECRET"
+if [ -n "$AUTH_HASH" ] && [ "$(field kubernetes-auth)" != "$AUTH_HASH" ]; then
+  die "the Kubernetes auth configuration is not applied to this store (Secret key kubernetes-auth: '$(field kubernetes-auth)', rendered: $AUTH_HASH): the bootstrap configures it only before it revokes the root token. An administrator applies it and records the hash (docs/secrets.md#kubernetes-auth)"
+fi
 root=$(field root-token)
 if [ -n "$root" ]; then
   use_token "$root"
@@ -446,3 +494,17 @@ service_tokens_check
 rm -f "$W/bbody" "$W/btoken" "$W/secret" "$W/svcsecret"
 say "done: initialised, unsealed, kv-v2 at secret/, transit at transit/, service tokens checked, root token revoked"
 {{- end }}
+
+{{/*
+The ports of the API server under Cilium: the `kubernetes` Service port, 443, and the zone's endpoint
+ports (cilium.kubeApi.ports, zone fact networkPolicy.kubeApi.ports), as the umbrella's kubeApi lane
+renders them. With kube-proxy Cilium sees the Service port before it is translated, without it the
+endpoint port; a rule without ports would open every port of the node the API server runs on.
+*/}}
+{{- define "ztd-openbao.kubeApiPorts" -}}
+{{- $ports := list "443" -}}
+{{- range .Values.cilium.kubeApi.ports }}{{ $ports = append $ports (toString .) }}{{ end -}}
+{{- $rules := list -}}
+{{- range (uniq $ports) }}{{ $rules = append $rules (dict "port" . "protocol" "TCP") }}{{ end -}}
+{{- toYaml $rules -}}
+{{- end -}}

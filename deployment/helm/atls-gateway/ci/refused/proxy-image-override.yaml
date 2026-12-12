@@ -1,0 +1,4 @@
+# A namespace's own proxy runtime (zone B's ztd-m3-b) comes from the injector; a pod that swaps its
+# proxy's image is refused by zone-policy's capture rule, so the chart refuses it first.
+# expect: podAnnotations: sidecar.istio.io/proxyImage is refused at admission
+podAnnotations: {sidecar.istio.io/proxyImage: "ghcr.io/example/proxy@sha256:0000000000000000000000000000000000000000000000000000000000000000"}

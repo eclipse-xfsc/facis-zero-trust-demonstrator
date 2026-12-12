@@ -1,0 +1,48 @@
+# Zone A's entry ztd-edge (deployment/helm/connector-gateway, ingress role), behind the attested channel for
+# B -> A, in zone A's ztd-data beside the attested ingress (deployment/helm/ztd/zones/zone-a.yaml,
+# atlsGateway); docs/environments/osc.md, "B -> A on the zones". With the TRAIN allow list (ZT-18), read
+# from the TRAIN public entry through zone A's zone gateway: every fetch is a CONNECT tunnel to its tunnel
+# port (zone-a.ztd-connector-gateway.yaml), carried by the attested channel to zone B's entry, which ends it
+# at the public entry (zone-b.ztd-edge.yaml); the entry has no lane out of the cluster. The peer's client
+# certificate must name an active service of the trust.facis.cloud list. Given at install, never committed:
+# the Secret ztd-edge-tls, a server certificate for ztd-edge.ztd-data.svc.cluster.local under zone A's entry
+# CA, applied beside the release; the digest of the candidate's connector image (the admit-peers
+# container); and clientCaCert, the CA of the zone gateways' client certificates.
+#
+# The release is installed with the allow list on from its first install (docs/environments/osc.md) and
+# never runs without it: the entry takes no cross-zone traffic before the list is on.
+#
+#   helm -n ztd-data upgrade --install ztd-edge deployment/helm/connector-gateway \
+#     -f deployment/helm/connector-gateway/zones/zone-a.ztd-edge.yaml \
+#     --set ingress.peerAllowList.image.digest=<connector digest> \
+#     --set-file ingress.peerAllowList.clientCaCert=<file>
+name: ztd-edge
+# zone.trustDomain of deployment/helm/ztd/zones/zone-a.yaml.
+trustDomain: zone-a.trust.facis.cloud
+# The signed Envoy runtime zone B's ztd-edge and guard run.
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime, digest: "sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51"}
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  service: {type: ClusterIP}
+  upstream: {name: ztd-participant, port: 8085}
+  behindChannel: {enabled: true}
+  peerAllowList:
+    enabled: true
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector}
+    zone: a
+    # The TRAIN public entry: read-only (GET and HEAD of its four public documents: the list, its VC, the
+    # DID document and the DID configuration; the reader requests the first three, and the tunnel lets the
+    # four be read), served
+    # with a certificate of a public CA, so caCert stays empty (the image's public roots).
+    tspaUrl: https://tspa.facis.cloud/tspa-service/tspa/v1
+    # Every fetch through the zone gateway's tunnel port, never directly.
+    proxy: http://ztd-connector-gateway:8081
+    framework: trust.facis.cloud
+    issuerDid: did:web:tspa.facis.cloud
+    caCert: ""
+    # The trust-list lane: the zone gateway's pods on the tunnel port, nothing else (DNS comes from the
+    # namespace's baseline).
+    egress:
+      - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector-gateway}}}]
+        ports: [{protocol: TCP, port: 8081}]

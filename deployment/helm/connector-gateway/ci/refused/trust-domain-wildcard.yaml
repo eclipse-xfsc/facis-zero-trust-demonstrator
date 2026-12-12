@@ -1,0 +1,3 @@
+# The trust domain is the first part of every principal the chart admits: a wildcard is refused.
+# expect: trustDomain must be the mesh's trust domain
+trustDomain: "*"

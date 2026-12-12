@@ -155,6 +155,16 @@ config:
           statements:
             - 'delete_key(datapoint.attributes, "ztd.source")'
             - 'delete_key(datapoint.attributes, "ztd_source")'
+      # The same for the logs from OTLP: every ztd.source the client sent is removed (a client can send
+      # a key twice, and set alone overwrites the first only) and the source is set to workload. The
+      # IF-01 feed forwarder takes events only from records stamped ztd.source=collector, which the node
+      # collectors set on what they read from the pods' log files (otel-node.yaml), so a workload
+      # cannot pass a pushed record off as one read from another pod's log file.
+      log_statements:
+        - context: resource
+          statements:
+            - 'delete_matching_keys(resource.attributes, "^ztd\\.source$")'
+            - 'set(resource.attributes["ztd.source"], "workload")'
   exporters:
     debug: null
     otlp/entry:
@@ -194,7 +204,7 @@ config:
     pipelines:
       logs:
         receivers: [otlp]
-        processors: [memory_limiter, batch]
+        processors: [memory_limiter, transform/workload, batch]
         exporters: [otlp/entry]
       metrics: null                    # the chart's default pipeline, replaced by the two below
       metrics/collector:

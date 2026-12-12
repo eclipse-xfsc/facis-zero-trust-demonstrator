@@ -1,0 +1,20 @@
+{
+  "peer_zone": "zone-a",
+  "store": {
+    "signing_key": "ztd-token-store",
+    "kv_prefix": "ztd/token-store/upstream",
+    "outcome_key": "issuer-private.pem",
+    "validity_seconds": 90
+  },
+  "scope_map": [
+    {"role": "report-reader", "scopes": ["report:read"]},
+    {"role": "report-viewer", "scopes": ["report:summary"]}
+  ],
+  "routes": [
+    {"name": "report-read", "tenant": "report-read", "role": "report-reader", "scope": "report:read",
+     "client_name": "store-route-report-read", "client_secret_key": "client-secret-report-read"},
+    {"name": "report-summary", "tenant": "report-summary", "role": "report-viewer", "scope": "report:summary",
+     "client_name": "store-route-report-summary", "client_secret_key": "client-secret-report-summary"}
+  ],
+  "participant": {"client_name": "participant", "scope": "report:read"}
+}

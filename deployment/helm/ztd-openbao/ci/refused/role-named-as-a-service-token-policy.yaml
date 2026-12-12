@@ -1,0 +1,4 @@
+# Nor over a service token's policy.
+# expect: is taken
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, roles: [{name: ztd-svc-ocm-wallet, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

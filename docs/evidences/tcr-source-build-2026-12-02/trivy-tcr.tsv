@@ -1,0 +1,5 @@
+severity	id	package	installed	fixed	target	vex
+CRITICAL	CVE-2026-47884	org.springframework:spring-webmvc	6.2.19	7.0.9	app/tcr.jar/BOOT-INF/lib/spring-webmvc-6.2.19.jar	not_affected
+CRITICAL	CVE-2026-47890	org.springframework:spring-webflux	6.2.19	7.0.9	app/tcr.jar/BOOT-INF/lib/spring-webflux-6.2.19.jar	not_affected
+CRITICAL	CVE-2026-47890	org.springframework:spring-webmvc	6.2.19	7.0.9	app/tcr.jar/BOOT-INF/lib/spring-webmvc-6.2.19.jar	not_affected
+CRITICAL	CVE-2026-47892	org.springframework:spring-webflux	6.2.19	7.0.9	app/tcr.jar/BOOT-INF/lib/spring-webflux-6.2.19.jar	not_affected

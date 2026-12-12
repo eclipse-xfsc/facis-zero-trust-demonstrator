@@ -1,0 +1,52 @@
+image: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/feed-bridge, digest: ""}
+# How the feed is reached (README.md):
+#   mesh       in a zone's mesh: STRICT mTLS and an AuthorizationPolicy by SPIFFE identity (default);
+#   tls-proxy  outside a mesh (the IONOS demonstrator cluster's backends' namespace): the bridge on the
+#              loopback, an Envoy in its pod terminating TLS with a cert-manager certificate and
+#              routing only the feed's GET paths, and the forwarder in its pod posting to /ingest.
+exposure: mesh
+trustDomain: ""
+# The only identity admitted to the feed (GET /snapshot, /events, /v2/...): the UI's service account.
+ui: {namespace: "", serviceAccount: ""}
+# Identities admitted to POST /ingest: the producers or the component that forwards their lines.
+producers: []   # [{namespace: ztd-data, serviceAccount: ztd-guard}]
+budgetBytes: 33554432
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+networkPolicy:
+  istiod: {enabled: true, namespace: istio-system}
+resources:
+  requests: {cpu: 20m, memory: 48Mi}
+  limits: {memory: 160Mi}
+
+# exposure: tls-proxy only.
+tlsProxy:
+  # Pinned Envoy, by digest only (the mirror of scripts/tools/pins.env ENVOY_IMAGE, as the guard chart).
+  image: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/envoy, digest: "sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"}
+  port: 8443
+  # The pods admitted to the feed port, each by namespace and pod labels (both required), e.g. the
+  # demonstrator's ORCE (release orce of deployment/helm/orce in ztd-orce):
+  # [{namespace: ztd-orce, podLabels: {app.kubernetes.io/name: orce, app.kubernetes.io/instance: orce}}].
+  readers: []
+  # Lifetimes of the chart's private CA and of the server certificate (cert-manager renews it at two
+  # thirds; Envoy reloads it from the mounted Secret).
+  durations: {ca: 87600h, server: 8760h}
+  resources:
+    requests: {cpu: 20m, memory: 48Mi}
+    limits: {memory: 128Mi}
+
+# exposure: tls-proxy only: the forwarder from the central entry's log files (docs/adr/0017).
+forwarder:
+  # The entry's log volume (release otel-entry), mounted read-only; it must be in this release's
+  # namespace, and on a ReadWriteOnce volume the pod runs on the entry's node.
+  claimName: otel-entry-logs
+  # The entry's user: its files are written owner-only.
+  runAsUser: 10001
+  # Per zone of the entry, the sources approved for it, each optionally bound to the namespace the
+  # zone's node collector read it from: {zone-a: [guard-a@ztd-data, policy-a@ztd-data]}.
+  zones: {}
+  # The longest record line of the entry's files read (one OTLP batch); a longer one is skipped and
+  # counted. The memory limit allows a few times this.
+  maxLineBytes: 16777216
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 256Mi}

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -90,6 +91,13 @@ func TestParseServe(t *testing.T) {
 		{name: "no database", env: required(map[string]string{"CONNECTOR_DATABASE_URL": ""}), wantErr: "--database-url"},
 		{name: "no OpenBao", env: required(map[string]string{"CONNECTOR_OPENBAO_URL": ""}), wantErr: "--openbao-url"},
 		{name: "no OpenBao token file", env: required(map[string]string{"CONNECTOR_OPENBAO_TOKEN_FILE": ""}), wantErr: "--openbao-token-file"},
+		{name: "Kubernetes auth instead of the token file", env: required(map[string]string{"CONNECTOR_OPENBAO_TOKEN_FILE": "", "CONNECTOR_OPENBAO_AUTH_ROLE": "ztd-connector"}),
+			check: func(t *testing.T, c config) {
+				if c.openBaoAuthRole != "ztd-connector" || c.openBaoAuthMount != "kubernetes" || c.openBaoJWTFile != "/var/run/secrets/openbao/token" {
+					t.Errorf("Kubernetes auth: %+v", c)
+				}
+			}},
+		{name: "token file and Kubernetes auth together", env: required(map[string]string{"CONNECTOR_OPENBAO_AUTH_ROLE": "ztd-connector"}), wantErr: "exactly one"},
 		{name: "no issuer", env: required(map[string]string{"CONNECTOR_ISSUER": ""}), wantErr: "--issuer"},
 		{name: "no signing key", env: required(map[string]string{"CONNECTOR_SIGNING_KEY": ""}), wantErr: "--signing-key"},
 		{name: "no key version", env: required(map[string]string{"CONNECTOR_SIGNING_KEY_VERSION": ""}), wantErr: "--signing-key-version"},
@@ -104,6 +112,19 @@ func TestParseServe(t *testing.T) {
 		{name: "relative registration endpoint", args: []string{"--registration-endpoint", "/oauth2/register"}, env: required(nil), wantErr: "absolute"},
 		{name: "OpenBao with a path", args: []string{"--openbao-url", "http://bao:8200/v1"}, env: required(nil), wantErr: "http(s)://host"},
 		{name: "zero lifespan", args: []string{"--access-token-lifespan", "0"}, env: required(nil), wantErr: "lifespan"},
+		{name: "lifespan of 15 minutes", args: []string{"--access-token-lifespan", "15m"}, env: required(nil), check: func(t *testing.T, c config) {
+			if c.accessTokenLifespan != 15*time.Minute {
+				t.Errorf("lifespan %s", c.accessTokenLifespan)
+			}
+		}},
+		{name: "lifespan of 10 seconds", args: []string{"--access-token-lifespan", "10s"}, env: required(nil), check: func(t *testing.T, c config) {
+			if c.accessTokenLifespan != 10*time.Second {
+				t.Errorf("lifespan %s", c.accessTokenLifespan)
+			}
+		}},
+		{name: "lifespan under 10 seconds", args: []string{"--access-token-lifespan", "9s"}, env: required(nil), wantErr: "at least 10s"},
+		{name: "lifespan over 15 minutes", args: []string{"--access-token-lifespan", "15m1s"}, env: required(nil), wantErr: "re-validation interval"},
+		{name: "lifespan over 15 minutes from the environment", env: required(map[string]string{"CONNECTOR_ACCESS_TOKEN_LIFESPAN": "1h"}), wantErr: "re-validation interval"},
 		{name: "negative drain delay", args: []string{"--drain-delay", "-1s"}, env: required(nil), wantErr: "drain delay"},
 		{name: "no zone", env: required(map[string]string{"CONNECTOR_ZONE": ""}), wantErr: "--zone"},
 		{name: "zone c", args: []string{"--zone", "c"}, env: required(nil), wantErr: "a or b"},
@@ -134,15 +155,26 @@ func TestParseServe(t *testing.T) {
 	}
 }
 
+// notNeededByConnector names the token store's migrations after schemaVersion that the connector does
+// not use, so its readiness does not wait for them.
+var notNeededByConnector = map[string]bool{
+	"0006_route_generation.up.sql": true, // the token store's retirement fence; the connector never reads it
+}
+
 // schemaVersion follows the token store's migrations: a new migration fails this test until someone
-// decides whether the connector needs it.
+// decides whether the connector needs it (raise schemaVersion) or not (name it above).
 func TestSchemaVersionIsTheNewestMigration(t *testing.T) {
 	files, err := filepath.Glob("../token-store/internal/schema/migrations/*.up.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no migrations: %v", err)
 	}
-	if len(files) != schemaVersion {
-		t.Errorf("schemaVersion is %d, the token store has %d migrations", schemaVersion, len(files))
+	if len(files) < schemaVersion {
+		t.Fatalf("schemaVersion is %d, the token store has %d migrations", schemaVersion, len(files))
+	}
+	for _, f := range files[schemaVersion:] {
+		if !notNeededByConnector[filepath.Base(f)] {
+			t.Errorf("migration %s is newer than schemaVersion %d: raise it, or name it in notNeededByConnector", filepath.Base(f), schemaVersion)
+		}
 	}
 }
 
@@ -237,14 +269,19 @@ type running struct {
 	addr, opsAddr string
 	out, errOut   *syncBuffer
 	exit          chan int
-	sawDraining   bool // /readyz answered draining after the signal
+	returned      atomic.Bool // run has returned, whether or not its exit code was read
+	sawDraining   bool        // /readyz answered draining after the signal
 }
 
 // start runs serve in the background and waits for it to report its listeners.
 func start(t *testing.T, args []string) *running {
 	t.Helper()
 	r := &running{out: &syncBuffer{}, errOut: &syncBuffer{}, exit: make(chan int, 1)}
-	go func() { r.exit <- run(args, r.out, r.errOut) }()
+	go func() {
+		code := run(args, r.out, r.errOut)
+		r.returned.Store(true)
+		r.exit <- code
+	}()
 	deadline := time.Now().Add(10 * time.Second)
 	for r.opsAddr == "" && time.Now().Before(deadline) {
 		for _, line := range strings.Split(r.out.String(), "\n") {
@@ -281,9 +318,17 @@ func (r *running) stop(t *testing.T) int {
 	if err := syscall.Kill(os.Getpid(), syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
-	// The listeners stay open for the drain delay while readiness already says draining.
+	// The listeners stay open for the drain delay while readiness already says draining. A refused
+	// connection means the delay passed before this poll ran (a loaded machine): sawDraining stays
+	// false, and only the tests that need it fail on that.
 	for range 20 {
-		if code, _, body := get(t, "http://"+r.opsAddr+"/readyz"); code == http.StatusServiceUnavailable && strings.Contains(body, `"draining":true`) {
+		resp, err := http.Get("http://" + r.opsAddr + "/readyz")
+		if err != nil {
+			break
+		}
+		body, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusServiceUnavailable && strings.Contains(string(body), `"draining":true`) {
 			r.sawDraining = true
 			break
 		}

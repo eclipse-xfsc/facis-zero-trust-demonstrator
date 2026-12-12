@@ -7,7 +7,7 @@ else holds a credential: not a ConfigMap, not a chart value, not an image, not t
 
 OpenBao is MPL-2.0. It is deployed as a separate, unmodified service and used through its API; the
 written licence exception for it (Licence Exception Notice v1.0, follow-up requirement F-07) is
-**open** — submitted, not yet decided. See [OSS dependencies](dependencies.md#licence-exceptions).
+**confirmed** by FACIS on 23 October 2026. See [OSS dependencies](dependencies.md#licence-exceptions).
 
 ## OpenBao as a release of its own
 
@@ -27,7 +27,7 @@ The IONOS cluster, which runs the visualization only, does not.
 | Namespace | the management plane (`ztd-mgmt`, the umbrella's `planes.management.namespace`) |
 | Names | StatefulSet `ztd-openbao`, pod `ztd-openbao-0`, Services `ztd-openbao` and `ztd-openbao-internal`, ServiceAccount `ztd-openbao` |
 | Engines | KV version 2 at `secret/`, transit at `transit/` |
-| Not used | the agent injector, the Kubernetes auth method and its cluster-wide auth-delegator binding (they come with the ZT-11 signing flow), high availability |
+| Not used | the agent injector, high availability; the Kubernetes auth method and its cluster-wide auth-delegator binding only with `kubernetesAuth.enabled` ([Kubernetes auth](#kubernetes-auth)) |
 
 The chart version and the server version are different numbers: 0.28.3 is the upstream Helm chart, v2.5.4
 the OpenBao it ships. The OpenBao 2.7.0 image in `scripts/tools/pins.env` is a separate pin, used only by
@@ -98,8 +98,10 @@ the endpoint ready and the mesh routes to it. Its state lives in the Kubernetes 
 | initialised, no Secret | fails: it never re-initialises |
 | sealed | unseals with the stored key |
 | `state=initialized` | enables kv-v2 and transit, creates the fixture transit key `ztd-fixture` and the fixture KV value `secret/ztd-fixture/canary`, the policy `ztd-verify` and a periodic verification token (768 h); checks the token; sets `state=configured` |
+| `state=initialized`, with `kubernetesAuth` | enables `auth/kubernetes/`, configures it, creates the signing keys of `kubernetesAuth.signingKeys` that are missing (and refuses one that exists as another type, exportable, or not stated as not imported), writes each role's policy and role, and records the hash of that configuration in the Secret key `kubernetes-auth` (see [Kubernetes auth](#kubernetes-auth)) |
 | `state=initialized`, continued | for every entry of `bootstrap.serviceTokens`: enables that entry's two transit engines (`<transitMount>` and `<transitMount>-storage`), writes its policy and issues its periodic token into its own Secret (see [Service tokens](#service-tokens)) |
 | `state=configured`, root token still present | issues the service tokens still missing, then revokes the root token if it is still valid and removes it from the Secret |
+| `state=configured`, a rendered Kubernetes auth configuration whose hash is not the recorded one | fails: the configuration is applied only before the root token is revoked |
 | `state=configured` | renews the verification token, checks and renews every service token (fails if one is missing or expired), and exits |
 
 After a successful run the Secret holds the unseal key, the verification token and the state; the root
@@ -135,7 +137,9 @@ the pod being replaced (still listed by the Service) and leaves the new one seal
 **Network.** The Job reaches the Kubernetes API from the management plane; on a meshed zone the call
 leaves through its sidecar as plain TCP, since the API server has no sidecar. Under Cilium the chart
 opens that lane itself, as a `CiliumNetworkPolicy` to the `kube-apiserver` entity for the Job's pods
-only (the zone fact `cni.cilium.enabled`). With another CNI the umbrella's `networkPolicy.kubeApi`
+only (the zone fact `cni.cilium.enabled`), on the `kubernetes` Service port 443 and the zone's API
+port (`cilium.kubeApi.ports`, the zone fact `networkPolicy.kubeApi.ports`: 6443 on kind, 443 on
+zone A and zone B), as the umbrella's lane. With another CNI the umbrella's `networkPolicy.kubeApi`
 lane must be open (on kind, `scripts/secrets/kind-api-lane.sh` prints it from the live cluster).
 
 ### Service tokens
@@ -243,8 +247,8 @@ the Secret, take the line out of the ConfigMap, and restart and unseal the serve
 `scripts/verify-ocm-wallet/mesh.sh` runs the five steps on a kind zone with their checks, by way of
 the refused install of step 3 ([record](evidences/ocm-wallet-mesh-kind-2026-12-07/README.md)); the
 back-out is not part of that run. The participant zones
-have run their recoveries so far with a reviewed recovery procedure (`openbao_recover.py`), which
-makes the same listener change.
+have run their recoveries so far with the reviewed procedure named under
+[Kubernetes auth](#kubernetes-auth), which makes the same listener change.
 
 On a participant zone the wallet's token is not issued by these five steps, which put a root token
 into the bootstrap Secret: that procedure's script has a mode for it,
@@ -279,20 +283,144 @@ next run replaces it, so its log can be collected (`kubectl -n ztd-mgmt logs job
 **Token expiry.** If the verification token expires, the hook fails; if a service token expires, the
 bootstrap does. Recovery: see [Service tokens](#service-tokens).
 
+### Kubernetes auth
+
+The connector and the token store sign with transit and the store keeps its upstream tokens in KV,
+so each needs an OpenBao token. Until M3 that token was issued by an administrator as a scoped,
+periodic token with a hard ceiling (168 hours) and mounted from a Secret; renewal could not pass the
+ceiling, and when the pair expired on zone B (18 November 2026) the guarded path stayed down until
+the tokens were reissued. With the Kubernetes auth method no OpenBao token is stored anywhere: each
+service logs in with its own service-account identity and gets a short-lived token.
+
+**The server side** (`ztd-openbao`, `kubernetesAuth`, off by default). With
+`kubernetesAuth.enabled` and `openbao.server.authDelegator.enabled` (the chart refuses one without the
+other) the release binds the server's ServiceAccount `ztd-openbao` to `system:auth-delegator`, so the
+server may create TokenReviews; under Cilium it opens the server's lane to the `kube-apiserver`
+entity (`CiliumNetworkPolicy ztd-openbao-kube-api`, on the same ports as the bootstrap's lane); with another CNI the umbrella's
+`networkPolicy.kubeApi` lane must be open, and the server needs DNS for `kubernetes.default.svc`. The
+bootstrap, while it holds the root token (the first install, `state=initialized`), enables
+`auth/kubernetes/`, sets `kubernetes_host` to `https://kubernetes.default.svc` (the server then uses
+its own pod's CA and its own rotating service-account token to review logins, rereading the token)
+and writes, per entry of `kubernetesAuth.roles`, a policy and a role of the entry's name: the role
+admits only the named ServiceAccount (`bound_service_account_names`) of the named namespace
+(`bound_service_account_namespaces`) presenting a token for the named `audience`, and issues a token
+with that policy (and OpenBao's `default`) whose `token_ttl` and `token_max_ttl` are the entry's
+`ttl`. The policies are the services' least-privilege ones, the same paths the scoped tokens had
+([Token store: key custody](token-store.md#key-custody)). A role signs with its key and reads it
+but may not create it, so the bootstrap also creates each key of `kubernetesAuth.signingKeys` that
+is missing in the shared transit engine (ECDSA P-256, not exportable); one that exists is left as
+it is when it is such a key, and stops the bootstrap when it is of another type, exportable, or not stated by the store as not
+imported. The bootstrap records the hash of what it applied, the keys' names included, in the Secret
+key `kubernetes-auth`.
+
+On a zone the configuration is stated in the zone file as `openbaoKubernetesAuth` (`enabled`,
+`signingKeys`, `roles`): the installer passes it to `ztd-openbao` as `kubernetesAuth` and turns the
+auth-delegator binding on with it.
+
+**A store configured earlier.** Once the root token is revoked the bootstrap cannot change auth
+methods, policies, roles or keys. An upgrade that turns `kubernetesAuth` on, changes a role or adds
+a signing key therefore fails the bootstrap Job with `the Kubernetes auth configuration is not applied to this store` rather
+than leaving the roles silently unapplied. An administrator applies the same configuration with a
+token that may (`sys/auth/kubernetes`, `auth/kubernetes/config`, `auth/kubernetes/role/<name>`,
+`sys/policies/acl/<name>`, and `transit/keys/<name>` for each signing key that is missing): the
+bodies are the ConfigMap `ztd-openbao-bootstrap-kubernetes-auth` the release renders (`config.json`,
+`policy-<name>.json`, `role-<name>.json`, `key-<name>.json`), and the hash the failed Job names goes
+into the Secret's `kubernetes-auth` key, only once all of it is applied: the hash stands for the
+keys too, and a role whose key is missing cannot sign. On the participant zones the root
+token is revoked by design; the reviewed path is the M3 recovery procedure's
+`openbao_recover.py run --approved-zone-b-recovery --configure-kubernetes-auth` (branch
+`local/m3-openbao-recovery`, commit `c9a0d336`): a temporary administrator as for the token reissue,
+`auth/kubernetes/` with the in-cluster host, exactly two roles bound to the workload namespace, its
+two ServiceAccounts, audience `openbao` and the existing reviewed policies, real logins with
+short-lived ServiceAccount tokens (wrong audience and the other account refused), and the
+administrator revoked and refused. Zone B ran it on 21 November 2026
+([evidence](evidences/m3-t6-openbao-kubernetes-auth/zone-b-live-step.md)).
+
+**The script's actions and modes** (`scripts/m3-closeout/openbao_recover.py`, bound to zone B by the
+cluster's identity). `self-test` runs every mode against a throwaway server of the exact OpenBao
+image. `plan` only reads the cluster: it writes a new plan directory (the two patches that open and
+close the listener option, pinned to the ConfigMap as it is, and the manifest naming them), which is
+reviewed before a run and serves one run. `run --approved-zone-b-recovery` changes the cluster, in
+one mode: the scoped keys, policies and tokens (no flag), `--tokens-only`,
+`--configure-kubernetes-auth`, or `--wallet-service-token`.
+
+`--wallet-service-token` issues the OCM wallet's service token with the temporary administrator, so
+that no root token has to be put back into the bootstrap Secret: the transit engines `ocm/zone-b`
+and `ocm/zone-b-storage`, the policy `ztd-svc-ocm-wallet` (the reviewed text in
+`deployment/m3/openbao-ocm-wallet.hcl`), a periodic orphan token (768 h, without the default
+policy) and the Secret `ztd-openbao-ocm-wallet` with the token and the first 16 hex digits of the
+policy's SHA-256. The token goes to the Secret only. The run refuses an engine, a policy or a Secret
+that exists; it reads the Secret back, checks the token's policies, period and capabilities and
+renews it once before it counts as a success, and repeats the checks after the listener is closed
+again. A failure before that point removes what the run created (the Secret by the identity it was
+created with; an engine that already holds a key stays and is reported). A failure of the checks
+after the administrator is revoked leaves the objects in place and ends the run as failed: the
+Secret is then deleted by hand, and the engines, policy and token need an administrator again.
+
+**The workload side** (`openbao.auth` in the `connector` and `token-store` charts). `method: token`
+(the default) keeps the token file. `method: kubernetes` with `role` mounts a projected
+service-account token for `audience` (`expirationSeconds`, 600 by default, 600 to 86400, rotated by
+the kubelet before it expires) at `/var/run/secrets/openbao/token`; with `kubernetes` each chart
+refuses, in its templates, a mount that is not a path of plain segments and an audience that is not
+1 to 256 printable characters without a space (the connector's schema also keeps the audience to
+letters, digits and `._:/-`). The pods still mount no API token
+(`automountServiceAccountToken: false`), and a token for the `openbao` audience is refused by the
+API server. The services take `--openbao-auth-role` (`CONNECTOR_OPENBAO_AUTH_ROLE`,
+`TOKEN_STORE_OPENBAO_AUTH_ROLE`), exclusive with the token file, with `--openbao-auth-mount`
+(default `kubernetes`) and `--openbao-jwt-file`. The login sits behind the per-call token source of
+the OpenBao client (`internal/transit.KubernetesAuth`): the first call logs in; from half the
+token's lease on, calls still get the current token while one background login, with the token file
+read anew (the kubelet's rotation is picked up), replaces it, so a slow login never eats a caller's
+deadline (a readiness evaluation's above all); a failed background login is tried again by the next
+call, and the current token is used until five seconds before its lease ends. After that a call
+waits for the one login in progress (all callers share it) until the login or the caller's own
+deadline ends, and fails when the login fails; a login never stores its token over one from a login
+that started later. A failed call is the services' readiness: the connector's and
+the store's `signing_key` check answers `unreachable` and the pod leaves Ready, without a restart,
+and comes back on the next successful login. The token-store's operator commands (`acquire`,
+`keys`) keep the token file. Errors name the HTTP status only, never the JWT or the answer.
+The verification service (`openbao.auth` in the `verification-service` chart,
+`VERIFICATION_SERVICE_OPENBAO_AUTH_ROLE`) logs in the same way, with a role that only reads and signs
+with its outcome key; a refused login fails its start or the one outcome, not its readiness
+([Verification service: Configuration](verification-service.md#configuration)).
+
+**Mesh and network.** The login is a call to the server's API port 8200, the same lane the services
+already use for transit and KV: the allow matrix rows `connector-to-openbao` and
+`token-store-to-openbao` ([Architecture §6](architecture.md#allow-matrix-data-plane-management-plane)).
+The verification service's lane is its own chart's rule, `allow-verification-service-to-openbao`,
+not a row of the matrix: a zone adds no pair for it.
+
+**Migration.** A zone switches per service, by value: provision the roles (above), set
+`openbao.auth.method: kubernetes` and `openbao.auth.role`, and roll the Deployment. Rollback is the
+same value set back to `token` with a valid token file in the credentials Secret. Short role ttls in
+the proofs show re-login and expiry; they are not a soak. A restarted OpenBao server still comes up
+sealed and needs `scripts/secrets/unseal.sh` ([After a restart](#after-a-restart-manual-unseal)):
+Kubernetes auth removes the token expiry, not the manual unseal. Proofs:
+`scripts/verify-openbao-kubernetes-auth/verify.sh` (the release on kind, a projected-token login, a
+signing key the bootstrap created, read and signed with by its role and closed to it otherwise, the
+client against the real server and API server, wrong ServiceAccount, namespace and audience refused,
+and the refused upgrade) and the Kubernetes-auth stage of `scripts/verify-token-store/verify.sh`.
+
 ### Placement
 
 No pod of the release is held to a node, on any zone: the server and both jobs carry no node
 affinity or node selector, and the scheduler places them. The server's volume (`WaitForFirstConsumer`)
 is provisioned when the server first runs. On the participant zones the volume (`csi.onmetal.de`)
 has no node affinity and the zone's nodes share one availability zone, so a server that moves to
-another node finds its volume there. Zone A and zone B as installed on 26 October 2026 still run the
+another node finds its volume there. Zone A and zone B as installed on 26 October 2026 ran the
 server and its jobs on istiod's node, where the installer of that date held them (a pin set while
 the provider's pod network masqueraded pod traffic between nodes). The next install of a zone with
 `scripts/install-zone/install.sh install`, an upgrade of the release, drops that placement: the
 server restarts wherever the scheduler places it, its volume attaches there, and the bootstrap
-unseals it with the stored key, so the store keeps its data. Only a proof run, whose clean slate
-uninstalls the zone, resets the store. Neither has been run on the zones since
-([OSC environment](environments/osc.md#the-secret-store)).
+unseals it with the stored key, so the store keeps its data. Only an uninstall of the release with
+its volume and bootstrap Secret deleted resets the store: a proof run, whose clean slate uninstalls
+the zone, or the store's own [teardown](#teardown). On zone A the release was uninstalled, its claim
+and bootstrap Secret deleted, and installed again by the zone installer from `zone-a.yaml` on
+7 December 2026 ([record](evidences/token-path-zone-a-2026-12-07/README.md)): zone A no longer
+carries that placement, and its store started over then. For zone B the zone files record the
+re-install on its final name on 2 December 2026, but no record in the repository states that
+`ztd-openbao` was installed or upgraded then or since, so whether its server still runs on istiod's
+node is read on the zone ([OSC environment](environments/osc.md#the-secret-store)).
 
 ### After a restart: manual unseal
 
@@ -388,6 +516,35 @@ today.
 reverse order; the umbrella's uninstall deletes the plane namespaces, and with them the OpenBao volume
 and the bootstrap Secret. It is a destructive reset: the next install initialises a new, empty store.
 
+**The store alone.** To start one zone's store over without touching the rest of the zone (a store
+bootstrapped before its zone file stated `openbaoKubernetesAuth`, and used by nothing yet). Every
+command names the zone's context and the management namespace; none relies on the current context:
+
+```bash
+CTX=<the zone's context>      # zone A: zerotrust-a
+# 1. The store's state, kept outside the cluster (the unseal key is in it: a private place).
+kubectl --context "$CTX" -n ztd-mgmt get secret ztd-openbao-bootstrap -o yaml > <private file>
+# 2. The release, and only it.
+helm --kube-context "$CTX" -n ztd-mgmt uninstall ztd-openbao --wait
+# 3. The two things that hold the store's state, which the uninstall leaves.
+kubectl --context "$CTX" -n ztd-mgmt delete persistentvolumeclaim data-ztd-openbao-0
+kubectl --context "$CTX" -n ztd-mgmt delete secret ztd-openbao-bootstrap
+# 4. The release again, from the zone file: the bootstrap initialises a new store.
+KUBE_CONTEXT="$CTX" ZONE_VALUES=deployment/helm/ztd/zones/<zone>.yaml \
+  scripts/install-zone/install.sh install ztd-openbao
+```
+
+Never `scripts/install-zone/install.sh uninstall` for this: that command takes no release name,
+ignores one given to it and removes the whole zone, the plane namespaces with it.
+
+One of the two left without the other stops the bootstrap: the Secret alone left, it refuses to
+initialise ("the Secret is never overwritten"); the claim alone left, it refuses to re-initialise a
+store whose Secret is missing; both left, it finds a configured store and stops at the hash. The
+uninstall also leaves the verification hook's objects, which the next install replaces, and the
+Secrets `ztd-openbao-<name>` of `openbaoServiceTokens`, whose tokens died with the store and which
+the new bootstrap overwrites. Everything the old store held is gone: never on a store a workload
+uses.
+
 ### An existing OpenBao
 
 The XFSC ArgoCD deployment, which FACIS names as the reference deployment, already installs OpenBao —
@@ -450,3 +607,15 @@ scan of the raw container output is for.
 Workflow secrets reach a step through `env`, are masked by GitHub, and are never echoed. A job's
 kubeconfig is written with `umask 077` to the runner's temporary directory. See
 [CI/CD](ci-cd.md#repository-protection-and-least-privilege) for token scopes.
+
+The key that signs the attestation reference metadata is one of them: an unencrypted PEM private
+key in a secret of the protected `release` environment (`METADATA_INTERIM_KEY`, or
+`METADATA_CLIENT_KEY` for the client source), which reaches only the steps that check it and sign
+with it. It is never written to a file: the signing step hands it to CMC's `metatool` on standard
+input, refuses beforehand any key `metatool` would reject, because that tool's error prints the key
+it was given, and never shows the tool's output. The tools are built in an earlier step, so nothing
+is downloaded or compiled while the key is in a step's environment. The signing jobs' logs are
+audited for private-key material like the image signing key's
+([Signing log audit](ci-cd.md#signing-log-audit)). What a zone receives is public: the signed
+documents, the measurement log and the metadata CA certificate
+([Attestation evidence provisioning](attestation-provisioning.md#the-signing-step)).

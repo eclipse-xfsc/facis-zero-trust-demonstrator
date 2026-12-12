@@ -1,0 +1,4 @@
+FAIL  stamp-node  ztd.source [], k8s.namespace.name ['ztd-data'], zone ['zone-a']
+FAIL  stamp-forged-preset  ztd.source ['collector'], k8s.namespace.name ['ztd-data'], zone ['zone-a']
+FAIL  stamp-forged-duplicate  ztd.source ['collector', 'collector'], k8s.namespace.name ['ztd-data', 'ztd-data'], zone ['zone-a']
+FAIL  stamp-forged-unstamped  ztd.source [], k8s.namespace.name ['ztd-data'], zone ['zone-a']

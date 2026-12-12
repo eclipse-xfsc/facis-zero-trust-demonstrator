@@ -1,0 +1,9 @@
+# A path in the entry's service account: the principal would name another namespace's identity.
+# expect: connectorRoute.principal.serviceAccount "ztd-edge/x" must be a DNS subdomain name
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge/x}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: default, serviceAccount: ztd-edge/x}

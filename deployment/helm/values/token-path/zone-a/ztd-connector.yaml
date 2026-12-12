@@ -1,0 +1,69 @@
+# Zone A: ztd-connector (deployment/helm/connector) in the data plane. Before the install, all
+# written by scripts/install-token-path/install.sh: the Secrets ztd-issuer-db (key url) and
+# ztd-connector-credentials (keys token-hmac, registration-hmac, registrar-secret; no OpenBao token)
+# and the ConfigMap ztd-connector-verification (trusted-issuers.json: the fixture verifier
+# https://fixture.facis.invalid, kid fixture-1; scope-map.json: slice.json's scope_map). In OpenBao,
+# written by the bootstrap from the zone file's openbaoKubernetesAuth: the role ztd-connector and
+# the key connector-at. Images: connector and token-store of release v0.1.0-rc.2, by digest.
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector, digest: "sha256:ef6ee90cdb82f4db855d5fce8327d4c9cb1e0ec1e163af7fc50bd8ff0e03c711"}
+zone: a
+database:
+  existingSecret: ztd-issuer-db
+  secretKey: url
+# The issuer schema, applied by the chart's own hook Job from the token-store image of the same build.
+schema:
+  enabled: true
+  image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store, digest: "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c"}
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]
+credentials:
+  existingSecret: ztd-connector-credentials
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  signingKey: connector-at
+  signingKeyVersion: 1
+  auth:
+    method: kubernetes
+    role: ztd-connector
+# oauth.exclusiveAudiences stays empty, as in the kind proof: the chart configures one registrar,
+# which registers both the Participant's client (the guard's audience) and the store's route clients
+# (the resource's audience), and the option does not allow one registrar both.
+oauth:
+  issuer: https://connector.zone-a.invalid
+  registrationEndpoint: http://ztd-connector:8080/oauth2/register
+  registrarID: ztd-registrar
+  # One registrar provisions both roles: the Participant's client (the guard's audience) and the
+  # token store's route client (the resource's audience).
+  registrarAudiences: [http://ztd-connector:8080/oauth2/register, https://guard.facis.invalid, https://resource.facis.invalid]
+  registrarDelegableScopes: [report:read, report:summary]
+verifiedPresentation:
+  existingConfigMap: ztd-connector-verification
+trustDomain: zone-a.trust.facis.cloud
+callers:
+  oauth:
+    - {namespace: ztd-data, name: ztd-participant}
+    - {namespace: ztd-data, name: ztd-token-store}
+    # The install script's registration pod (ServiceAccount operator, created for the registrations
+    # and for `prove`, removed after each). The rule stays while the account does not exist.
+    - {namespace: ztd-data, name: operator}
+  keySet:
+    - {namespace: ztd-data, name: ztd-guard}
+    - {namespace: ztd-data, name: ztd-protected-resource}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-participant}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-protected-resource}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: operator}}
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

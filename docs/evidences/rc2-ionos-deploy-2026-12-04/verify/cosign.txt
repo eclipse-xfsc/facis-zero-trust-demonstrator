@@ -1,0 +1,44 @@
+# The file hashes, the four cosign commands (22:02 UTC) and three reads of the manifest (22:41 UTC),
+# each with its output. Two things are left out of each cosign command's output: the line
+# "WARNING: Skipping tlog verification ..." that cosign prints for --insecure-ignore-tlog, and the
+# signature or attestation payload (JSON) it writes to standard output. "exit N" is the command's status.
+cosign v2.6.2 (scripts/tools/pins.env, binary SHA-256 checked), linux/amd64 in a container; key docs/contracts/keys/interim-cosign.pub (sha256 6b196a621b6a922a69b26a40ca8c6999fcc87608cade0fe91bcfd7ec0c5409f0, the same file on the fork's main)
+run at 2026-12-04T22:02:17Z
+
+$ sha256sum release-manifest.json orce-0.1.0-rc.2.tgz
+7c9131d7d81cf22a17fc580c8ac37823ea28c24f2055cd0d21f114ad8c80aa46  release-manifest.json
+6b15cd6c941c05a0b51bd472866bd904e2231c50944ccc001bd6e9c0af24eb06  orce-0.1.0-rc.2.tgz
+
+$ cosign verify-blob --key docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true --signature release-manifest.json.sig release-manifest.json
+Verified OK
+exit 0
+
+$ cosign verify --key docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9
+Verification for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - The signatures were verified against the specified public key
+exit 0
+
+$ cosign verify-attestation --key docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true --type https://cyclonedx.org/bom ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9
+Verification for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - The signatures were verified against the specified public key
+exit 0
+
+$ cosign verify-attestation --key docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true --type https://facis.eu/ztd/mock-attestation/v1 ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9
+Verification for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - The signatures were verified against the specified public key
+exit 0
+
+$ jq -c '{tag, revision, publicKey, images: (.images | length)}' release-manifest.json
+{"tag":"v0.1.0-rc.2","revision":"005164e5faa8969de9e1d0e4297e39a91bf49de1","publicKey":"docs/contracts/keys/interim-cosign.pub","images":23}
+
+$ jq -c '.assets[] | select(.name == "orce-0.1.0-rc.2.tgz")' release-manifest.json
+{"name":"orce-0.1.0-rc.2.tgz","sha256":"6b15cd6c941c05a0b51bd472866bd904e2231c50944ccc001bd6e9c0af24eb06","kind":"chart"}
+
+$ jq -c '.images[] | select(.name == "orce") | {repository, digest}' release-manifest.json
+{"repository":"ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce","digest":"sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9"}

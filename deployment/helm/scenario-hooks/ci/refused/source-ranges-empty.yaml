@@ -1,0 +1,4 @@
+# No source range: the listener would follow the provider default.
+# expect: must name ORCE
+service:
+  sourceRanges: []

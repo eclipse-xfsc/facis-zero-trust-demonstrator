@@ -1,0 +1,17 @@
+{
+  "commit": "31ec265d8165906d6354c091efec457fd0e96b95",
+  "tree": "clean",
+  "date": "2026-12-11T15:23:28Z",
+  "host": "Darwin arm64",
+  "kube_system_uid": "c8722391-993b-49b5-9bed-af5e9638064d",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "istio": "1.31.5 (istiod CA, trust domain cluster.local)",
+  "envoy_image": "docker.io/envoyproxy/envoy:v1.36.10@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394",
+  "postgres_image": "postgres:16.10-alpine@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+  "openbao_image": "openbao/openbao:2.7.0@sha256:71156a1c6623a5fa3f5e61b0c6a8ead0faf0df29a778339188443551995d1315",
+  "tsa_policy_image": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/policy:1.1.4@sha256:0275b144e1bb03ded111cdd12e185930fc53d4e8a4f65168feb56a6cc8c25862",
+  "bundle_revision": "kind-guarding-1",
+  "bundle_ref": "kind-registry-guard-catalogue:5000/tsa-bundles@sha256:3a06de03add5bb8ddfe1c1d8cb1debeb00ebe663c29c27519006eab248ec9af7",
+  "grpc_method": "/grpc.health.v1.Health/Check",
+  "access_token_lifespan_seconds": 90
+}

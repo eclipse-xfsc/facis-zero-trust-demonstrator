@@ -1,0 +1,4 @@
+# An open entry: anyone who connects and sends nothing holds one of the ingress's 8 handshake slots
+# for up to 10 s, so the peer's channels are delayed or refused.
+# expect: ingress.sourceRanges: 0.0.0.0/0 must be an IPv4 CIDR no wider than /16
+ingress: {sourceRanges: [0.0.0.0/0]}

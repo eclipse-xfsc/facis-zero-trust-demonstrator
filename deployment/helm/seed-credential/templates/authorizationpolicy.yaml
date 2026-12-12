@@ -1,0 +1,30 @@
+{{- if .Values.mesh.enabled }}
+{{- /*
+The Job's one mesh pair: to the zone's OpenBao server on 8200, for its own identity. The zone denies
+every mesh request by default; identities and the port only, the L7 owner is OpenBao's sidecar. Its
+call to the Kubernetes API is not a mesh pair (the Role decides).
+*/ -}}
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ printf "allow-%s-to-openbao" .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/pair: {{ printf "%s-to-openbao" .Release.Name }}
+    ztd.facis.io/l7-owner: sidecar
+spec:
+  selector:
+    matchLabels:
+      {{- toYaml .Values.mesh.openbaoSelector | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ printf "%s/ns/%s/sa/%s" .Values.mesh.trustDomain .Release.Namespace .Values.serviceAccount.name | quote }}
+      to:
+        - operation:
+            ports: ["8200"]
+{{- end }}

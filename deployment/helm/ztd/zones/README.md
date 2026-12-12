@@ -8,11 +8,15 @@ ZONE_VALUES=deployment/helm/ztd/zones/<zone>.yaml KUBE_CONTEXT=<context> \
   scripts/install-zone/install.sh install
 ```
 
-For a participant zone the installer runs ten releases in order (the umbrella, `spire-crds`, `spire`,
-`istio-base`, `istiod`, `istio-cni`, `zone-policy`, `ztd-openbao`, `otel-node`, `otel-gateway`;
+For a participant zone the installer runs the releases of the path the zone's `mesh.mode` selects,
+in order: on the sidecar path (zone A, zone B, kind) ten (the umbrella, `spire-crds`, `spire`,
+`istio-base`, `istiod`, `istio-cni`, `zone-policy`, `ztd-openbao`, `otel-node`, `otel-gateway`), on
+the ambient path six (the umbrella, `istio-base`, `istiod`, `istio-cni`, `ztunnel`, `zone-policy`;
 `scripts/install-zone/README.md`). `ionos.yaml` sets `zone.role: demonstrator`: it installs the
-central observability backends instead (`observabilityBackends`), outside both trust domains
-(`docs/adr/0017-central-observability-backends.md`). The participant files name their listener on the
+central observability backends (`observabilityBackends`), outside both trust domains
+(`docs/adr/0017-central-observability-backends.md`), and, with its `mesh.mode: ambient`, the ambient
+path's mesh releases between its umbrella and the backends
+(`docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md`). The participant files name their listener on the
 demonstrator cluster's entry (`telemetryExport.entry.port`: zone A 4317, zone B 4417); the entry's
 address and the revocation status-list URL are recorded once the demonstrator role is installed, and
 until then the installer refuses the two telemetry releases and no other.
@@ -21,9 +25,12 @@ the zone facts they need from the umbrella's defaults with this file on top (the
 storage class, the management namespace, the Cilium switch), so they cannot disagree.
 
 The secret store is not an umbrella value: the umbrella's schema refuses `openbao.enabled` and the
-other values it once took for OpenBao. Every zone the installer installs gets the release
-`ztd-openbao` (`deployment/helm/ztd-openbao`), with the zone's `zone.storageClass`; a zone file
-carries no OpenBao key, and the schema refuses any under `openbao`.
+other values it once took for OpenBao. Every sidecar zone the installer installs gets the release
+`ztd-openbao` (`deployment/helm/ztd-openbao`), with the zone's `zone.storageClass`; the schema
+refuses any key under `openbao`. What a zone file does state for the store is who uses it:
+`openbaoServiceTokens` (the components that hold a token) and `openbaoKubernetesAuth` (the workloads
+that log in with their own identity, and their signing keys), both read by the installer for that
+release and rendered by nothing in the umbrella.
 
 The chart has no defaults for the zone record on purpose. `zone.kubernetesVersion`,
 `zone.storageClass` and `zone.loadBalancer.type` are facts about the cluster, and the chart
@@ -47,19 +54,30 @@ Where the mesh runs (`mesh.mode` other than `none`) the file must also state:
 - `networkPolicy.kubeApi.enabled: true`, with the API server's port (and, without Cilium, its
   addresses): SPIRE and istiod call the API.
 - `cni.cilium.enabled: true`: the control-plane openings are Cilium policies by entity; a zone on
-  another CNI needs a declared derogation first.
+  another CNI needs a declared derogation first. The one declared is `cni.derogation:
+  calico-ambient` (ADR-0018), for `mesh.mode: ambient` without SPIRE on the provider's Calico: it
+  also needs the API endpoint addresses (`networkPolicy.kubeApi.cidrs`, each a single `/32`) and
+  the webhook source pods (`networkPolicy.controlPlaneWebhooks.fromPods`).
 - `zone.kubernetesVersion` 1.33 or later in sidecar mode (native sidecar containers).
 - `planes.extra` with `spire-system` and `istio-system` as management-plane namespaces with
   `mesh: false`, and the openings `meshControlPlane`, `controlPlaneWebhooks` and `identityServer`
-  enabled (`docs/workload-identity.md`).
+  enabled (`docs/workload-identity.md`); the ambient zone without SPIRE lists `istio-system` alone
+  and enables `meshControlPlane` and `controlPlaneWebhooks`.
 
 `zone-a.example.yaml` shows the shape with the command that reads each fact off the cluster; the
 local kind cluster uses `../ci/values.yaml` (trust domain `kind.facis-ztd.local`).
 
-A zone file records a cluster; it does not mean the chart is installed there. `ionos.yaml` is
-recorded from the IONOS cluster and validated against its API with a server-side dry run, but the
-chart is not installed on that cluster (see the file's header); it runs no mesh, so it carries no
-trust domain.
+A zone file records a cluster; it does not mean the chart is installed there. `ionos.yaml` records
+the IONOS demonstrator cluster: Istio in ambient mode on the provider's Calico, without SPIRE
+([ADR-0018](../../../../docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md)), with the
+interim trust domain `ionos.trust.invalid`, the derogation `calico-ambient`, the API port 15700 and
+the webhook source `kube-system`/`k8s-app: konnectivity-agent`. The API endpoint addresses stay out
+of the repository: the file keeps `networkPolicy.kubeApi.cidrs: []` and does not render on its own.
+The zones' egress addresses (`observabilityBackends.entry.sourceRanges`, IPv4 ranges of prefix `/16`
+to `/32`, never `0.0.0.0/0`) stay out too, and the installer refuses the file while they are empty. The operator installs from a local, uncommitted copy
+that holds both; CI renders the file with `../ci/ionos.overlay.yaml`, which holds documentation-range
+addresses (RFC 5737: 192.0.2.0/24 for the API, 198.51.100.0/24 for the zones).
+Its installation and proof are described in `docs/environments/ionos.md`.
 
 `zone-a.yaml` and `zone-b.yaml` record the two participant clusters on the Open Sovereign Cloud
 (contexts `zerotrust-a` and `zerotrust-b`): Kubernetes `v1.34.7`, StorageClass `default`,
@@ -72,13 +90,14 @@ and the zone's namespaces carry Gardener's opt-out label
 provider's webhook leaves the pods on the `kubernetes` Service and they reach the API through the
 `kubeApi` lane. No zone file places a release on a node: the scheduler places the OpenBao server
 and its jobs as it places every other pod (`docs/environments/osc.md`, "The secret store", on the
-zones as they were installed before). `ionos.yaml` carries no OpenBao value either: the installer
-does not install that cluster, which runs the visualization only.
+zones as they were installed before). `ionos.yaml` carries no OpenBao value either: its ambient path
+installs no OpenBao.
 
 | Zone file | `zone.trustDomain` | Status |
 |---|---|---|
-| `zone-a.yaml` | `zone-a.trust.invalid` | interim, until the delegated trust-framework zone is named and the Technical Design Authority confirms `zone-a.<zone>` |
-| `zone-b.yaml` | `zone-b.trust.invalid` | interim, until the delegated trust-framework zone is named and the Technical Design Authority confirms `zone-b.<zone>` |
+| `zone-a.yaml` | `zone-a.trust.facis.cloud` | final, under the delegated zone `trust.facis.cloud`; installed 2026-12-02 |
+| `zone-b.yaml` | `zone-b.trust.facis.cloud` | final, under the delegated zone `trust.facis.cloud`; installed 2026-12-02 |
+| `ionos.yaml` | `ionos.trust.invalid` | interim, istiod's mesh trust domain (no SPIRE), not federated with the zones; replaced when the final trust domains are decided |
 
 The interim names let SPIRE and the mesh go onto the clusters before the delegated zone is named.
 `.invalid` is a reserved top-level domain that can never resolve or be delegated, so an interim

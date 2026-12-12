@@ -1,0 +1,7 @@
+# One ingress pod on every node means every node the balancer sends to: a nodeSelector leaves some
+# out, and under Local those nodes drop their share of the calls.
+# expect: ingress.perNode with a nodeSelector is refused
+nodeSelector: {ztd.facis.io/role: edge}
+ingress:
+  perNode: true
+  service: {type: LoadBalancer, externalTrafficPolicy: Local}

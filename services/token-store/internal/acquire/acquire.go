@@ -10,6 +10,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ import (
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/connectorclient"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/if03"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/transit"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient"
 )
 
 // KVPrefix is where upstream token values live in KV v2: KVPrefix + "/" + token_id, create-only.
@@ -56,16 +58,29 @@ const (
 	CodeKeyRetired        = "ACQ-KEY-RETIRED"         // the store key was retired between the grant and the activation
 )
 
-// Error is a failed acquisition: a reason code and fixed text, never anything a peer sent.
+// Error is a failed acquisition: a reason code and fixed text, never anything a peer sent. Cause is
+// set when the store refused a signed outcome that is not verified: the producer's reason for it
+// (if03.Error's Cause, one of four fixed codes), which tells a revoked credential from a status list
+// that could not be read. The code stays the store's own refusal.
 type Error struct {
-	Code string
-	Err  error
+	Code  string
+	Cause string
+	Err   error
 }
 
 func (e *Error) Error() string { return "acquire: " + e.Code + ": " + e.Err.Error() }
 func (e *Error) Unwrap() error { return e.Err }
 
 func fail(code, text string) *Error { return &Error{Code: code, Err: errors.New(text)} }
+
+// WithCause adds the cause to the attributes of a log record when there is one: a record of a
+// failure that has no cause carries no such member.
+func WithCause(record []any, cause string) []any {
+	if cause == "" {
+		return record
+	}
+	return append(record, "cause", cause)
+}
 
 // Route is one upstream route and how to acquire its token.
 type Route struct {
@@ -101,9 +116,17 @@ type Acquirer struct {
 
 	// commit settles the activation transaction; tests replace it to lose an acknowledgement.
 	commit func(context.Context, pgx.Tx) error
+	// iso is the activation transaction's isolation; zero is READ COMMITTED, which the route-generation
+	// fence needs. A test sets SERIALIZABLE to provoke a real serialization failure at COMMIT.
+	iso pgx.TxIsoLevel
 	// sweepPause runs in the sweep between the age check and the locked re-check; tests use it to
 	// commit an activation there.
 	sweepPause func(tokenID string)
+
+	// sweepMu serialises sweeps; seen is when this process's sweeps first found each value unused,
+	// by its own clock, and how (SweepOrphans).
+	sweepMu sync.Mutex
+	seen    map[string]sighting
 }
 
 func (a *Acquirer) kvPrefix() string {
@@ -153,9 +176,10 @@ func (a *Acquirer) acquire(ctx context.Context, r Route, fence *Fence) (Token, e
 		if e.Code == CodeTokenInvalid || e.Code == CodePeerRefused || strings.HasPrefix(e.Code, "CRED-") {
 			kind = "upstream.refused"
 		}
+		at.cause = e.Cause
 		at.audit(ctx, kind, e.Code, at.tokenID)
-		a.log().WarnContext(ctx, "upstream acquisition refused or failed", "route", r.Name, "attempt", at.id,
-			"reason_code", e.Code, "outcome_id", at.outcomeID, "token_id", at.tokenID)
+		a.log().WarnContext(ctx, "upstream acquisition refused or failed", WithCause([]any{"route", r.Name, "attempt", at.id,
+			"reason_code", e.Code, "outcome_id", at.outcomeID, "token_id", at.tokenID}, e.Cause)...)
 		return Token{}, e
 	}
 	a.log().InfoContext(ctx, "upstream token acquired", "route", r.Name, "attempt", at.id, "token_id", tok.ID,
@@ -170,7 +194,11 @@ type attempt struct {
 	outcomeID string
 	tokenID   string
 	detail    string // the failed response check, for the audit row
+	cause     string // the producer's reason of an outcome the store refused, for the audit row
 	fence     *Fence // set for a renewal
+	// generation is the route's retirement counter read before the outcome was asked for: a
+	// retirement committed since then refuses the activation (stage).
+	generation int64
 }
 
 func (at *attempt) run(ctx context.Context) (Token, error) {
@@ -195,6 +223,9 @@ func (at *attempt) run(ctx context.Context) (Token, error) {
 		return Token{}, fail(CodeStore, "store key unavailable ("+reason+")")
 	}
 	b := &connectorclient.Client{BaseURL: base, ClientID: r.ClientID, ClientSecret: secret, HTTP: a.HTTPClient, Now: a.now}
+	if at.generation, err = routeGeneration(ctx, a.DB, r); err != nil {
+		return Token{}, fail(CodeStore, "route generation unreadable")
+	}
 
 	// 1. Challenge from B.
 	ch, err := b.Challenge(ctx, r.Audience)
@@ -204,6 +235,21 @@ func (at *attempt) run(ctx context.Context) (Token, error) {
 	// 2. Outcome.
 	jws, err := r.Outcomes.Outcome(ctx, ch)
 	if err != nil {
+		// One code for every way of having no outcome; the record says which step it was, in the
+		// source's own fixed words, and whether the attempt was cut short rather than refused. Two
+		// holder failures are not a wallet that declined, and the record marks them: a holder that
+		// was not asked because it is still at work on an earlier request, and one that panicked,
+		// a fault to repair, with its stack.
+		record := []any{"route", r.Name, "attempt", at.id, "stage", verificationclient.Stage(err),
+			"cancelled", errors.Is(err, context.Canceled), "timed_out", errors.Is(err, context.DeadlineExceeded)}
+		if errors.Is(err, verificationclient.ErrHolderBusy) {
+			record = append(record, "busy", true)
+		}
+		var fault *verificationclient.HolderPanic
+		if errors.As(err, &fault) {
+			record = append(record, "panicked", true, "stack", string(fault.Stack))
+		}
+		a.log().WarnContext(ctx, "outcome source failed", record...)
 		return Token{}, fail(CodeOutcomeSource, "outcome source failed")
 	}
 	// 3. A's own verification and receipt.
@@ -211,7 +257,7 @@ func (at *attempt) run(ctx context.Context) (Token, error) {
 	if err != nil {
 		var ie *if03.Error
 		if errors.As(err, &ie) {
-			return Token{}, &Error{Code: ie.Code, Err: errors.New("outcome refused by the store")}
+			return Token{}, &Error{Code: ie.Code, Cause: ie.Cause, Err: errors.New("outcome refused by the store")}
 		}
 		return Token{}, fail(if03.CodeSignature, "outcome refused by the store")
 	}
@@ -292,7 +338,13 @@ func (at *attempt) mapped(err error) error {
 // reconciliation can wait for it to settle.
 func (at *attempt) activate(ctx context.Context, key *Key, path string, tok connectorclient.Issued) (Token, error) {
 	a := at.a
-	tx, err := a.DB.Begin(ctx)
+	// READ COMMITTED whatever the session default: the route's generation, read after the route lock,
+	// must include a retirement that committed while this transaction waited for that lock.
+	iso := a.iso
+	if iso == "" {
+		iso = pgx.ReadCommitted
+	}
+	tx, err := a.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: iso})
 	if err != nil {
 		return at.rolledBack(ctx, path, CodeActivationFailed)
 	}
@@ -334,6 +386,16 @@ func (at *attempt) stage(ctx context.Context, tx pgx.Tx, key *Key, path string, 
 		set_config('idle_in_transaction_session_timeout', $3, true), pg_advisory_xact_lock(hashtextextended($1::text, 0))`,
 		at.tokenID, ms(statementTimeout), ms(idleTimeout)); err != nil {
 		return CodeActivationFailed, err
+	}
+	// The route's lock, which a retirement holds too (RetireRoute): a retirement committed before
+	// this point raised the generation, seen below; one that comes later waits and retires this row.
+	if err := lockRoute(ctx, tx, at.r); err != nil {
+		return CodeActivationFailed, err
+	}
+	if g, err := routeGeneration(ctx, tx, at.r); err != nil {
+		return CodeActivationFailed, err
+	} else if g != at.generation {
+		return CodeActivationRefused, errors.New("route retired since this acquisition started")
 	}
 	// The key that signed the proof is held active for the rest of the transaction, before any
 	// token row is touched: the same order a rotation takes (the key's row, then the tokens bound
@@ -415,7 +477,7 @@ func (at *attempt) rolledBack(ctx context.Context, path, code string) (Token, er
 func (at *attempt) reconcile(ctx context.Context, path string, tok connectorclient.Issued) (Token, error) {
 	rctx, cancel := context.WithTimeout(ctx, settleWait+5*time.Second)
 	defer cancel()
-	deleted, err := at.a.deleteIfNoRow(rctx, at.tokenID, path)
+	deleted, err := at.a.deleteIfUnused(rctx, at.tokenID, path, false)
 	switch {
 	case err != nil:
 		return Token{}, fail(CodeCommitUnknown, "activation outcome unknown; value kept for the orphan sweep")
@@ -426,13 +488,15 @@ func (at *attempt) reconcile(ctx context.Context, path string, tok connectorclie
 	}
 }
 
-// deleteIfNoRow deletes the KV value at path only if token_id has no upstream_token row, deciding
-// under the token's advisory lock, the one activation holds until it ends: the wait covers an
-// activation still in flight, and the deletion happens before the lock is released, so no
-// activation of that token_id can commit between the check and the deletion. READ COMMITTED is
-// explicit and the lock and the check are separate statements, so the check reads a snapshot taken
-// after the wait, whatever the database's default isolation is.
-func (a *Acquirer) deleteIfNoRow(ctx context.Context, tokenID, path string) (deleted bool, err error) {
+// deleteIfUnused deletes the KV value at path only if token_id's row is as the caller last saw it
+// unused: with dead, a row that is neither active nor renewing (retired or failed, both terminal);
+// without, no row at all (reconciliation: a row means the activation committed). It decides under
+// the token's advisory lock, the one activation holds until it ends: the wait covers an activation
+// still in flight, and the deletion happens before the lock is released, so no activation of that
+// token_id can commit between the check and the deletion. READ COMMITTED is explicit and the lock
+// and the check are separate statements, so the check reads a snapshot taken after the wait,
+// whatever the database's default isolation is. No timestamp is compared.
+func (a *Acquirer) deleteIfUnused(ctx context.Context, tokenID, path string, dead bool) (deleted bool, err error) {
 	tx, err := a.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return false, err
@@ -444,11 +508,12 @@ func (a *Acquirer) deleteIfNoRow(ctx context.Context, tokenID, path string) (del
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`, tokenID); err != nil {
 		return false, err
 	}
-	var exists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM upstream_token WHERE token_id = $1)`, tokenID).Scan(&exists); err != nil {
+	var exists, live bool
+	if err := tx.QueryRow(ctx, `SELECT count(*) > 0, coalesce(bool_or(state IN ('active', 'renewing')), false)
+		FROM upstream_token WHERE token_id = $1`, tokenID).Scan(&exists, &live); err != nil {
 		return false, err
 	}
-	if exists {
+	if live || exists != dead {
 		return false, nil
 	}
 	if err := a.Secrets.Delete(ctx, path); err != nil {
@@ -486,6 +551,9 @@ func (at *attempt) auditDetail() []byte {
 	}
 	if at.detail != "" {
 		d["check"] = at.detail
+	}
+	if at.cause != "" {
+		d["cause"] = at.cause
 	}
 	b, _ := json.Marshal(d)
 	return b

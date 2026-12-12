@@ -1,0 +1,68 @@
+# The slice's zone additions with TOKEN_PATH_ZONE_EXTRA merged in (values/zone-extra.yaml).
+openbaoKubernetesAuth:
+  enabled: true
+  signingKeys:
+  - connector-at
+  - ztd-token-store
+  - verification-service-outcome
+  roles:
+  - name: ztd-connector
+    namespace: ztd-data
+    serviceAccount: ztd-connector
+    audience: openbao
+    ttl: 1h
+    policy: |
+      path "transit/keys/connector-at" { capabilities = ["read"] }
+      path "transit/sign/connector-at" { capabilities = ["update"] }
+  - name: ztd-token-store
+    namespace: ztd-data
+    serviceAccount: ztd-token-store
+    audience: openbao
+    ttl: 1h
+    policy: |
+      path "transit/keys/ztd-token-store" { capabilities = ["read"] }
+      path "transit/sign/ztd-token-store" { capabilities = ["update"] }
+      path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"] }
+      path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
+      path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read", "list", "delete"] }
+      path "ocm/zone-a/keys/wallet-zone-a" { capabilities = ["read"] }
+      path "ocm/zone-a/sign/wallet-zone-a" { capabilities = ["update"] }
+  - name: verification-service
+    namespace: ztd-mgmt
+    serviceAccount: verification-service
+    audience: openbao
+    ttl: 1h
+    policy: |
+      path "transit/keys/verification-service-outcome" { capabilities = ["read"] }
+      path "transit/sign/verification-service-outcome" { capabilities = ["update"] }
+guard:
+  install: true
+  namespace: ztd-data
+  values:
+    zone: a
+    images:
+      guard:
+        repository: kind-registry-wallet-presentation:5000/guard
+        digest: sha256:185abb3e60ea30781d87ad4d1cfdb71f4eebfd00e3ffdb2b09b15562aec9e23d
+      policy:
+        repository: kind-registry-wallet-presentation:5000/policy-evaluator
+        digest: sha256:9d366148105a74b757ebf7fa494737c89088743fd640fe1441fe74ecf0711add
+      envoy:
+        repository: kind-registry-wallet-presentation:5000/envoy-runtime
+        digest: sha256:8a2c84143579d3635d107e16f51fae12ff980509da5b2ddd28e621d1fc6c92e5
+    config:
+      issuer: https://connector.zone-a.invalid
+      jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+      inbound_audience: https://guard.facis.invalid
+      upstream_audience: https://resource.facis.invalid
+      published_base_url: http://ztd-guard:8080
+      peer_zone: zone-a
+    policyRevision: kind-token-path-1
+    networkPolicy:
+      istiod:
+        enabled: true
+    podAnnotations:
+      sidecar.istio.io/nativeSidecar: 'true'
+openbaoServiceTokens:
+- name: ocm-wallet
+  transitMount: ocm/zone-a

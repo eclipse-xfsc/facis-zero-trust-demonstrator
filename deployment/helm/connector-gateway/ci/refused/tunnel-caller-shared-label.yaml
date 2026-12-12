@@ -1,0 +1,11 @@
+# The tunnel's caller is one workload, by its name label: a label many workloads carry is refused.
+# expect: egress.tunnel.caller.podSelector must name the caller's workload by app.kubernetes.io/name
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    caller: {podSelector: {app.kubernetes.io/name: null, app.kubernetes.io/part-of: facis-zero-trust-demonstrator}}

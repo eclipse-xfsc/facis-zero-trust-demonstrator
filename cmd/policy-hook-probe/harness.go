@@ -427,7 +427,75 @@ func (a *adapter) kill() {
 }
 
 // freeze stops the process without ending it: its connections stay open and it answers nothing.
-func (a *adapter) freeze() error { return a.cmd.Process.Signal(syscall.SIGSTOP) }
+// It returns only once the process has stopped. Sending SIGSTOP returns as soon as the signal is
+// queued; each thread of the hook stops only when it next takes the signal, so a thread running on
+// another CPU can still answer a check in that gap. A strike stamped when the signal returned would
+// count a request the live hook answered as one sent after the strike.
+func (a *adapter) freeze() error {
+	if err := a.cmd.Process.Signal(syscall.SIGSTOP); err != nil {
+		return err
+	}
+	return waitStopped(a.cmd.Process.Pid, stopDeadline)
+}
+
+// stopDeadline bounds the wait for a stopped hook: a stop takes microseconds, so a hook that has not
+// stopped by then fails the proof instead of being measured as frozen.
+const stopDeadline = 2 * time.Second
+
+// waitStopped returns once every thread of pid is stopped, or an error after deadline.
+func waitStopped(pid int, deadline time.Duration) error {
+	end := time.Now().Add(deadline)
+	for {
+		stopped, err := isStopped(pid)
+		if err != nil {
+			return err
+		}
+		if stopped {
+			return nil
+		}
+		if time.Now().After(end) {
+			return fmt.Errorf("the policy hook (pid %d) was sent SIGSTOP and had not stopped after %s", pid, deadline)
+		}
+		time.Sleep(100 * time.Microsecond)
+	}
+}
+
+// isStopped reads the state of every thread of pid from /proc/<pid>/task on Linux (the CI runner and
+// the hosts the proof runs on); elsewhere, where Envoy runs in Docker Desktop and /proc does not
+// exist, it asks ps for the state of the process as a whole.
+func isStopped(pid int) (bool, error) {
+	if runtime.GOOS != "linux" {
+		out, err := exec.Command("ps", "-o", "stat=", "-p", strconv.Itoa(pid)).Output()
+		if err != nil {
+			return false, fmt.Errorf("reading the state of pid %d with ps: %w", pid, err)
+		}
+		return strings.HasPrefix(strings.TrimSpace(string(out)), "T"), nil
+	}
+	stats, err := filepath.Glob(fmt.Sprintf("/proc/%d/task/*/stat", pid))
+	if err != nil || len(stats) == 0 {
+		return false, fmt.Errorf("cannot read the threads of pid %d under /proc", pid)
+	}
+	for _, f := range stats {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return false, nil // a thread that ended since the listing: read them again
+		}
+		if s, ok := procState(b); !ok || (s != 'T' && s != 't') {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// procState is the state field of a /proc stat line: the field after the command name, which is in
+// parentheses and may itself hold spaces and parentheses, so it is found from the last ')'.
+func procState(stat []byte) (byte, bool) {
+	i := strings.LastIndexByte(string(stat), ')')
+	if i < 0 || i+2 >= len(stat) || stat[i+1] != ' ' {
+		return 0, false
+	}
+	return stat[i+2], true
+}
 
 // restart runs a new process in place of the ended one, on the same address.
 func (a *adapter) restart(ctx context.Context) (*adapter, error) {

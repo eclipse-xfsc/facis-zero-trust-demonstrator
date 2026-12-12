@@ -1,0 +1,1563 @@
+apiVersion: v1
+items:
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"openbao","namespace":"ztd-m3"},"spec":{"selector":{"matchLabels":{"app":"openbao"}},"template":{"metadata":{"labels":{"app":"openbao"}},"spec":{"containers":[{"args":["server","-dev"],"env":[{"name":"BAO_DEV_LISTEN_ADDRESS","value":"0.0.0.0:8200"},{"name":"BAO_DEV_ROOT_TOKEN_ID","value":"<redacted>"},{"name":"SKIP_SETCAP","value":"true"}],"image":"openbao/openbao:2.7.0@sha256:71156a1c6623a5fa3f5e61b0c6a8ead0faf0df29a778339188443551995d1315","name":"openbao","readinessProbe":{"httpGet":{"path":"/v1/sys/health","port":8200},"periodSeconds":2}}]}}}}
+    creationTimestamp: "2026-12-11T15:21:17Z"
+    generation: 1
+    name: openbao
+    namespace: ztd-m3
+    resourceVersion: "947"
+    uid: 47d8dceb-8c5a-4d09-bdda-12a0a4e7a24f
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app: openbao
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        labels:
+          app: openbao
+      spec:
+        containers:
+        - args:
+          - server
+          - -dev
+          env:
+          - name: BAO_DEV_LISTEN_ADDRESS
+            value: 0.0.0.0:8200
+          - name: BAO_DEV_ROOT_TOKEN_ID
+            value: <redacted>
+          - name: SKIP_SETCAP
+            value: "true"
+          image: openbao/openbao:2.7.0@sha256:71156a1c6623a5fa3f5e61b0c6a8ead0faf0df29a778339188443551995d1315
+          imagePullPolicy: IfNotPresent
+          name: openbao
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /v1/sys/health
+              port: 8200
+              scheme: HTTP
+            periodSeconds: 2
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources: {}
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        dnsPolicy: ClusterFirst
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        terminationGracePeriodSeconds: 30
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:21:31Z"
+      lastUpdateTime: "2026-12-11T15:21:31Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:21:17Z"
+      lastUpdateTime: "2026-12-11T15:21:31Z"
+      message: ReplicaSet "openbao-7545b56669" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"postgres","namespace":"ztd-m3"},"spec":{"selector":{"matchLabels":{"app":"postgres"}},"template":{"metadata":{"labels":{"app":"postgres"}},"spec":{"containers":[{"env":[{"name":"POSTGRES_PASSWORD","value":"verify"}],"image":"postgres:16.10-alpine@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297","name":"postgres","readinessProbe":{"exec":{"command":["pg_isready","-h","127.0.0.1","-U","postgres"]},"periodSeconds":2}}]}}}}
+    creationTimestamp: "2026-12-11T15:21:17Z"
+    generation: 1
+    name: postgres
+    namespace: ztd-m3
+    resourceVersion: "1020"
+    uid: c51682b9-ffad-4fcb-9cc9-cd8eaa65f211
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app: postgres
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        labels:
+          app: postgres
+      spec:
+        containers:
+        - env:
+          - name: POSTGRES_PASSWORD
+            value: verify
+          image: postgres:16.10-alpine@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297
+          imagePullPolicy: IfNotPresent
+          name: postgres
+          readinessProbe:
+            exec:
+              command:
+              - pg_isready
+              - -h
+              - 127.0.0.1
+              - -U
+              - postgres
+            failureThreshold: 3
+            periodSeconds: 2
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources: {}
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        dnsPolicy: ClusterFirst
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        terminationGracePeriodSeconds: 30
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:21:53Z"
+      lastUpdateTime: "2026-12-11T15:21:53Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:21:17Z"
+      lastUpdateTime: "2026-12-11T15:21:53Z"
+      message: ReplicaSet "postgres-6b8756d57" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"ztd-connector","namespace":"ztd-m3"},"spec":{"selector":{"matchLabels":{"app.kubernetes.io/name":"ztd-connector"}},"template":{"metadata":{"annotations":{"sidecar.istio.io/nativeSidecar":"true"},"labels":{"app.kubernetes.io/name":"ztd-connector"}},"spec":{"containers":[{"args":["serve","--issuer=https://connector.verify.invalid","--signing-key=connector","--signing-key-version=1","--registration-endpoint=http://ztd-connector:8080/oauth2/register","--openbao-token-file=/run/c/openbao-token","--token-secret-file=/run/c/token-secret","--registration-secret-file=/run/c/registration-secret","--registrar-id=registrar","--registrar-secret-file=/run/c/registrar-secret","--registrar-scopes=connector:client_registration","--registrar-audiences=http://ztd-connector:8080/oauth2/register,https://guard.facis.invalid,https://resource.facis.invalid","--registrar-delegable-scopes=report:summary,other:read,report:full","--vp-trusted-issuers-file=/etc/connector/issuers.json","--vp-scope-map-file=/etc/connector/scopes.json","--access-token-lifespan=90s","--drain-delay=0s","--zone=b"],"env":[{"name":"CONNECTOR_DATABASE_URL","valueFrom":{"secretKeyRef":{"key":"database-url","name":"connector-credentials"}}},{"name":"CONNECTOR_OPENBAO_URL","value":"http://openbao:8200"}],"image":"kind-registry-guard-catalogue:5000/connector@sha256:bd7f22da88dc33a2d987324dc1c1318c1b1127df4788a70cde8fdfa9d7373e16","name":"connector","readinessProbe":{"httpGet":{"path":"/readyz","port":9090},"periodSeconds":2},"volumeMounts":[{"mountPath":"/etc/connector","name":"vp"},{"mountPath":"/run/c","name":"c"}]}],"serviceAccountName":"ztd-connector","volumes":[{"configMap":{"name":"connector-vp"},"name":"vp"},{"name":"c","secret":{"secretName":"connector-credentials"}}]}}}}
+    creationTimestamp: "2026-12-11T15:22:11Z"
+    generation: 1
+    name: ztd-connector
+    namespace: ztd-m3
+    resourceVersion: "1161"
+    uid: 17ea0174-a6ff-4e67-9c5b-42ede4fc1f2d
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-connector
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        annotations:
+          sidecar.istio.io/nativeSidecar: "true"
+        labels:
+          app.kubernetes.io/name: ztd-connector
+      spec:
+        containers:
+        - args:
+          - serve
+          - --issuer=https://connector.verify.invalid
+          - --signing-key=connector
+          - --signing-key-version=1
+          - --registration-endpoint=http://ztd-connector:8080/oauth2/register
+          - --openbao-token-file=/run/c/openbao-token
+          - --token-secret-file=/run/c/token-secret
+          - --registration-secret-file=/run/c/registration-secret
+          - --registrar-id=registrar
+          - --registrar-secret-file=/run/c/registrar-secret
+          - --registrar-scopes=connector:client_registration
+          - --registrar-audiences=http://ztd-connector:8080/oauth2/register,https://guard.facis.invalid,https://resource.facis.invalid
+          - --registrar-delegable-scopes=report:summary,other:read,report:full
+          - --vp-trusted-issuers-file=/etc/connector/issuers.json
+          - --vp-scope-map-file=/etc/connector/scopes.json
+          - --access-token-lifespan=90s
+          - --drain-delay=0s
+          - --zone=b
+          env:
+          - name: CONNECTOR_DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                key: database-url
+                name: connector-credentials
+          - name: CONNECTOR_OPENBAO_URL
+            value: http://openbao:8200
+          image: kind-registry-guard-catalogue:5000/connector@sha256:bd7f22da88dc33a2d987324dc1c1318c1b1127df4788a70cde8fdfa9d7373e16
+          imagePullPolicy: IfNotPresent
+          name: connector
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: 9090
+              scheme: HTTP
+            periodSeconds: 2
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources: {}
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /etc/connector
+            name: vp
+          - mountPath: /run/c
+            name: c
+        dnsPolicy: ClusterFirst
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        serviceAccount: ztd-connector
+        serviceAccountName: ztd-connector
+        terminationGracePeriodSeconds: 30
+        volumes:
+        - configMap:
+            defaultMode: 420
+            name: connector-vp
+          name: vp
+        - name: c
+          secret:
+            defaultMode: 420
+            secretName: connector-credentials
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:22:15Z"
+      lastUpdateTime: "2026-12-11T15:22:15Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:22:11Z"
+      lastUpdateTime: "2026-12-11T15:22:15Z"
+      message: ReplicaSet "ztd-connector-7454b79c75" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-guard
+    namespace: ztd-m3
+    resourceVersion: "1497"
+    uid: 5433b772-8fea-4731-ab49-1ea903a57877
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-guard
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        annotations:
+          sidecar.istio.io/nativeSidecar: "true"
+        labels:
+          app.kubernetes.io/name: ztd-guard
+          app.kubernetes.io/part-of: facis-zero-trust-demonstrator
+          spiffe.io/spire-managed-identity: "true"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+        - args:
+          - --config=/etc/runtime/config.json
+          image: kind-registry-guard-catalogue:5000/guard@sha256:64d1ecd1f0260c8b59ed5940119c699825de6c1cffbfae971ad5cd6a69fd1640
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: ops
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: guard
+          ports:
+          - containerPort: 9090
+            name: ops
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: ops
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /etc/runtime
+            name: config
+            readOnly: true
+        - args:
+          - -c
+          - /etc/runtime/envoy.yaml
+          - --log-level
+          - warning
+          - --concurrency
+          - "2"
+          image: docker.io/envoyproxy/envoy@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394
+          imagePullPolicy: IfNotPresent
+          name: envoy
+          ports:
+          - containerPort: 8080
+            name: http
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: http
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /etc/runtime
+            name: config
+            readOnly: true
+          - mountPath: /tmp
+            name: tmp
+        dnsPolicy: ClusterFirst
+        enableServiceLinks: false
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext:
+          fsGroup: 65532
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: RuntimeDefault
+        serviceAccount: ztd-guard
+        serviceAccountName: ztd-guard
+        terminationGracePeriodSeconds: 30
+        volumes:
+        - configMap:
+            defaultMode: 420
+            name: ztd-guard-config
+          name: config
+        - emptyDir:
+            sizeLimit: 32Mi
+          name: tmp
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:22:55Z"
+      lastUpdateTime: "2026-12-11T15:22:55Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:22:43Z"
+      lastUpdateTime: "2026-12-11T15:22:55Z"
+      message: ReplicaSet "ztd-guard-6974948bbc" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-policy-evaluator
+    namespace: ztd-m3
+    resourceVersion: "1469"
+    uid: 450dffd1-36fd-46b3-97eb-03ad2964d9d2
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-policy-evaluator
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        annotations:
+          sidecar.istio.io/nativeSidecar: "true"
+        labels:
+          app.kubernetes.io/name: ztd-policy-evaluator
+          app.kubernetes.io/part-of: facis-zero-trust-demonstrator
+          spiffe.io/spire-managed-identity: "true"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+        - args:
+          - --config=/etc/runtime/config.json
+          image: kind-registry-guard-catalogue:5000/policy-evaluator@sha256:056be7b1bd81dc78c5d6f04cdf63db6b249b0ca8bbb8b299e85ff6bd2bf1cd01
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: ops
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: policy-evaluator
+          ports:
+          - containerPort: 8080
+            name: ops
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: ops
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /etc/runtime
+            name: config
+            readOnly: true
+        dnsPolicy: ClusterFirst
+        enableServiceLinks: false
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext:
+          fsGroup: 65532
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: RuntimeDefault
+        serviceAccount: ztd-policy-evaluator
+        serviceAccountName: ztd-policy-evaluator
+        terminationGracePeriodSeconds: 30
+        volumes:
+        - configMap:
+            defaultMode: 420
+            name: ztd-policy-config
+          name: config
+        - emptyDir:
+            sizeLimit: 32Mi
+          name: tmp
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:22:46Z"
+      lastUpdateTime: "2026-12-11T15:22:46Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:22:43Z"
+      lastUpdateTime: "2026-12-11T15:22:46Z"
+      message: ReplicaSet "ztd-policy-evaluator-5cf74c5c95" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      meta.helm.sh/release-name: ztd-resource
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:38Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/instance: ztd-resource
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: ztd-protected-resource
+    name: ztd-protected-resource
+    namespace: ztd-m3
+    resourceVersion: "1368"
+    uid: 02e8366f-6e0c-4c0a-8576-8140b810ea6d
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app.kubernetes.io/instance: ztd-resource
+        app.kubernetes.io/name: ztd-protected-resource
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        labels:
+          app.kubernetes.io/instance: ztd-resource
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/name: ztd-protected-resource
+      spec:
+        automountServiceAccountToken: false
+        containers:
+        - env:
+          - name: PROTECTED_RESOURCE_ADDRESS
+            value: :8080
+          - name: PROTECTED_RESOURCE_AUDIENCE
+            value: https://resource.facis.invalid
+          - name: PROTECTED_RESOURCE_GRPC_ADDRESS
+            value: :9090
+          - name: PROTECTED_RESOURCE_JWKS_URL
+            value: http://ztd-connector:8080/.well-known/jwks.json
+          - name: PROTECTED_RESOURCE_MODE
+            value: token
+          - name: PROTECTED_RESOURCE_PUBLIC_BASE_URL
+            value: http://ztd-guard:8080
+          - name: PROTECTED_RESOURCE_TOKEN_ISSUER
+            value: https://connector.verify.invalid
+          image: kind-registry-guard-catalogue:5000/protected-resource@sha256:e7ee68f214d3b0c681892001ef53d24e80dee892fd868e5dafa9a96d5f35271e
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: ztd-protected-resource
+          ports:
+          - containerPort: 8080
+            name: http
+            protocol: TCP
+          - containerPort: 9090
+            name: grpc
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: 250m
+              memory: 128Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        dnsPolicy: ClusterFirst
+        enableServiceLinks: false
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext:
+          fsGroup: 65532
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: RuntimeDefault
+        serviceAccount: ztd-protected-resource
+        serviceAccountName: ztd-protected-resource
+        terminationGracePeriodSeconds: 30
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:22:42Z"
+      lastUpdateTime: "2026-12-11T15:22:42Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:22:38Z"
+      lastUpdateTime: "2026-12-11T15:22:42Z"
+      message: ReplicaSet "ztd-protected-resource-75f74846d4" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "1"
+      meta.helm.sh/release-name: ztd-token-store
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:34Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/component: server
+      app.kubernetes.io/instance: ztd-token-store
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: ztd-token-store
+    name: ztd-token-store
+    namespace: ztd-m3
+    resourceVersion: "1318"
+    uid: 3523b1fa-a041-49c9-9c5f-dde49849531b
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app.kubernetes.io/component: server
+        app.kubernetes.io/instance: ztd-token-store
+        app.kubernetes.io/name: ztd-token-store
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        annotations:
+          sidecar.istio.io/nativeSidecar: "true"
+        labels:
+          app.kubernetes.io/component: server
+          app.kubernetes.io/instance: ztd-token-store
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/name: ztd-token-store
+          spiffe.io/spire-managed-identity: "true"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+        - args:
+          - serve
+          - --readiness-timeout=2s
+          - --drain-delay=5s
+          - --shutdown-timeout=10s
+          - --log-level=info
+          env:
+          - name: TOKEN_STORE_DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                key: url
+                name: token-store-database
+          - name: TOKEN_STORE_OPENBAO_URL
+            value: http://openbao:8200
+          - name: TOKEN_STORE_ACQUIRE_CONFIG
+            value: /etc/token-store/acquisition.json
+          - name: TOKEN_STORE_OPENBAO_TOKEN_FILE
+            value: /var/run/token-store/credentials/openbao-token
+          - name: TOKEN_STORE_REPLAY_CALLERS
+            value: spiffe://cluster.local/ns/ztd-m3/sa/ztd-guard
+          image: kind-registry-guard-catalogue:5000/token-store@sha256:f3c3cda5045b8e7fef11fc01422f8cf9dbea564f3862c23bb23bf5b086c3324c
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: ops
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: server
+          ports:
+          - containerPort: 8080
+            name: http
+            protocol: TCP
+          - containerPort: 9090
+            name: ops
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: ops
+              scheme: HTTP
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 3
+          resources:
+            limits:
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+          - mountPath: /etc/token-store
+            name: acquisition
+            readOnly: true
+          - mountPath: /var/run/token-store/credentials
+            name: credentials
+            readOnly: true
+        dnsPolicy: ClusterFirst
+        enableServiceLinks: false
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext:
+          fsGroup: 65532
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: RuntimeDefault
+        serviceAccount: ztd-token-store
+        serviceAccountName: ztd-token-store
+        terminationGracePeriodSeconds: 22
+        volumes:
+        - configMap:
+            defaultMode: 420
+            name: ztd-token-store-acquisition
+          name: acquisition
+        - name: credentials
+          secret:
+            defaultMode: 288
+            secretName: ztd-token-store-credentials
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-12-11T15:22:38Z"
+      lastUpdateTime: "2026-12-11T15:22:38Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-12-11T15:22:34Z"
+      lastUpdateTime: "2026-12-11T15:22:38Z"
+      message: ReplicaSet "ztd-token-store-568947fdd8" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 1
+    readyReplicas: 1
+    replicas: 1
+    terminatingReplicas: 0
+    updatedReplicas: 1
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"openbao","namespace":"ztd-m3"},"spec":{"ports":[{"name":"http","port":8200}],"selector":{"app":"openbao"}}}
+    creationTimestamp: "2026-12-11T15:21:17Z"
+    name: openbao
+    namespace: ztd-m3
+    resourceVersion: "822"
+    uid: dd4ee143-1716-4e73-82ca-48193deec44c
+  spec:
+    clusterIP: 10.96.141.203
+    clusterIPs:
+    - 10.96.141.203
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: http
+      port: 8200
+      protocol: TCP
+      targetPort: 8200
+    selector:
+      app: openbao
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"postgres","namespace":"ztd-m3"},"spec":{"ports":[{"name":"tcp-postgres","port":5432}],"selector":{"app":"postgres"}}}
+    creationTimestamp: "2026-12-11T15:21:17Z"
+    name: postgres
+    namespace: ztd-m3
+    resourceVersion: "804"
+    uid: 16f09a6b-680c-43e8-a787-b79300d5b764
+  spec:
+    clusterIP: 10.96.206.140
+    clusterIPs:
+    - 10.96.206.140
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: tcp-postgres
+      port: 5432
+      protocol: TCP
+      targetPort: 5432
+    selector:
+      app: postgres
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ztd-connector","namespace":"ztd-m3"},"spec":{"ports":[{"name":"http","port":8080}],"selector":{"app.kubernetes.io/name":"ztd-connector"}}}
+    creationTimestamp: "2026-12-11T15:22:11Z"
+    name: ztd-connector
+    namespace: ztd-m3
+    resourceVersion: "1117"
+    uid: 775afff5-4a98-4ee3-9043-6b3abae17990
+  spec:
+    clusterIP: 10.96.68.101
+    clusterIPs:
+    - 10.96.68.101
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+    selector:
+      app.kubernetes.io/name: ztd-connector
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-guard
+    namespace: ztd-m3
+    resourceVersion: "1380"
+    uid: 420d1b47-b41c-4e86-ad95-b6bc2efc1c89
+  spec:
+    clusterIP: 10.96.167.177
+    clusterIPs:
+    - 10.96.167.177
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: http2
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+    selector:
+      app.kubernetes.io/name: ztd-guard
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-policy-evaluator
+    namespace: ztd-m3
+    resourceVersion: "1383"
+    uid: 4b9882fb-a1a1-43e0-bf5f-439cd52becd2
+  spec:
+    clusterIP: 10.96.191.92
+    clusterIPs:
+    - 10.96.191.92
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+    selector:
+      app.kubernetes.io/name: ztd-policy-evaluator
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-resource
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:38Z"
+    labels:
+      app.kubernetes.io/instance: ztd-resource
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: ztd-protected-resource
+    name: ztd-protected-resource
+    namespace: ztd-m3
+    resourceVersion: "1324"
+    uid: 58971376-b401-4c94-a0e3-07228f0b02af
+  spec:
+    clusterIP: 10.96.57.115
+    clusterIPs:
+    - 10.96.57.115
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+    - name: grpc
+      port: 9090
+      protocol: TCP
+      targetPort: grpc
+    selector:
+      app.kubernetes.io/instance: ztd-resource
+      app.kubernetes.io/name: ztd-protected-resource
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: v1
+  kind: Service
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-token-store
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:34Z"
+    labels:
+      app.kubernetes.io/component: server
+      app.kubernetes.io/instance: ztd-token-store
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: ztd-token-store
+    name: ztd-token-store
+    namespace: ztd-m3
+    resourceVersion: "1269"
+    uid: f4684dd3-ab7d-4af2-86c7-cb38207b3dec
+  spec:
+    clusterIP: 10.96.192.97
+    clusterIPs:
+    - 10.96.192.97
+    internalTrafficPolicy: Cluster
+    ipFamilies:
+    - IPv4
+    ipFamilyPolicy: SingleStack
+    ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+    selector:
+      app.kubernetes.io/component: server
+      app.kubernetes.io/instance: ztd-token-store
+      app.kubernetes.io/name: ztd-token-store
+    sessionAffinity: None
+    type: ClusterIP
+  status:
+    loadBalancer: {}
+- apiVersion: security.istio.io/v1
+  kind: AuthorizationPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-guard-caller
+    namespace: ztd-m3
+    resourceVersion: "1393"
+    uid: 8d233c2f-13c7-412a-b603-8e879ee53cf5
+  spec:
+    action: ALLOW
+    rules:
+    - from:
+      - source:
+          principals:
+          - cluster.local/ns/ztd-m3/sa/ztd-participant
+      to:
+      - operation:
+          methods:
+          - POST
+          paths:
+          - /demo
+          ports:
+          - "8080"
+      - operation:
+          methods:
+          - POST
+          paths:
+          - /grpc.health.v1.Health/Check
+          ports:
+          - "8080"
+    selector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-guard
+- apiVersion: security.istio.io/v1
+  kind: AuthorizationPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-policy-evaluator-caller
+    namespace: ztd-m3
+    resourceVersion: "1392"
+    uid: fee4dbcc-915e-49b1-8ca4-fc7bb0b405d7
+  spec:
+    action: ALLOW
+    rules:
+    - from:
+      - source:
+          principals:
+          - cluster.local/ns/ztd-m3/sa/ztd-guard
+      to:
+      - operation:
+          methods:
+          - POST
+          paths:
+          - /decision
+          ports:
+          - "8080"
+    selector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-policy-evaluator
+- apiVersion: security.istio.io/v1
+  kind: AuthorizationPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-protected-resource-caller
+    namespace: ztd-m3
+    resourceVersion: "1395"
+    uid: b6ac6604-d58c-4f1d-9cdb-130fff751a94
+  spec:
+    action: ALLOW
+    rules:
+    - from:
+      - source:
+          principals:
+          - cluster.local/ns/ztd-m3/sa/ztd-guard
+      to:
+      - operation:
+          methods:
+          - POST
+          paths:
+          - /demo
+          ports:
+          - "8080"
+      - operation:
+          methods:
+          - POST
+          paths:
+          - /grpc.health.v1.Health/Check
+          ports:
+          - "9090"
+    selector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-protected-resource
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"networking.k8s.io/v1","kind":"NetworkPolicy","metadata":{"annotations":{},"name":"mesh-control","namespace":"ztd-m3"},"spec":{"egress":[{"ports":[{"port":15012,"protocol":"TCP"}],"to":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"istio-system"}},"podSelector":{"matchLabels":{"app":"istiod"}}}]}],"podSelector":{"matchLabels":{"app.kubernetes.io/name":"ztd-protected-resource"}},"policyTypes":["Egress"]}}
+    creationTimestamp: "2026-12-11T15:20:38Z"
+    generation: 1
+    name: mesh-control
+    namespace: ztd-m3
+    resourceVersion: "621"
+    uid: f9ce8113-6bde-4381-819a-37d92543f305
+  spec:
+    egress:
+    - ports:
+      - port: 15012
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: istio-system
+        podSelector:
+          matchLabels:
+            app: istiod
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-protected-resource
+    policyTypes:
+    - Egress
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-guard-guard-path
+    namespace: ztd-m3
+    resourceVersion: "1374"
+    uid: 8b47e871-4f88-427a-a320-74483060d42d
+  spec:
+    egress:
+    - ports:
+      - port: 53
+        protocol: UDP
+      - port: 53
+        protocol: TCP
+      - port: 8053
+        protocol: UDP
+      - port: 8053
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    - ports:
+      - port: 8080
+        protocol: TCP
+      to:
+      - podSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - ztd-policy-evaluator
+            - ztd-token-store
+            - ztd-connector
+    - ports:
+      - port: 8080
+        protocol: TCP
+      - port: 9090
+        protocol: TCP
+      to:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ztd-protected-resource
+    - ports:
+      - port: 15012
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: istio-system
+        podSelector:
+          matchLabels:
+            app: istiod
+    - ports:
+      - port: 8080
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ztd-tsa
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: tsa-policy-engine
+    ingress:
+    - from:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ztd-participant
+      ports:
+      - port: 8080
+        protocol: TCP
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-guard
+    policyTypes:
+    - Ingress
+    - Egress
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-policy-evaluator-guard-path
+    namespace: ztd-m3
+    resourceVersion: "1373"
+    uid: 00ffc524-a184-44ee-babb-5df05a2942e3
+  spec:
+    egress:
+    - ports:
+      - port: 53
+        protocol: UDP
+      - port: 53
+        protocol: TCP
+      - port: 8053
+        protocol: UDP
+      - port: 8053
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    - ports:
+      - port: 15012
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: istio-system
+        podSelector:
+          matchLabels:
+            app: istiod
+    - ports:
+      - port: 8080
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ztd-tsa
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: tsa-policy-engine
+    ingress:
+    - from:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ztd-guard
+      ports:
+      - port: 8080
+        protocol: TCP
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-policy-evaluator
+    policyTypes:
+    - Ingress
+    - Egress
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-resource
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:38Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/instance: ztd-resource
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: ztd-protected-resource
+    name: ztd-protected-resource
+    namespace: ztd-m3
+    resourceVersion: "1321"
+    uid: e49e9077-e10c-4ebb-a438-6d37fe658acd
+  spec:
+    egress:
+    - ports:
+      - port: 53
+        protocol: UDP
+      - port: 53
+        protocol: TCP
+      - port: 8053
+        protocol: UDP
+      - port: 8053
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+    - ports:
+      - port: 8080
+        protocol: TCP
+      to:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ztd-connector
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/instance: ztd-resource
+        app.kubernetes.io/name: ztd-protected-resource
+    policyTypes:
+    - Ingress
+    - Egress
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-guard
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:43Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-protected-resource-guard-path
+    namespace: ztd-m3
+    resourceVersion: "1372"
+    uid: 19ac5105-91f4-409e-a036-6eef603bdbb2
+  spec:
+    ingress:
+    - from:
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: ztd-guard
+      ports:
+      - port: 8080
+        protocol: TCP
+      - port: 9090
+        protocol: TCP
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-protected-resource
+    policyTypes:
+    - Ingress
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: ztd-token-store
+      meta.helm.sh/release-namespace: ztd-m3
+    creationTimestamp: "2026-12-11T15:22:34Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: ztd-token-store
+    namespace: ztd-m3
+    resourceVersion: "1266"
+    uid: bcb6ba16-eac2-4827-9c49-2a1461b2d443
+  spec:
+    egress:
+    - ports:
+      - port: 53
+        protocol: UDP
+      - port: 53
+        protocol: TCP
+      - port: 8053
+        protocol: UDP
+      - port: 8053
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    - {}
+    ingress:
+    - from:
+      - podSelector: {}
+      ports:
+      - port: 8080
+        protocol: TCP
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/component: server
+        app.kubernetes.io/instance: ztd-token-store
+        app.kubernetes.io/name: ztd-token-store
+    policyTypes:
+    - Ingress
+    - Egress
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    annotations:
+      helm.sh/hook: pre-install,pre-upgrade,pre-delete
+      helm.sh/hook-delete-policy: before-hook-creation
+      helm.sh/hook-weight: "40"
+    creationTimestamp: "2026-12-11T15:22:26Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/component: schema
+      app.kubernetes.io/instance: ztd-token-store
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: ztd-token-store
+    name: ztd-token-store-schema
+    namespace: ztd-m3
+    resourceVersion: "1214"
+    uid: 4c1f1336-4ac8-47b3-ae8f-93f308f885e1
+  spec:
+    egress:
+    - ports:
+      - port: 53
+        protocol: UDP
+      - port: 53
+        protocol: TCP
+      - port: 8053
+        protocol: UDP
+      - port: 8053
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    - ports:
+      - port: 15012
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: istio-system
+        podSelector:
+          matchLabels:
+            app: istiod
+    - ports:
+      - port: 5432
+        protocol: TCP
+      to:
+      - podSelector:
+          matchLabels:
+            app: postgres
+    - {}
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/component: schema
+        app.kubernetes.io/instance: ztd-token-store
+        app.kubernetes.io/name: ztd-token-store
+    policyTypes:
+    - Egress
+kind: List
+metadata:
+  resourceVersion: ""

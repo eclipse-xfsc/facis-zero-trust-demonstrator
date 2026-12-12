@@ -1,0 +1,8 @@
+# The hop without the entry's pods: the -entry NetworkPolicy would have no peer.
+# expect: connectorRoute.from must be a bare podSelector peer
+trustDomain: zone-b.trust.invalid
+callers:
+  - {namespace: default, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  principal: {namespace: default, serviceAccount: ztd-edge}

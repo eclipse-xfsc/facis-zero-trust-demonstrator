@@ -1,0 +1,4 @@
+{"time":"2026-12-03T21:47:16.353320303Z","level":"INFO","msg":"feed forwarder started","zones":{"zone-a":{"guard-a":"ztd-data","policy-a":"ztd-data"},"zone-b":{"guard-b":"ztd-data"}},"checkpoint":"/var/lib/feed-forwarder/checkpoint.json"}
+{"time":"2026-12-03T21:47:16.362390803Z","level":"INFO","msg":"feed forwarder counters","counters":{"accepted":0,"refused":{},"rejected":0,"retried":0,"skipped":0,"replays":0}}
+{"time":"2026-12-03T21:47:18.366612429Z","level":"INFO","msg":"events forwarded","posted":1,"accepted":1}
+{"time":"2026-12-03T21:47:18.366819054Z","level":"INFO","msg":"feed forwarder counters","counters":{"accepted":1,"refused":{},"rejected":0,"retried":0,"skipped":0,"replays":0}}

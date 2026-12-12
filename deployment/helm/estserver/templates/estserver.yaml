@@ -1,0 +1,139 @@
+{{- $v := .Values }}
+{{- if not (regexMatch "^ztd-[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?$" (toString $v.name)) }}{{ fail "name must match ^ztd-[a-z0-9-]+$ (the zone's naming rule), at most 63 characters" }}{{ end }}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" (toString (($v.image | default dict).digest))) }}{{ fail "image.digest must be a sha256 digest" }}{{ end }}
+{{- $dns := "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" }}
+{{- if not $v.metadataConfigMap }}{{ fail "metadataConfigMap is required: the zone's signed reference metadata" }}{{ end }}
+{{- if not (regexMatch $dns (toString $v.metadataConfigMap)) }}{{ fail "metadataConfigMap must be the name of a ConfigMap (a DNS label)" }}{{ end }}
+{{- if not $v.tlsSecret }}{{ fail "tlsSecret is required: the server's TLS key pair" }}{{ end }}
+{{- if not (regexMatch $dns (toString $v.tlsSecret)) }}{{ fail "tlsSecret must be the name of a Secret (a DNS label)" }}{{ end }}
+{{- if not (has (toString $v.logLevel) (list "trace" "debug" "info" "warn" "error")) }}{{ fail "logLevel must be one of trace, debug, info, warn, error" }}{{ end }}
+{{- if not (kindIs "map" ($v.podAnnotations | default dict)) }}{{ fail "podAnnotations must be a map" }}{{ end }}
+{{- $p := toString $v.port }}
+{{- if or (not (regexMatch "^[1-9][0-9]{0,4}$" $p)) (gt (atoi $p) 65535) }}{{ fail "port must be one TCP port, 1-65535" }}{{ end }}
+{{- if hasKey ($v.podAnnotations | default dict) "proxy.istio.io/config" }}{{ fail "podAnnotations: proxy.istio.io/config is refused at admission in a plane namespace (zone-policy)" }}{{ end }}
+{{- $sel := dict "app.kubernetes.io/name" "estserver" }}
+{{- /* estserver v0.9.15's configuration (tools/estserver/config.go): TLS on every pod address with the
+zone's key pair, the signed metadata served from /srv/metadata-signed, so at /metadata-signed/. The
+server refuses to start without an EST CA; this deployment issues nothing, so the slot holds the TLS
+key pair itself, never anything of the metadata CA. Enrolment needs a bearer token, and the token
+directory is an empty volume: every enrolment request is refused. */}}
+{{- $tls := "/etc/estserver/tls" }}
+{{- $cfg := dict "estAddr" (printf "0.0.0.0:%s" $p) "estCaKey" (printf "%s/tls.key" $tls) "estCaChain" (list (printf "%s/tls.crt" $tls)) "tlsKey" (printf "%s/tls.key" $tls) "tlsCaChain" (list (printf "%s/tls.crt" $tls)) "rootCas" (list (printf "%s/tls.crt" $tls)) "allowSystemCerts" false "httpFolder" "/srv/metadata-signed" "verifyEkCert" false "authMethods" (list "token") "tokenPath" "/var/estserver/tokens" "logLevel" $v.logLevel }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: estserver
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+data:
+  estserver.json: |
+    {{- toPrettyJson $cfg | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{ toJson $sel }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{ toJson $sel }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: estserver
+        app.kubernetes.io/component: enrolment-server
+        app.kubernetes.io/part-of: facis-zero-trust-demonstrator
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        ztd.facis.io/config-sha256: {{ toPrettyJson $cfg | sha256sum }}
+        sidecar.istio.io/nativeSidecar: "true"
+        {{- with ($v.podAnnotations | default dict) }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: estserver
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with $v.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: estserver
+          image: "{{ $v.image.repository }}@{{ $v.image.digest }}"
+          args: ["--config", "/etc/estserver/estserver.json"]
+          ports: [{name: est, containerPort: {{ $v.port }}}]
+          readinessProbe:
+            tcpSocket: {port: est}
+          volumeMounts:
+            - {name: config, mountPath: /etc/estserver/estserver.json, subPath: estserver.json, readOnly: true}
+            # One mount per document: the folder is listed by the server and fetched entry by entry,
+            # and a volume mounted whole would add its own bookkeeping entries to that listing.
+            - {name: metadata, mountPath: /srv/metadata-signed/manifest.json, subPath: manifest.json, readOnly: true}
+            - {name: metadata, mountPath: /srv/metadata-signed/image-description.json, subPath: image-description.json, readOnly: true}
+            - {name: tls, mountPath: {{ $tls }}, readOnly: true}
+            - {name: tokens, mountPath: /var/estserver/tokens, readOnly: true}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: config
+          configMap: {name: {{ $v.name }}}
+        - name: metadata
+          configMap:
+            name: {{ $v.metadataConfigMap }}
+            items:
+              - {key: manifest.json, path: manifest.json}
+              - {key: image-description.json, path: image-description.json}
+        - name: tls
+          secret:
+            secretName: {{ $v.tlsSecret }}
+            defaultMode: 0440
+            items:
+              - {key: tls.crt, path: tls.crt}
+              - {key: tls.key, path: tls.key}
+        # The token store, empty: no token exists, so nothing can enrol.
+        - name: tokens
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: estserver
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector: {{ toJson $sel }}
+  ports:
+    # Named tcp-: the mesh carries the server's own TLS as opaque bytes inside its mutual TLS.
+    - name: tcp-est
+      port: {{ $v.port }}
+      targetPort: {{ $v.port }}
+      protocol: TCP
+---
+# Mesh mutual TLS on every port: the attester reaches the server through its sidecar, under the mesh's
+# identity rule of the pair cmcd-to-estserver (zone-policy renders the allow rule).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector: {matchLabels: {{ toJson $sel }}}
+  mtls: {mode: STRICT}

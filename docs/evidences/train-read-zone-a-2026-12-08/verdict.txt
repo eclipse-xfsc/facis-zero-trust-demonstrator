@@ -1,0 +1,7 @@
+PASS  zone a reads zone b's gateway (spiffe://zone-b.trust.facis.cloud/gateway) with the recorded measurement: accepted
+PASS    the second verification is served from the verifier's cache
+PASS  zone a's own gateway measurement presented as zone b's: CHAN-MEASUREMENT-MISMATCH
+PASS  zone b's gateway without a measurement: CHAN-MEASUREMENT-MISMATCH
+PASS  an identity in zone b's domain without an entry: CHAN-MEASUREMENT-UNPUBLISHED
+PASS  a gateway in a zone TRAIN has no pointer for: CHAN-ZONE-UNKNOWN
+0 check(s) failed

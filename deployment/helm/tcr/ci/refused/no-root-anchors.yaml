@@ -1,0 +1,3 @@
+# Without the root's anchors the TCR falls back to its built-in KSK-2017, which no longer validates.
+# expect: dns.rootAnchors must hold the root zone's DS records
+dns: {rootAnchors: ""}

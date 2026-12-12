@@ -35,6 +35,7 @@ import (
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/replay"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/tokenverify"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/transit"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/services/token-store/internal/acquire/acquiretest"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/services/token-store/internal/keys"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/services/token-store/internal/testsupport"
@@ -502,6 +503,127 @@ func TestOutcomeRefusedByAIsNeverSent(t *testing.T) {
 	}
 }
 
+// refusal is an outcome source whose verification signs a refusal: the fixture's outcome for the
+// challenge, signed again by the trusted key with another status and its reason.
+type refusal struct {
+	t              *testing.T
+	of             OutcomeSource
+	key            *ecdsa.PrivateKey
+	status, reason string
+}
+
+func (r refusal) Outcome(ctx context.Context, ch Challenge) (string, error) {
+	jws, err := r.of.Outcome(ctx, ch)
+	if err != nil {
+		return "", err
+	}
+	return resign(r.t, jws, r.key, func(p map[string]any) {
+		p["status"], p["reason_code"] = r.status, r.reason
+		p["credential_refs"] = []string{if03.CredentialRef("https://issuer.zone-b.test", "urn:uuid:"+randHex(8))}
+	}), nil
+}
+
+// A signed outcome that is not verified is refused by the store with its own code, and the audit
+// row, the error and the record say why the verification refused it: a revoked credential and a
+// status list nobody could read are the same refusal for different causes. A reason the contract
+// does not write names no cause. In every case no grant is asked of the peer.
+func TestAnOutcomeTheStoreRefusesIsAuditedWithTheProducersReason(t *testing.T) {
+	for name, c := range map[string]struct{ status, reason, cause string }{
+		"revoked":                 {if03.StatusRevoked, if03.CodeRevoked, if03.CodeRevoked},
+		"status list unavailable": {if03.StatusFailed, if03.CodeStatusUnavailable, if03.CodeStatusUnavailable},
+		"a reason of its own":     {if03.StatusFailed, "CRED-TEST", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.route.Outcomes = refusal{t: t, of: e.route.Outcomes, key: e.issuer, status: c.status, reason: c.reason}
+			_, err := e.acquire()
+			e.wantCode(err, if03.CodeNotVerified)
+			var ae *Error
+			errors.As(err, &ae) // wantCode has checked it is one
+			if ae.Cause != c.cause {
+				t.Errorf("the error names the cause %q; want %q", ae.Cause, c.cause)
+			}
+			if strings.Contains(err.Error(), c.reason) {
+				t.Errorf("the error text carries the outcome's reason: %q", err)
+			}
+			var kind, code string
+			var cause *string
+			if err := e.poolA.QueryRow(e.ctx, `SELECT kind, reason_code, detail->>'cause' FROM audit_event ORDER BY event_id DESC LIMIT 1`).Scan(&kind, &code, &cause); err != nil {
+				t.Fatal(err)
+			}
+			if kind != "upstream.refused" || code != if03.CodeNotVerified {
+				t.Errorf("audit %s %s", kind, code)
+			}
+			switch {
+			case c.cause == "" && cause != nil:
+				t.Errorf("the audit row names the cause %q for a reason outside the contract", *cause)
+			case c.cause != "" && (cause == nil || *cause != c.cause):
+				t.Errorf("the audit row's cause is %v; want %s", cause, c.cause)
+			}
+			records := e.logs.String()
+			if c.cause != "" && !strings.Contains(records, `"cause":"`+c.cause+`"`) {
+				t.Errorf("the store's record does not name the cause %s", c.cause)
+			}
+			if c.cause == "" && strings.Contains(records, `"cause":`) {
+				t.Error("the store's record names a cause for a reason outside the contract")
+			}
+			if len(e.hook.tokenStatus) != 0 {
+				t.Errorf("the grant was sent %d times", len(e.hook.tokenStatus))
+			}
+			if s := e.state(); s.receipts != 0 || s.rows != 0 {
+				t.Errorf("state %+v", s)
+			}
+		})
+	}
+}
+
+// faulty is an outcome source whose holder panicked.
+type faulty struct{}
+
+func (faulty) Outcome(context.Context, Challenge) (string, error) {
+	return "", &verificationclient.HolderPanic{Stack: []byte("example.com/wallet.holder.Present\n\t/src/wallet/holder.go:42\n")}
+}
+
+// A holder that panicked leaves no outcome, like any failure of the source, and the store's record
+// says it was a panic and carries the stack: a fault to repair is not read as a wallet that
+// declined. The audit row keeps the one code for having no outcome.
+func TestAHolderThatPanickedIsRecordedAsAFaultWithItsStack(t *testing.T) {
+	e := newEnv(t)
+	e.route.Outcomes = faulty{}
+	_, err := e.acquire()
+	e.wantCode(err, CodeOutcomeSource)
+	if kind, code := e.lastAudit(); kind != "upstream.failed" || code != CodeOutcomeSource {
+		t.Errorf("audit %s %s", kind, code)
+	}
+	recorded := false
+	for line := range strings.SplitSeq(e.logs.String(), "\n") {
+		if strings.Contains(line, "outcome source failed") {
+			recorded = strings.Contains(line, `"stage":"holder"`) && strings.Contains(line, `"panicked":true`) && strings.Contains(line, `holder.Present`)
+		}
+	}
+	if !recorded {
+		t.Errorf("the record of the failed source does not say the holder panicked, with its stack:\n%s", e.logs.String())
+	}
+	if len(e.hook.tokenStatus) != 0 {
+		t.Errorf("the grant was sent %d times", len(e.hook.tokenStatus))
+	}
+
+	// A source that fails any other way is not marked.
+	e.route.Outcomes = unavailable{}
+	_, err = e.acquire()
+	e.wantCode(err, CodeOutcomeSource)
+	if n := strings.Count(e.logs.String(), `"panicked"`); n != 1 {
+		t.Errorf("%d records say a holder panicked; want 1: a source that only failed is not one", n)
+	}
+}
+
+// unavailable is an outcome source that fails without a panic.
+type unavailable struct{}
+
+func (unavailable) Outcome(context.Context, Challenge) (string, error) {
+	return "", verificationclient.ErrHolder
+}
+
 func TestLostPeerResponseIsTerminalForTheOutcome(t *testing.T) {
 	e := newEnv(t)
 	for _, cut := range []func([]byte) ([]byte, error){
@@ -634,6 +756,7 @@ func TestUnknownCommitOutcomeIsReconciledByTheRow(t *testing.T) {
 		"serialization failure at COMMIT": {
 			setup: func(e *env) {
 				e.a.DB = e.poolWith("serializable")
+				e.a.iso = pgx.Serializable // activation pins READ COMMITTED otherwise
 				if _, err := e.poolA.Exec(e.ctx, `CREATE TABLE acq_ser (k int)`); err != nil {
 					e.t.Fatal(err)
 				}
@@ -730,18 +853,16 @@ func TestOrphanSweepDeletesOnlyOldValuesWithoutARow(t *testing.T) {
 	if err := e.kv.Create(e.ctx, oldOrphan, []byte("x")); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(50 * time.Millisecond)
+	now := time.Now()
+	e.a.Now = func() time.Time { return now }
+	// The first sweep only records the old orphan; the young one is written after it.
+	if n, err := e.a.SweepOrphans(e.ctx); err != nil || n != 0 {
+		t.Fatalf("first sweep deleted %d, %v; want 0", n, err)
+	}
 	if err := e.kv.Create(e.ctx, youngOrphan, []byte("y")); err != nil {
 		t.Fatal(err)
 	}
-	cOld, err1 := e.kv.CreatedTime(e.ctx, oldOrphan)
-	cYoung, err2 := e.kv.CreatedTime(e.ctx, youngOrphan)
-	if err1 != nil || err2 != nil || !cOld.Before(cYoung) {
-		t.Fatalf("created times %v %v %v %v", cOld, cYoung, err1, err2)
-	}
-	// Now is past OrphanAge for the old orphan (and the referenced value), not for the young one.
-	now := cOld.Add(OrphanAge + cYoung.Sub(cOld)/2)
-	e.a.Now = func() time.Time { return now }
+	now = now.Add(OrphanAge + time.Minute)
 	n, err := e.a.SweepOrphans(e.ctx)
 	if err != nil || n != 1 {
 		t.Fatalf("sweep deleted %d, %v; want 1", n, err)
@@ -864,12 +985,12 @@ func TestOrphanSweepKeepsAValueWhoseActivationCommitsMeanwhile(t *testing.T) {
 	if err := e.kv.Create(e.ctx, path, []byte("v")); err != nil {
 		t.Fatal(err)
 	}
-	created, err := e.kv.CreatedTime(e.ctx, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	now := created.Add(OrphanAge + time.Minute)
+	now := time.Now()
 	e.a.Now = func() time.Time { return now }
+	if n, err := e.a.SweepOrphans(e.ctx); err != nil || n != 0 { // records the value without a row
+		t.Fatalf("first sweep deleted %d, %v; want 0", n, err)
+	}
+	now = now.Add(OrphanAge + time.Minute)
 	committed := make(chan error, 1)
 	e.a.sweepPause = func(tokenID string) {
 		tx, err := e.poolA.Begin(e.ctx)
@@ -1335,5 +1456,115 @@ func TestAcquisitionReplacesATokenOfARetiredKey(t *testing.T) {
 	var ref string
 	if err := e.poolA.QueryRow(e.ctx, `SELECT key_ref FROM upstream_token WHERE token_id = $1`, fresh.ID).Scan(&ref); err != nil || ref != v2.Ref() {
 		t.Fatalf("the fresh token is bound to %q, %v; want %s", ref, err, v2.Ref())
+	}
+}
+
+// TestSweepDeletesOnlyValuesNoTokenCanUse: a retired or failed row's value goes, all versions and
+// metadata (the path can be created afresh), once the store's own sweeps have found it unused for
+// OrphanAge by the store's clock; a live row's value stays, whatever the clocks say. The store's
+// clock runs an hour ahead of the database and OpenBao, which wrote the rows and values just now:
+// nothing is deleted on that account.
+func TestSweepDeletesOnlyValuesNoTokenCanUse(t *testing.T) {
+	e := newEnv(t)
+	live := e.mustAcquire()
+	key, err := LoadKey(e.ctx, e.poolA, e.kv, e.a.KeyName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := func(state string) string {
+		id := newUUID()
+		path := e.a.kvPrefix() + "/" + id
+		outcome := newUUID()
+		if err := e.kv.Create(e.ctx, path, []byte("v")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.poolA.Exec(e.ctx, `INSERT INTO verified_outcome (outcome_id, issuer, client_id, challenge, audience, status, claims, verified_at, expires_at, consumed_at)
+			VALUES ($1, $2, 'c', 'challenge-challenge', $3, 'verified', '{}', now(), now() + interval '1 minute', now())`, outcome, vpIssuer, audience); err != nil {
+			t.Fatal(err)
+		}
+		// updated_at from the database's clock, as rotation writes it.
+		if _, err := e.poolA.Exec(e.ctx, `INSERT INTO upstream_token (token_id, peer_zone, audience, tenant, outcome_id, token_ref, key_ref, state, issued_at, expires_at, renew_after, updated_at)
+			VALUES ($1, 'zone-b', $2, 'old', $3, $4, $5, $6, now(), now() + interval '5 minutes', now() + interval '4 minutes', now())`,
+			id, audience, outcome, path, key.Ref(), state); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	livePath := e.a.kvPrefix() + "/" + live.ID
+	retired, failed := row("retired"), row("failed")
+	now := time.Now().Add(time.Hour) // the store's clock, an hour ahead
+	e.a.Now = func() time.Time { return now }
+	for i := range 2 {
+		if n, err := e.a.SweepOrphans(e.ctx); err != nil || n != 0 {
+			t.Fatalf("sweep %d with the clock ahead deleted %d, %v; want 0", i, n, err)
+		}
+	}
+	retiredLater := row("retired") // retired after the store first looked
+	now = now.Add(OrphanAge + time.Minute)
+	n, err := e.a.SweepOrphans(e.ctx)
+	if err != nil || n != 2 {
+		t.Fatalf("sweep deleted %d, %v; want 2", n, err)
+	}
+	for path, wantKept := range map[string]bool{livePath: true, retiredLater: true, retired: false, failed: false} {
+		_, err := e.kv.Read(e.ctx, path)
+		if kept := err == nil; kept != wantKept {
+			t.Errorf("%s kept=%v (%v); want %v", path, kept, err, wantKept)
+		}
+	}
+	if _, err := e.kv.CreatedTime(e.ctx, retired); !errors.Is(err, transit.ErrNotFound) {
+		t.Errorf("metadata of a swept value left: %v", err)
+	}
+	if n := count(t, e.poolA, `SELECT count(*) FROM upstream_token`); n != 4 {
+		t.Errorf("%d rows; want all 4 kept", n)
+	}
+}
+
+// TestSweepRestartsTheAgeWhenAValueChangesHowItIsUnused: the sweep first finds a value without a
+// row; its activation then commits and the token is retired before the next sweep, which finds the
+// row retired more than OrphanAge later. The token was live in between and a substitution may still
+// be reading its value, so the age starts again from that sweep: the value goes only after another
+// OrphanAge of being seen retired.
+func TestSweepRestartsTheAgeWhenAValueChangesHowItIsUnused(t *testing.T) {
+	e := newEnv(t)
+	key, err := LoadKey(e.ctx, e.poolA, e.kv, e.a.KeyName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, outcome := newUUID(), newUUID()
+	path := e.a.kvPrefix() + "/" + id
+	if err := e.kv.Create(e.ctx, path, []byte("v")); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	e.a.Now = func() time.Time { return now }
+	sweep := func(want int) {
+		t.Helper()
+		if n, err := e.a.SweepOrphans(e.ctx); err != nil || n != want {
+			t.Fatalf("sweep deleted %d, %v; want %d", n, err, want)
+		}
+	}
+	sweep(0) // the value without a row: recorded
+	// Activation, substitution and retirement, all between two sweeps.
+	if _, err := e.poolA.Exec(e.ctx, `INSERT INTO verified_outcome (outcome_id, issuer, client_id, challenge, audience, status, claims, verified_at, expires_at, consumed_at)
+		VALUES ($1, $2, 'c', 'challenge-challenge', $3, 'verified', '{}', now(), now() + interval '1 minute', now())`, outcome, vpIssuer, audience); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.poolA.Exec(e.ctx, `INSERT INTO upstream_token (token_id, peer_zone, audience, tenant, outcome_id, token_ref, key_ref, state, issued_at, expires_at, renew_after)
+		VALUES ($1, 'zone-b', $2, '', $3, $4, $5, 'retired', now(), now() + interval '5 minutes', now() + interval '4 minutes')`,
+		id, audience, outcome, path, key.Ref()); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(OrphanAge + time.Minute)
+	sweep(0) // retired now: the age starts again
+	if _, err := e.kv.Read(e.ctx, path); err != nil {
+		t.Fatalf("the value was deleted on its first sight retired: %v", err)
+	}
+	now = now.Add(OrphanAge + time.Minute)
+	sweep(1)
+	if _, err := e.kv.Read(e.ctx, path); !errors.Is(err, transit.ErrNotFound) {
+		t.Fatalf("the value outlived OrphanAge retired: %v", err)
+	}
+	if n := count(t, e.poolA, `SELECT count(*) FROM audit_event WHERE kind = 'upstream.orphan_deleted'`); n != 0 {
+		t.Error("a retired token's value audited as an orphan")
 	}
 }

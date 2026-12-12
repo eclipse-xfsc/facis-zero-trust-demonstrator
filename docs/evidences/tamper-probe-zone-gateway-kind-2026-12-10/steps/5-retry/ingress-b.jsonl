@@ -1,0 +1,9 @@
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"2d9c8bf00a82d99cf7c219707daf71724ff3c725ee0f5f1e8bad5edc70e744a5","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://<cluster-address>:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false},"ts":"2026-12-10T13:12:34.355157710Z"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"41805e65a1eb8ecd4ce70ad570719ba9dabf5294fa688df177639a14bd343c0f","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://<cluster-address>:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false},"ts":"2026-12-10T13:17:33.939678002Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:18:04.014263322Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:18:04.200682960Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:18:10.676579868Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:18:10.772144453Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:18:12.119597979Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:18:12.215625657Z"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"06bbb69fbf0517ba771263eb8666b608c9678b6ecc3da5bb1c07504b51527f0c","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://<cluster-address>:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false},"ts":"2026-12-10T13:19:10.298553525Z"}

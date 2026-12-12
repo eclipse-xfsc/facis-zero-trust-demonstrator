@@ -175,6 +175,20 @@
         "pt": "msg",
         "to": "{\"type\":\"result\",\"ok\":false,\"action\":null,\"requestId\":null,\"data\":null,\"ui\":{\"toast\":{\"kind\":\"error\",\"message\":\"Please correct the highlighted fields.\"}},\"errors\":{\"fields\":{\"command\":\"must be a JSON object\"}}}",
         "tot": "json"
+      },
+      {
+        "t": "set",
+        "p": "lifecycleMalformed.result",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      },
+      {
+        "t": "set",
+        "p": "lifecycleMalformed.time",
+        "pt": "flow",
+        "to": "iso",
+        "tot": "date"
       }
     ],
     "x": 370,
@@ -182,6 +196,202 @@
     "wires": [
       [
         "ztd-lifecycle-http-out"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-tab",
+    "type": "tab",
+    "label": "ZTD scenario hooks",
+    "disabled": false,
+    "info": "The tamper scenario hook (docs/scenarios.md, Tamper). The flow only routes: the ztd-scenario-tamper Builder Node validates the call, verifies the viewer's access token (X-Forwarded-Access-Token) and its ztd-operator role, and only then runs scripts/scenario-tamper/tamper.sh. A tamper or restore is answered 202 once its baseline holds; progress and the final result are kept in this flow's context under scenarioTamper.jobs[requestId], and calls refused before the script under scenarioTamper.refused. The endpoints sit behind httpNodeAuth."
+  },
+  {
+    "id": "ztd-scenario-tamper-in",
+    "type": "http in",
+    "z": "ztd-scenario-tab",
+    "name": "POST /scenario/tamper",
+    "url": "/scenario/tamper",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "ztd-scenario-tamper-normalize"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-tamper-normalize",
+    "type": "json",
+    "z": "ztd-scenario-tab",
+    "name": "normalize to an object",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "x": 400,
+    "y": 80,
+    "wires": [
+      [
+        "ztd-scenario-tamper-node"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-tamper-node",
+    "type": "ztd-scenario-tamper",
+    "z": "ztd-scenario-tab",
+    "name": "check the operator, then tamper",
+    "operation": "tamper",
+    "script": "",
+    "x": 670,
+    "y": 80,
+    "wires": [
+      [
+        "ztd-scenario-http-out"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-restore-in",
+    "type": "http in",
+    "z": "ztd-scenario-tab",
+    "name": "POST /scenario/tamper/restore",
+    "url": "/scenario/tamper/restore",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 170,
+    "y": 140,
+    "wires": [
+      [
+        "ztd-scenario-restore-normalize"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-restore-normalize",
+    "type": "json",
+    "z": "ztd-scenario-tab",
+    "name": "normalize to an object",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "x": 400,
+    "y": 140,
+    "wires": [
+      [
+        "ztd-scenario-restore-node"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-restore-node",
+    "type": "ztd-scenario-tamper",
+    "z": "ztd-scenario-tab",
+    "name": "check the operator, then restore",
+    "operation": "restore",
+    "script": "",
+    "x": 670,
+    "y": 140,
+    "wires": [
+      [
+        "ztd-scenario-http-out"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-status-in",
+    "type": "http in",
+    "z": "ztd-scenario-tab",
+    "name": "GET /scenario/tamper",
+    "url": "/scenario/tamper",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 200,
+    "wires": [
+      [
+        "ztd-scenario-status-node"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-status-node",
+    "type": "ztd-scenario-tamper",
+    "z": "ztd-scenario-tab",
+    "name": "check the viewer, then report",
+    "operation": "status",
+    "script": "",
+    "x": 660,
+    "y": 200,
+    "wires": [
+      [
+        "ztd-scenario-http-out"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-http-out",
+    "type": "http response",
+    "z": "ztd-scenario-tab",
+    "name": "",
+    "statusCode": "",
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    },
+    "x": 930,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "ztd-scenario-catch",
+    "type": "catch",
+    "z": "ztd-scenario-tab",
+    "name": "body is not JSON",
+    "scope": [
+      "ztd-scenario-tamper-normalize",
+      "ztd-scenario-restore-normalize"
+    ],
+    "uncaught": false,
+    "x": 140,
+    "y": 280,
+    "wires": [
+      [
+        "ztd-scenario-malformed"
+      ]
+    ]
+  },
+  {
+    "id": "ztd-scenario-malformed",
+    "type": "change",
+    "z": "ztd-scenario-tab",
+    "name": "refuse a malformed body",
+    "rules": [
+      {
+        "t": "set",
+        "p": "statusCode",
+        "pt": "msg",
+        "to": "400",
+        "tot": "num"
+      },
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "{\"type\":\"result\",\"ok\":false,\"action\":null,\"requestId\":null,\"data\":null,\"errors\":{\"action\":\"HOOK-REQUEST-INVALID\",\"fields\":{\"body\":\"must be a JSON object\"}}}",
+        "tot": "json"
+      }
+    ],
+    "x": 400,
+    "y": 280,
+    "wires": [
+      [
+        "ztd-scenario-http-out"
       ]
     ]
   }

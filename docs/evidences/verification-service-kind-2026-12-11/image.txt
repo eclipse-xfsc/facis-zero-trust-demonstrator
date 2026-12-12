@@ -1,0 +1,1 @@
+image kind-registry-verification-service:5000/verification-service@sha256:820fad004aaa1fb9e3a68082009b5b853288558640700bb956fe8244fa4b2e1e

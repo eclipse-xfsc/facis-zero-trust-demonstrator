@@ -1,0 +1,9 @@
+PASS  install: the base releases installed with the extra file (206 s)
+PASS  log: names the extra file and the key zone.trustDomain
+PASS  log: prints no value of the extra file
+PASS  umbrella: release ztd has zone.trustDomain day.facis-ztd.local and keeps the zone file's other zone keys
+PASS  SPIRE: the server's trust_domain is day.facis-ztd.local
+PASS  Istio: istiod's mesh configuration has trustDomain day.facis-ztd.local
+PASS  policy: 10 allow rules name principals in day.facis-ztd.local, none in kind.facis-ztd.local
+PASS  identity: all 2 SPIRE agents attested in day.facis-ztd.local
+PASS  Git: deployment/helm/ztd/ci/values.yaml is unchanged

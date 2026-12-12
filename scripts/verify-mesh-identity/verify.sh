@@ -83,20 +83,36 @@
 # Every check is "<test>; check $? <title>": the status of the test is what the check records.
 # shellcheck disable=SC2319,SC2016,SC2181,SC1091
 set -uo pipefail
+PROOF_NAME=verify-mesh-identity PROOF_KEEP_OPT_IN=1
+PROOF_OTHER_CONTEXT="the run uninstalls the zone"
+# shellcheck source=scripts/lib/proof.sh
+. "$(dirname "$0")/../lib/proof.sh"
+# shellcheck source=scripts/lib/probe.sh
+. "$(dirname "$0")/../lib/probe.sh"
+# A probe whose exec lost curl's output is run again (probe_exec, scripts/lib/probe.sh), each attempt that
+# observed nothing written to $PROBE_NOTES (set below, once the work directory exists). The check that
+# follows the probe carries those notes in its detail, so the record says the probe was run again; the
+# notes are then emptied for the next probe. Every probe of this proof is followed by its check.
+eval "lib_check() $(declare -f check | sed 1d)"
+check() {
+  if [ -n "${PROBE_NOTES:-}" ] && [ -s "$PROBE_NOTES" ]; then
+    local status=$1 title=$2 lost; shift 2; lost=$(paste -sd';' "$PROBE_NOTES"); : >"$PROBE_NOTES"
+    lib_check "$status" "$title" "${*:+$* }(the exec lost curl's output, so the probe was run again: $lost)"
+  else
+    lib_check "$@"
+  fi
+}
 usage() { sed -n '2,/^# Every check/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 case $# in
   0) ;;
   1) case $1 in -h|--help) usage; exit 0;; esac; usage >&2; echo "verify-mesh-identity: unknown argument: $1" >&2; exit 125;;
   *) usage >&2; echo "verify-mesh-identity: takes no arguments" >&2; exit 125;;
 esac
-if [ -n "${CI:-}" ]; then
-  echo "verify-mesh-identity: refusing to run under CI; the evidence is written from a run on a cluster" >&2
-  exit 125
-fi
+proof_refuse_ci
 # A relative zone file or run directory is the caller's, read before the script moves into its own
 # directory.
-[ -n "${ZONE_VALUES:-}" ] && ZONE_VALUES=$(realpath -m -- "$ZONE_VALUES")
-[ -n "${ZTD_EVIDENCE_DIR:-}" ] && ZTD_EVIDENCE_DIR=$(realpath -m -- "$ZTD_EVIDENCE_DIR")
+[ -n "${ZONE_VALUES:-}" ] && ZONE_VALUES=$(abspath "$ZONE_VALUES")
+[ -n "${ZTD_EVIDENCE_DIR:-}" ] && ZTD_EVIDENCE_DIR=$(abspath "$ZTD_EVIDENCE_DIR")
 cd "$(dirname "$0")" || exit 125
 REPO=$(git rev-parse --show-toplevel)
 CHART=$REPO/deployment/helm/ztd
@@ -108,63 +124,16 @@ CHART=$REPO/deployment/helm/ztd
 # upgrade proof starts below the CI zone file's version on purpose.
 . lib/cilium-version.sh
 CONTEXT=${KUBE_CONTEXT:-kind-ztd}
-# yaml_get <file> <key>... : one value out of a YAML file; the path travels as an argument, never inside the source
-yaml_get() { python3 -c 'import sys,yaml
-v=yaml.safe_load(open(sys.argv[1]))
-for k in sys.argv[2:]: v=v[k]
-print(v)' "$@"; }
-# A refusal exits 125, outside the range of the failure count (1-124), so a caller tells them apart.
-refuse() { echo "verify-mesh-identity: refusing context '$CONTEXT': $*" >&2; exit 125; }
 # The run uninstalls and reinstalls the zone: refuse any cluster that is neither a local kind cluster
 # nor a confirmed participant cluster, before anything is read from it or written to it.
 KEEP=0
-case $CONTEXT in
-  kind-?*)
-    [ -z "${ZTD_KEEP_ZONE:-}" ] || refuse "ZTD_KEEP_ZONE is set ('$ZTD_KEEP_ZONE'), expected unset: the keep opt-in applies to a participant cluster only (kind-cilium-up.sh recreates a kind zone)"
-    CLUSTER_KIND=kind
-    ZONE_VALUES=${ZONE_VALUES:-$CHART/ci/values.yaml}
-    providers=$(kubectl --context "$CONTEXT" get nodes -o jsonpath='{range .items[*]}{.spec.providerID}{"\n"}{end}' 2>/dev/null)
-    if [ -z "$providers" ] || grep -qv '^kind://' <<<"$providers"; then
-      refuse "unreachable, or a node whose provider ID is not kind://"
-    fi
-    ;;
-  zerotrust-a|zerotrust-b)
-    [ "${ZTD_CONFIRM_CLUSTER:-}" = "$CONTEXT" ] \
-      || refuse "a participant cluster: expected ZTD_CONFIRM_CLUSTER=$CONTEXT, found ${ZTD_CONFIRM_CLUSTER:+ZTD_CONFIRM_CLUSTER=}${ZTD_CONFIRM_CLUSTER:-it unset}"
-    case ${ZTD_KEEP_ZONE:-} in
-      '') ;;
-      "$CONTEXT") KEEP=1;;
-      *) refuse "expected ZTD_KEEP_ZONE unset or ZTD_KEEP_ZONE=$CONTEXT, found ZTD_KEEP_ZONE=$ZTD_KEEP_ZONE";;
-    esac
-    CLUSTER_KIND=provider
-    zone_name=zone-${CONTEXT#zerotrust-}
-    ZONE_VALUES=${ZONE_VALUES:-$CHART/zones/$zone_name.yaml}
-    [ "$(yaml_get "$ZONE_VALUES" zone name 2>/dev/null)" = "$zone_name" ] \
-      || refuse "expected a zone file whose zone.name is $zone_name, found '$(yaml_get "$ZONE_VALUES" zone name 2>/dev/null)' in $ZONE_VALUES"
-    # The binding of the local context name to the cluster it points at: the API host's prefix, the
-    # nodes' provider and the nodes' names (no address or domain is kept in the repository).
-    api=$(kubectl config view --minify --context "$CONTEXT" -o jsonpath='{.clusters[0].cluster.server}' 2>/dev/null)
-    api_host=${api#*://}; api_host=${api_host%%[:/]*}
-    [[ $api_host == "api.$CONTEXT."* ]] || refuse "expected the context's API server host to begin with api.$CONTEXT., found '${api_host:-none}'"
-    nodes=$(kubectl --context "$CONTEXT" get nodes -o jsonpath='{range .items[*]}{.metadata.name} {.spec.providerID}{"\n"}{end}' 2>/dev/null)
-    [ -n "$nodes" ] || refuse "unreachable, or no node listed"
-    bad=$(awk '$2 !~ /^onmetal:\/\// {print $1 " (provider ID " ($2 == "" ? "none" : $2) ")"}' <<<"$nodes")
-    [ -z "$bad" ] || refuse "expected every node's provider ID to begin with onmetal://, found $(paste -sd, - <<<"$bad")"
-    bad=$(awk -v c="--$CONTEXT-" '!index($1, c) {print $1}' <<<"$nodes")
-    [ -z "$bad" ] || refuse "expected every node name to contain --$CONTEXT-, found $(paste -sd, - <<<"$bad")"
-    ;;
-  *) refuse "neither a kind cluster (kind-<name>) nor a participant cluster (zerotrust-a, zerotrust-b); the run uninstalls the zone";;
-esac
+proof_guard_context
 INSTALL=$REPO/scripts/install-zone/install.sh
 ZONE_NAME=$(yaml_get "$ZONE_VALUES" zone name)
 # The run directory (see the header): outside the repository, one per run unless the caller names it.
 # A run never writes into the repository, so a directory inside it is refused before the cluster is
 # touched.
-if [ -n "${ZTD_EVIDENCE_DIR:-}" ]; then EVID=$ZTD_EVIDENCE_DIR
-else EVID=$(realpath -m -- "${XDG_STATE_HOME:-$HOME/.local/state}")/ztd/verify-mesh-identity/$CONTEXT; fi
-case $EVID/ in
-  "$REPO"/*) echo "verify-mesh-identity: refusing run directory '$EVID': it is inside the repository, which holds no record of a run" >&2; exit 125;;
-esac
+proof_run_dir verify-mesh-identity
 export ZONE_VALUES KUBE_CONTEXT=$CONTEXT
 MGMT=$(yaml_get "$CHART/values.yaml" planes management namespace)
 DATA=$(yaml_get "$CHART/values.yaml" planes data namespace)
@@ -172,6 +141,10 @@ TD=$(yaml_get "$ZONE_VALUES" zone trustDomain)
 SPIRE_NS=spire-system; ISTIO_NS=istio-system
 images_spire=""; images_istio=""; images_proxy=""
 RELEASES="ztd:ztd-system spire-crds:$SPIRE_NS spire:$SPIRE_NS istio-base:$ISTIO_NS istiod:$ISTIO_NS istio-cni:$ISTIO_NS zone-policy:$ISTIO_NS ztd-openbao:$MGMT"
+# The eight releases of the mesh, installed by name: a participant zone's telemetry releases
+# (otel-node, otel-gateway) need a client certificate from the demonstrator cluster and have their own
+# proof (scripts/verify-observability), as in the observability CI job.
+MESH_RELEASES=$(for r in $RELEASES; do printf '%s ' "${r%%:*}"; done)
 # The caller's own SPIFFE ID: every stand-in that runs a proxy or fetches an SVID has a service
 # account of its own, named after the pod (fixtures/stand-ins.yaml).
 SA_ID="spiffe://$TD/ns/$DATA/sa/caller"
@@ -187,22 +160,7 @@ POLICY=proxy-takes-spire-socket
 STATUS_PORT=""
 
 work=$(mktemp -d)
-# restore_capture: puts the capture validation back into the live policy when it is missing from it
-# and section 5 saved it (restore.json); a no-op otherwise, so it is safe to call more than once. A
-# policy it cannot read (other than one already uninstalled) or cannot patch is named on stderr, as
-# the capture validation may then still be lifted.
-restore_capture() {
-  local live
-  [ -s "$work/restore.json" ] || return 0
-  if ! live=$(kubectl --context "$CONTEXT" get validatingadmissionpolicy "$POLICY" -o json 2>"$work/restore.err"); then
-    grep -q NotFound "$work/restore.err" \
-      || echo "verify-mesh-identity: cannot read the admission policy $POLICY to put its capture validation back; it may still be lifted: $(head -1 "$work/restore.err")" >&2
-    return 0
-  fi
-  jq -e '[.spec.validations[].expression | contains("variables.captureDefaults")] | index(true) == null' <<<"$live" >/dev/null || return 0
-  kubectl --context "$CONTEXT" patch validatingadmissionpolicy "$POLICY" --type=json --patch-file "$work/restore.json" >/dev/null 2>"$work/restore.err" \
-    || echo "verify-mesh-identity: the capture validation of the admission policy $POLICY could not be put back; it is still lifted: $(head -1 "$work/restore.err")" >&2
-}
+PROBE_NOTES=$work/probe-notes; : >"$PROBE_NOTES"
 # keep_zone: 1 once the record of what remains passed (section 16), the CNI check included; kept: 1
 # only once that record is written to the run directory, so an interrupt or a failed write before
 # then still tears the zone down; written: 1 once both files of the evidence are written (an
@@ -264,37 +222,8 @@ failures=0
 commit=$(git rev-parse HEAD)
 dirty=false; [ -n "$(git status --porcelain)" ] && dirty=true
 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-# The default run directory is named by the run's UTC start; an existing one is never reused.
-if [ -z "${ZTD_EVIDENCE_DIR:-}" ]; then
-  base=$EVID/$(date -u -d "$started" +%Y%m%dT%H%M%SZ); EVID=$base; n=1
-  while [ -e "$EVID" ]; do EVID=$base-$n; n=$((n+1)); done
-fi
+proof_run_dir_new
 
-k() { kubectl --context "$CONTEXT" "$@"; }
-h() { helm --kube-context "$CONTEXT" "$@"; }
-say() { printf '%s\n' "$@" >> "$OUT"; }
-code() { say '' '```'; say "$@"; say '```' ''; }
-check() { # check <PASS-condition exit status> <title> <detail...>
-  local status=$1; shift; local title=$1; shift
-  if [ "$status" -eq 0 ]; then say "- PASS: $title"; else say "- **FAIL**: $title"; failures=$((failures+1)); fi
-  [ $# -gt 0 ] && say "  $*"
-  return 0
-}
-section() { say '' "## $1" ''; echo "== $1"; }
-spire_server() { k -n "$SPIRE_NS" exec spire-server-0 -c spire-server -- /opt/spire/bin/spire-server "$@"; }
-# agent_nodes: the nodes the SPIRE agent DaemonSet runs on, one per line, from its pods' spec.nodeName
-agent_nodes() { k -n "$SPIRE_NS" get pods -o json | jq -r '.items[] | select(.metadata.ownerReferences[0].name == "spire-agent") | .spec.nodeName' | sort -u; }
-# cilium_on <node>: the Cilium agent pod of that node (host network), through which the proof reads
-# the node's host; the only use of kube-system is such a read-only exec
-cilium_on() { k --request-timeout=30s -n kube-system get pod -l k8s-app=cilium --field-selector "spec.nodeName=$1" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null; }
-# host_get <node> <address> <port>: GET /metrics on <address>:<port> from the host of <node>, through
-# its Cilium agent (bash and /dev/tcp of the Cilium image, nothing installed, nothing written); the
-# raw HTTP response on stdout; the API calls are bounded too, so a stalled API server cannot hang the run
-host_get() {
-  local C; C=$(cilium_on "$1")
-  [ -n "$C" ] || return 1
-  k --request-timeout=60s -n kube-system exec "$C" -c cilium-agent -- timeout 20 bash -c 'exec 3<>"/dev/tcp/$0/$1"; printf "GET /metrics HTTP/1.0\r\nHost: %s:%s\r\n\r\n" "$0" "$1" >&3; cat <&3' "$2" "$3" 2>/dev/null
-}
 # agent_answers <node>: the check that the SPIRE agent of <node> answers on 127.0.0.1:9988 with
 # spire_agent samples
 agent_answers() {
@@ -314,43 +243,7 @@ metrics_answer() {
   [ "$code" = 200 ] && [ "$n" -gt 0 ]
   check $? "$1: the metrics endpoint answers on the server pod's port $3 (/metrics), HTTP 200 with samples of its own family $2, read from the host of its node through that node's Cilium agent" "node ${node:-unknown}, port $3, HTTP ${code:-no answer}, $n $2 samples"
 }
-# http <ns> <pod> <container> <url>: HTTP code and the first line of the body; denied(<curl exit>)
-# only when the network refused the call (7 refused, 28 timed out, 52 empty reply, 56 reset);
-# error(<exit>) for anything else (a name that does not resolve, an exec that failed, ...), which
-# a negative check does not count as a denial.
-http() {
-  local out rc
-  out=$(k -n "$1" exec "$2" -c "$3" -- curl -sS -m 15 -w '\n%{http_code}' "$4" 2>/dev/null); rc=$?
-  case $rc in
-    0) printf '%s %s' "$(tail -1 <<<"$out")" "$(head -1 <<<"$out" | cut -c1-110)";;
-    7|28|52|56) echo "denied($rc)";;
-    *) echo "error($rc)";;
-  esac
-}
-# tcp <ns> <pod> <ip> <port>: "connected" when a TCP connection is established, denied(<curl exit>)
-# when it was refused or timed out (7, 28), error(<exit>) when the probe itself failed (1: the exec
-# failed, as curl never returns 1 for http://; 6: no such name; 126, 127: no curl)
-tcp() {
-  local rc
-  k -n "$1" exec "$2" -c app -- curl -s -o /dev/null --connect-timeout 4 -m 6 "http://$3:$4/" >/dev/null 2>&1; rc=$?
-  case $rc in 7|28) echo "denied($rc)";; 1|6|126|127) echo "error($rc)";; *) echo connected;; esac
-}
 fingerprint() { openssl x509 -noout -fingerprint -sha256 -in "$1" | cut -d= -f2; }
-# denial_lines <ns> <pod>: the denial-log lines the pod's proxy has written so far (the access-log
-# provider denial-log of the istiod release, enabled for refused requests and connections by
-# zone-policy's Telemetry mesh-default), one compact JSON object per line; the proxy's own log lines
-# are not JSON objects with these keys and are dropped
-denial_lines() {
-  k -n "$1" logs "$2" -c istio-proxy 2>/dev/null | jq -cR 'fromjson? | select(type == "object" and has("source") and has("destination") and has("detail"))' 2>/dev/null
-}
-# new_denials <before-file> <ns> <pod>: the denial lines written since <before-file> was taken with
-# denial_lines (Envoy flushes its file log about once a second, so the caller waits a few seconds)
-new_denials() { denial_lines "$2" "$3" | tail -n +"$(( $(grep -c . "$1") + 1 ))"; }
-# metric <ns> <pod> <reporter>: istio_requests_total of the proxy for one reporter, summed
-metric() {
-  k -n "$1" exec "$2" -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
-    | awk -v r="reporter=\"$3\"" '/^istio_requests_total/ && index($0, r) { s += $NF } END { print s + 0 }'
-}
 # proxy_cert <ns> <pod> <out.pem>: the leaf of the certificate in use by the pod's proxy (its
 # 'default' secret), read with istioctl proxy-config secret as section 8 does; a proxy istioctl
 # cannot reach (a pod that is not Running cannot be port-forwarded to) is read through its own admin
@@ -408,25 +301,6 @@ reader_ended() {
   jq -e --arg u "$3" --arg c "$4" '.metadata.uid == $u and .metadata.deletionTimestamp != null
     and ([(.status.initContainerStatuses // [])[], (.status.containerStatuses // [])[] | select(.name == $c and .state.running)] | length == 0)' <<<"$js" >/dev/null 2>&1
 }
-# cert_uri <pem>: the SPIFFE URI SAN of a certificate
-cert_uri() { openssl x509 -noout -ext subjectAltName -in "$1" 2>/dev/null | grep -o 'URI:spiffe://[^,]*' | head -1 | sed 's/^URI://'; }
-# on_node <node> <file> <pod>...: adds to each named Pod of the manifest file, in place, a required node
-# affinity on kubernetes.io/hostname to <node>; used for the callers of the cross-node denials (section 5)
-on_node() {
-  python3 - "$@" <<'PY'
-import sys, yaml
-node, f, names = sys.argv[1], sys.argv[2], set(sys.argv[3:])
-aff = {"nodeAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": {"nodeSelectorTerms": [
-    {"matchExpressions": [{"key": "kubernetes.io/hostname", "operator": "In", "values": [node]}]}]}}}
-docs = [d for d in yaml.safe_load_all(open(f)) if d]
-for d in docs:
-    if d.get("kind") == "Pod" and d["metadata"]["name"] in names:
-        d["spec"]["affinity"] = aff
-yaml.safe_dump_all(docs, open(f, "w"), sort_keys=False)
-PY
-}
-# node_of <ns> <pod>: the node a pod is scheduled on, empty when it is not (yet)
-node_of() { k -n "$1" get pod "$2" -o jsonpath='{.spec.nodeName}' 2>/dev/null; }
 # proxy_leaf <ns> <pod> <prefix>: the proxy's workload certificate (default) and root bundle (ROOTCA),
 # read with istioctl proxy-config secret, as <prefix>-secret.json, <prefix>-leaf.pem and
 # <prefix>-root.pem in $work; the trust domains of the ROOTCA bundle on stdout
@@ -447,87 +321,6 @@ issued_by_spire() {
   local issuer; issuer=$(openssl x509 -noout -issuer -nameopt RFC2253 -in "$1" 2>/dev/null)
   [ -n "$issuer" ] && [ "${issuer#issuer=}" = "${ca_subject#subject=}" ] && openssl verify -CAfile "$work/spire-bundle.pem" "$1" >/dev/null 2>&1
 }
-# mtls_requests <ns> <pod> <reporter> <label="value">: istio_requests_total of the proxy for one reporter
-# and one more label, summed. A destination proxy labels a request it took over mutual TLS
-# connection_security_policy="mutual_tls"; a source proxy labels its requests with
-# destination_principal, the URI SAN of the certificate the receiver presented in the handshake.
-mtls_requests() {
-  k -n "$1" exec "$2" -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
-    | awk -v r="reporter=\"$3\"" -v l="$4" '/^istio_requests_total/ && index($0, r) && index($0, l) { s += $NF } END { print s + 0 }'
-}
-# routing_verdict <cilium-config data JSON> <nodes>: whether pod-to-pod traffic between nodes keeps the
-# source pod's address, and so its identity at the destination. <nodes> holds one "<node> <pod range>"
-# line per node and pod range. Cilium masquerades traffic to destinations outside
-# ipv4-native-routing-cidr: in native routing with masquerading on (enable-ipv4-masquerade or
-# enable-bpf-masquerade), a node whose pod range lies outside that range reaches a pod on another node
-# as remote-node, not as itself. Prints the status (0 pass, 1 fail) on the first line and the detail on
-# the second. An absent key is read as Cilium's default, and the record says so: routing-mode tunnel,
-# tunnel-protocol vxlan, enable-ipv4-masquerade true, enable-bpf-masquerade false. A flag is read as
-# Go reads a boolean (true/false in any case, 1/0, t/f); any other value, or a range that is not a
-# network, fails the check with that value named. A cilium-config that could not be read (the run
-# writes null for it), or one that holds no keys at all, fails the check with that reason: it is never
-# read as all defaults.
-# routing-verdict-begin
-routing_verdict() {
-  python3 - "$1" "$2" <<'PY'
-import ipaddress, json, sys
-def verdict(status, text):
-    print(status); print(text); sys.exit()
-try:
-    d = json.load(open(sys.argv[1]))
-except (OSError, ValueError):
-    d = None
-if not isinstance(d, dict):
-    verdict(1, "kube-system/cilium-config could not be read, so it cannot be shown that pod addresses are kept between nodes")
-if not d:
-    verdict(1, "kube-system/cilium-config holds no keys (Cilium writes its settings there), so it cannot be shown that pod addresses are kept between nodes")
-nodes = [l.split() for l in open(sys.argv[2]) if l.strip()]
-DEFAULTS = {"enable-ipv4-masquerade": "true", "enable-bpf-masquerade": "false"}
-def flag(k):
-    raw = d.get(k)
-    v = DEFAULTS[k] if raw is None or raw == "" else str(raw)
-    shown = f"{k}={v}" + (" (absent: Cilium's default)" if raw is None or raw == "" else "")
-    b = {"true": True, "t": True, "1": True, "false": False, "f": False, "0": False}.get(v.strip().lower())
-    return b, shown
-mode = d.get("routing-mode") or "tunnel"
-mode_text = d.get("routing-mode") or "tunnel (absent: Cilium's default)"
-masq = {k: flag(k) for k in DEFAULTS}
-flags = " ".join(shown for _, shown in masq.values())
-if mode == "tunnel":
-    proto = d.get("tunnel-protocol") or "vxlan (absent: Cilium's default)"
-    verdict(0, f"routing-mode={mode_text} tunnel-protocol={proto} {flags}: pod addresses are kept between nodes")
-if mode != "native":
-    verdict(1, f"routing-mode={mode_text} {flags}: an unknown routing mode, so it cannot be shown that pod addresses are kept between nodes")
-native = d.get("ipv4-native-routing-cidr") or ""
-head = f"routing-mode={mode_text} ipv4-native-routing-cidr={native or 'none'} {flags}"
-bad = [shown for b, shown in masq.values() if b is None]
-if bad:
-    verdict(1, f"{head}: {', '.join(bad)} is not a boolean, so it cannot be shown that masquerading is off")
-if not any(b for b, _ in masq.values()):
-    verdict(0, f"{head}: masquerading off, pod addresses are kept between nodes")
-try:
-    net = ipaddress.ip_network(native, strict=False) if native else None
-except ValueError:
-    verdict(1, f"{head}: ipv4-native-routing-cidr is not an IPv4 network, so it cannot be shown that pod addresses are kept between nodes")
-v4 = [(n[0], n[1]) for n in nodes if len(n) > 1 and ":" not in n[1]]
-if not v4:
-    verdict(1, f"{head}: no node pod range could be read, so it cannot be shown that pod addresses are kept between nodes")
-out, unread = [], []
-for n, c in v4:
-    try:
-        r = ipaddress.ip_network(c, strict=False)
-    except ValueError:
-        unread.append(f"{n} ({c})"); continue
-    if net is None or r.version != net.version or not r.subnet_of(net):
-        out.append(f"{n} ({c})")
-if unread:
-    verdict(1, f"{head}: {len(unread)} node pod range(s) are not networks, so it cannot be shown that pod addresses are kept between nodes: {', '.join(unread)}")
-if out:
-    verdict(1, f"{head}: {len(out)} of {len(v4)} node pod ranges outside ipv4-native-routing-cidr, masqueraded to the node address between nodes: {', '.join(out)}")
-verdict(0, f"{head}: all {len(v4)} node pod ranges inside ipv4-native-routing-cidr, pod addresses are kept between nodes")
-PY
-}
-# routing-verdict-end
 
 : > "$OUT"
 say "# Mesh identity evidence ($started)" ''
@@ -537,11 +330,11 @@ else
   keep_text="not set: the run tears down the zone it installs"
   [ "$KEEP" = 1 ] && keep_text="set (\`ZTD_KEEP_ZONE=$CONTEXT\`): the zone stays installed only if every check passes, otherwise the run tears down the zone it installed"
   interim=""; [[ $TD == *.trust.invalid ]] && interim=" The trust domain \`$TD\` is **interim**: the zone is re-installed with its final name under the delegated trust-framework zone once that name is confirmed, and a zone on an interim name is not acceptance evidence."
-  say "Cluster kind: **participant cluster** \`$CONTEXT\` (zone \`$ZONE_NAME\`), Cilium installed and managed by the provider, confirmed with \`ZTD_CONFIRM_CLUSTER=$CONTEXT\`. Keep opt-in: $keep_text.$interim Every IPv4 address of the cluster is replaced by \`<address>\` in this record." ''
+  say "Cluster kind: **participant cluster** \`$CONTEXT\` (zone \`$ZONE_NAME\`), Cilium installed and managed by the provider, confirmed with \`ZTD_CONFIRM_CLUSTER=$CONTEXT\`. Keep opt-in: $keep_text.$interim Every IPv4 and IPv6 address of the cluster is replaced by \`<address>\` in this record." ''
 fi
 say "Cluster context \`$CONTEXT\`, zone file \`${ZONE_VALUES#"$REPO"/}\` (trust domain \`$TD\`), installed with \`scripts/install-zone/install.sh\`: the eight releases \`ztd\`, \`spire-crds\`, \`spire\`, \`istio-base\`, \`istiod\`, \`istio-cni\`, \`zone-policy\`, \`ztd-openbao\`. Commit \`$commit\`, tree dirty: $dirty. Versions in \`environment.json\`." ''
 say "Placement: no pin. No pod the proof creates is held to istiod's node. Three placements are made on purpose: the per-node stand-ins one per node with a SPIRE agent (\`svid-on-<node>\` in \`$SPIRE_NS\`, section 6; the meshed \`mesh-on-<node>\` in \`$DATA\`, section 10), and the callers of the two cross-node refusals (\`mgmt-caller\`, \`unregistered\`) on a node other than the peer's, preferring one that is not istiod's either (section 5); the scheduler places every other pod. No release of the zone is held to a node: no pod of \`ztd-openbao\` carries a node affinity or a node selector (section 5)." ''
-say 'Probe results: an HTTP code with the first line of the body when the call went through its proxies; `denied(28)` when a raw TCP connection timed out because the policy dropped the packets; `denied(56)` when the peer reset the connection; `error(<exit>)`, which fails a negative check, for any other failure (a name that does not resolve, an exec that failed).' ''
+say 'Probe results: an HTTP code with the first line of the body when the call went through its proxies; `denied(28)` when a raw TCP connection timed out because the policy dropped the packets; `denied(56)` when the peer reset the connection; `error(<exit>)`, which fails a negative check, for any other exit code of curl (a name that does not resolve, curl that did not run as asked). The result is read from curl'"'"'s own exit code, which curl writes on its standard output, never from the exit status of `kubectl exec`; an attempt whose output carries none observed nothing and is run again, at most three attempts in all, and the check of that probe says so with what each such attempt returned; a probe that never carries one is `error(no exit code)`, which fails a negative check and is never read as a refusal.' ''
 say 'Every refusal names the layer that refused it. **Network layer**: `denied(28)` or `denied(56)`, the connection never reached a proxy (the default-deny NetworkPolicy or Cilium dropped or reset it), so no proxy logs it. **Mesh layer**: `403 RBAC: access denied`, the connection reached the destination proxy, which refused the caller'"'"'s identity under the mesh default deny of `zone-policy` and wrote one denial line with both SPIFFE IDs to its log (`kubectl logs <pod> -c istio-proxy`). **Handshake**: a caller without a SPIRE certificate is refused during the mutual TLS handshake (STRICT), before any identity is known, so no denial line names it.' ''
 
 # --------------------------------------------------------------------------------------------
@@ -590,14 +383,7 @@ say "  the Cilium DaemonSet and its ConfigMap as found: \`$cni_before\`"
 # a meshed pod's traffic to istiod and to its peers on other nodes. On a participant cluster the
 # record's addresses (the pod ranges a failure names) are masked like every other address.
 # A ConfigMap that cannot be read is written as null, which the check fails on (never as all defaults).
-if cm_json=$(k -n kube-system get cm cilium-config -o json 2>/dev/null) \
-  && jq -e '.data // {}' <<<"$cm_json" >"$work/cilium-config.json" 2>/dev/null; then :
-else echo null >"$work/cilium-config.json"; fi
-k get nodes -o json 2>/dev/null | jq -r '.items[] | .metadata.name as $n | (.spec.podCIDRs // [.spec.podCIDR // empty])[] | "\($n) \(.)"' >"$work/pod-ranges.txt" 2>/dev/null
-mapfile -t routing < <(routing_verdict "$work/cilium-config.json" "$work/pod-ranges.txt" 2>&1)
-routing_ok=0; [ "${routing[0]:-1}" = 0 ] && routing_ok=1
-[ "$routing_ok" = 1 ]
-check $? "pod-to-pod routing keeps a pod's address between nodes: no native routing with masquerading on and a node's pod range outside ipv4-native-routing-cidr (a pod on another node would reach a pod as remote-node, not as itself)" "${routing[1]:-the routing could not be read: ${routing[0]:-no output}}"
+routing_precondition
 # The inotify instance limit of every node, read through the node's own Cilium agent (one per node,
 # host /proc): the Istio CNI agent fails below 512. On kind every node shares this machine's kernel.
 inotify_detail=""; inotify_read=0; inotify_ok=1
@@ -646,16 +432,18 @@ left=$(k get crd -o name | grep -E 'spiffe\.io|istio\.io' || true)
 # --------------------------------------------------------------------------------------------
 section "2. install-order-idempotent: the zone from an empty cluster, twice"
 start=$(date +%s)
-"$INSTALL" install >"$work/install1.log" 2>&1; rc=$?
+# shellcheck disable=SC2086 # one word per release
+"$INSTALL" install $MESH_RELEASES >"$work/install1.log" 2>&1; rc=$?
 check $rc "first installer run from an empty cluster returns 0, no manual step between the releases" "$(( $(date +%s) - start ))s"
 coupling=$(grep -m1 '^pairs coupling:' "$work/install1.log")
 grep -q '^pairs coupling: [0-9][0-9]* allow rules of zone-policy match the [0-9][0-9]* declared pairs' <<<"$coupling"
 check $? "the installer's pairs coupling held before anything was installed: zone-policy renders exactly one allow rule by identity per allow-matrix row and intra-plane pair of the umbrella" "${coupling:-no verdict in the log of the installer}"
-code "$(grep -E '^(  [0-9]/8|step|zone installed)' "$work/install1.log")"
+code "$(grep -E '^(  [0-9]+/[0-9]+|step|installed)' "$work/install1.log")"
 [ $rc -ne 0 ] && code "$(tail -30 "$work/install1.log")"
 for r in $RELEASES; do h get manifest "${r%%:*}" -n "${r#*:}" >"$work/manifest-1-${r%%:*}.yaml" 2>/dev/null; done
 start=$(date +%s)
-"$INSTALL" install >"$work/install2.log" 2>&1; rc=$?
+# shellcheck disable=SC2086 # one word per release
+"$INSTALL" install $MESH_RELEASES >"$work/install2.log" 2>&1; rc=$?
 check $rc "second installer run returns 0" "$(( $(date +%s) - start ))s; $(grep -c 'deployed, revision' "$work/install2.log") releases upgraded in place"
 same=0; diffs=""
 for r in $RELEASES; do
@@ -663,7 +451,14 @@ for r in $RELEASES; do
   if [ -s "$work/manifest-1-${r%%:*}.yaml" ] && diff -q "$work/manifest-1-${r%%:*}.yaml" "$work/manifest-2-${r%%:*}.yaml" >/dev/null; then same=$((same+1)); else diffs="$diffs ${r%%:*}"; fi
 done
 [ "$same" -eq 8 ]; check $? "helm get manifest of every release is identical between the two runs, the bootstrap Job of ztd-openbao included" "$same of 8 identical${diffs:+; differ:$diffs}"
-tail -1 "$work/install2.log" | grep -q '^zone installed: every pod'; check $? "every pod in the plane and control-plane namespaces is Ready (the installer's exit condition)" "$(tail -1 "$work/install2.log")"
+# A run that names its releases leaves the rest of the zone unjudged, so the proof reads every pod itself
+# (finished Job pods aside), as the installer does for a whole zone.
+notready=$(for ns in "$MGMT" "$DATA" "$SPIRE_NS" "$ISTIO_NS"; do k -n "$ns" get pods -o json | jq -r '.items[]
+  | select(.status.phase != "Succeeded")
+  | select((.status.phase == "Failed" and ([.metadata.ownerReferences[]? | select(.kind == "Job")] | length) > 0) | not)
+  | select(([.status.conditions[]? | select(.type == "Ready" and .status == "True")] | length) == 0)
+  | "\(.metadata.namespace)/\(.metadata.name)"'; done)
+[ -z "$notready" ]; check $? "every pod in the plane and control-plane namespaces is Ready after the second run" "$(tail -1 "$work/install2.log"); not Ready: ${notready:-none}"
 code "$(h list -A -o json | jq -r '(["RELEASE","NAMESPACE","REVISION","STATUS","CHART"] | join(" ")), (.[] | [.name, .namespace, .revision, .status, .chart] | join(" "))')"
 # The secret store, the eighth release: the bootstrap Job keeps its state in the Secret it owns (only
 # the state field is read here), and the verification hook's log names each check and a hash of the
@@ -678,8 +473,8 @@ code "$bao_log"
 # proof that both of its pairs are served.
 aps=$(k get authorizationpolicy -A -o json 2>/dev/null | jq -r '.items[] | "\(.metadata.namespace)/\(.metadata.name)"' | sort)
 grep -qx "$ISTIO_NS/default-deny" <<<"$aps" && grep -qx "$MGMT/allow-ztd-openbao-bootstrap-to-server" <<<"$aps" && grep -qx "$MGMT/allow-ztd-verify-openbao-to-server" <<<"$aps" \
-  && grep -q '^step 8/8: ztd-openbao deployed' "$work/install1.log" && grep -q '^step 8/8: ztd-openbao deployed' "$work/install2.log"
-check $? "ztd-openbao installs under the mesh default deny: its --wait-for-jobs succeeded in both runs with $ISTIO_NS/default-deny in place, its bootstrap Job and verification hook admitted to the server by the release's own pairs" "$(paste -sd' ' <<<"${aps:-no AuthorizationPolicy}")"
+  && grep -q '^step 8/[0-9]*: ztd-openbao deployed' "$work/install1.log" && grep -q '^step 8/[0-9]*: ztd-openbao deployed' "$work/install2.log"
+check $? "ztd-openbao installs under the mesh default deny: its --wait-for-jobs succeeded in both runs with $ISTIO_NS/default-deny in place, its bootstrap Job and verification hook admitted to the server by the release's own pairs" "$(paste -sd' ' - <<<"${aps:-no AuthorizationPolicy}")"
 images_spire=$(k -n "$SPIRE_NS" get pods -o jsonpath='{.items[*].spec.containers[*].image} {.items[*].spec.initContainers[*].image}' | tr ' ' '\n' | grep . | sort -u | paste -sd, -)
 images_istio=$(k -n "$ISTIO_NS" get pods -o jsonpath='{.items[*].spec.containers[*].image} {.items[*].spec.initContainers[*].image}' | tr ' ' '\n' | grep . | sort -u | paste -sd, -)
 unpinned=$(tr ',' '\n' <<<"$images_spire,$images_istio" | grep -v '@sha256:[0-9a-f]\{64\}$' || true)
@@ -697,9 +492,10 @@ hooked=$(h get manifest zone-policy -n "$ISTIO_NS" | python3 -c 'import sys,yaml
 print(sum(1 for d in yaml.safe_load_all(sys.stdin) if d and d["kind"]=="ClusterSPIFFEID" and "helm.sh/hook" in (d["metadata"].get("annotations") or {})))')
 [ "$hooked" = 0 ] && k get clusterspiffeid plane-workloads >/dev/null 2>&1; check $? "the ClusterSPIFFEID is a regular resource of the release, not a hook" "ClusterSPIFFEIDs with a hook annotation: $hooked"
 
-out=$(STEP_TIMEOUT=1s "$INSTALL" install 2>&1); rc=$?
+# shellcheck disable=SC2086 # one word per release
+out=$(STEP_TIMEOUT=1s "$INSTALL" install $MESH_RELEASES 2>&1); rc=$?
 line=$(grep -m1 'FAILED' <<<"$out")
-[ $rc -ne 0 ] && grep -q 'step 1/8 FAILED: release ztd' <<<"$out" && ! grep -q 'step 2/8' <<<"$out"
+[ $rc -ne 0 ] && grep -q 'step 1/[0-9]* FAILED: release ztd' <<<"$out" && ! grep -q 'step 2/' <<<"$out"
 check $? "a release that does not reach a ready state within its timeout (here 1 s) stops the installer at that step, non-zero, naming the release" "$line"
 st=$(h status ztd -n ztd-system -o json | jq -r .info.status)
 [ "$st" = deployed ]; check $? "the failed release was rolled back by the lifecycle step" "ztd: $st, $(h history ztd -n ztd-system --max 1 -o json | jq -r '.[0].description')"
@@ -714,6 +510,10 @@ done
 code "$(for ns in "$SPIRE_NS" "$ISTIO_NS"; do k -n "$ns" get networkpolicy,ciliumnetworkpolicy -o custom-columns=NAMESPACE:.metadata.namespace,KIND:.kind,NAME:.metadata.name,OPENING:.metadata.annotations.ztd\\.facis\\.io/declared-opening --no-headers; done | sed 's/  */ /g')"
 pols() { { k -n "$1" get networkpolicy -o name; k -n "$1" get ciliumnetworkpolicy -o name; } | sed 's#.*/##' | sort | tr '\n' ' ' | sed 's/ $//'; }
 want_spire="allow-control-plane-openings allow-dns-egress allow-intra-plane allow-kube-api-egress default-deny"
+# The zone gateway's scrape of the SPIRE server's metrics, a declared opening when the zone enables it
+# (networkPolicy.observabilityScrape, docs/adr/0017-central-observability-backends.md).
+[ "$(yaml_get "$ZONE_VALUES" networkPolicy observabilityScrape enabled 2>/dev/null)" = True ] \
+  && want_spire="allow-control-plane-openings allow-dns-egress allow-intra-plane allow-kube-api-egress allow-observability-scrape-ingress default-deny"
 want_istio="allow-control-plane-openings allow-dns-egress allow-intra-plane allow-kube-api-egress allow-mesh-control-plane-ingress default-deny"
 [ "$(pols "$SPIRE_NS")" = "$want_spire" ]; check $? "$SPIRE_NS holds only the default deny, the DNS bypass, the intra-plane lane, the API lane and the entity-sourced openings (webhook, agents)" "$(pols "$SPIRE_NS")"
 [ "$(pols "$ISTIO_NS")" = "$want_istio" ]; check $? "$ISTIO_NS holds only the default deny, the DNS bypass, the intra-plane lane, the API lane, the webhook opening and the sidecars' xDS opening" "$(pols "$ISTIO_NS")"
@@ -728,14 +528,14 @@ mesh_td=$(k -n "$ISTIO_NS" get cm istio -o jsonpath='{.data.mesh}' | awk '/^trus
 
 # --------------------------------------------------------------------------------------------
 section "5. Stand-in pods"
-say 'From `scripts/verify-mesh-identity/fixtures/stand-ins.yaml`: in the data plane a meshed peer, a labelled caller with a Workload API client on the CSI socket, an unlabelled meshed pod, an unlabelled pod without proxy with a Workload API client, the matrix pair `pdp-adapter` and the cross-plane caller `data-plain`; in the management plane `tsa-policy-engine`, `openbao-standin` (a management-plane destination without a lane in the allow matrix, named apart from the real store, the release `ztd-openbao`) and `mgmt-caller`; in both a proxy-less `probe` for raw TCP probes; in the data plane also `pdp-impostor` (the labels of `pdp-adapter`, an account of its own) and `unpaired` (a registered neighbour of the peer without a pair), the callers the mesh layer refuses. Each stand-in that runs a proxy or fetches an SVID runs in a service account of its own, named after the pod (`peer`, `caller`, `unregistered`, `unregistered-svid`, `pdp-adapter`, `data-plain`, `tsa-policy-engine`, `openbao-standin`, `mgmt-caller`, `pdp-impostor`, `unpaired`), so its SPIFFE ID is `spiffe://<trust domain>/ns/<namespace>/sa/<pod>` and no two share one; the two `probe` pods hold no identity and run in the default account of their namespace. Every object of the file carries the label `app.kubernetes.io/part-of: verify-mesh-identity`.' ''
+say 'From `scripts/verify-mesh-identity/fixtures/stand-ins.yaml`: in the data plane a meshed peer, a labelled caller with a Workload API client on the CSI socket, an unlabelled meshed pod, an unlabelled pod without proxy with a Workload API client, the matrix pair `ztd-policy-evaluator` and the cross-plane caller `data-plain`; in the management plane `tsa-policy-engine`, `openbao-standin` (a management-plane destination without a lane in the allow matrix, named apart from the real store, the release `ztd-openbao`) and `mgmt-caller`; in both a proxy-less `probe` for raw TCP probes; in the data plane also `pdp-impostor` (the labels of `ztd-policy-evaluator`, an account of its own) and `unpaired` (a registered neighbour of the peer without a pair), the callers the mesh layer refuses. Each stand-in that runs a proxy or fetches an SVID runs in a service account of its own, named after the pod (`peer`, `caller`, `unregistered`, `unregistered-svid`, `ztd-policy-evaluator`, `data-plain`, `tsa-policy-engine`, `openbao-standin`, `mgmt-caller`, `pdp-impostor`, `unpaired`), so its SPIFFE ID is `spiffe://<trust domain>/ns/<namespace>/sa/<pod>` and no two share one; the two `probe` pods hold no identity and run in the default account of their namespace. Every object of the file carries the label `app.kubernetes.io/part-of: verify-mesh-identity`.' ''
 sed -e "s/__DATA__/$DATA/g" -e "s/__MGMT__/$MGMT/g" fixtures/stand-ins.yaml >"$work/stand-ins.yaml"
 # The release ztd-openbao is held to no node, on every cluster: no pod of it (the server, the
 # bootstrap Job's, the verification Job's) carries a node affinity or a node selector, and the
 # scheduler placed each. The server pod must be among them, so the check cannot pass on no pod.
 bao_pods=$(k -n "$MGMT" get pods -o json | jq -r '.items[] | select((.metadata.labels["app.kubernetes.io/name"] // "") as $n | ["openbao","ztd-openbao-bootstrap","ztd-verify-openbao"] | index($n)) | "\(.metadata.name)=\(.spec.nodeName // "none")\(if (.spec.affinity.nodeAffinity // null) != null or ((.spec.nodeSelector // {}) | length) > 0 then "(held)" else "" end)"')
 bao_held=$(grep -F '(held)' <<<"$bao_pods" || true)
-grep -q '^ztd-openbao-0=' <<<"$bao_pods" && [ -z "$bao_held" ]; check $? "ztd-openbao: no pod of the release carries a node affinity or a node selector (the server and its job pods, placed by the scheduler)" "$(paste -sd' ' <<<"${bao_pods:-no pod}")"
+grep -q '^ztd-openbao-0=' <<<"$bao_pods" && [ -z "$bao_held" ]; check $? "ztd-openbao: no pod of the release carries a node affinity or a node selector (the server and its job pods, placed by the scheduler)" "$(paste -sd' ' - <<<"${bao_pods:-no pod}")"
 # The stand-ins that opt out of injection go apart: the capture rule refuses them (below).
 # Their refusal is asked with a server dry-run create of a copy under other names (suffix
 # -capture-check): a create of a name that exists would still reach admission, but kubectl apply of
@@ -769,7 +569,8 @@ say "In \`$SPIRE_NS\`, from \`scripts/verify-mesh-identity/fixtures/svid-on-node
 say "In \`$DATA\`, from \`scripts/verify-mesh-identity/fixtures/mesh-on-node.yaml\`: one meshed stand-in per node with a SPIRE agent, \`mesh-on-<node>\` with its Service and its own service account \`mesh-on-<node>\` (so each node's stand-in has its own SPIFFE ID), the identity label, each placed on its node by a required node affinity; each serves HTTP and calls the next node's (section 10)." ''
 # The proof's own pairs (fixtures/mesh-pairs.yaml), applied before any stand-in exists or is called:
 # caller -> peer, and each node's mesh-on-<node> to the next node's in the ring of section 10 (nodes in
-# name order). The matrix lane pdp-adapter -> tsa-policy-engine is the zone's own rule (zone-policy).
+# name order). The matrix lane ztd-policy-evaluator -> tsa-policy-engine is the zone's own rule (zone-policy).
+# shellcheck disable=SC2086  # one argument per node
 python3 - fixtures/mesh-pairs.yaml "$work/mesh-pairs.yaml" "$DATA" "$TD" $SVID_NODES <<'PY'
 import sys, yaml
 src, out, data, td, nodes = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
@@ -820,36 +621,16 @@ proxyless_refused() {
   [ "$(grep -c "ValidatingAdmissionPolicy '$POLICY'.*denied request: capture rule" "$work/proxyless.out")" = 3 ]
 }
 # proxyless_admitted: status 0 when the API server admits all three (the dry run returns 0)
+# shellcheck disable=SC2317  # called by capture_lift_create
 proxyless_admitted() { k create --dry-run=server -f "$work/stand-ins-proxyless-check.yaml" >"$work/proxyless.out" 2>&1; }
 proxyless_refused
 n=$(grep -c "ValidatingAdmissionPolicy '$POLICY'.*denied request: capture rule" "$work/proxyless.out")
 [ "$n" = 3 ]; check $? "as written, each of the three proxy-less stand-ins is refused by the capture rule of $POLICY" "$n of 3 refused: $(grep -m1 -o 'denied request: .*' "$work/proxyless.out" | cut -c1-160)"
-k get validatingadmissionpolicy "$POLICY" -o json >"$work/policy.json"
-idx=$(jq '[.spec.validations[].expression | contains("variables.captureDefaults")] | index(true)' "$work/policy.json")
-jq -c --argjson i "${idx:-null}" '[{op: "test", path: "/spec/validations/\($i)", value: .spec.validations[$i]}, {op: "remove", path: "/spec/validations/\($i)"}]' "$work/policy.json" >"$work/lift.json" 2>/dev/null
-jq -c --argjson i "${idx:-null}" '[{op: "add", path: "/spec/validations/\($i)", value: .spec.validations[$i]}]' "$work/policy.json" >"$work/restore.json" 2>/dev/null
-rc_create=1; held=0
-# Each API server replica takes up a policy change on its own (a provider's control plane runs more
-# than one), so one admitted dry run does not mean the next request is admitted: the create is
-# retried while the capture rule still refuses it (any other error ends the retries), and after the
-# restore the refusal must hold five times in a row, a second apart, which the check requires. The
-# lift lasts at most about 45 s: up to 20 dry runs a second apart, then up to 10 creates 2 s apart.
-if [ "${idx:-null}" != null ] && k patch validatingadmissionpolicy "$POLICY" --type=json --patch-file "$work/lift.json" >/dev/null 2>&1; then
-  for _ in $(seq 20); do proxyless_admitted && break; sleep 1; done
-  for _ in $(seq 10); do
-    k apply -f "$work/stand-ins-proxyless.yaml" >/dev/null 2>"$work/proxyless-create.err"; rc_create=$?
-    [ $rc_create -eq 0 ] && break
-    grep -q 'denied request: capture rule' "$work/proxyless-create.err" || break
-    sleep 2
-  done
-  [ $rc_create -eq 0 ] || cat "$work/proxyless-create.err" >&2
-  restore_capture
-  for _ in $(seq 60); do if proxyless_refused; then held=$((held+1)); [ $held -ge 5 ] && break; else held=0; fi; sleep 1; done
-fi
-check $rc_create "with the capture validation (index ${idx:-none}) lifted, the three proxy-less stand-ins are created"
+capture_lift_create "$work/stand-ins-proxyless.yaml" proxyless_refused proxyless_admitted
+check $rc_create "with the capture validation (index ${idx:-none}) lifted, the three proxy-less stand-ins are created" ${lift_reason:+"$lift_reason"}
 diff <(jq -S .spec "$work/policy.json") <(k get validatingadmissionpolicy "$POLICY" -o json | jq -S .spec) >/dev/null && [ "$held" -ge 5 ]
 check $? "the policy is put back unchanged (its spec equals the one read before the lift) and refuses the three again, five times in a row a second apart (each API server replica takes up the change on its own)" "$(k get validatingadmissionpolicy "$POLICY" -o json | jq '.spec.validations | length') validations in force; refusals held $held of 5 in a row"
-k -n "$DATA" wait --for=condition=Ready pod/peer pod/caller pod/unregistered-svid pod/probe pod/pdp-adapter pod/data-plain pod/pdp-impostor pod/unpaired --timeout=240s >/dev/null 2>&1; check $? "the labelled data-plane stand-ins are Ready"
+k -n "$DATA" wait --for=condition=Ready pod/peer pod/caller pod/unregistered-svid pod/probe pod/ztd-policy-evaluator pod/data-plain pod/pdp-impostor pod/unpaired --timeout=240s >/dev/null 2>&1; check $? "the labelled data-plane stand-ins are Ready"
 k -n "$MGMT" wait --for=condition=Ready pod/tsa-policy-engine pod/openbao-standin pod/mgmt-caller pod/probe --timeout=240s >/dev/null 2>&1; check $? "the management-plane stand-ins are Ready"
 # The per-node stand-ins are counted in section 6, node by node.
 [ ${#svid_pods[@]} -gt 0 ] && k -n "$SPIRE_NS" wait --for=condition=Ready "${svid_pods[@]}" --timeout=240s >/dev/null 2>&1
@@ -884,7 +665,7 @@ out=$(k -n "$DATA" exec unregistered-svid -c svid -- /opt/spire/bin/spire-agent 
 [ $rc -ne 0 ]; check $? "an unlabelled pod's fetch over the mounted socket returns no SVID" "$(grep -v 'command terminated' <<<"$out" | tail -1)"
 say '' "The \`caller\` above runs on one node, the scheduler's choice. Every node with a SPIRE agent, the \`caller\`'s included, is asked too, by the per-node stand-ins of section 5 (\`svid-on-<node>\`, the \`caller\`'s \`svid\` container alone, service account \`stand-in\`, the identity label). They are unmeshed and in \`$SPIRE_NS\` because that is the plane namespace without the injection label on every cluster the proof accepts, so they need no proxy and no opt-out; the fetch is a read over a Unix socket to the agent of the pod's own node and needs no lane. The meshed stand-ins of every node are shown in section 10. They are placed one per node by their own node affinity, so the SVID is shown on every node a workload can run on:" ''
 SVID_NODE_ID="spiffe://$TD/ns/$SPIRE_NS/sa/stand-in"
-svid_n=$(wc -w <<<"$SVID_NODES"); svid_ready=0; svid_state=""
+svid_n=$(($(wc -w <<<"$SVID_NODES"))); svid_ready=0; svid_state=""
 for NODE in $SVID_NODES; do
   s=$(k -n "$SPIRE_NS" get pod "svid-on-$NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)
   [ "$s" = True ] && svid_ready=$((svid_ready+1))
@@ -976,7 +757,7 @@ capture_refused capture-mode-none --annotations=sidecar.istio.io/interceptionMod
 check $? "capture-at-injector-defaults: a pod that switches the capture off (sidecar.istio.io/interceptionMode: NONE) is refused at admission" "$(refusal)"
 capture_refused capture-status-port --annotations=status.sidecar.istio.io/port=8080
 check $? "capture-at-injector-defaults: a pod that moves the status port onto an application port (status.sidecar.istio.io/port: \"8080\"), naming no excluded port itself, is refused at admission" "$(refusal)"
-capture_refused capture-proxy-config "--annotations=proxy.istio.io/config=discoveryAddress: pdp-adapter.$DATA.svc:15012"
+capture_refused capture-proxy-config "--annotations=proxy.istio.io/config=discoveryAddress: ztd-policy-evaluator.$DATA.svc:15012"
 check $? "capture-at-injector-defaults: a pod that overrides its proxy's configuration (proxy.istio.io/config with a discoveryAddress in the plane) is refused at admission" "$(refusal)"
 capture_refused capture-opt-out --labels=sidecar.istio.io/inject=false
 check $? "capture-at-injector-defaults: a pod that opts out of injection (label sidecar.istio.io/inject: \"false\"), and would run without a proxy, is refused at admission" "$(refusal)"
@@ -1071,7 +852,7 @@ out=$(k -n "$DATA" annotate pod probe traffic.sidecar.istio.io/excludeInboundPor
 [ $rc -ne 0 ] && grep -q "ValidatingAdmissionPolicy '$POLICY'" <<<"$out" && grep -q 'denied request: capture rule' <<<"$out"
 check $? "capture-at-injector-defaults: an update that adds an excluded port to the same running pod is refused" "$(refusal)"
 out=$(k -n "$DATA" patch pod probe --subresource=status --type=merge \
-  -p "{\"metadata\":{\"annotations\":{\"proxy.istio.io/config\":\"discoveryAddress: pdp-adapter.$DATA.svc:15012\"}}}" --dry-run=server 2>&1); rc=$?
+  -p "{\"metadata\":{\"annotations\":{\"proxy.istio.io/config\":\"discoveryAddress: ztd-policy-evaluator.$DATA.svc:15012\"}}}" --dry-run=server 2>&1); rc=$?
 [ $rc -ne 0 ] && grep -q "ValidatingAdmissionPolicy '$POLICY'" <<<"$out" && grep -q 'denied request: capture rule' <<<"$out"
 check $? "capture-at-injector-defaults: the same annotation change through the pods/status subresource (proxy.istio.io/config added by a status update) is refused: the policy also matches status updates" "$(refusal)"
 out=$(k -n "$DATA" patch pod peer --subresource=status --type=strategic \
@@ -1166,10 +947,33 @@ from=$(node_of "$DATA" unregistered); to=$(node_of "$DATA" peer)
 case $r in denied*) [ -n "$from" ] && [ -n "$to" ] && [ "$from" != "$to" ];; *) false;; esac
 check $? "a call from its network namespace, on another node than the peer's, to the meshed peer is refused in the handshake: the peer accepts mTLS only (STRICT)" "unregistered on ${from:-no node} → peer on ${to:-no node}: $r"
 sleep 3
-hs=$(new_denials "$work/peer-denials-9" "$DATA" peer | jq -r 'select((.source // "") | contains("/sa/unregistered")) | .source')
+new_denials "$work/peer-denials-9" "$DATA" peer >"$work/peer-denials-9-new"
+hs=$(jq -r 'select((.source // "") | contains("/sa/unregistered")) | .source' "$work/peer-denials-9-new")
 [ -z "$hs" ]; check $? "the handshake refusal is the handshake's, not the authorization layer's: the caller presented no identity, so the peer's proxy wrote no denial line naming it" "denial lines naming unregistered: ${hs:-none}"
+# plain_refusal <file of new denial lines> <pod>: the first line the listener wrote for a connection
+# without mutual TLS from that pod's address: no source identity, detail filter_chain_not_found (no
+# filter chain of the STRICT listener takes plain text), which zone-policy's Telemetry logs too
+plain_refusal() {
+  local ip; ip=$(k -n "$DATA" get pod "$2" -o jsonpath='{.status.podIP}' 2>/dev/null)
+  [ -n "$ip" ] && jq -c --arg a "$ip" 'select((.source // "") == "" and .address == $a and .detail == "filter_chain_not_found")' "$1" | head -1
+}
+line=$(plain_refusal "$work/peer-denials-9-new" unregistered)
+[ -n "$line" ]; check $? "the peer's proxy logged the refused connection of the unlabelled pod: a line without a source identity, from that pod's address, detail filter_chain_not_found" "${line:-no such line; new denial lines: $(paste -sd' ' "$work/peer-denials-9-new" | cut -c1-300)}"
+say '' '### out-of-mesh-call-blocked-and-logged' ''
+say "The same call, \`http://peer.$DATA.svc:8080/hostname\`, from two workloads of the same namespace, so the network layer admits both (\`allow-intra-plane\`): the proxy-less stand-in \`probe\` (section 5), a workload outside the mesh with no proxy and no identity, and the labelled, meshed \`caller\`. The peer's listener accepts mutual TLS only, so the first is closed before any request is read, and the peer's proxy writes one line of its denial log for it, without a source identity and with the caller's address; the second is served (and counted as mutual TLS in section 10)." ''
+denial_lines "$DATA" peer >"$work/peer-denials-9"
+r=$(http "$DATA" probe app "http://peer.$DATA.svc:8080/hostname")
+case $r in denied*) true;; *) false;; esac
+check $? "the call of the proxy-less pod probe, a workload outside the mesh, to the meshed peer is refused: the peer accepts mTLS only (STRICT)" "probe → peer: $r"
+sleep 3
+new_denials "$work/peer-denials-9" "$DATA" peer >"$work/peer-denials-9-new"
+line=$(plain_refusal "$work/peer-denials-9-new" probe)
+[ -n "$line" ]; check $? "the peer's proxy logged the refused out-of-mesh call: a line without a source identity, from the proxy-less pod's address, detail filter_chain_not_found" "${line:-no such line; new denial lines: $(paste -sd' ' "$work/peer-denials-9-new" | cut -c1-300)}"
 r=$(http "$DATA" caller app "http://peer.$DATA.svc:8080/hostname")
 [ "${r%% *}" = 200 ]; check $? "the labelled pod's call to the same peer succeeds" "→ $r"
+sleep 3
+served=$(new_denials "$work/peer-denials-9" "$DATA" peer | jq -c --arg s "$SA_ID" 'select(.source == $s)')
+[ -z "$served" ]; check $? "the labelled pod's served call left no line in the peer's denial log" "denial lines naming caller: ${served:-none}"
 
 # --------------------------------------------------------------------------------------------
 section "10. traffic-through-the-proxies"
@@ -1177,6 +981,40 @@ src0=$(metric "$DATA" caller source); dst0=$(metric "$DATA" peer destination)
 xfcc=$(k -n "$DATA" exec caller -c app -- curl -sS -m 15 "http://peer.$DATA.svc:8080/header?key=X-Forwarded-Client-Cert" 2>&1)
 xfcc_id=$(grep -o 'URI=[^;,]*' <<<"$xfcc" | head -1 | sed 's/^URI=//')
 [ "$xfcc_id" = "$SA_ID" ]; check $? "the peer sees the caller's own SPIFFE identity in X-Forwarded-Client-Cert ($SA_ID, the caller's own service account; any other ID fails)" "$xfcc"
+# xfcc-sanitized: the guard and the token store take their caller from this header, so a caller must not
+# be able to write it. A forged element naming another identity must be replaced by the peer's proxy
+# (SANITIZE_SET, mesh-wide: zone-policy's EnvoyFilter xfcc-sanitize-set), not forwarded next to the real one.
+forged="By=spiffe://$TD/ns/$DATA/sa/peer;URI=spiffe://$TD/ns/$MGMT/sa/forged-caller"
+xfcc=$(k -n "$DATA" exec caller -c app -- curl -sS -m 15 -H "X-Forwarded-Client-Cert: $forged" "http://peer.$DATA.svc:8080/header?key=X-Forwarded-Client-Cert" 2>&1)
+[ "$(grep -o 'URI=[^;,]*' <<<"$xfcc" | sort -u)" = "URI=$SA_ID" ] && ! grep -q forged-caller <<<"$xfcc"
+check $? "xfcc-sanitized: a forged X-Forwarded-Client-Cert sent by the caller (URI=spiffe://$TD/ns/$MGMT/sa/forged-caller) is replaced by the peer's proxy: the peer sees only the caller's own SPIFFE ID ($SA_ID)" "$xfcc"
+# guard-admitted: the guard chart's pods (deployment/helm/guard, its CI values), created in the data
+# plane as a server-side dry run: injected, and admitted by proxy-takes-spire-socket with a proxy
+# whose PROXY_CONFIG is {} and no proxy.istio.io/config (XFCC sanitization comes from the mesh, above).
+h template ztd-guard "$REPO/deployment/helm/guard" -n "$DATA" -f "$REPO/deployment/helm/guard/ci/values.yaml" >"$work/guard.yaml" 2>&1
+guard_pods=$(python3 - "$work/guard.yaml" "$work/guard-pod-" <<'PY'
+import sys, yaml
+for d in yaml.safe_load_all(open(sys.argv[1])):
+    if d and d.get("kind") == "Deployment":
+        t = d["spec"]["template"]
+        pod = {"apiVersion": "v1", "kind": "Pod", "metadata": dict(t["metadata"], name=d["metadata"]["name"] + "-admission"), "spec": t["spec"]}
+        yaml.safe_dump(pod, open(sys.argv[2] + d["metadata"]["name"] + ".yaml", "w"))
+        print(d["metadata"]["name"], t["spec"].get("serviceAccountName") or "default")
+PY
+)
+[ -n "$guard_pods" ]; check $? "guard-admitted: the guard chart renders its Deployments" "$(head -3 "$work/guard.yaml")"
+while read -r gd gsa; do
+  [ -n "$gd" ] || continue
+  made_sa=
+  k -n "$DATA" get sa "$gsa" >/dev/null 2>&1 || { k -n "$DATA" create sa "$gsa" >/dev/null && made_sa=1; }
+  out=$(k -n "$DATA" create --dry-run=server -o json -f "$work/guard-pod-$gd.yaml" 2>&1); rc=$?
+  [ -z "$made_sa" ] || k -n "$DATA" delete sa "$gsa" --wait=false >/dev/null 2>&1
+  verdict=$( [ $rc -eq 0 ] && jq -r '[ (.metadata.annotations["proxy.istio.io/config"] // "none"),
+      ([(.spec.initContainers // []) + .spec.containers | .[] | select(.name == "istio-proxy") | .env[]? | select(.name == "PROXY_CONFIG") | .value | gsub("\\s"; "")] | join(",")) ] | join(" ")' <<<"$out" 2>/dev/null)
+  [ $rc -eq 0 ] && [ "$verdict" = "none {}" ]
+  check $? "guard-admitted: the guard chart's $gd pod is injected and admitted in $DATA by proxy-takes-spire-socket, its proxy with PROXY_CONFIG {} and no proxy.istio.io/config" "${verdict:-$(tail -2 <<<"$out")}"
+done <<<"$guard_pods"
+rm -f "$work"/guard.yaml "$work"/guard-pod-*
 sleep 3
 src1=$(metric "$DATA" caller source); dst1=$(metric "$DATA" peer destination)
 [ "$src1" -gt "$src0" ] && [ "$dst1" -gt "$dst0" ]; check $? "both proxies counted the request (istio_requests_total)" "caller (reporter=source) $src0 → $src1, peer (reporter=destination) $dst0 → $dst1"
@@ -1185,7 +1023,7 @@ check $? "the peer's proxy records the requests as mutual_tls"
 say '' '### mesh-on-every-node' ''
 say "One meshed stand-in per node with a SPIRE agent (\`mesh-on-<node>\`, section 5), one check per node: placed on its node, Ready (so its native-sidecar proxy is ready), and the workload certificate its proxy holds is issued by the SPIRE CA with that stand-in's own SPIFFE ID (\`spiffe://$TD/ns/$DATA/sa/mesh-on-<node>\`, one service account per node), read with \`istioctl proxy-config secret\` and checked as in \`mesh-identity-issued-by-spire\` (section 8)." ''
 MESH_NODES=$SVID_NODES
-mesh_n=$(wc -w <<<"$MESH_NODES")
+mesh_n=$(($(wc -w <<<"$MESH_NODES")))
 # mesh_id <node>: the SPIFFE ID of the meshed stand-in of <node>, from its own service account
 mesh_id() { echo "spiffe://$TD/ns/$DATA/sa/mesh-on-$1"; }
 for NODE in $MESH_NODES; do
@@ -1218,10 +1056,10 @@ else
   done
 fi
 say '' '### stand-in-identities' ''
-say "Each meshed stand-in of \`fixtures/stand-ins.yaml\` runs in a service account of its own, named after the pod, so that the stand-ins of a lane of the allow matrix and those refused on it are told apart by identity, not only by label. One check per stand-in: the workload certificate its proxy holds, read with \`istioctl proxy-config secret\` and checked as in \`mesh-identity-issued-by-spire\` (section 8), carries \`spiffe://$TD/ns/<namespace>/sa/<pod>\` and is issued by the SPIRE CA. Then the lane \`pdp-adapter-to-tsa\`: its caller \`pdp-adapter\` and the refused caller \`data-plain\` carry different SPIFFE IDs, and so do the management-plane stand-ins \`tsa-policy-engine\` (the lane's receiver), \`openbao-standin\` (a destination without a lane) and \`mgmt-caller\` (refused toward the data plane), one from another. An ID that is missing counts as no ID, never as a different one." ''
+say "Each meshed stand-in of \`fixtures/stand-ins.yaml\` runs in a service account of its own, named after the pod, so that the stand-ins of a lane of the allow matrix and those refused on it are told apart by identity, not only by label. One check per stand-in: the workload certificate its proxy holds, read with \`istioctl proxy-config secret\` and checked as in \`mesh-identity-issued-by-spire\` (section 8), carries \`spiffe://$TD/ns/<namespace>/sa/<pod>\` and is issued by the SPIRE CA. Then the lane \`pdp-adapter-to-tsa\`: its caller \`ztd-policy-evaluator\` and the refused caller \`data-plain\` carry different SPIFFE IDs, and so do the management-plane stand-ins \`tsa-policy-engine\` (the lane's receiver), \`openbao-standin\` (a destination without a lane) and \`mgmt-caller\` (refused toward the data plane), one from another. An ID that is missing counts as no ID, never as a different one." ''
 # The SPIFFE ID read from each stand-in's proxy certificate, by <namespace>/<pod>
 declare -A standin_id=()
-for sp in "$DATA/peer" "$DATA/caller" "$DATA/pdp-adapter" "$DATA/data-plain" "$DATA/pdp-impostor" "$DATA/unpaired" "$MGMT/tsa-policy-engine" "$MGMT/openbao-standin" "$MGMT/mgmt-caller"; do
+for sp in "$DATA/peer" "$DATA/caller" "$DATA/ztd-policy-evaluator" "$DATA/data-plain" "$DATA/pdp-impostor" "$DATA/unpaired" "$MGMT/tsa-policy-engine" "$MGMT/openbao-standin" "$MGMT/mgmt-caller"; do
   ns=${sp%%/*}; pod=${sp#*/}; want="spiffe://$TD/ns/$ns/sa/$pod"
   proxy_leaf "$ns" "$pod" "standin-$ns-$pod" >/dev/null
   uri=$(cert_uri "$work/standin-$ns-$pod-leaf.pem")
@@ -1230,12 +1068,12 @@ for sp in "$DATA/peer" "$DATA/caller" "$DATA/pdp-adapter" "$DATA/data-plain" "$D
   [ "$uri" = "$want" ] && issued_by_spire "$work/standin-$ns-$pod-leaf.pem"
   check $? "$pod ($ns): its proxy's certificate carries its own SPIFFE ID $want, from its own service account, and is issued by the SPIRE CA" "${uri:-no certificate}, ${iss:-no issuer}"
 done
-id_pdp=${standin_id[$DATA/pdp-adapter]}; id_plain=${standin_id[$DATA/data-plain]}; id_imp=${standin_id[$DATA/pdp-impostor]}
+id_pdp=${standin_id[$DATA/ztd-policy-evaluator]}; id_plain=${standin_id[$DATA/data-plain]}; id_imp=${standin_id[$DATA/pdp-impostor]}
 [ -n "$id_pdp" ] && [ -n "$id_plain" ] && [ -n "$id_imp" ] && [ "$id_pdp" != "$id_plain" ] && [ "$id_pdp" != "$id_imp" ] && [ "$id_plain" != "$id_imp" ]
-check $? "lane pdp-adapter-to-tsa: the lane's caller pdp-adapter, the refused caller data-plain and the impostor pdp-impostor (the lane's pod labels) carry three different SPIFFE IDs" "pdp-adapter ${id_pdp:-no ID}, data-plain ${id_plain:-no ID}, pdp-impostor ${id_imp:-no ID}"
+check $? "lane pdp-adapter-to-tsa: the lane's caller ztd-policy-evaluator, the refused caller data-plain and the impostor pdp-impostor (the lane's pod labels) carry three different SPIFFE IDs" "ztd-policy-evaluator ${id_pdp:-no ID}, data-plain ${id_plain:-no ID}, pdp-impostor ${id_imp:-no ID}"
 mgmt_ids=("${standin_id[$MGMT/tsa-policy-engine]}" "${standin_id[$MGMT/openbao-standin]}" "${standin_id[$MGMT/mgmt-caller]}")
 n_set=0; for i in "${mgmt_ids[@]}"; do [ -n "$i" ] && n_set=$((n_set+1)); done
-[ "$n_set" = 3 ] && [ "$(printf '%s\n' "${mgmt_ids[@]}" | sort -u | wc -l)" = 3 ]
+[ "$n_set" = 3 ] && [ "$(printf '%s\n' "${mgmt_ids[@]}" | sort -u | wc -l)" -eq 3 ]
 check $? "the management-plane stand-ins tsa-policy-engine, openbao-standin and mgmt-caller carry three different SPIFFE IDs" "tsa-policy-engine ${mgmt_ids[0]:-no ID}, openbao-standin ${mgmt_ids[1]:-no ID}, mgmt-caller ${mgmt_ids[2]:-no ID}"
 rm -f "$work"/standin-*
 
@@ -1253,10 +1091,10 @@ case $r in denied*) true;; *) false;; esac; check $? "data-plane pod → tsa-pol
 sleep 3
 plain=$(new_denials "$work/tsa-denials-plain" "$MGMT" tsa-policy-engine | jq -r 'select((.source // "") | endswith("/sa/data-plain")) | .source')
 [ -z "$plain" ]; check $? "data-plain → tsa-policy-engine is a network-layer denial without a mesh log: tsa-policy-engine's proxy wrote no denial line naming data-plain (the connection never reached it)" "denial lines naming data-plain: ${plain:-none}"
-r=$(http "$DATA" pdp-adapter app "http://tsa-policy-engine.$MGMT.svc:8080/hostname")
-[ "${r%% *}" = 200 ]; check $? "pdp-adapter → tsa-policy-engine: ALLOWED at both layers (matrix lane pdp-adapter-to-tsa: its NetworkPolicy pair and its mesh rule allow-pdp-adapter-to-tsa admitting pdp-adapter's SPIFFE ID), through the proxies" "→ $r"
-r=$(http "$DATA" pdp-adapter app "http://openbao-standin.$MGMT.svc:8080/hostname")
-case $r in denied*) true;; *) false;; esac; check $? "pdp-adapter → openbao-standin: DENIED at the network layer (a lane is one pair, not a licence)" "→ $r"
+r=$(http "$DATA" ztd-policy-evaluator app "http://tsa-policy-engine.$MGMT.svc:8080/hostname")
+[ "${r%% *}" = 200 ]; check $? "ztd-policy-evaluator → tsa-policy-engine: ALLOWED at both layers (matrix lane pdp-adapter-to-tsa: its NetworkPolicy pair and its mesh rule allow-pdp-adapter-to-tsa admitting ztd-policy-evaluator's SPIFFE ID), through the proxies" "→ $r"
+r=$(http "$DATA" ztd-policy-evaluator app "http://openbao-standin.$MGMT.svc:8080/hostname")
+case $r in denied*) true;; *) false;; esac; check $? "ztd-policy-evaluator → openbao-standin: DENIED at the network layer (a lane is one pair, not a licence)" "→ $r"
 r=$(http "$MGMT" mgmt-caller app "http://peer.$DATA.svc:8080/hostname")
 from=$(node_of "$MGMT" mgmt-caller); to=$(node_of "$DATA" peer)
 case $r in denied*) [ -n "$from" ] && [ -n "$to" ] && [ "$from" != "$to" ];; *) false;; esac
@@ -1273,15 +1111,15 @@ denial_lines "$MGMT" tsa-policy-engine >"$work/tsa-denials-0"
 r=$(http "$DATA" pdp-impostor app "http://tsa-policy-engine.$MGMT.svc:8080/hostname")
 [ "$r" = "403 RBAC: access denied" ]
 check $? "pdp-impostor → tsa-policy-engine: the network layer admits it (the lane's pod labels) and the mesh layer refuses it (an identity the lane's rule does not name): 403 RBAC: access denied from the destination's proxy" "→ $r"
-r=$(http "$DATA" pdp-adapter app "http://tsa-policy-engine.$MGMT.svc:8080/hostname")
-[ "${r%% *}" = 200 ]; check $? "pdp-adapter → tsa-policy-engine, the lane's genuine caller, is still served" "→ $r"
+r=$(http "$DATA" ztd-policy-evaluator app "http://tsa-policy-engine.$MGMT.svc:8080/hostname")
+[ "${r%% *}" = 200 ]; check $? "ztd-policy-evaluator → tsa-policy-engine, the lane's genuine caller, is still served" "→ $r"
 sleep 3
 new_denials "$work/tsa-denials-0" "$MGMT" tsa-policy-engine >"$work/tsa-denials-new"
 line=$(denial_for "$work/tsa-denials-new" pdp-impostor "$MGMT" tsa-policy-engine)
 [ "$(grep -c . <<<"$line")" = 1 ]
 check $? "tsa-policy-engine's proxy logged the impostor's refusal as one JSON line with both identities: source spiffe://$TD/ns/$DATA/sa/pdp-impostor, destination spiffe://$TD/ns/$MGMT/sa/tsa-policy-engine, detail rbac_access_denied" "${line:-no such line; new denial lines: $(paste -sd' ' "$work/tsa-denials-new" | cut -c1-300)}"
-served=$(jq -r --arg s "spiffe://$TD/ns/$DATA/sa/pdp-adapter" 'select(.source == $s) | .detail' "$work/tsa-denials-new")
-[ -z "$served" ]; check $? "the served request of pdp-adapter left no denial line" "denial lines naming pdp-adapter: ${served:-none}"
+served=$(jq -r --arg s "spiffe://$TD/ns/$DATA/sa/ztd-policy-evaluator" 'select(.source == $s) | .detail' "$work/tsa-denials-new")
+[ -z "$served" ]; check $? "the served request of ztd-policy-evaluator left no denial line" "denial lines naming ztd-policy-evaluator: ${served:-none}"
 denial_lines "$DATA" peer >"$work/peer-denials-0"
 r=$(http "$DATA" unpaired app "http://peer.$DATA.svc:8080/hostname")
 [ "$r" = "403 RBAC: access denied" ]
@@ -1314,8 +1152,8 @@ left=$(cilium_l7_cleanup "$CONTEXT" "$DATA")
 # --------------------------------------------------------------------------------------------
 section "12. control-planes-under-default-deny"
 istioctl --context "$CONTEXT" proxy-status -o json >"$work/ps.json" 2>/dev/null
-unsynced=$(jq -r --arg ns "$DATA" '.resources[] | select(.node.metadata.NAMESPACE == $ns and (.node.id | test("^(caller|peer|pdp-adapter|data-plain)\\."))) | . as $r | .genericXdsConfigs[] | select(.configStatus != "SYNCED") | "\($r.node.id) \(.typeUrl) \(.configStatus)"' "$work/ps.json")
-synced=$(jq -r --arg ns "$DATA" '[.resources[] | select(.node.metadata.NAMESPACE == $ns and (.node.id | test("^(caller|peer|pdp-adapter|data-plain)\\.")))] | length' "$work/ps.json")
+unsynced=$(jq -r --arg ns "$DATA" '.resources[] | select(.node.metadata.NAMESPACE == $ns and (.node.id | test("^(caller|peer|ztd-policy-evaluator|data-plain)\\."))) | . as $r | .genericXdsConfigs[] | select(.configStatus != "SYNCED") | "\($r.node.id) \(.typeUrl) \(.configStatus)"' "$work/ps.json")
+synced=$(jq -r --arg ns "$DATA" '[.resources[] | select(.node.metadata.NAMESPACE == $ns and (.node.id | test("^(caller|peer|ztd-policy-evaluator|data-plain)\\.")))] | length' "$work/ps.json")
 [ "$synced" = 4 ] && [ -z "$unsynced" ]; check $? "the registered proxies reach istiod through the meshControlPlane opening and report SYNCED for every xDS type" "proxies $synced, not SYNCED: ${unsynced:-none}"
 # The API server -> the webhooks, asked of each webhook now, by server-side dry runs that persist
 # nothing: istiod's injector must add the proxy, and the controller-manager's validator must refuse
@@ -1690,7 +1528,7 @@ out=$(ZONE_VALUES=$work/no-td.yaml "$INSTALL" render istiod 2>&1); rc=$?
 [ $rc -ne 0 ] && grep -q 'zone.trustDomain' <<<"$out"; check $? "the istiod release does not render without the trust domain" "$(tail -1 <<<"$out")"
 out=$(helm template ztd "$CHART" -f "$work/no-td.yaml" 2>&1); rc=$?
 [ $rc -ne 0 ] && grep -q "/zone/trustDomain" <<<"$out"; check $? "the umbrella refuses a meshed zone without a trust domain, on the schema" "$(grep -o "at '/zone/trustDomain'.*" <<<"$out" | head -1)"
-helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" >/dev/null 2>&1; check $? "the umbrella renders zones/ionos.yaml (mesh none) without a trust domain"
+helm template ztd "$CHART" -f "$CHART/ci/demonstrator-values.yaml" >/dev/null 2>&1; check $? "the umbrella renders a demonstrator zone file without a mesh (ci/demonstrator-values.yaml, mesh none) without a trust domain"
 python3 - "$ZONE_VALUES" "$work/no-cilium-version.yaml" <<'PY'
 import sys, yaml
 z = yaml.safe_load(open(sys.argv[1])); c = z.setdefault("cni", {}).setdefault("cilium", {})
@@ -1701,6 +1539,27 @@ out=$(helm template ztd "$CHART" -f "$work/no-cilium-version.yaml" 2>&1); rc=$?
 [ $rc -ne 0 ] && grep -q "at '/cni/cilium': missing property 'version'" <<<"$out"; check $? "the umbrella refuses a zone with Cilium and no cni.cilium.version, on the schema" "$(grep -o "at '/cni/cilium'.*" <<<"$out" | head -1)"
 out=$(helm template ztd "$CHART" -f "$ZONE_VALUES" --set-string cni.cilium.version=v1.19.6 2>&1); rc=$?
 [ $rc -ne 0 ] && grep -q "at '/cni/cilium/version'" <<<"$out"; check $? "the umbrella refuses a cni.cilium.version that is not bare major.minor.patch (v1.19.6), on the schema" "$(grep -o "at '/cni/cilium/version'.*" <<<"$out" | head -1)"
+# The demonstrator cluster's zone file (ambient under the CNI derogation, ADR-0018) keeps its API
+# endpoint addresses out of the repository: alone it is refused on them, and it renders with the
+# documentation-range overlay ci/ionos.overlay.yaml, as in CI.
+out=$(helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" 2>&1); rc=$?
+[ $rc -ne 0 ] && grep -q "/networkPolicy/kubeApi/cidrs" <<<"$out"; check $? "the umbrella refuses zones/ionos.yaml alone, on its missing API endpoint addresses (networkPolicy.kubeApi.cidrs)" "$(grep -o "at '/networkPolicy/kubeApi/cidrs'.*" <<<"$out" | head -1)"
+helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" -f "$CHART/ci/ionos.overlay.yaml" >/dev/null 2>&1; check $? "the umbrella renders zones/ionos.yaml with the overlay ci/ionos.overlay.yaml"
+# zones/ionos.yaml is the demonstrator role in ambient mode: one umbrella render holds the plane
+# namespaces of the ambient mesh (enrolled, the control plane not) and the backends' namespace (its
+# role label, no plane or mesh label).
+out=$(helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" -f "$CHART/ci/ionos.overlay.yaml" 2>&1 | python3 -c '
+import sys, yaml
+ns = {d["metadata"]["name"]: d["metadata"].get("labels") or {} for d in yaml.safe_load_all(sys.stdin) if d and d.get("kind") == "Namespace"}
+mesh = "istio.io/dataplane-mode"
+ok = (sorted(ns) == ["istio-system", "ztd-data", "ztd-mgmt", "ztd-observability"]
+      and all(ns[n].get(mesh) == "ambient" and "ztd.facis.io/plane" in ns[n] for n in ("ztd-mgmt", "ztd-data"))
+      and mesh not in ns["istio-system"]
+      and ns["ztd-observability"].get("ztd.facis.io/role") == "observability-backends"
+      and not any(k in ns["ztd-observability"] for k in ("ztd.facis.io/plane", mesh, "istio-injection", "istio.io/rev")))
+role, unlabelled = "ztd.facis.io/role", "no mesh or role label"
+print(" ".join(f"{n}({ns[n].get(mesh) or ns[n].get(role) or unlabelled})" for n in sorted(ns)))
+sys.exit(0 if ok else 1)' 2>&1); check $? "the umbrella renders zones/ionos.yaml with the overlay (demonstrator role, ambient mode) with the plane namespaces of the ambient mesh and the backends' namespace together" "$out"
 out=$(helm template ztd "$CHART" -f "$ZONE_VALUES" --set zone.kubernetesVersion=v1.32.0 2>&1); rc=$?
 [ $rc -ne 0 ] && grep -q 'native sidecar' <<<"$out"; check $? "the umbrella refuses sidecar mode below Kubernetes 1.33" "$(grep -o 'mesh.mode sidecar needs.*' <<<"$out")"
 out=$(helm template ztd "$CHART" -f "$ZONE_VALUES" --set cni.cilium.enabled=false 2>&1); rc=$?
@@ -1716,15 +1575,18 @@ done
 facts_ok=(0 0 0); facts_detail=("" "" "")
 for zf in "$CHART/ci/values.yaml" "$CHART"/zones/*.yaml; do
   case $zf in *.example.yaml) continue;; esac
-  helm template ztd "$CHART" -f "$zf" >"$work/facts.yaml" 2>"$work/facts.err" || { for i in 0 1 2; do facts_ok[i]=1; facts_detail[i]="${facts_detail[i]} ${zf#"$CHART"/}: no render ($(tail -1 "$work/facts.err"));"; done; continue; }
+  overlay=(); [ "$(basename "$zf")" = ionos.yaml ] && overlay=(-f "$CHART/ci/ionos.overlay.yaml")
+  helm template ztd "$CHART" -f "$zf" "${overlay[@]}" >"$work/facts.yaml" 2>"$work/facts.err" || { for i in 0 1 2; do facts_ok[i]=1; facts_detail[i]="${facts_detail[i]} ${zf#"$CHART"/}: no render ($(tail -1 "$work/facts.err"));"; done; continue; }
   # zone_facts <chart values> <zone file> <rendered>: one line per fact, "<0|1> <detail>" (0: as the zone states)
-  mapfile -t res < <(python3 - "$CHART/values.yaml" "$zf" "$work/facts.yaml" <<'PY'
+  mapfile -t res < <(python3 - "$CHART/values.yaml" "$zf" "$work/facts.yaml" "${overlay[@]:1}" <<'PY'
 import json, sys, yaml
 def merge(a, b):
     if isinstance(a, dict) and isinstance(b, dict):
         return {k: merge(a.get(k), b[k]) if k in b else a[k] for k in {**a, **b}}
     return b
 v = merge(yaml.safe_load(open(sys.argv[1])), yaml.safe_load(open(sys.argv[2])) or {})
+if len(sys.argv) > 4:  # the zone file's overlay (ionos.yaml), on top, as helm merges it
+    v = merge(v, yaml.safe_load(open(sys.argv[4])) or {})
 docs = [d for d in yaml.safe_load_all(open(sys.argv[3])) if d]
 np = v["networkPolicy"]
 # DNS bypass: every allow-dns-egress policy admits the zone's resolver ports, UDP and TCP, and no other
@@ -1856,11 +1718,14 @@ CRDS_KEEP=$(k get crd -o json | jq -r '[.items[] | select(.spec.group == "spire.
 if [ "$keep_zone" != 1 ]; then
   section "$([ "$KEEP" = 1 ] && [ "$failures" -gt 0 ] && [ -n "${before:-}" ] && echo 17 || echo 16). Teardown: uninstall in reverse order"
   say "Not kept: $not_kept." ''
-  [ "$(wc -w <<<"$CRDS_KEEP")" = 3 ] && ! grep -q '=keep' <<<"$CRDS_KEEP"
+  [ "$(wc -w <<<"$CRDS_KEEP")" -eq 3 ] && ! grep -q '=keep' <<<"$CRDS_KEEP"
   check $? "the three SPIRE CRDs carry no helm.sh/resource-policy keep, so the uninstall of spire-crds removes them through Helm alone (the installer deletes CRDs itself only for istio-base)" "$CRDS_KEEP"
   "$INSTALL" uninstall >"$work/uninstall.log" 2>&1; rc=$?
-  head -1 "$work/uninstall.log" | grep -qx 'uninstall ztd-openbao: done' || rc=1
-  check $rc "the installer uninstalls the eight releases in reverse order, ztd-openbao first" "$(grep -c 'done$' "$work/uninstall.log") releases removed; first: $(head -1 "$work/uninstall.log")"
+  # The first release removed (a participant zone's telemetry releases come later in its order, and
+  # this proof does not install them: the installer reports them not installed).
+  first=$(grep -v ': not installed$' "$work/uninstall.log" | head -1)
+  [ "$first" = 'uninstall ztd-openbao: done' ] || rc=1
+  check $rc "the installer uninstalls the eight releases in reverse order, ztd-openbao first" "$(grep -c 'done$' "$work/uninstall.log") releases removed; first: ${first:-none}"
   code "$(cat "$work/uninstall.log")"
   # The umbrella's release namespace holds nothing once the umbrella is uninstalled; it goes last.
   k delete namespace ztd-system --ignore-not-found --wait=true >/dev/null 2>&1
@@ -1930,13 +1795,8 @@ if mkdir -p "$EVID"; then
   if [ "$CLUSTER_KIND" = kind ]; then
     cp "$OUT" "$EVID/evidence.md" && cp "$work/environment.json" "$EVID/environment.json" && written=1
   else
-    # No address of a client cluster is kept in a record: every IPv4 address (nodes, pods, the
-    # probed servers) is replaced in the record of a participant cluster. The loopback 127.0.0.1 is
-    # no address of the cluster and stays, so the record still shows where the agents answer.
-    mask() { sed -E 's/(^|[^0-9.])127\.0\.0\.1([^0-9.]|$)/\1@LOOPBACK@\2/g; s/(^|[^0-9.])127\.0\.0\.1([^0-9.]|$)/\1@LOOPBACK@\2/g
-      s/(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9.]|$)/\1<address>\3/g; s/(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9.]|$)/\1<address>\3/g
-      s/@LOOPBACK@/127.0.0.1/g' "$1"; }
-    mask "$OUT" >"$EVID/evidence.md" && mask "$work/environment.json" >"$EVID/environment.json" && written=1
+    # No address of a client cluster is kept in a record (proof_mask, scripts/lib/proof.sh).
+    proof_mask "$OUT" >"$EVID/evidence.md" && proof_mask "$work/environment.json" >"$EVID/environment.json" && written=1
   fi
 fi
 if [ "$written" != 1 ]; then
@@ -1950,4 +1810,4 @@ fi
 echo "evidence written ($failures failure(s); zone kept: $([ "$kept" = 1 ] && echo yes || echo "no, $not_kept")); run directory:"
 # The last line of the output is the run directory, alone, so a caller takes it with tail -n 1.
 echo "$EVID"
-exit $(( failures > 124 ? 124 : failures ))
+proof_exit
