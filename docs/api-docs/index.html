@@ -422,7 +422,7 @@ status.</p>
 <td>credential verification</td>
 <td>403</td>
 <td><code>DENIED-CREDENTIAL</code></td>
-<td>—</td>
+<td><code>CRED-REQUEST-INVALID</code> 400, <code>CRED-REQUEST-UNKNOWN</code> 404</td>
 </tr>
 <tr>
 <td><code>CHAN</code></td>
@@ -447,11 +447,12 @@ status.</p>
 </tr>
 </tbody>
 </table>
-<p>The status is what a protected resource — the guard — returns to its caller. Two surfaces keep
+<p>The status is what a protected resource — the guard — returns to its caller. Three surfaces keep
 statuses of their own: the connector's token and registration endpoints answer with the OAuth 2.0
 statuses (400 for a DPoP proof or nonce problem at the token endpoint, for example; see
-<a href="../contracts/if02-connector.v1.openapi.yaml">IF-02</a>), and the token store's internal API states its
-own; the guard maps both to the caller's refusal.</p>
+<a href="../contracts/if02-connector.v1.openapi.yaml">IF-02</a>), the token store's internal API states its
+own, and the verification service's request endpoints answer with the two <code>CRED-REQUEST-*</code>
+statuses above; the guard maps all of them to the caller's refusal.</p>
 <p>Admission refusals, one code per cause: <code>ADM-UNSIGNED</code>, <code>ADM-NO-ATTESTATION</code>,
 <code>ADM-ATTESTATION-INVALID</code>, <code>ADM-SBOM-MISSING</code>, <code>ADM-SBOM-INVALID</code>, <code>ADM-NOT-LINUX</code>,
 <code>ADM-ARCH-UNSUPPORTED</code> (only <code>linux/amd64</code> is admitted), <code>ADM-INDEX-UNSUPPORTED</code> (only
@@ -614,6 +615,22 @@ issuance consumes it. The outcome is an object, never a boolean.</p>
 </ul>
 </li>
 <li>A <code>failed</code> or <code>revoked</code> outcome carries its <code>CRED-*</code> reason; a <code>verified</code> one carries none.</li>
+<li><strong>Production.</strong> The producer judges an SD-JWT VC presentation (<code>dc+sd-jwt</code>, a key-binding JWT
+  whose <code>nonce</code> is the connector's challenge and whose <code>aud</code> is the audience, revocation through
+  an IETF Token Status List; the profile is in
+  <a href="../features/fixtures/oid4vp/README.md">the conformance fixtures' README</a>) and writes one of
+  four results: <code>verified</code>; <code>failed</code> with <code>CRED-ISSUER-UNTRUSTED</code> (the issuer or its <code>kid</code> is not
+  in the trust set), <code>CRED-INVALID</code> (anything else about the presentation: signature, envelope,
+  disclosures, key binding, missing role or status reference) or <code>CRED-STATUS-UNAVAILABLE</code> (the
+  status list could not be fetched, verified or read; fail closed); <code>revoked</code> with
+  <code>CRED-REVOKED</code> (the status entry is set). <code>claims</code> and <code>credential_refs</code> carry the credential's
+  role, entitlement and <code>&lt;iss&gt;#&lt;jti&gt;</code> (<code>&lt;iss&gt;#&lt;vct&gt;</code> for a credential without <code>jti</code>) once the
+  credential was read, so a <code>revoked</code> or
+  status-unavailable outcome names the credential it is about. Before that point no role is known,
+  and the schema requires one: such an outcome carries <code>claims.role</code> <code>unverified</code>, a sentinel a
+  consumer never maps to an entitlement (it reaches no grant, since only a <code>verified</code> outcome
+  does). The policy lives in <code>internal/presentation</code>; the fixtures under
+  <code>features/fixtures/oid4vp/</code> pin it.</li>
 </ul>
 <h2 id="if-04-observability-and-evidence">IF-04 — observability and evidence<a class="headerlink" href="#if-04-observability-and-evidence" title="Permanent link">&para;</a></h2>
 <ul>
@@ -712,7 +729,9 @@ operator uses.</p>
 <li>under <code>contracts/fixtures/&lt;schema&gt;/</code>, every <code>valid-*</code> fixture passes and every <code>invalid-*</code>
   fixture fails, and each schema has at least one of each;</li>
 <li>the registry is well formed, every code sits in its family, and every reason code used in a
-  fixture, an OpenAPI document or this page is registered;</li>
+  fixture, an OpenAPI document or any Markdown page under <code>docs/</code> or <code>features/</code> is registered (a
+  trailing <code>-*</code> is a glob and must match at least one registered code; dash look-alikes count as
+  hyphens);</li>
 <li>every OpenAPI document parses without duplicate keys, validates against the official OpenAPI
   3.1 schema (vendored with its checksum), resolves every reference, and every Schema Object in it
   compiles as strict JSON Schema 2020-12.</li>

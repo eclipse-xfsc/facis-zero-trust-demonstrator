@@ -512,6 +512,9 @@ digest, from the XFSC Harbor on the client's registry host; the digests are in
 </tr>
 </tbody>
 </table>
+<p>The SD-JWT VC, Token Status List and OID4VP handling (<code>internal/sdjwt</code>, <code>internal/statuslist</code>,
+<code>internal/oid4vp</code>) is written on the standard library (<code>crypto/ecdsa</code>, <code>crypto/sha256</code>,
+<code>compress/zlib</code>, <code>net/http</code>) over the in-house JOSE subset (<code>internal/jose</code>); it adds no module.</p>
 <p>The admission check validates SBOMs against the official CycloneDX 1.5, 1.6 and 1.7 JSON Schemas and
 the schemas they reference (CycloneDX specification tag 1.7.2, Apache-2.0), vendored in
 <code>internal/cosignverify/schemas/</code> and pinned by SHA-256. CycloneDX 1.7 is accepted because it is what
