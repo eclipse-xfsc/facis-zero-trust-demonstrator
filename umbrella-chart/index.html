@@ -66,6 +66,14 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-mesh-mode-is-one-label">The mesh mode is one label</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#admission-in-the-data-plane-is-an-opt-in-label">Admission in the data plane is an opt-in label</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#admission-in-the-umbrella">Admission in the umbrella</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#migration-runbook-live-zone-standalone-to-umbrella">Migration runbook (live zone, standalone to umbrella)</a>
+    </li>
+        </ul>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-hook-weight-scheme">The hook-weight scheme</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#zone-values-without-defaults">Zone values without defaults</a>
@@ -200,6 +208,10 @@
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
@@ -455,6 +467,180 @@ prerequisites prescribe a cluster-wide Cilium policy admitting that address, and
 only when the mode is ambient and Cilium is enabled; in the sidecar baseline of ADR-0009 nothing of
 the kind is rendered, and the template stays so that returning to ambient costs a zone value, not a
 chart change.</p>
+<h2 id="admission-in-the-data-plane-is-an-opt-in-label">Admission in the data plane is an opt-in label<a class="headerlink" href="#admission-in-the-data-plane-is-an-opt-in-label" title="Permanent link">&para;</a></h2>
+<p>The Gatekeeper image policy (<a href="../deployment/admission">deployment/admission</a>) applies only to
+namespaces labelled <code>facis.ztd/admission-proof=true</code>. The umbrella sets that label on one namespace,
+the data-plane namespace (<code>planes.data.namespace</code>), and only when the zone sets
+<code>admission.enforceDataPlane: true</code>; the default is off. The management plane, any <code>planes.extra</code>
+namespace (a second data-plane namespace included) and the control-plane namespaces
+(<code>gatekeeper-system</code>, <code>istio-system</code>, <code>spire-system</code>, <code>kube-system</code>) never get it, and
+<code>planes.namespaceLabels</code>, which applies to every namespace the umbrella creates, may not set it. The
+CI chart job renders both settings and checks exactly that.</p>
+<p>Turning it on puts every workload of the data plane under the image policy, the injected Istio
+proxy and <code>istio-validation</code> init container included. They run Istio's own <code>proxyv2</code> image, which the
+project does not sign; <a href="../deployment/helm/values/istiod.yaml">istiod.yaml</a> references it by digest
+only, and that exact reference must be on the admission digest allow-list
+(<code>admissionProvider.trust.allowedDigests</code> in the zone file for the admission release below, or
+<code>ALLOWED_DIGESTS</code> of <code>scripts/admission/install.sh</code>). Where Helm owns the policy (standalone, or
+<code>admission.policy.managedBy: helm</code>), that one list reaches both the provider's <code>trust.allowedDigests</code>
+and the <code>ztd-allowed-repositories</code> constraint. Where Argo CD keeps the policy (zone A and zone B,
+<code>managedBy: argocd</code>) the zone file reaches the provider only: the same digests must be added to the
+<code>allowedDigests</code> of the constraint in Argo CD's policy source and synced, and
+<code>scripts/admission/preflight-data-plane.sh &lt;namespace&gt;</code> must pass - it checks the namespace's images
+against both the provider's policy and the live constraint - before the data plane is enforced. The
+zone installer refuses <code>enforceDataPlane</code> with <code>managedBy: argocd</code> while the live constraint lacks a
+digest of the zone's <code>admissionProvider.trust.allowedDigests</code>. Before turning it on, run
+<code>scripts/admission/preflight-data-plane.sh &lt;namespace&gt;</code> (read-only), which names every image there
+that would be denied. With the label on, a Gatekeeper or provider outage denies admission in the data
+plane (fail closed), and <code>scripts/admission/fault-injection.sh</code> expects it to.</p>
+<h2 id="admission-in-the-umbrella">Admission in the umbrella<a class="headerlink" href="#admission-in-the-umbrella" title="Permanent link">&para;</a></h2>
+<p>The admission stack - Gatekeeper, the image-verification provider
+(<a href="../deployment/helm/admission">deployment/helm/admission</a>), the admission policy (constraint
+templates, exemptions and constraints of <a href="../deployment/admission">deployment/admission</a>) and the
+admission pool (<a href="../deployment/helm/admission-pool">deployment/helm/admission-pool</a>) - is part of this
+chart: the pinned Gatekeeper chart and the two local charts are dependencies (<code>gatekeeper</code>,
+<code>admissionProvider</code>, <code>admissionPool</code>, locked in <code>Chart.lock</code>; the Gatekeeper archive pinned by its
+sha256 in <code>dependencies.sha256</code>, the two local ones checked against their chart directories by
+<code>scripts/ci/verify-chart-dependencies.sh</code>), and <code>templates/admission-policy.yaml</code>
+renders the policy from <code>files/admission</code>, links to <code>deployment/admission</code>, so the policy keeps one
+copy. A zone file opts in with <code>admission.install: true</code> and carries the settings
+(<code>gatekeeper.replicas</code>, <code>admissionProvider.*</code>, <code>admissionPool.*</code>); the default is off, so an upgrade
+of the chart changes nothing on a zone that has not opted in.</p>
+<p><strong>Namespace model: a second release of this chart.</strong> The stack is not part of release <code>ztd</code>. The zone
+installer installs this chart a second time, as release <code>gatekeeper</code> in <code>gatekeeper-system</code> - the
+<em>admission release</em> - and only there are the admission parts switched on (<code>gatekeeper.enabled</code> and
+the stage switches, which the installer sets and a zone file may not). With <code>gatekeeper.enabled</code> the
+chart renders the admission stack and nothing of release <code>ztd</code>; without it, any admission part is
+refused. The reasons are in the Gatekeeper chart itself: it puts every object in
+<code>.Release.Namespace</code> (26 places, including the webhook's exempt namespace and the Service URL) and
+its Deployment selectors carry <code>release: &lt;release name&gt;</code>, which is immutable. Inside release <code>ztd</code>
+Gatekeeper would land in <code>ztd-system</code>; under any release name but <code>gatekeeper</code> its Deployments
+would have to be deleted and recreated - a webhook outage, and with <code>failurePolicy: Fail</code> a denial
+of every admission in the labelled namespaces. As release <code>gatekeeper</code> in <code>gatekeeper-system</code>,
+Gatekeeper and the provider stay co-located, the provider's Provider URL and server certificate
+names (<code>.Release.Namespace</code>) are unchanged, and its TLS Secret is looked up where it already is, so
+the provider CA survives the migration. The provider chart's Deployment selector no longer follows
+the release name: it is fixed to <code>app.kubernetes.io/instance: admission</code>, the name it was first
+installed under, so the same Deployment is adopted in place.</p>
+<p><strong>Install order: four stages of one release.</strong> A Helm dependency cannot make a constraint wait for
+the CRD Gatekeeper generates from its template, so on a first install the installer deploys the
+admission release four times, each through <code>scripts/lifecycle.sh</code> (server-side dry run, then
+<code>helm upgrade --install --wait</code>), each waiting for what the next needs:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Adds</th>
+<th>The next stage waits for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Gatekeeper</td>
+<td>its CRDs (<code>providers</code>, <code>constrainttemplates</code>, <code>configs</code>) Established</td>
+</tr>
+<tr>
+<td>2</td>
+<td>the provider, the constraint templates, the exemptions</td>
+<td>the four constraint CRDs Established</td>
+</tr>
+<tr>
+<td>3</td>
+<td>the four constraints</td>
+<td>every constraint enforced by every Ready webhook replica (<code>scripts/admission/enforced.sh</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>the admission pool (the labelled <code>ztd-adm-*</code> namespaces and the tester identity)</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<p>No deploy renders less than the release already holds (its deployed switches): on an upgrade the
+stages below it are not deployed again, whatever a readiness check says at that moment, so a
+readiness blip can never make Helm delete an installed component; a stage above it is skipped only
+when its successor's condition already holds (the migration, where everything is in place). Stage 4
+goes out in two steps: first with the pool namespaces that already exist, so a changed policy is
+applied without touching the pool; then, once every constraint's current generation is enforced by
+every Ready webhook replica, with any new pool namespace. Enforcement therefore exists before any
+labelled namespace does, on a first install and on an upgrade. After the last stage the installer runs the checks of
+<code>scripts/admission/install.sh</code>: both webhooks scoped to <code>facis.ztd/admission-proof=true</code>, the
+response cache off, every constraint enforced. Every render, dry run and deploy of the admission
+release goes through the <code>ztd-webhook-scope</code> post-renderer, and only of that release: release <code>ztd</code>
+has no webhook, and the post-renderer fails unless it scopes exactly two.</p>
+<p><strong>Who owns the policy: <code>admission.policy.managedBy</code>.</strong> The policy objects (constraint templates,
+constraints, exemptions) have one owner per cluster. <code>helm</code> (the default; kind and IONOS): the
+admission release renders them, as above. <code>argocd</code> (zone A and zone B): the Argo CD on the cluster
+keeps them from Git - Applications <code>admission-templates</code>, <code>admission-constraints</code> and
+<code>admission-exemptions</code>, created by the app-of-apps Application <code>ztd-admission</code>, which itself manages
+only those three Applications and their AppProject, nothing of Gatekeeper or the provider. The
+admission release then installs Gatekeeper, the provider and the pool only, renders no policy object
+(the chart refuses one), and so never takes ownership of one, in an install or an adoption. Stage 3
+deploys nothing: after stage 2 the installer waits for the constraint CRDs that Gatekeeper generates
+from Argo CD's templates, then for Argo CD's constraints to be enforced by every Ready webhook
+replica, and only then deploys stage 4 (the pool). If Argo CD has not provided them within
+<code>ADMISSION_POLICY_TIMEOUT</code> seconds (default 300) per wait, the installer stops and names the
+Applications to check.</p>
+<p><strong>Handing the policy from Helm to Argo CD.</strong> Switching a cluster whose release renders the policy
+from <code>helm</code> to <code>argocd</code> would make Helm delete the policy objects it holds, so the installer refuses
+that switch, before any deploy, while the release holds a policy object without
+<code>helm.sh/resource-policy: keep</code>. The handoff: (1) set <code>admission.policy.keep: true</code> (managedBy still
+<code>helm</code>) and run <code>install gatekeeper</code>, which marks every policy object keep; (2) point Argo CD's
+Applications at the same objects; (3) set <code>managedBy: argocd</code> and run <code>install gatekeeper</code> again:
+the release stops rendering the policy and Helm leaves every object in place (proven by kind-e2e,
+umbrella layout, POLICY=helm).</p>
+<p><strong>Standalone path.</strong> <code>scripts/admission/install.sh</code> stays supported and unchanged for a zone that has
+not opted in; it refuses a zone in the umbrella layout except as the rollback below. The fault,
+evidence and end-to-end scripts detect the layout (<code>admission_layout</code> in
+<code>scripts/admission/checks.sh</code>) and change the provider through whichever release owns it, with
+<code>--reuse-values</code> and the recorded replica counts, never resetting other values.</p>
+<h3 id="migration-runbook-live-zone-standalone-to-umbrella">Migration runbook (live zone, standalone to umbrella)<a class="headerlink" href="#migration-runbook-live-zone-standalone-to-umbrella" title="Permanent link">&para;</a></h3>
+<p>Not run on a live cluster yet. Proven on kind: <code>LAYOUT=migrate</code> and <code>LAYOUT=rollback</code> of
+<code>scripts/admission/kind-e2e.sh</code>, and <code>POLICY=argocd</code> for the Argo CD split (a stand-in applies
+the policy from outside the release; the run checks no policy object gets a Helm owner).</p>
+<ol>
+<li><strong>Preflight.</strong> On zone A and zone B the policy stays with Argo CD: the zone files set
+   <code>admission.policy.managedBy: argocd</code>, and its Applications must be Synced and Healthy
+   (<code>kubectl -n argocd get applications</code>); nothing of them changes. On IONOS (<code>helm</code>) the release
+   adopts the policy objects that <code>install.sh</code> applied. Then: <code>helm list -n gatekeeper-system</code> shows <code>gatekeeper</code> (chart <code>gatekeeper-3.23.1</code>),
+   <code>admission</code> and <code>admission-pool</code>. Compare the zone file's admission settings with the live ones:
+   <code>helm get values admission -n gatekeeper-system</code> against <code>admissionProvider</code> (image digest,
+   repositories, key, allowed digests, replicas) and <code>helm get values gatekeeper</code> replicas against
+   <code>gatekeeper.replicas</code>. If the zone enforces its data plane (<code>admission.enforceDataPlane</code>), run
+   <code>scripts/admission/preflight-data-plane.sh &lt;data-plane namespace&gt;</code>; it must exit 0.</li>
+<li><strong>Build and render.</strong> <code>helm dependency build deployment/helm/ztd</code>; set <code>admission.install: true</code>
+   in the zone file; <code>ZONE_VALUES=&lt;zone file&gt; RENDER_DIR=&lt;dir&gt; scripts/install-zone/install.sh render gatekeeper</code>
+   writes the manifest and the values it was rendered with.</li>
+<li><strong>Dry run against the cluster</strong> (read-only), with the rendered values of stage 4:
+   <code>helm upgrade gatekeeper deployment/helm/ztd -n gatekeeper-system -f &lt;RENDER_DIR&gt;/gatekeeper.values.yaml
+   --post-renderer ztd-webhook-scope --take-ownership --dry-run=server</code>, then
+   <code>kubectl diff --server-side --force-conflicts -f &lt;the MANIFEST part of that output&gt;</code>. Expected:
+   Gatekeeper and the provider (its TLS Secret is looked up, not regenerated) unchanged;
+   <code>app.kubernetes.io/instance</code> of the seven pool objects <code>admission-pool</code> → <code>gatekeeper</code>; Helm's
+   ownership annotations on the adopted objects. On zone A and zone B the manifest holds no policy
+   object, so Argo CD's are untouched. The 2026-11-21 dry runs showed exactly that on zone A and
+   zone B; on IONOS also the policy objects adopted unchanged except the constraint template
+   <code>k8sztdallowedrepositories</code> gaining <code>allowedDigests</code> - the digest allow-list, which IONOS does
+   not run yet. Any other change is a difference between the zone file and the live values, to
+   settle first. A dry run persists nothing (the release revision stays).</li>
+<li><strong>Adopt.</strong> <code>ZONE_VALUES=&lt;zone file&gt; KUBE_CONTEXT=&lt;context&gt; ADMISSION_ADOPT=1
+   scripts/install-zone/install.sh install gatekeeper</code> (or <code>install</code> for the whole zone). Release
+   <code>gatekeeper</code> is upgraded to this chart with <code>--take-ownership</code> and without rollback on failure
+   (rolling an adoption back would delete the adopted objects); on success the records of releases
+   <code>admission</code> and <code>admission-pool</code> are dropped (their Helm Secrets), their objects kept. A failed
+   adoption is re-run, not rolled back.</li>
+<li><strong>Verify.</strong> <code>helm list -n gatekeeper-system</code> shows only <code>gatekeeper</code> with chart <code>ztd-&lt;version&gt;</code>;
+   the Deployments <code>gatekeeper-controller-manager</code>, <code>gatekeeper-audit</code> and <code>ztd-admission-provider</code>
+   keep their UIDs and the Secret <code>ztd-admission-provider-tls</code> its CA; then the evidence pack
+   (<code>scripts/admission/evidence-pack.sh &lt;zone&gt;</code>, no provider inputs needed in this layout).</li>
+<li><strong>Rollback</strong> to the standalone layout, if needed: <code>FROM_UMBRELLA=1 scripts/admission/install.sh</code>
+   with the usual inputs. It checks them, drops release <code>gatekeeper</code>'s records while that release is
+   still the umbrella's - every object stays and keeps serving - and installs <code>gatekeeper</code>,
+   <code>admission</code> and <code>admission-pool</code> again with <code>--take-ownership</code>. It is resumable: an interrupted
+   rollback is re-run with the same command; then set <code>admission.install: false</code> in the zone file again. <code>install.sh</code>
+   applies the policy with kubectl, as it always has; on zone A and zone B Argo CD keeps owning it.</li>
+</ol>
 <h2 id="the-hook-weight-scheme">The hook-weight scheme<a class="headerlink" href="#the-hook-weight-scheme" title="Permanent link">&para;</a></h2>
 <p>Helm orders two things. Regular resources — of the chart and of every subchart together — are
 created in Helm's fixed order of kinds, with no waiting between them. Hooks are ordered by

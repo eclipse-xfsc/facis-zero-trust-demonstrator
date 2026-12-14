@@ -193,6 +193,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -285,6 +289,11 @@
 <td>BDD reports</td>
 <td>CI</td>
 <td>The cucumber-JSON of the release's BDD runs and the traceability sheet merged from them, attached to the release</td>
+</tr>
+<tr>
+<td>Trust anchor</td>
+<td>CI, from the signing public key (<code>cmd/didweb</code>)</td>
+<td><code>did.json</code>, the did:web document of the signing key, attached to the release once its host is configured</td>
 </tr>
 <tr>
 <td>Release manifest and notes</td>

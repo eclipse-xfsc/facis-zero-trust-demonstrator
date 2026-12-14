@@ -195,6 +195,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -256,7 +260,10 @@
 <p>What the platform baseline on the two OSC zone clusters (<code>zerotrust-a</code>, <code>zerotrust-b</code>) shows at M3, how
 each item is reproduced, and where a run's record lands. Run records are not committed: the evidence
 pack writes under <code>bundles/</code> (ignored by Git), and the records of the M3 runs are delivered with the
-milestone submission, identified by the run, the commit and the cluster's <code>kube-system</code> UID.</p>
+milestone submission, identified by the run, the commit and the cluster's <code>kube-system</code> UID. Each run's
+index is committed under <code>docs/evidences/admission/</code> (the 21 Nov 2026 runs on zone A and IONOS), and
+<code>admission-evidence.yml</code> runs the pack from the pipeline, recording its own run and the fixture run in the
+index (<a href="../ci-cd/#admission-evidence">CI/CD</a>).</p>
 <p>Everything here is signed with the <strong>interim key</strong>
 (<a href="../contracts/keys/interim-cosign.pub">docs/contracts/keys/interim-cosign.pub</a>), not the client trust chain,
 until the client's signing key and registry are delivered.</p>
@@ -280,7 +287,7 @@ until the client's signing key and registry are delivered.</p>
 <tr>
 <td>Admission control installed</td>
 <td>Gatekeeper and the image-verification provider on each zone; both webhooks select only the admission namespaces (<code>ztd-adm-001</code>, <code>ztd-adm-002</code>); the validation webhook has <code>failurePolicy: Fail</code> (the namespace-label guard keeps the chart's <code>Ignore</code>); response cache off; every constraint enforced by every webhook replica; provider reached over mutual TLS</td>
-<td><code>scripts/admission/install.sh</code> (inputs in <a href="../environments/ionos/#6-admission-proof-non-target">IONOS §6</a>)</td>
+<td><code>scripts/admission/install.sh</code> (inputs in <a href="../environments/ionos/#6-admission-proof-non-target">IONOS §6</a>), or, once a zone has migrated to the umbrella's admission release, <code>scripts/install-zone/install.sh install gatekeeper</code> (<a href="../umbrella-chart/#admission-in-the-umbrella">Admission in the umbrella</a>), which runs the same checks</td>
 <td>its output on the terminal</td>
 </tr>
 <tr>
@@ -305,7 +312,8 @@ until the client's signing key and registry are delivered.</p>
 </table>
 <h2 id="running-the-pack-on-a-zone">Running the pack on a zone<a class="headerlink" href="#running-the-pack-on-a-zone" title="Permanent link">&para;</a></h2>
 <p>After <code>install.sh</code> on the zone, with the administrator kubeconfig of that zone and the fixture list the
-<code>admission-fixtures</code> workflow publishes:</p>
+<code>admission-fixtures</code> workflow publishes (in the umbrella layout <code>BIN</code>, <code>PROVIDER_IMAGE</code>,
+<code>TRUST_REPOSITORY</code> and <code>TRUST_KEY</code> are not needed: the scripts read the release and restore through it):</p>
 <pre><code class="language-bash">ADMIN_KUBECONFIG=&lt;zone administrator&gt; FIXTURES=fixtures.txt BIN=&lt;dir with the pinned Gatekeeper chart&gt; \
 PROVIDER_IMAGE=ghcr.io/&lt;owner&gt;/facis-zero-trust-demonstrator/admission-provider@sha256:&lt;digest&gt; \
 TRUST_REPOSITORY=ghcr.io/&lt;owner&gt;/facis-zero-trust-demonstrator \
@@ -318,11 +326,18 @@ shows both parts passed, lists every fault case, and records the run, the commit
 <code>kube-system</code> UID and the provider image. The fault script restores the provider and Gatekeeper to their
 recorded replica counts, the trusted key and the webhook on any exit; a <code>FAIL  restore:</code> line means the
 restore could not complete (for example the API server was unreachable) and an operator re-runs
-<code>install.sh</code> before anything else.</p>
+<code>install.sh</code> (in the umbrella layout, <code>scripts/install-zone/install.sh install gatekeeper</code>) before
+anything else.</p>
 <h2 id="not-in-this-baseline">Not in this baseline<a class="headerlink" href="#not-in-this-baseline" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Admission enforcement on the zone's own data plane (<code>ztd-data</code>) and its configuration through the
-  umbrella chart: follows the umbrella integration.</li>
+<li>Admission enforcement on the zone's own data plane (<code>ztd-data</code>): a zone value
+  (<code>admission.enforceDataPlane</code>), not yet turned on on a zone.</li>
+<li>Admission through the umbrella chart on the zones: the chart and the installer carry it
+  (<code>admission.install</code>, recorded but off in every zone file) and the migration is proven on kind; the
+  zones still run the standalone releases until the migration runbook
+  (<a href="../umbrella-chart/#migration-runbook-live-zone-standalone-to-umbrella">Admission in the umbrella</a>)
+  is run on them. On zone A and zone B the policy objects stay with the Argo CD there
+  (<code>admission.policy.managedBy: argocd</code>); the umbrella takes Gatekeeper, the provider and the pool.</li>
 <li>The secrets baseline (OpenBao) on the zones: OpenBao moves out of the umbrella chart into a release of
   its own, installed after the zone's identity components, so it has its workload identity before it
   starts; until then it stays off on the zones.</li>

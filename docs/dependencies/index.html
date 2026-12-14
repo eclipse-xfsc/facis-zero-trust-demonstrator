@@ -213,6 +213,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -639,7 +643,8 @@ release archive). The container images the charts run are pinned separately, by 
 <code>deployment/helm/values/</code>: the SPIRE server, agent, controller-manager and SPIFFE CSI driver, the
 CSI node-driver registrar, the server's <code>busybox</code> init container and <code>kubectl</code> hook image, and
 Istio's <code>pilot</code>, <code>proxyv2</code> (the injected proxy and the injected <code>istio-validation</code> init container)
-and <code>install-cni</code>. The images the charts already pin by digest are left
+and <code>install-cni</code>; the two injected <code>proxyv2</code> references carry the 1.31.1 digest without the tag, so
+the admission digest allow-list can name them exactly. The images the charts already pin by digest are left
 as they ship. One image stays a tag: <code>busybox:1.28</code> in Istio's <code>grpc-simple</code> injection template,
 which only a pod that chooses its injection templates would run, and the <code>zone-policy</code> admission
 policy refuses such a pod in every plane namespace. The values the repository sets on the charts

@@ -93,6 +93,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#6-admission-proof-interim-key">6. Admission proof (interim key)</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#deploying-from-the-pipeline">Deploying from the pipeline</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#planned-runner-registry-access-and-visualization">Planned: runner, registry access and visualization</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-observability-backends">The observability backends</a>
@@ -211,6 +213,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -277,7 +283,9 @@ failure in the pipeline cannot be mistaken for a failure in the demonstrator.</p
 <p>The cluster was provided on 23 September 2026. What is installed today is ORCE, the BDD pool and
 nothing else; stages 1 to 5 below describe that state and were checked against the cluster,
 except where a stage says otherwise. The runner, registry access and visualization stages are
-planned and marked so.</p>
+planned and marked so. The ORCE chart and the pipeline deploy (stage 3 and
+<a href="#deploying-from-the-pipeline">Deploying from the pipeline</a>) are not applied yet: ORCE still runs
+from the former interim manifest, without an Ingress of its own.</p>
 </div>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <p>You need:</p>
@@ -319,8 +327,9 @@ docker push &quot;$REGISTRY/facis-ztd-orce:$(git rev-parse --short HEAD)&quot;
 <p><strong>Verify:</strong> the push prints the image digest. Everything below references the image by that
 digest (<code>IMAGE=&lt;registry&gt;/facis-ztd-orce@sha256:…</code>), never by tag.</p>
 <h2 id="3-orce">3. ORCE<a class="headerlink" href="#3-orce" title="Permanent link">&para;</a></h2>
-<p>Installed from the interim manifests in <code>deployment/orce-minimal/</code> (see its README) until the ORCE
-chart exists.</p>
+<p>The namespace and identities come from <code>deployment/orce-minimal/base.yaml</code>, ORCE itself from the
+chart <a href="../../deployment/helm/orce/README.md">deployment/helm/orce</a>. After the first install,
+<a href="#deploying-from-the-pipeline">the pipeline</a> deploys every release.</p>
 <pre><code class="language-bash">kubectl apply -f deployment/orce-minimal/base.yaml
 
 # Credentials: generate them, store only bcrypt hashes (and the read token) in the cluster, and
@@ -333,8 +342,12 @@ kubectl -n ztd-orce create secret generic orce-credentials \
   --from-literal=ORCE_HTTP_USER=bdd --from-literal=ORCE_HTTP_PASSWORD_HASH=&quot;$(hash &quot;$http_pass&quot;)&quot; \
   --from-literal=ORCE_READ_TOKEN=&quot;$read_token&quot;
 
-sed &quot;s|__IMAGE__|$IMAGE|&quot; deployment/orce-minimal/orce.yaml | kubectl apply -f -
+HELM_DRIVER=configmap helm upgrade --install orce deployment/helm/orce --namespace ztd-orce \
+  --rollback-on-failure --wait --set-string image.repository=&quot;${IMAGE%@*}&quot; --set-string image.digest=&quot;${IMAGE#*@}&quot;
 </code></pre>
+<p><code>HELM_DRIVER=configmap</code> keeps the release where the pipeline's deployer, which may not read
+Secrets, finds it. A private registry needs a docker-registry Secret in <code>ztd-orce</code>, named in
+<code>--set imagePullSecrets={&lt;name&gt;}</code>.</p>
 <p>Before closing the shell, copy <code>$admin_pass</code>, <code>$http_pass</code> and <code>$read_token</code> into the password
 manager one at a time through the clipboard (for example <code>printf %s "$admin_pass" | pbcopy</code> on
 macOS), rather than echoing them to the terminal; they exist nowhere else.</p>
@@ -343,11 +356,26 @@ macOS), rather than echoing them to the terminal; they exist nowhere else.</p>
 kubectl -n ztd-orce get deployment orce -o jsonpath='{.spec.template.spec.containers[0].image}'   # the digest
 kubectl -n ztd-orce logs deployment/orce --tail=5          # one JSON object per line
 kubectl -n ztd-orce get networkpolicy orce-ingress
+kubectl -n ztd-orce get certificate orce-public-tls                   # READY True
+curl -sS -o /dev/null -w '%{http_code}\n' https://orce.85-215-131-155.sslip.io/   # 200
 </code></pre>
 <p>The rollout completes, the image is the digest you pushed, and the log lines are JSON objects with
 <code>time</code>, <code>level</code>, <code>type</code>, <code>name</code>, <code>id</code> and <code>msg</code> (<a href="../../flows/#orce-logging">ORCE logging</a>); an
-image built before JSON logging was added prints prefixed lines instead, and must be replaced. There is
-no ingress: ORCE is reached with <code>kubectl port-forward</code> until the ORCE chart exposes it over TLS 1.3.</p>
+image built before JSON logging was added prints prefixed lines instead, and must be replaced. The
+host answers over HTTPS with a Let's Encrypt certificate from the ClusterIssuer <code>ztd-public-acme</code>; its
+TLS 1.3 minimum is the controller's default TLSOption
+(<code>deployment/ingress/traefik-tls-options.yaml</code>), not the chart's.</p>
+<p>The host <code>orce.85-215-131-155.sslip.io</code> is <strong>interim</strong>: the sslip.io name of the load balancer, until
+the client's DNS name for the demonstrator exists. Then an A record for that name points at the
+load balancer (<code>kubectl -n ztd-edge get service ztd-edge-traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}'</code>)
+and the release sets <code>ingress.host</code> to it. The interim host also routes <code>/dev</code> and <code>/dev/fscloud</code> to
+another ORCE in <code>xfsc-orce-dev</code>; those paths stay there.</p>
+<p><strong>Adopting the hand-installed ORCE.</strong> A cluster installed before the chart runs ORCE from the
+former <code>orce.yaml</code> manifest, and a <code>NetworkPolicy/orce-allow-edge</code> applied by hand. The chart keeps
+the names and the selector; the first install adopts them with <code>--take-ownership</code> (or the
+<code>take_ownership</code> input of the deploy workflow), after which
+<code>kubectl -n ztd-orce delete networkpolicy orce-allow-edge</code> removes the opening the chart's
+<code>orce-ingress</code> now carries.</p>
 <h2 id="4-the-bdd-pool">4. The BDD pool<a class="headerlink" href="#4-the-bdd-pool" title="Permanent link">&para;</a></h2>
 <p>The namespaces and least-privilege identities of the cluster acceptance scenarios, bound to ORCE's
 ServiceAccount as deployer (the chart's README, <code>deployment/helm/bdd-pool/README.md</code>, lists what it
@@ -397,7 +425,9 @@ delete <code>observer.kubeconfig</code> and <code>ca.crt</code> afterwards; the 
 <h2 id="6-admission-proof-interim-key">6. Admission proof (interim key)<a class="headerlink" href="#6-admission-proof-interim-key" title="Permanent link">&para;</a></h2>
 <p>An early admission proof on this cluster: Gatekeeper and the image-verification provider, with the
 constraints in <a href="../../deployment/admission">deployment/admission</a>, enforcing only in the namespaces
-labelled <code>facis.ztd/admission-proof=true</code> (<code>ztd-adm-001</code>, <code>ztd-adm-002</code>). The images it verifies are
+labelled <code>facis.ztd/admission-proof=true</code> (<code>ztd-adm-001</code>, <code>ztd-adm-002</code>; a zone's data-plane
+namespace only when its umbrella sets <code>admission.enforceDataPlane</code>,
+<a href="../../umbrella-chart/#admission-in-the-data-plane-is-an-opt-in-label">Umbrella chart</a>). The images it verifies are
 signed with the <strong>interim key</strong> (<a href="../../contracts/keys/interim-cosign.pub">docs/contracts/keys/interim-cosign.pub</a>),
 not the client trust chain, so it is not acceptance evidence for the admission requirements.
 The fault-injection run marks its evidence that way, in its own words: "interim signing key; not
@@ -436,6 +466,47 @@ latency from Gatekeeper's own request histogram (p99 below 1.5 s).</p>
 then <code>helm uninstall gatekeeper -n gatekeeper-system</code>. <strong>Teardown:</strong> <code>kubectl delete -k
 deployment/admission/constraints</code>, then <code>kubectl delete -f deployment/admission/templates/</code>, then <code>helm uninstall
 admission-pool admission gatekeeper -n gatekeeper-system</code>.</p>
+<h2 id="deploying-from-the-pipeline">Deploying from the pipeline<a class="headerlink" href="#deploying-from-the-pipeline" title="Permanent link">&para;</a></h2>
+<p><code>.github/workflows/deploy-ionos.yml</code> deploys ORCE after every successful release of a tag <code>v*</code>, or by
+hand for a given release tag. It verifies the release manifest's signature with the key the manifest
+names - accepted only from the allow-list of keys committed in <code>docs/contracts/keys/</code> (interim,
+client, OpenBao transit; a manifest without <code>publicKey</code> predates it and is verified with the interim
+key) - and the ORCE image's signature with the same key, takes the chart
+package and the image digest from the manifest, runs <code>helm upgrade --install --rollback-on-failure</code>
+with a deployer identity that holds rights in <code>ztd-orce</code> only, one run at a time, and then checks the
+rollout, the running digest and HTTPS on the host. Until it is switched on, a run deploys nothing and
+says so in a notice.</p>
+<p>To switch it on:</p>
+<ol>
+<li>Stage 3 is done once by hand, so the namespace, ORCE's ServiceAccount and <code>orce-credentials</code>
+   exist.</li>
+<li>
+<p>A cluster administrator applies the deployer identity and checks it:</p>
+<p><code>bash
+kubectl apply -f deployment/ci/ionos-deployer.yaml
+D=system:serviceaccount:ztd-orce:ztd-ionos-deployer
+kubectl auth can-i patch deployments -n ztd-orce --as=$D   # yes
+kubectl auth can-i get secrets -n ztd-orce --as=$D         # no
+kubectl auth can-i create deployments -n default --as=$D   # no</code></p>
+</li>
+<li>
+<p>The administrator builds a kubeconfig from the token in <code>ztd-orce/ztd-ionos-deployer-token</code> (as
+   in stage 5, with that token instead of a short-lived one) and hands it to a maintainer.</p>
+</li>
+<li>A maintainer creates the GitHub environment <code>ionos</code> (required reviewers and the deployment
+   branch <code>main</code>, since <code>workflow_run</code> runs on the default branch), stores the kubeconfig as its
+   secret <code>IONOS_DEPLOY_KUBECONFIG</code>, and sets the repository variable <code>IONOS_DEPLOY_ENABLED</code> to <code>true</code>.</li>
+<li>If the release's GHCR package is private, a docker-registry Secret in <code>ztd-orce</code> and
+   <code>imagePullSecrets</code> in the chart's values, or the package made public.</li>
+<li>With Harbor selected (repository variables <code>HARBOR_HOST</code> and <code>HARBOR_PROJECT</code>), the environment
+   <code>ionos</code> also holds the Harbor read robot account as the secrets <code>HARBOR_READ_USER</code> and
+   <code>HARBOR_READ_PASSWORD</code>: the workflow logs in to the registry the release's image is on, with that
+   registry's read credentials only (the job token for GHCR), so an image in a private Harbor project
+   can be verified; the cluster pulls it with an <code>imagePullSecrets</code> Secret as in step 5.</li>
+</ol>
+<p>The first run on a cluster that still holds the hand-installed ORCE is started by hand with
+<code>take_ownership</code> set (see stage 3). The token does not expire; deleting the Secret
+<code>ztd-orce/ztd-ionos-deployer-token</code> revokes it.</p>
 <h2 id="planned-runner-registry-access-and-visualization">Planned: runner, registry access and visualization<a class="headerlink" href="#planned-runner-registry-access-and-visualization" title="Permanent link">&para;</a></h2>
 <p>Not installed on this cluster yet. Each gets its stage and its check when it is.</p>
 <ul>
@@ -465,7 +536,8 @@ evidence wait for the go-ahead on the shared clusters.</p>
   scripts/install-zone/install.sh plan
 </code></pre>
 <h2 id="teardown">Teardown<a class="headerlink" href="#teardown" title="Permanent link">&para;</a></h2>
-<pre><code class="language-bash">kubectl delete -f deployment/orce-minimal/orce.yaml --ignore-not-found
+<pre><code class="language-bash">HELM_DRIVER=configmap helm uninstall orce --namespace ztd-orce
+kubectl delete -f deployment/ci/ionos-deployer.yaml --ignore-not-found
 helm uninstall bdd-pool --namespace ztd-orce
 kubectl delete -f deployment/orce-minimal/base.yaml --ignore-not-found
 </code></pre>
