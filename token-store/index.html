@@ -152,6 +152,10 @@
         </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#acquisition-of-upstream-tokens">Acquisition of upstream tokens</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#presentation-hook">Presentation hook</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#key-custody">Key custody</a>
     </li>
@@ -706,8 +710,10 @@ on demand and <code>Acquirer.Replace(ctx, route, fence)</code> what renewal call
 for either.</p>
 <p>The calls to the Connector (the challenge, the grant with its DPoP proof and one nonce retry, and the
 response checks below) are the shared client <code>internal/connectorclient</code>, which the Participant also
-uses with its own key; acquire maps its errors to the reason codes below. The fixture outcome signer
-is <code>internal/if03/if03fixture</code>, and the zone-B harness of the tests is <code>internal/connectortest</code>
+uses with its own key; acquire maps its errors to the reason codes below. The outcome source that
+presents a credential is the presentation hook, <code>internal/verificationclient</code>
+(<a href="#presentation-hook">below</a>); the fixture outcome signer is <code>internal/if03/if03fixture</code>, and the
+zone-B harness of the tests is <code>internal/connectortest</code>
 (<code>acquiretest</code> configures it for the store's route).</p>
 <p><strong>Order.</strong> For one route <code>(peer_zone, audience, tenant)</code>:</p>
 <ol>
@@ -739,7 +745,8 @@ and the version it mints with is the one active <code>signing_key</code> row of 
 transit before every acquisition; a row with another thumbprint or a retired one stops acquisition
 (<code>ACQ-STORE-UNAVAILABLE</code>), and a key retired between the grant and the activation activates
 nothing (<code>ACQ-KEY-RETIRED</code>). Proofs are signed by transit with the caller's context; no private
-key enters the process. The rules, the startup assertion, rotation and the OpenBao policies are
+key of the store's enters the process (a route's <a href="#presentation-hook">presentation hook</a> has a
+holder key of its own). The rules, the startup assertion, rotation and the OpenBao policies are
 <a href="#key-custody">key custody</a>.</p>
 <p><strong>Recovery (D10).</strong></p>
 <table>
@@ -810,11 +817,134 @@ never secrets:</p>
 </code></pre>
 <p><code>fixture_outcomes</code> is the fixture <code>OutcomeSource</code> for tests and the demo: it signs a verified IF-03
 outcome for each challenge with the configured key, a new <code>outcome_id</code> per call, valid 60 to 120 s
-(default 90 s). A route without an outcome source cannot be acquired. <code>callers</code>, <code>methods</code> and
+(default 90 s). <code>verification_outcomes</code> is the <a href="#presentation-hook">presentation hook</a>, which
+presents a credential to the verification service; a route has one of the two, never both. A route
+without an outcome source cannot be acquired. <code>callers</code>, <code>methods</code> and
 <code>target_prefix</code> make the route substitutable (<a href="#substitution">Substitution</a>); a route without
 callers is acquired by the command line only, and <code>methods</code> or <code>target_prefix</code> without callers is
 refused. Two routes with the same <code>(peer_zone, audience, tenant)</code> are refused, so a route key names
 one route. Unknown members are refused.</p>
+<h3 id="presentation-hook">Presentation hook<a class="headerlink" href="#presentation-hook" title="Permanent link">&para;</a></h3>
+<p>A route with <code>verification_outcomes</code> gets its outcomes from a presentation: at every acquisition
+and at every renewal the store presents a credential to a verification service and uses the
+outcome that service signs. No person takes part, and no outcome is ever reused: the peer Connector
+has no refresh grant, so each renewal is a new challenge, a new presentation and a new outcome.</p>
+<p>This is the client side. The service it calls is specified by the
+<a href="../contracts/verification.v1.openapi.yaml">verification contract</a> and is not part of this repository
+yet; the tests run the hook against an in-test implementation of that contract. The holder that
+presents is a stand-in, described below.</p>
+<pre><code class="language-json">&quot;verification_outcomes&quot;: {&quot;url&quot;: &quot;https://verification.zone-b.example&quot;, &quot;timeout_seconds&quot;: 5,
+                          &quot;holder&quot;: {&quot;kind&quot;: &quot;file&quot;,
+                                     &quot;credential_file&quot;: &quot;/var/run/token-store/credentials/holder-credential.sd-jwt&quot;,
+                                     &quot;key_file&quot;: &quot;/var/run/token-store/credentials/holder-key.pem&quot;}}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>The verification service's base URL: absolute <code>http(s)</code>, no credentials, query or fragment</td>
+</tr>
+<tr>
+<td><code>timeout_seconds</code></td>
+<td>The whole exchange, request to outcome: 1 to 10; absent or 0 means 5</td>
+</tr>
+<tr>
+<td><code>holder.kind</code></td>
+<td>Who presents. <code>file</code> is the only kind: the stand-in holder below</td>
+</tr>
+<tr>
+<td><code>holder.credential_file</code></td>
+<td>The SD-JWT VC to present, as issued, with exactly the disclosures to reveal and a trailing tilde</td>
+</tr>
+<tr>
+<td><code>holder.key_file</code></td>
+<td>PEM, P-256: the key the credential's <code>cnf</code> names; it signs the key-binding JWT</td>
+</tr>
+</tbody>
+</table>
+<p>The hook is one step of an acquisition and shares its time. A renewal attempt has 30 s; an
+acquisition on demand runs inside the 10 s of a <a href="#substitution">substitution</a>, which is why the
+bound is 10 s. A value close to it leaves the on-demand path no time for the grant: the caller's
+deadline then ends the call with 503, and the next call starts again.</p>
+<p>For one challenge the hook (<code>internal/verificationclient</code>) does three things:</p>
+<ol>
+<li><code>POST {url}/v1/requests</code> with the challenge, the route's client and audience, and the challenge's
+   expiry. The answer is an OID4VP request; it is used only when its <code>request_id</code> has the
+   contract's form, its <code>nonce</code> is the challenge, its <code>client_id</code> is the audience, its
+   <code>response_mode</code> is <code>direct_post</code> and it carries a query.</li>
+<li>The <strong>holder</strong> answers the request with a presentation: the credential and a key-binding JWT
+   over it whose <code>nonce</code> is the challenge and whose <code>aud</code> is the audience.</li>
+<li><code>POST {url}/v1/responses/{request_id}</code> with the presentation as <code>vp_token</code>. The answer carries
+   the signed IF-03 outcome, which the hook returns unchanged when it has the shape of a compact
+   JWS.</li>
+</ol>
+<p>The presentation is posted to the configured <code>url</code>. The <code>response_uri</code> of the service's answer is
+not used, and the holder is told the hook's own address, so no answer can direct the credential
+elsewhere. A redirect is never followed, and an answer larger than 64 KiB is not read.</p>
+<p><strong>What the hook does not do.</strong> It does not authenticate the verification service and it does not
+protect the transport: <code>http</code> is accepted, as for the peer Connector, because inside a zone the
+mesh carries the mutual TLS and between zones the attested channel does. Whatever answers at <code>url</code>
+with a request for the credential's type receives the credential with its disclosures. It cannot
+obtain a token that way: only an outcome signed by one of the store's <code>trusted_issuers</code> passes the
+store's verification, and the peer Connector checks again. Point <code>url</code> only at an address those
+layers protect. The hook also does not judge the outcome. A service that answers with a signed
+<code>failed</code> or <code>revoked</code> outcome has answered: the store's own verification (step 3 of the order
+above) refuses it with <code>CRED-OUTCOME-NOT-VERIFIED</code>, audited <code>upstream.refused</code>, and no grant is
+requested, so the peer Connector never sees it.</p>
+<p><strong>Failures.</strong> Everything that leaves the hook without an outcome is <code>ACQ-OUTCOME-UNAVAILABLE</code>,
+the code a route with no outcome source also gets: an unreachable, refusing or silent service, an
+answer that is not bound to the challenge or is not a compact JWS, and a holder that presents
+nothing. The audit row does not say which. The store's log does: each such attempt writes one
+<code>outcome source failed</code> record with the route, the attempt's id (the one in the audit row) and a
+<code>stage</code> (<code>config</code>, <code>request</code>, <code>holder</code> or <code>response</code>; empty for a source that names none), and
+<code>cancelled</code> or <code>timed_out</code> when the attempt was cut short. Two things the store
+cannot tell apart at all: a revoked credential and an unavailable status list both arrive as a
+signed outcome it refuses with <code>CRED-OUTCOME-NOT-VERIFIED</code>; which of the two it was is in the
+verification service's records. Either way no token is issued, and a renewal that keeps failing
+ends as in <a href="#renewal">Renewal</a>: the row <code>failed</code>, then <code>TOK-NO-UPSTREAM</code>.</p>
+<p><strong>The holder.</strong> The hook asks a holder through one interface, <code>verificationclient.Holder</code>: one
+OID4VP request in, one <code>dc+sd-jwt</code> presentation out, key binding signed with the credential's
+holder key. Kind <code>file</code> is a stand-in (<code>internal/verificationclient/fixtureholder</code>): it reads one
+credential and its key from two files and presents when the request's one query asks for an SD-JWT
+VC of the credential's type. It is not a wallet of record. A wallet that can answer an OID4VP
+request takes its place as another <code>kind</code>, behind the same interface.</p>
+<p>The two files are read at every presentation, like the route's client secret, and not when the
+routes file is read. A credential issued again is therefore presented from the next acquisition
+on, without a restart, and the commands that only read the routes (<code>keys</code>, <code>sweep-orphans</code>) need
+neither file. Before presenting, the holder refuses material a verifier would refuse whatever the
+request: a credential that is malformed, outside its validity, carrying a disclosure that is not
+its own, already bound, or too large to leave room for the key binding, and a key the credential's
+<code>cnf</code> does not name. That is a <code>holder</code> failure in the log, at the first acquisition, not a
+start-up error. The issuer's signature and the revocation state are the verifier's to judge.</p>
+<p>The holder key is the credential's, fixed when the credential was issued, and with this holder it
+is in the process while a presentation is built. It is not the store's transit key: that key signs
+the store's DPoP proofs and rotates, and a credential bound to it would have to be issued again at
+every rotation. Both files are credential-class: mount them from the credentials Secret, never
+from a ConfigMap.</p>
+<p><strong>Verification.</strong> <code>go test ./internal/verificationclient/... ./internal/verificationtest/...</code>
+runs the hook against the in-test verification service (<code>internal/verificationtest</code>: the
+contract's two endpoints, the presentation policy of <code>internal/presentation</code>, outcomes signed with
+a test key). Each call presents again and yields a new outcome. For a verified, a revoked, a
+status-unavailable and a not-a-credential presentation, what comes out of the hook carries only
+the members the IF-03 v1 schemas define and is accepted or refused by <code>internal/if03</code> as the
+contract says; that pins the exchange and the test service, since the hook passes the outcome on
+unchanged. An answer not bound to the challenge, a redirect or an oversized answer at either step,
+an outcome that is not a compact JWS, an unreachable and a silent service yield no outcome and an
+error that repeats nothing the service said. The test service's own request rules (one answer per
+request, one open request per challenge, the expiry bounds) have tests of their own. With the
+database and OpenBao variables above, <code>go test ./services/token-store/internal/renew</code> runs the
+renewal worker with the hook on the route against the real <code>connector</code> binary: one acquisition and
+three renewals are four presentations and four outcomes, each the one zone B consumed, and a new
+active row per renewal; a credential revoked before a renewal ends at the store with
+<code>CRED-OUTCOME-NOT-VERIFIED</code> on each attempt and zone B issues nothing; a refusing or silent
+service, an unavailable status list and an outcome for another audience each leave the row <code>failed</code>
+with the attempt's code audited three times, and the first two with their <code>stage</code> in the log.</p>
 <p><strong>Commands.</strong></p>
 <pre><code class="language-bash">token-store acquire --route NAME   # acquire and activate one token; prints {&quot;route&quot;,&quot;token_id&quot;,&quot;expires_at&quot;}, never the token
 token-store sweep-orphans          # run the orphan sweep once; prints {&quot;deleted&quot;: N}
@@ -1065,7 +1195,8 @@ D11), in every replica; the replica's pod name is its <code>claimed_by</code>. E
    repeat the inner ones, so a row that changed meanwhile is never claimed twice. The returned
    <code>(claimed_by, claimed_at)</code> is the claim's fence.
 3. <strong>Renew</strong> through <code>Acquirer.Replace(route, fence)</code>: a full acquisition with a fresh challenge and
-   outcome and a new <code>token_id</code>. Its transaction consumes the receipt, retires the old row <strong>only if
+   outcome and a new <code>token_id</code>. On a route with the <a href="#presentation-hook">presentation hook</a> this
+   is where the credential is presented again, unattended. Its transaction consumes the receipt, retires the old row <strong>only if
    it is still <code>renewing</code> under exactly this fence</strong>, inserts the new row <code>active</code> and audits
    <code>upstream.renewed</code> (with <code>replaces</code>, the old <code>token_id</code>), in one commit: the route goes from the old
    live row to the new one, never through none or two (migration 4 refuses two). If the fence no

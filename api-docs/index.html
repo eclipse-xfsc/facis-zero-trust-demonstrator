@@ -148,6 +148,10 @@
     <li class="toctree-l2"><a class="reference internal" href="#if-02-connector-authorization-surface">IF-02 — connector authorization surface</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#if-03-signed-verification-outcome">IF-03 — signed verification outcome</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#presentation-hook-how-an-outcome-is-obtained">Presentation hook: how an outcome is obtained</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#if-04-observability-and-evidence">IF-04 — observability and evidence</a>
     </li>
@@ -347,6 +351,10 @@ compatible addition; anything else is a v2.</p>
 <a href="../contracts/token-store.v1.openapi.yaml">token-store.v1.openapi.yaml</a> — substitution for the guard
 and DPoP replay detection for the connector and the guard. The database behind it, its schema and
 how the schema is applied are described in <a href="../token-store/">Token store</a>.</p>
+<p>Also not a numbered interface: the verification service's presentation API,
+<a href="../contracts/verification.v1.openapi.yaml">verification.v1.openapi.yaml</a> — what a token store's
+presentation hook calls to obtain an IF-03 outcome for a challenge
+(<a href="#presentation-hook-how-an-outcome-is-obtained">rules</a>).</p>
 <p>Three agreements are conventions rather than interfaces, and are documented where they live:</p>
 <table>
 <thead>
@@ -631,6 +639,66 @@ issuance consumes it. The outcome is an object, never a boolean.</p>
   consumer never maps to an entitlement (it reaches no grant, since only a <code>verified</code> outcome
   does). The policy lives in <code>internal/presentation</code>; the fixtures under
   <code>features/fixtures/oid4vp/</code> pin it.</li>
+</ul>
+<h3 id="presentation-hook-how-an-outcome-is-obtained">Presentation hook: how an outcome is obtained<a class="headerlink" href="#presentation-hook-how-an-outcome-is-obtained" title="Permanent link">&para;</a></h3>
+<p>A verification service signs an outcome because a holder presented a credential for one connector
+challenge. A token store route configured with the presentation hook does this by itself, at every
+acquisition and every renewal, through the
+<a href="../contracts/verification.v1.openapi.yaml">presentation API</a> of the verification service
+(<a href="../token-store/#presentation-hook">Token store</a>); a route configured with the fixture signer
+presents nothing and is for tests and the demo. The binding from the challenge to the outcome
+is fixed, and every hop keeps it:</p>
+<table>
+<thead>
+<tr>
+<th>Grant request</th>
+<th>Verification request</th>
+<th>Holder's key binding</th>
+<th>IF-03 outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the challenge value</td>
+<td><code>challenge</code>, returned as <code>nonce</code></td>
+<td><code>nonce</code></td>
+<td><code>challenge</code></td>
+</tr>
+<tr>
+<td>the audience</td>
+<td><code>audience</code>, returned as <code>client_id</code></td>
+<td><code>aud</code></td>
+<td><code>audience</code></td>
+</tr>
+<tr>
+<td>the client the challenge was issued to</td>
+<td><code>client_id</code></td>
+<td>—</td>
+<td><code>client_id</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>One request, one presentation, one outcome.</strong> A request is answered once; a second
+  presentation for it is refused (<code>CRED-REQUEST-UNKNOWN</code>). Every outcome has a new <code>outcome_id</code>
+  and is valid 60 to 120 s, so it serves one grant and no renewal.</li>
+<li><strong>Every presentation that is judged is answered with an outcome.</strong> <code>verified</code>, <code>failed</code> and
+  <code>revoked</code> are all signed; the consumer refuses the last two (<code>CRED-OUTCOME-NOT-VERIFIED</code>). A
+  <code>vp_token</code> that is not a credential is judged: <code>failed</code>, <code>CRED-INVALID</code>. No outcome exists when
+  nothing was judged: a malformed request or response form (<code>CRED-REQUEST-INVALID</code>), a request
+  that is unknown, expired or already answered (<code>CRED-REQUEST-UNKNOWN</code>), or a service that could
+  not sign or is not ready.</li>
+<li><strong>The holder.</strong> One OID4VP request in, one <code>dc+sd-jwt</code> presentation out, with a key-binding JWT
+  signed by the key the credential's <code>cnf</code> names. A holder presents only for a query naming its
+  credential's type. Which wallet stands behind it is not part of this contract.</li>
+<li><strong>No outcome is no token.</strong> An unreachable, refusing or silent service, an answer that is not
+  bound to the challenge and a holder that presents nothing leave the caller without an outcome;
+  the token store issues nothing and records it under a code of its own audit, outside this
+  registry (<a href="../token-store/#presentation-hook">Token store</a>).</li>
+<li><strong>Neither side is authenticated by this API.</strong> That the caller reaches the real service, over a
+  protected transport, is the deployment's to ensure. A misdirected caller discloses the
+  credential it presents; it gets no token, because only an outcome signed by a trusted issuer is
+  consumed.</li>
 </ul>
 <h2 id="if-04-observability-and-evidence">IF-04 — observability and evidence<a class="headerlink" href="#if-04-observability-and-evidence" title="Permanent link">&para;</a></h2>
 <ul>
