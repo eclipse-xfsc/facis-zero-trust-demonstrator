@@ -581,8 +581,8 @@ default, a <code>pre-delete</code> Job reverts every migration on <code>helm uni
 afterwards; without it the database outlives the release. A <code>helm rollback</code> runs no schema hook:
 migrations only add, so an older build runs against a newer schema and treats it as current.</p>
 <h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">&para;</a></h2>
-<p>Two proofs, both run by <code>.github/workflows/token-store.yml</code> on every change to the store, its image,
-its chart or the pinned images:</p>
+<p>Three proofs, all run by <code>.github/workflows/token-store.yml</code> on every change to the store, its
+image, its chart or the pinned images:</p>
 <ul>
 <li><strong>The runner, the queries and the service against an ephemeral database.</strong>
   <code>go test ./services/token-store/...</code> with <code>TOKEN_STORE_TEST_DATABASE_URL</code> set runs against a
@@ -626,6 +626,22 @@ its chart or the pinned images:</p>
   (<code>runtime-openbao-down-readyz.json</code>, <code>runtime-store-logs.txt</code>). The records and the verdict are
   the run's artefact and go to the job summary; nothing is committed. Locally, the script writes to
   the git-ignored <code>.dev/token-store-evidence/</code>.</li>
+<li><strong>The failure catalogue on kind.</strong> <code>scripts/verify-token-store-failures/verify.sh</code> runs the
+  store from the chart in runtime mode, with the real connector from the working tree as the peer
+  zone's issuer and one route registered at it through dynamic client registration, and induces
+  each failure the store was designed for, one at a time, as the guard would see it: a caller and
+  a target the routes refuse, a replay storm of one proof, PostgreSQL unreachable and then
+  crash-recovered (the unlogged replay record emptied, the bounded exposure logged and observed
+  once), OpenBao unreachable, the issuer down through a renewal until the row ends <code>failed</code> and
+  substitution answers <code>TOK-NO-UPSTREAM</code>, every token expired with the issuer refusing
+  (<code>TOK-NO-UPSTREAM</code> at once) and then silent (<code>TOK-STORE-UNAVAILABLE</code> at the caller's deadline),
+  and a renewer that died holding its claim. Each row is recorded with its status, reason code,
+  readiness words and audit rows and judged against this page; recovery is always the dependency
+  coming back, the two rows whose state the run cannot reach in time are induced with one <code>UPDATE</code>
+  each, and every statement the script ran is listed, so "no manual database surgery" is checked,
+  not assumed. The matrix, what each row expects and what is left to the Go tests are in
+  <code>scripts/verify-token-store-failures/README.md</code>; the records are the negative evidence of the
+  token-storage requirement.</li>
 <li><strong>Key custody in the Go tests.</strong> Against a real OpenBao (<code>TRANSIT_TEST_ADDR</code>,
   <code>TRANSIT_TEST_TOKEN</code>): the transit client's rotation and signing floor
   (<code>TestOpenBaoMinSigningVersionRefusesOlderVersions</code>), the database refusing a second active
