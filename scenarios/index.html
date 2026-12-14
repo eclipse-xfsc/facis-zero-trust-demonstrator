@@ -508,7 +508,9 @@ asked of the guard.</p>
 <p>Step 2 is where the outcome is first checked by its consumer. A caller that sends the outcome to
 the grant unread is refused there, as shown. The token store reads the outcome before it asks for
 a grant, so on a route it acquires for itself the same refusal comes from <code>token-store-a</code> and
-<code>connector-b</code> is not asked (<a href="../token-store/#presentation-hook">Token store</a>).</p>
+<code>connector-b</code> is not asked (<a href="../token-store/#presentation-hook">Token store</a>). The store keeps
+<code>CRED-REVOKED</code> as the cause of that refusal in its audit trail and its records, and a renewal ends
+at the attempt that meets it.</p>
 <h3 id="wrong-scope">Wrong scope<a class="headerlink" href="#wrong-scope" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
