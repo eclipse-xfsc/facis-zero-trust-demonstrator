@@ -957,6 +957,17 @@ without a SPIRE entry, whose proxy has no certificate) presents no identity: STR
 before authorization, so no denial line names it. The line is evidence in Envoy's format, not an
 IF-01 event; its form as a security-state event is pending the observability work
 (<a href="../api-docs/#if-04-observability-and-evidence">IF-04</a>).</p>
+<p><strong>The reachability proof.</strong> That the two layers hold together on a running zone is shown by
+<code>scripts/verify-plane-separation/verify.sh</code>, the verifier the Annex scenario for ZT-55 runs
+(<a href="../bdd/#tags">BDD: Tags</a>). It executes the allow matrix of
+<a href="../architecture/#allow-matrix-data-plane-management-plane">Architecture §6</a> from every data-plane
+namespace and attributes each refusal to its layer. The denial line above is its evidence for the
+mesh layer:</p>
+<ul>
+<li>a caller with a row's labels under another identity is refused by the destination's proxy;</li>
+<li>a denied destination with a proxy refuses a prober admitted only for the probe by a network
+  opening that the verifier applies and removes.</li>
+</ul>
 <h2 id="telemetry">Telemetry<a class="headerlink" href="#telemetry" title="Permanent link">&para;</a></h2>
 <p>The <code>spire</code> release switches on the Prometheus endpoint of the server and of the agents. The ports
 are the contract with the observability collectors of the zone

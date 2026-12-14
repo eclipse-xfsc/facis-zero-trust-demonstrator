@@ -681,7 +681,7 @@ scrape them (<a href="#observability">Observability</a>, below).</p>
 <p>Each run writes its record (<code>evidence.md</code>, <code>environment.json</code>) to a run directory outside the
 repository, <code>ZTD_EVIDENCE_DIR</code> when set, else a new directory under
 <code>${XDG_STATE_HOME:-$HOME/.local/state}/ztd/verify-mesh-identity/&lt;context&gt;/</code>, and prints that
-directory as its last line; every IPv4 address of the cluster is written as <code>&lt;address&gt;</code> in it. The
+directory as its last line; every IPv4 and IPv6 address of the cluster is written as <code>&lt;address&gt;</code> in it. The
 repository holds no record of a run: a record is proof of a state at a time and goes with the task
 that asked for it. What a run shows, section by section, is in
 <code>scripts/verify-mesh-identity/README.md</code>.</p>
