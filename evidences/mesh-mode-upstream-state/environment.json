@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-10-21T10:08:03Z",
+  "generatedAt": "2026-12-09T21:31:57Z",
   "script": "scripts/mesh-mode/check-upstream-state.sh",
-  "commit": "ea5bac7cdf12c3268310bc6fe8fb7f11975eaf4e",
+  "commit": "2341f09442e7de52cfb2c820d8af3aa7a3fb979b",
   "dirty": false,
   "exitStatus": 0,
   "host": {
@@ -18,7 +18,7 @@
     "gh": "2.102.0 (2026-09-30)"
   },
   "upstream": {
-    "istioLatest": "1.31.2",
-    "spireLatest": "v1.15.5"
+    "istioLatest": "1.32.1",
+    "spireLatest": "v1.16.0"
   }
 }
