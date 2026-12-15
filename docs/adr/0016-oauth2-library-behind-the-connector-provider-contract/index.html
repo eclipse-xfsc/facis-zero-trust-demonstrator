@@ -133,11 +133,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -191,6 +207,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul class="current">
@@ -213,6 +233,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -237,6 +259,8 @@
         </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#consequences">Consequences</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#acceptance">Acceptance</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#open-items">Open items</a>
     </li>
@@ -274,14 +298,11 @@
               
                 <h1 id="adr-0016-oauth2-library-behind-the-connectors-provider-contract">ADR-0016: OAuth2 library behind the connector's provider contract<a class="headerlink" href="#adr-0016-oauth2-library-behind-the-connectors-provider-contract" title="Permanent link">&para;</a></h1>
 <ul>
-<li><strong>Status:</strong> Proposed. Decisions 1 to 5 are implemented, signed access tokens included; what
-  remains open is signing-key rotation (see Open items). Deployment, once open, is settled: the
-  chart <code>deployment/helm/connector</code> deploys the connector into the management plane with its own
-  identity, behind a registration policy with every decision audited
-  (<a href="../../connector/">Connector service</a>).</li>
-<li><strong>Date:</strong> 2026-10-05</li>
-<li><strong>Deciders:</strong> Delivery team, from the OAuth2 library evaluation of September 2026 and its
-  follow-up comparison of library versions. Confirmation by the deciders of ADR-0003 is pending.</li>
+<li><strong>Status:</strong> Accepted on 2026-11-22 by the Project Leader. Decisions 1 to 5 are implemented,
+  signed access tokens included; signing-key rotation remains open (see Open items).</li>
+<li><strong>Date:</strong> 2026-10-05 (proposed); 2026-11-22 (accepted)</li>
+<li><strong>Deciders:</strong> Project Leader (Daniel Pires), on the proposal of the delivery team from the OAuth2
+  library evaluation of September 2026 and its follow-up comparison of library versions.</li>
 <li><strong>Requirement basis:</strong> ZT-21, ZT-22</li>
 <li><strong>Related:</strong> <a href="../0003-oauth2-authorisation-surface-in-the-go-connector/">ADR-0003</a> — the OAuth2
   authorisation surface is implemented in the Go connector. This record settles how; it does not
@@ -391,12 +412,47 @@ contract: the signer and the issuer in the configuration. Details in
 <li>Trigger to revisit: the library stops being maintained, or a release breaks the adapter in a way
   it cannot absorb. Either leads to the fallback adapter on the same contract.</li>
 </ul>
+<h2 id="acceptance">Acceptance<a class="headerlink" href="#acceptance" title="Permanent link">&para;</a></h2>
+<p>Accepted with the pin and the boundary as they stand, both held by tests that fail on a change:</p>
+<table>
+<thead>
+<tr>
+<th>What is fixed</th>
+<th>Held by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>authelia.com/provider/oauth2</code> v0.3.2 in <code>go.mod</code></td>
+<td><code>TestLibraryVersionIsTheOneVerified</code> (<code>oauth2provider/authelia/version_test.go</code>)</td>
+</tr>
+<tr>
+<td>The contract's exported API, struct field order included, equal to the committed listing <code>oauth2provider/api_v1.txt</code> (contract version 1)</td>
+<td><code>TestContractAPIIsFrozen</code></td>
+</tr>
+<tr>
+<td>No library type reachable from the adapter's exported API</td>
+<td><code>TestAdapterExposesNoLibraryTypes</code></td>
+</tr>
+<tr>
+<td>The adapter the only importer of the library</td>
+<td><code>TestOAuth2LibraryIsImportedOnlyByItsAdapter</code></td>
+</tr>
+</tbody>
+</table>
+<p>All four passed on 2026-11-22 under the race detector, with the registration conformance tests
+(<a href="../../evidences/dcr-mtls-zone-b-2026-11-22/go-test-registration.txt">record</a>). A version bump or a
+change to the contract's API is a change to this record, made by the procedure in
+<a href="../../oauth2-provider/#changing-the-library-version">Connector OAuth2 provider</a>.</p>
 <h2 id="open-items">Open items<a class="headerlink" href="#open-items" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Signing key rotation.</strong> Decision 5 is implemented with one pinned transit key version. Rotating
   it means publishing the new key next to the old one in the key set for at least the longest token
   lifetime before signing with it; the resource-side verifier (<code>internal/tokenverify</code>) already accepts
   several keys and refreshes on an unknown <code>kid</code>. The procedure is not automated yet.</li>
+<li><strong>Deployment.</strong> Closed: the connector chart (<code>deployment/helm/connector</code>) deploys it into the
+  management plane with its own identity, behind a registration policy with every decision audited
+  (<a href="../../connector/">Connector service</a>), and it runs on zone B (<a href="../../evidences/dcr-mtls-zone-b-2026-11-22/">registration endpoint over SPIRE mTLS</a>).</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>

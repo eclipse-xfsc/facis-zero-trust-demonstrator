@@ -123,6 +123,18 @@
     </li>
         </ul>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#scenario-hooks">Scenario hooks</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#reset">Reset</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#revocation">Revocation</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#tamper">Tamper</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#open">Open</a>
+    </li>
+        </ul>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#configuration-boundary">Configuration boundary</a>
     </li>
     </ul>
@@ -157,11 +169,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -215,6 +243,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -237,6 +269,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -287,7 +321,7 @@ scenarios are built against this page; a change to it goes through review like a
   <code>correlation_id</code>. The UI groups and orders by them as IF-01 prescribes.</li>
 <li><strong>Unknown, not stale.</strong> On a sequence gap or a stale feed a panel shows <code>UNKNOWN</code>
   (<code>VIS-STALE</code>, <code>VIS-DISCONNECTED</code>), never its last value.</li>
-<li><strong>Reset.</strong> Every journey starts from the seeded state; the reset hook restores it, including any
+<li><strong>Reset.</strong> Every journey starts from the seeded state; the <a href="#reset">reset hook</a> restores it, including any
   revoked credential or altered measurement from the previous run.</li>
 <li><strong>Fixture-only.</strong> Until the services in "Live from" exist, a run is driven from the fixture
   package in <code>features/fixtures/xfsc/</code> and the contract fixtures in <code>docs/contracts/fixtures/</code>, and
@@ -368,7 +402,7 @@ scenarios are built against this page; a change to it goes through review like a
 <td>Tampered measurement</td>
 <td>P2</td>
 <td>operator</td>
-<td>gateway: <code>gateway-b</code> (default) or <code>gateway-a</code>; measurement: a digest that differs from the published one (the UI offers one generated value)</td>
+<td>gateway: <code>gateway-b</code> (<code>gateway-a</code> once mutual attestation is specified, <a href="#tamper">Tamper</a>); measurement: a digest that differs from the published one (the UI offers one generated value)</td>
 <td>attested channel</td>
 </tr>
 <tr>
@@ -464,7 +498,8 @@ control is disabled for the observer and returns <code>denied</code> if called.<
 accepted registration, and <code>refused</code> with <code>TOK-REGISTRATION-REJECTED</code> and the policy rule in
 <code>rule_id</code> on one its policy refuses (<a href="../connector/#security-state-events">Connector service</a>).</p>
 <h3 id="revoked-credential">Revoked credential<a class="headerlink" href="#revoked-credential" title="Permanent link">&para;</a></h3>
-<p>The operator revokes the profile's credential (its status-list bit is set), then starts the run.</p>
+<p>The operator revokes the profile's credential through the <a href="#revocation">revocation hook</a> (its
+status-list bit is set), then starts the run.</p>
 <table>
 <thead>
 <tr>
@@ -503,14 +538,18 @@ accepted registration, and <code>refused</code> with <code>TOK-REGISTRATION-REJE
 </tr>
 </tbody>
 </table>
-<p>Ends in: a refusal showing <code>CRED-REVOKED</code> as the cause. No channel is opened and no decision is
-asked of the guard.</p>
+<p>Ends in: a refusal showing <code>CRED-REVOKED</code> as the cause. No protected-resource request is sent, so no
+decision is asked of the guard; the acquisition's own requests to <code>connector-b</code> may still cross the
+attested channel.</p>
+<p>With the explicit acquisition of the <a href="#revocation">revocation hook</a>, step 3 is the acquisition's
+refusal, <code>CRED-OUTCOME-NOT-VERIFIED</code>; <code>TOK-NO-UPSTREAM</code> is the substitution endpoint's answer when a
+protected request finds no upstream token and its on-demand acquisition is refused.</p>
 <p>Step 2 is where the outcome is first checked by its consumer. A caller that sends the outcome to
 the grant unread is refused there, as shown. The token store reads the outcome before it asks for
 a grant, so on a route it acquires for itself the same refusal comes from <code>token-store-a</code> and
-<code>connector-b</code> is not asked (<a href="../token-store/#presentation-hook">Token store</a>). The store keeps
-<code>CRED-REVOKED</code> as the cause of that refusal in its audit trail and its records, and a renewal ends
-at the attempt that meets it.</p>
+<code>connector-b</code> is not asked for the grant, only for the challenge
+(<a href="../token-store/#presentation-hook">Token store</a>). The store keeps <code>CRED-REVOKED</code> as the cause of
+that refusal in its audit trail and its records, and a renewal ends at the attempt that meets it.</p>
 <h3 id="wrong-scope">Wrong scope<a class="headerlink" href="#wrong-scope" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -562,7 +601,7 @@ at the attempt that meets it.</p>
 is <code>denied</code> with <code>POL-PRESENTATION-REQUIRED</code> and the denial carries the OID4VP link to present a
 credential; steps 1–3 do not occur.</p>
 <h3 id="tampered-measurement">Tampered measurement<a class="headerlink" href="#tampered-measurement" title="Permanent link">&para;</a></h3>
-<p>The operator replaces the expected measurement of the chosen gateway through the scenario hook. This
+<p>The operator replaces the expected measurement of the chosen gateway through the <a href="#tamper">tamper hook</a>. This
 is a scenario input, reset after the run; the governed change of a measurement is the configuration
 change journey.</p>
 <table>
@@ -595,8 +634,9 @@ change journey.</p>
 </tr>
 </tbody>
 </table>
-<p>Ends in: the handshake aborted. The proof that no application traffic passed is the absence of any
-<code>guard-b</code> decision event for the run's <code>correlation_id</code>.</p>
+<p>Ends in: the handshake aborted. The proof that no application traffic passed is set out with the
+<a href="#tamper">tamper hook</a>: the refusal itself, and no <code>guard-b</code> decision for a request from zone A while
+<code>guard-b</code>'s feed is shown live.</p>
 <h3 id="configuration-change">Configuration change<a class="headerlink" href="#configuration-change" title="Permanent link">&para;</a></h3>
 <p>The operator chooses a change from the <a href="#configuration-boundary">Configuration boundary</a>. It moves
 through the IF-06 phases; the UI shows each record as it changes.</p>
@@ -685,6 +725,213 @@ operator's <code>preferred_username</code>. A change requested without the opera
 </table>
 <p>Ends in: the previously refused call permitted. The issuer's events need an IF-01 source, which is a
 contract change; the journey's details follow its alignment with the client.</p>
+<h2 id="scenario-hooks">Scenario hooks<a class="headerlink" href="#scenario-hooks" title="Permanent link">&para;</a></h2>
+<p>A hook changes the demonstrator's state for the run that follows, and the reset undoes it. Hooks are
+operator actions (<a href="../identity-model/">Identity model</a>): the UI calls ORCE, ORCE checks the viewer's
+<code>ztd-operator</code> role and only then acts. An observer's call is answered <code>403</code> and the UI shows
+<code>denied</code>; ORCE forwards nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>ORCE endpoint</th>
+<th>Used by</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reset</td>
+<td><code>POST /scenario/reset</code></td>
+<td>every journey</td>
+<td>planned, live on zone A on 7 December 2026. The two service resets it calls exist today</td>
+</tr>
+<tr>
+<td>Revocation</td>
+<td><code>POST /scenario/revoke</code></td>
+<td>Revoked credential</td>
+<td>planned, live on zone A on 7 December 2026</td>
+</tr>
+<tr>
+<td>Tamper</td>
+<td><code>POST /scenario/tamper</code></td>
+<td>Tampered measurement</td>
+<td>planned: two-zone test cluster on 9 December 2026, zones on 11 December 2026</td>
+</tr>
+</tbody>
+</table>
+<p>The services' own controls (<code>POST /reset</code> on the Participant and the Protected Resource) are
+unauthenticated (<a href="../application-services/#post-reset">Application services</a>). Before a hook is
+declared live, those paths are reachable from ORCE only: a network policy and route restriction
+admit ORCE alone, and a negative check from another workload and from the ingress records the
+refusal.</p>
+<p>Rules for every hook:</p>
+<ul>
+<li><strong>One scenario at a time.</strong> ORCE holds one scenario lock from the hook through the run to the
+  restore, recorded with its holder and the baseline the hook replaced. The holder's own hook writes,
+  run start and restore proceed; any other hook, journey start, reset or trust-list publication is
+  refused (<code>409</code>). If the holder is lost, an operator runs a recovery reset: it takes the lock over,
+  restores the recorded baseline, and no journey starts until it succeeds.</li>
+<li><strong>Seeded material only.</strong> A hook acts on the <a href="#participant-profiles">participant profiles</a>, their
+  credentials' status-list entries and the TRAIN entries the demonstrator's pipeline publishes, which
+  carry its <code>managed-by</code> marker. It never changes an entry the client manages.</li>
+<li><strong>Verified where the verifier reads it.</strong> A hook succeeds only when the state it set is read back
+  from where the verifier reads it, once the verifier's cache of that state has expired, and a
+  positive check shows the verifier acting on it. A write whose read-back or check fails fails the
+  hook and no run starts: the run would test something else.</li>
+<li><strong>A failed restore blocks.</strong> If a restore fails, no journey starts until a reset succeeds.</li>
+<li><strong>Recorded.</strong> Every call is kept in the run's evidence with the operator's <code>preferred_username</code>,
+  the input, the baseline it replaced, the time, the outcome and the read-back value.</li>
+<li><strong>Fixture-only until live.</strong> Before a hook is live its journey runs from the fixtures and is
+  reported as fixture-only (<a href="#conventions">Conventions</a>).</li>
+</ul>
+<h3 id="reset">Reset<a class="headerlink" href="#reset" title="Permanent link">&para;</a></h3>
+<p>Input: none. A live reset needs both services in token mode
+(<a href="../application-services/#participant-lifecycle-and-get-state">Application services</a>). ORCE takes the scenario lock and runs the steps in this order, stopping at the first that
+fails. State is restored first; acquisition restarts only once the verifiers hold the restored state.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Status-list entries restored (with the revocation hook)</td>
+<td>every seeded credential's entry is <code>0</code> (valid), read back from the published list</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Measurements restored (with the tamper hook)</td>
+<td>each gateway's set of <code>TEEM-sha256</code> values equals the baseline recorded by the hook, read back from the public trust list</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Verifier caches expired</td>
+<td>the status-list TTL (60 s, <code>internal/statuslist</code>) and, after step 2, the trust-list TTL (300 s, <a href="../architecture/#staleness-matrix">staleness matrix</a>) have passed since the read-backs</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>POST /reset</code> on the Protected Resource (zone B)</td>
+<td><code>200</code>, <code>status: reset</code>, <code>seedVersion: v1</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>POST /reset</code> on the Participant (zone A)</td>
+<td><code>200</code>, state <code>idle</code> with the single <code>idle</code> / <code>reset</code> entry; <code>503</code> <code>reset_wait_timeout</code> fails the reset</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Participant bootstrap observed</td>
+<td>in token mode <code>/state</code> reaches <code>ready</code>; a <code>failed_*</code> state fails the reset. In sample mode the state stays <code>idle</code> / <code>reset</code> and the journey is fixture-only</td>
+</tr>
+</tbody>
+</table>
+<p>Ends in: <code>200</code> with each step's result, or a failure naming the step. The reset does not touch
+replay, consumption or key state (<a href="../application-services/#post-reset">Application services</a>).</p>
+<h3 id="revocation">Revocation<a class="headerlink" href="#revocation" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>profile</td>
+<td><code>participant-reader</code></td>
+</tr>
+<tr>
+<td>credential</td>
+<td>the profile's own credential</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>ORCE sets the credential's entry in the status list it names to <code>1</code> (invalid), publishes the
+   newly signed list and reads the entry back from the URL the credential names.</li>
+<li>It waits out the status-list TTL (60 s) of every verifier replica.</li>
+<li>It retires the profile route's live upstream token in the token store, without touching replay or
+   consumption records, so the next acquisition presents the credential again.</li>
+<li>Positive check: one verification of the profile's credential returns <code>revoked</code>.</li>
+</ol>
+<p>The run then starts with an explicit acquisition for the route (<code>token-store acquire --route</code>), before
+any protected request. Ends in: the <a href="#revoked-credential">Revoked credential</a> journey. The
+verification records the outcome as <code>revoked</code> with <code>CRED-REVOKED</code>, and <code>token-store-a</code> refuses the
+acquisition with <code>CRED-OUTCOME-NOT-VERIFIED</code>. No protected request is sent, so the guard is not asked.
+The acquisition itself still reaches <code>connector-b</code> for its challenge. <code>TOK-NO-UPSTREAM</code> is the token
+store's answer to a later substitution whose on-demand acquisition is refused, as it is here; with
+the explicit acquisition the run ends before that. Any
+other profile or credential is refused (<code>400</code>). Restore: reset steps 1 and 3.</p>
+<p>Depends on, all planned:</p>
+<ul>
+<li>a status-list service that signs the list with the demonstrator issuer's key. None runs in the
+  committed zone configuration (<code>telemetryExport.revocationStatusListUrl</code> is empty in the zone files);</li>
+<li>the route acquiring through the token store's presentation hook (<code>verification_outcomes</code>,
+  <a href="../token-store/#presentation-hook">Token store</a>). The Participant today signs fixture outcomes
+  itself and presents nothing, so a live revocation needs that route;</li>
+<li>a token-store operation that retires a route's live upstream token (step 3).</li>
+</ul>
+<p>Fixture runs use <code>features/fixtures/oid4vp/status-lists/clear.jwt</code> and <code>revoked.jwt</code>. Revocation
+changes the list's content, not its availability, so the zone gateway's probe of the list stays up.</p>
+<h3 id="tamper">Tamper<a class="headerlink" href="#tamper" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gateway</td>
+<td><code>gateway-b</code></td>
+</tr>
+<tr>
+<td>measurement</td>
+<td>64 lowercase hexadecimal characters outside the gateway's published set; the UI offers one generated value</td>
+</tr>
+</tbody>
+</table>
+<p><code>gateway-a</code> follows once mutual attestation is specified for the channel: its altered measurement is
+compared by <code>gateway-b</code>, which then emits the refusal.</p>
+<ol>
+<li>ORCE records the gateway's published set of <code>TEEM-sha256</code> values as the baseline. The baseline
+   must be exactly one value, equal to the measurement the running gateway reports; otherwise the
+   hook is refused (<code>409</code>) before anything changes. More than one value means a rollout is in
+   progress, and none means not published, which already fails closed
+   (<a href="../adr/0011-mock-tee-evidence-format-and-provisioning/#42-carrier-and-wire-grammar-in-the-trust-list">ADR-0011 § 4.2</a>).</li>
+<li>It replaces the whole set with the given measurement through the measurement publisher, the trust
+   list's single writer, and reads the entry back from the public trust list.</li>
+<li>It waits out the trust-list TTL (300 s), and the run opens a new channel: an established channel is
+   not re-measured.</li>
+</ol>
+<p>Ends in: the <a href="#tampered-measurement">Tampered measurement</a> journey. The evidence that no application
+traffic passed is positive and complete: <code>gateway-a</code> emits <code>channel_state</code> <code>refused</code>
+<code>CHAN-MEASUREMENT-MISMATCH</code> for the run, and <code>guard-b</code> emits no decision for a request from zone A in
+the run's window. The guard assigns its own request identifier, so the absence is checked by window
+and source, not by the run's <code>correlation_id</code>. Absence counts only if <code>guard-b</code>'s feed was complete
+to the end of the window: once the tested request has settled, a control request from a zone-B caller
+closes the window, its <code>guard-b</code> decision arrives, and that producer's sequence is contiguous through
+it. A gap is seen only once a later event arrives, so without this closing checkpoint a silent
+producer would pass. A restart of the producer in the window, or a missing checkpoint, makes the
+proof inconclusive. A malformed value, or one in the published set, is refused (<code>400</code>).</p>
+<p>This is a scenario input: it never goes through IF-06, and reset step 2 restores the baseline. A
+permanent measurement change is the <code>measurement</code> kind of the
+<a href="#configuration-change">Configuration change</a> journey. Depends on the measurement publisher as the
+single writer of the trust list and on its <code>managed-by</code> marker, both planned. The hook runs on the
+two-zone test cluster first; in the zones only in a test window agreed with the client, since the
+zone's attested traffic to that gateway is refused until the reset.</p>
+<h3 id="open">Open<a class="headerlink" href="#open" title="Permanent link">&para;</a></h3>
+<p>The live <code>presentation-required</code> variant of <a href="#wrong-scope">Wrong scope</a> needs a token with a
+presentation scope: without a token the guard refuses with <code>TOK-MISSING</code> before any policy runs, and
+the policy returns <code>POL-PRESENTATION-REQUIRED</code> only for a valid token carrying a configured
+presentation scope. Until a profile with such a token is specified, the tokenless variant with
+<code>participant-unpresented</code> is fixture-only.</p>
 <h2 id="configuration-boundary">Configuration boundary<a class="headerlink" href="#configuration-boundary" title="Permanent link">&para;</a></h2>
 <p>What the UI may offer as an IF-06 change in this phase. Every change needs the operator role, is
 validated before it is applied, and is applied only as a pull request; the UI never applies anything

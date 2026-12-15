@@ -139,6 +139,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#deployment-and-identity">Deployment and identity</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#train-allow-list-of-the-zone-entry-zt-18">TRAIN allow list of the zone entry (ZT-18)</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#verification">Verification</a>
     </li>
     </ul>
@@ -153,11 +155,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -211,6 +229,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -233,6 +255,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -563,7 +587,8 @@ provisioned credentials, which this command produces.</p>
 <p>The chart <code>deployment/helm/connector</code> (its README documents the values) runs the connector as a
 Deployment with its own ServiceAccount, a Service on the API port and probes on the ops port, in
 the management plane beside the token store, whose chart applies the schema first and whose
-database Secret the connector reads. The chart never carries a credential: the database URL comes
+database Secret the connector reads; a connector with a database of its own applies the schema
+itself, by the chart's migration hook (<code>schema.enabled</code>, the chart's README). The chart never carries a credential: the database URL comes
 from a Secret of the release namespace, and the key-value store token and the connector's three
 secrets (the two HMAC secrets and the registrar's client secret) are the four keys of one
 credentials Secret, mounted as files. The zone (<code>zone</code>, <code>a</code> or <code>b</code>) names the source of the
@@ -588,6 +613,40 @@ ingress is empty and whose egress is DNS only until the deployment names its lan
 data plane reach it through a lane of the umbrella chart's allow matrix (data to management, port
 8080, pods labelled <code>app.kubernetes.io/name: ztd-connector</code>), which joins the umbrella when the
 connector joins a zone; until then the connector is reachable within the management plane.</p>
+<h2 id="train-allow-list-of-the-zone-entry-zt-18">TRAIN allow list of the zone entry (ZT-18)<a class="headerlink" href="#train-allow-list-of-the-zone-entry-zt-18" title="Permanent link">&para;</a></h2>
+<p>ZT-18 has the Connector read TRAIN trust lists to allow counter-connector connections. The check
+sits where the counter-connector is accepted, the zone entry (the <code>connector-gateway</code> chart's ingress
+role, <code>ingress.peerAllowList</code>, off by default), and is answered by <code>connector admit-peers</code>, a
+container of the entry's pod that the entry's Envoy asks through <code>ext_authz</code> before it forwards any
+request.</p>
+<ul>
+<li><strong>The peer's identity</strong> is the subject alternative name (URI or DNS) of the client certificate
+  the counter-connector presents on the inter-zone TLS connection. The entry demands that
+  certificate and verifies it against <code>clientCaCert</code>; a client without one does not complete the
+  handshake. The identity is taken from the certificate the proxy forwards, never from a header the
+  caller can set. The counter-connector's gateway presents it with <code>egress.peer.clientTlsSecret</code>.</li>
+<li><strong>The list</strong> is the trust list of the configured trust framework, retrieved from the TSPA
+  (<code>GET &lt;tspaUrl&gt;/&lt;framework&gt;/vc/trust-list</code>, then the list the VC points at) and verified with the
+  code the verification service uses (<code>internal/trustlist</code>): the VC's JsonWebSignature2020 proof
+  under the configured issuer DID (its <code>did:web</code> document, fetched over HTTPS), its validity window,
+  and the list's hash. The issuer DID is configuration here; the TCR's DNS walk from the trust
+  framework pointer is not repeated.</li>
+<li><strong>The decision.</strong> The peer is admitted when one of its names is the <code>ServiceTypeIdentifier</code> of a
+  service whose <code>ServiceCurrentStatus</code> is <code>active</code>. Otherwise the request is refused with 403
+  <code>CHAN-ZONE-UNKNOWN</code>. When the list cannot be retrieved or verified (the TSPA down, the VC expired
+  or its proof wrong), every request is refused with 503 <code>CHAN-TRUST-UNREACHABLE</code>; so is every
+  request while <code>admit-peers</code> itself does not answer (503 from the proxy). The refusal's body is
+  <code>{"error", "reason_code"}</code> and its code is also in <code>x-facis-reason-code</code>.</li>
+<li><strong>The record.</strong> Each decision is one IF-01 <code>decision</code> event on the container's stdout, source
+  <code>connector-&lt;zone&gt;</code>, under the request id of the entry: <code>allowed</code> with the peer, the framework, the
+  issuer and the VC's expiry, or <code>denied</code> with the reason code.</li>
+<li><strong>Caching.</strong> A verified list is kept for <code>refresh</code> (default 5 minutes) and never past its VC's
+  expiry; a withdrawn peer is refused once the interval has passed.</li>
+</ul>
+<p><code>scripts/verify-train-allow-list/verify.sh</code> proves it on local Docker services with our TSPA image:
+a listed counter-connector served, an unlisted one refused, a withdrawn one refused, and every one
+refused while the TSPA is stopped. It has not run on a zone: the entry of zone B does not demand a
+client certificate today.</p>
 <h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The policy and the gate</strong>, in <code>services/connector</code>: a table over every rule, the accepted
@@ -609,12 +668,14 @@ connector joins a zone; until then the connector is reachable within the managem
   expected state, code and rule; and the client secret, the registration access token and the
   registrar's token appear in no record and no row. <code>connector register</code> against the binary writes
   a file whose credentials obtain a token, and exits 1 on a refusal.</li>
-<li><strong>On kind</strong>, <code>scripts/verify-connector/verify.sh</code>, which the <code>Connector</code> workflow runs: both
-  charts installed against PostgreSQL and OpenBao from the pinned images, the connector ready on
-  all four checks, a client registered by a pod running <code>connector register</code> out of the connector's
+<li><strong>On kind</strong>, <code>scripts/verify-connector/verify.sh</code>, which the <code>Connector</code> workflow runs: the
+  chart installed against PostgreSQL and OpenBao from the pinned images, its hook applying the
+  schema to the empty database, the connector ready on all four checks, not ready
+  (<code>schema_behind</code>) once the newest migration is reverted and ready again after an upgrade whose
+  hook applies it, a client registered by a pod running <code>connector register</code> out of the connector's
   image, a registration the policy refuses with its specific error, exactly the two audit rows and
   the two events for them, the identity (ServiceAccount, label, no restart), a clean drain, and an
-  uninstall that leaves the schema empty. Its records are the run's artefact.</li>
+  uninstall that leaves the schema in place. Its records are the run's artefact.</li>
 </ul>
               
             </div>

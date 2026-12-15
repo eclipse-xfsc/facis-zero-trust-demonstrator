@@ -132,6 +132,14 @@
                 <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
                 </li>
               </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="#">API documentation</a>
     <ul class="current">
@@ -144,6 +152,12 @@
         </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#if-01-security-state-feed">IF-01 — security-state feed</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#version-2-the-decision-fields">Version 2: the decision fields</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#feed-bridge-versions-ownership-and-sequencing">Feed bridge: versions, ownership and sequencing</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#if-02-connector-authorization-surface">IF-02 — connector authorization surface</a>
     </li>
@@ -172,6 +186,14 @@
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -225,6 +247,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -247,6 +273,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -283,10 +311,13 @@
               
                 <h1 id="api-documentation">API documentation<a class="headerlink" href="#api-documentation" title="Permanent link">&para;</a></h1>
 <h2 id="interface-registry">Interface registry<a class="headerlink" href="#interface-registry" title="Permanent link">&para;</a></h2>
-<p>The demonstrator's cross-component interfaces are identified <code>IF-01</code> through <code>IF-08</code>. Version 1 of
-each is defined by the machine-readable artefacts in <code>docs/contracts/</code>, which CI
-validates on every change (see <a href="#validation">Validation</a>). A v1 contract changes only by a
-compatible addition; anything else is a v2.</p>
+<p>The demonstrator's cross-component interfaces are identified <code>IF-01</code> through <code>IF-08</code>. Except for
+IF-07, version 1 of each is defined by machine-readable artefacts in <code>docs/contracts/</code> (IF-08's sit
+beside this page in <code>docs/</code>), which CI validates on every change (see <a href="#validation">Validation</a>).
+Such a v1 contract changes only by a compatible addition; anything else is a v2. Version 1 of IF-07
+is the Go interface of <code>internal/atls</code>, outside <code>docs/contracts/</code> and the <code>Contracts</code> job:
+<code>TestExportedAPIFrozen</code> checks its exported API against its listing, and it changes only as
+<a href="../attested-channel/#change-policy">its change policy</a> states.</p>
 <table>
 <thead>
 <tr>
@@ -300,7 +331,7 @@ compatible addition; anything else is a v2.</p>
 <tr>
 <td>IF-01</td>
 <td>Security-state event stream to the demonstrator UI</td>
-<td><a href="../contracts/if01-event.v1.schema.json">event</a>, <a href="../contracts/if01-snapshot.v1.schema.json">snapshot</a>, <a href="../contracts/if01-feed.v1.openapi.yaml">feed API</a></td>
+<td><a href="../contracts/if01-event.v1.schema.json">event</a>, <a href="../contracts/if01-event.v2.schema.json">event v2</a>, <a href="../contracts/if01-snapshot.v1.schema.json">snapshot</a>, <a href="../contracts/if01-feed.v1.openapi.yaml">feed API</a></td>
 <td>v1</td>
 </tr>
 <tr>
@@ -335,9 +366,9 @@ compatible addition; anything else is a v2.</p>
 </tr>
 <tr>
 <td>IF-07</td>
-<td>Attested channel control</td>
+<td>Attested channel control — v1: <a href="../attested-channel/">Go interface of <code>internal/atls</code></a>; partner sign-off pending</td>
 <td><a href="#if-07-attested-channel-control">States and rules</a></td>
-<td>v0, not frozen</td>
+<td>v1, partner sign-off pending</td>
 </tr>
 <tr>
 <td>IF-08</td>
@@ -416,7 +447,7 @@ status.</p>
 <td>token authentication</td>
 <td>401</td>
 <td><code>DENIED-TOKEN</code></td>
-<td><code>TOK-SCOPE</code> 403, <code>TOK-REQUEST-INVALID</code> 400, <code>TOK-REGISTRATION-REJECTED</code> 400, <code>TOK-NO-UPSTREAM</code> 409, <code>TOK-CALLER-DENIED</code> 403, <code>TOK-ROUTE-DENIED</code> 403, <code>TOK-STORE-UNAVAILABLE</code> 503, <code>TOK-SERVER-ERROR</code> 500</td>
+<td><code>TOK-SCOPE</code> 403, <code>TOK-REQUEST-INVALID</code> 400, <code>TOK-REGISTRATION-REJECTED</code> 400, <code>TOK-NO-UPSTREAM</code> 409, <code>TOK-CALLER-DENIED</code> 403, <code>TOK-ROUTE-DENIED</code> 403, <code>TOK-STORE-UNAVAILABLE</code> 503, <code>TOK-SERVER-ERROR</code> 500, <code>TOK-KEYSET-UNAVAILABLE</code> 503</td>
 </tr>
 <tr>
 <td><code>POL</code></td>
@@ -447,6 +478,13 @@ status.</p>
 <td><code>CFG-NOT-AUTHORISED</code> 403</td>
 </tr>
 <tr>
+<td><code>APP</code></td>
+<td>application mock steps</td>
+<td>none (reported step)</td>
+<td><code>APPLICATION-STATE</code></td>
+<td>the event state and application HTTP response carry the outcome</td>
+</tr>
+<tr>
 <td><code>VIS</code></td>
 <td>display</td>
 <td>none (display state)</td>
@@ -461,6 +499,9 @@ statuses (400 for a DPoP proof or nonce problem at the token endpoint, for examp
 <a href="../contracts/if02-connector.v1.openapi.yaml">IF-02</a>), the token store's internal API states its
 own, and the verification service's request endpoints answer with the two <code>CRED-REQUEST-*</code>
 statuses above; the guard maps all of them to the caller's refusal.</p>
+<p>The zone entry's TRAIN allow list (<a href="../connector/#train-allow-list-of-the-zone-entry-zt-18">Connector service</a>)
+refuses a counter-connector after the TLS handshake, on its request, so it answers two <code>CHAN</code> codes
+with a status: <code>CHAN-ZONE-UNKNOWN</code> 403 and <code>CHAN-TRUST-UNREACHABLE</code> 503.</p>
 <p>Admission refusals, one code per cause: <code>ADM-UNSIGNED</code>, <code>ADM-NO-ATTESTATION</code>,
 <code>ADM-ATTESTATION-INVALID</code>, <code>ADM-SBOM-MISSING</code>, <code>ADM-SBOM-INVALID</code>, <code>ADM-NOT-LINUX</code>,
 <code>ADM-ARCH-UNSUPPORTED</code> (only <code>linux/amd64</code> is admitted), <code>ADM-INDEX-UNSUPPORTED</code> (only
@@ -545,6 +586,140 @@ way.</p>
   <code>as_of_seq + 1</code>.</li>
 <li><strong>Content.</strong> A decision or admission event is <code>allowed</code> or <code>denied</code>, and a denial names its
   reason code. Events carry no secrets or tokens; <code>detail</code> is at most 512 characters.</li>
+</ul>
+<h3 id="version-2-the-decision-fields">Version 2: the decision fields<a class="headerlink" href="#version-2-the-decision-fields" title="Permanent link">&para;</a></h3>
+<p><a href="../contracts/if01-event.v2.schema.json"><code>if01-event.v2.schema.json</code></a> is the v1 event with
+<code>"version": 2</code> and, on a <code>decision</code>, five members that are always present: <code>caller_spiffe_id</code>,
+<code>token_subject</code>, <code>resource</code> (method and configured target), <code>bundle_revision</code> and <code>rule_id</code>. A
+member the request never reached — the token subject of a request refused before authentication,
+the bundle and rule of one refused before policy, the caller of one whose mesh identity is not
+allowed — is the literal <code>not_evaluated</code>, never omitted. v2 adds the sources <code>policy-a</code> and
+<code>policy-b</code>, <code>participant-a/b</code> and <code>protected-resource-a/b</code>. v1 stays valid and unchanged; the guard and the policy evaluator write v2
+(<code>hook.NewLogSinkV2</code>), the policy-hook verification probe writes v1, and the feed bridge serves
+both.</p>
+<p>The guard refuses some requests before policy. Its verifier's runtime codes are mapped to the
+registry; the runtime code stays in the event's <code>detail</code>, so two causes under one code (a missing
+and an invalid proof) remain distinguishable in the audit trail. The test
+<code>TestRefusalsUseTheRegistry</code> (<code>services/guard</code>) holds the table to the registry.</p>
+<table>
+<thead>
+<tr>
+<th>Runtime code (event <code>detail</code>)</th>
+<th>Registry code</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>route_denied</code>, <code>host_denied</code></td>
+<td><code>POL-RULE-DENY</code>, rule <code>guard-route-allowlist</code></td>
+<td>403</td>
+</tr>
+<tr>
+<td><code>mesh_caller_denied</code></td>
+<td><code>MESH-PAIR-DENIED</code></td>
+<td>403</td>
+</tr>
+<tr>
+<td><code>token_absent</code></td>
+<td><code>TOK-MISSING</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>token_malformed</code>, <code>signature_invalid</code>, <code>issuer_mismatch</code>, <code>audience_mismatch</code></td>
+<td><code>TOK-INVALID</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>token_expired</code></td>
+<td><code>TOK-EXPIRED</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>proof_absent</code>, <code>proof_invalid</code></td>
+<td><code>TOK-PROOF-INVALID</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>key_binding_mismatch</code></td>
+<td><code>TOK-JKT-MISMATCH</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>proof_replayed</code></td>
+<td><code>TOK-REPLAY</code></td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>scope_insufficient</code></td>
+<td><code>TOK-SCOPE</code></td>
+<td>403</td>
+</tr>
+<tr>
+<td><code>request_invalid</code></td>
+<td><code>TOK-REQUEST-INVALID</code></td>
+<td>400</td>
+</tr>
+<tr>
+<td><code>replay_unavailable</code></td>
+<td><code>TOK-STORE-UNAVAILABLE</code></td>
+<td>503</td>
+</tr>
+<tr>
+<td><code>key_set_unavailable</code></td>
+<td><code>TOK-KEYSET-UNAVAILABLE</code></td>
+<td>503</td>
+</tr>
+<tr>
+<td><code>unclassified</code></td>
+<td><code>TOK-SERVER-ERROR</code></td>
+<td>500</td>
+</tr>
+</tbody>
+</table>
+<p>The M3 policy evaluator answers a denial with one rule per reason, so insufficient scope and a
+policy rule are distinct: <code>m3-default-deny</code> (the request's shape, caller, audience or proof),
+<code>m3-client-blocked</code> (a rule naming the client), <code>m3-presentation-required</code>
+(<code>POL-PRESENTATION-REQUIRED</code>, the OID4VP link in the body), <code>m3-tenant-route</code> (the configured
+route does not match the scope), <code>m3-tenant-membership</code> (the caller is not a member of the target
+tenant) and <code>m3-scope-required</code> (no scope the policy grants). Every answer is one v2 event under the
+guard's correlation id, with the rule id and the bundle revision.</p>
+<p>A tenant guard (guard configuration <code>target_tenant</code>) sends the tenant its route belongs to as the
+IF-05 input's <code>target_tenant</code>, from its configuration and never from the request; the evaluator's
+<code>tenant_members</code> names the callers that are members of each tenant, and any other caller, a request
+without a target tenant, or a target tenant the evaluator does not serve is denied by
+<code>m3-tenant-membership</code>. The guard's and the evaluator's v2 events then carry <code>tenant</code>, the target
+tenant of the decision.</p>
+<h3 id="feed-bridge-versions-ownership-and-sequencing">Feed bridge: versions, ownership and sequencing<a class="headerlink" href="#feed-bridge-versions-ownership-and-sequencing" title="Permanent link">&para;</a></h3>
+<p>The bridge is <code>cmd/feed-bridge</code> (<code>internal/feedbridge</code>), deployed in the mesh by
+<code>deployment/helm/feed-bridge</code>. The client selects the feed version by path:
+<a href="../contracts/if01-feed.v1.openapi.yaml">v1</a> (<code>/snapshot</code>, <code>/events</code>) stays valid against the v1
+schemas — a v2 event is served in its v1 form and a source v1 does not name (policy evaluators and application mocks)
+is left out — and <a href="../contracts/if01-feed.v2.openapi.yaml">v2</a> (<code>/v2/snapshot</code>, <code>/v2/events</code>,
+<a href="../contracts/if01-snapshot.v2.schema.json">snapshot v2</a>) serves every line as written and every v2
+source. Producers post their lines to <code>/ingest</code>. Ownership:</p>
+<ul>
+<li><strong>Sequence numbers are the producers'.</strong> Each process names its own run (<code>guard-&lt;start time&gt;</code>,
+  <code>policy-&lt;start time&gt;</code>) and numbers its events from 0, so <code>(run_id, seq)</code> is unique and the
+  bridge never renumbers. A repeated seq is an at-least-once duplicate and is dropped; a seq that
+  skips ahead is recorded as a <code>gap</code> event (<code>VIS-STALE</code>) under the first missing number.</li>
+<li><strong>Memory is the bridge's</strong>, and bounded: the last 1000 events per run (a reader asking for older
+  ones receives a <code>gap</code> event first), every run together within a byte budget (<code>--budget-bytes</code>,
+  32 MiB by default) by dropping the least recently updated runs, which are answered <code>410</code>; a line
+  over 64 KiB is drained and counted, never buffered.</li>
+<li><strong>Retention is the collectors'</strong>, not the bridge's: the same lines travel the IF-04 path of the
+  observability release (node collector → zone gateway → entry) into one file per zone on the
+  entry's volume, rotated by size with nine backups (<code>deployment/helm/values/otel-entry.yaml</code>,
+  <code>logExport</code>); <code>scripts/verify-observability</code> proves the export (<code>logs-exported</code>,
+  <code>if01-fields-kept</code>). The bridge keeps nothing on disk.</li>
+<li><strong>Access is the mesh's</strong>: the bridge authenticates nobody itself. Its chart sets STRICT mTLS and an
+  AuthorizationPolicy that admits only the UI's identity to the feed and only the listed producers
+  to <code>/ingest</code>; outside the mesh it binds to the loopback.</li>
+<li><strong>Known limit: no tenant authorisation.</strong> The bridge selects runs by <code>run_id</code> alone: a reader it
+  admits sees every run, every tenant's decisions included (the v2 events carry <code>tenant</code>, but the
+  bridge filters nothing by it). It is a UI-only feed, reachable only through the mesh rule above or
+  the loopback; a per-tenant view would need the reader's tenant bound to its identity and a filter
+  on <code>tenant</code>, which is not built.</li>
 </ul>
 <h2 id="if-02-connector-authorization-surface">IF-02 — connector authorization surface<a class="headerlink" href="#if-02-connector-authorization-surface" title="Permanent link">&para;</a></h2>
 <p>The connector's token, registration and challenge endpoints
@@ -759,8 +934,10 @@ engine (IF-05), and forwards an allowed request towards the zone's gateway. What
 <p>How the guard's policy hook applies these rules on an allow, what it answers on a deny, and the
 proofs of both are in <a href="../policy-hook/">Guard policy hook</a>.</p>
 <h2 id="if-07-attested-channel-control">IF-07 — attested channel control<a class="headerlink" href="#if-07-attested-channel-control" title="Permanent link">&para;</a></h2>
-<p>Not frozen: the channel's control surface is defined by the attested-channel component when it is
-built. What is fixed now:</p>
+<p>Frozen at v1, with the partner sign-off under the interface-freeze process pending. The contract is
+the Go interface of <code>internal/atls</code>: its exported identifiers and signatures are listed in
+<code>internal/atls/api_v1.txt</code>, and <a href="../attested-channel/#stability">Attested channel control</a> states what
+is frozen and how the interface may change. Also fixed:</p>
 <ul>
 <li><strong>States:</strong> <code>connecting → handshake → attested → draining → closed</code>, with error edges to
   <code>refused</code> (carrying a <code>CHAN-*</code> code) and <code>lost</code>. These are the <code>state</code> values of IF-01
@@ -774,11 +951,19 @@ built. What is fixed now:</p>
 software because the demonstrator has no TEE hardware — is described by
 <a href="../contracts/mock-attestation.schema.json"><code>contracts/mock-attestation.schema.json</code></a>, with one sample
 per vendor profile in <a href="contracts/samples/"><code>contracts/samples/</code></a>.</p>
-<p>It is a single format serving both sides of the evidence path: the artefact attached to a release
-and verified at admission, and the report exchanged inside the attested channel. It therefore
-underlies both IF-04 and IF-07. IF-04 is already frozen at v1 with the IF-01 event schema as its
-contract, so this format is not part of it; whether IF-07 carries it as its own contract is settled
-when IF-07 is frozen.</p>
+<p>The two sides of the evidence path, the artefact attached to a release and verified at admission
+and the report exchanged inside the attested channel, share CMC's <code>attestationreport</code> evidence and
+collateral types (<a href="../adr/0011-mock-tee-evidence-format-and-provisioning/">ADR-0011</a>), but they are
+different documents. The artefact is the JSON document this schema describes: one <code>evidence</code> and one
+<code>collateral</code> object, with the <code>mock</code> and <code>profile</code> wrapper fields. The channel carries the CBOR
+<code>AttestationReport</code> that <code>cmcd</code> produces (<a href="../attested-channel/#pinned-library">Pinned library</a>),
+which has a different shape and which this schema does not validate.</p>
+<p>Those shared types therefore underlie both IF-04 and IF-07. IF-04 is already frozen at v1 with the
+IF-01 event schema as its contract, so this schema is not part of it. IF-07 is frozen at v1 with the
+Go interface of <code>internal/atls</code> as its contract, and
+<a href="../attested-channel/#what-is-frozen">what that freeze covers</a> includes neither this schema nor the
+format of the reports; whether IF-07 carries the evidence format of its reports as its own contract
+is still open.</p>
 <h2 id="if-08-deployment-lifecycle-command">IF-08 — deployment lifecycle command<a class="headerlink" href="#if-08-deployment-lifecycle-command" title="Permanent link">&para;</a></h2>
 <p>The scenario driver hook that deploys and uninstalls a release through the ORCE workflow. It is
 what the lifecycle acceptance scenarios (TDR-BDD-01..04) drive, and it is the same workflow an
@@ -822,7 +1007,7 @@ operator uses.</p>
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../policy-hook/" class="btn btn-neutral float-left" title="Guard policy hook"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../verification-service/" class="btn btn-neutral float-left" title="Verification service"><span class="icon icon-circle-arrow-left"></span> Previous</a>
         <a href="../contracts/" class="btn btn-neutral float-right" title="Interface contracts">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
@@ -851,7 +1036,7 @@ operator uses.</p>
         </span>
     
     
-      <span><a href="../policy-hook/" style="color: #fcfcfc">&laquo; Previous</a></span>
+      <span><a href="../verification-service/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
       <span><a href="../contracts/" style="color: #fcfcfc">Next &raquo;</a></span>

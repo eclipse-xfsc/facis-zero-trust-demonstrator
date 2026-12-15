@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../../img/favicon.ico" />
+    <title>Zone B: Kubernetes-auth migration, live step - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../../css/theme.css" />
+    <link rel="stylesheet" href="../../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Zone B: Kubernetes-auth migration, live step";
+        var mkdocs_page_input_path = "evidences/m3-t6-openbao-kubernetes-auth/zone-b-live-step.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Zone B: Kubernetes-auth migration, live step</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/m3-t6-openbao-kubernetes-auth/zone-b-live-step.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="zone-b-kubernetes-auth-migration-live-step">Zone B: Kubernetes-auth migration, live step<a class="headerlink" href="#zone-b-kubernetes-auth-migration-live-step" title="Permanent link">&para;</a></h1>
+<p>Date: 21 to 22 November 2026, approved by the project lead ("Approve (Recommended)": extend the
+reviewed recovery procedure with a "configure Kubernetes auth" action, add the auth-delegator
+binding, then switch both deployments with rollback to token mode).</p>
+<p><strong>Outcome.</strong> The server side was done and verified on 21 November. The switch of the two
+deployments waited for images built from this branch and signed with the interim Cosign key, and was
+done on 23 November (<a href="#workload-switch-23-november-2026">Workload switch</a>): both now log in with
+their projected ServiceAccount tokens, the scoped tokens (ceiling about 28 November, 17:26 UTC) are
+no longer used, and the guarded path works.</p>
+<h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Result</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Read-only preflight (21 Nov): cluster <code>kube-system</code> uid <code>a39ae8ea-…</code>, <code>ztd-m3-b</code> uid <code>ef71dd81-…</code>, releases <code>ztd-connector</code> (connector-0.1.0) and <code>ztd-token-store</code> (token-store-0.3.0), OpenBao 2.5.4, API lane <code>allow-kube-api-egress</code> present, no auth-delegator binding</td>
+<td>as expected</td>
+<td><code>zone-b-preflight-route/</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>Guarded path before</td>
+<td>PASS</td>
+<td><code>live/route-1-before/execution.json</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ClusterRoleBinding ztd-m3-openbao-auth-delegator</code> (<code>system:auth-delegator</code> to <code>ztd-mgmt/ztd-openbao</code>); <code>can-i create tokenreviews</code> as that account: yes</td>
+<td>applied</td>
+<td><code>live/auth-delegator.yaml</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Plan regenerated as for the 21 Nov reissue: <code>work/status-2026-11-21/openbao-recovery-plan-t6</code>, ConfigMap resourceVersion 21244340 → 27769872 only, uid and content hash unchanged, enable-patch hash re-recorded; fresh private dir <code>work/private/m3-zone-b-openbao-20261121-t6</code></td>
+<td>done</td>
+<td>(private)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>openbao_recover.py run --approved-zone-b-recovery --configure-kubernetes-auth</code> (recovery branch commit <code>c9a0d336</code>, self-test PASS): temporary listener setting, restart and unseal, temporary administrator, <code>auth/kubernetes/</code> enabled and configured (<code>https://kubernetes.default.svc</code>, server's own CA and token), roles <code>ztd-m3-connector</code> (<code>ztd-connector</code>) and <code>ztd-m3-token-store</code> (<code>ztd-token-store</code>), namespace <code>ztd-m3-b</code>, audience <code>openbao</code>, existing policies, ttl 1 h; real logins with minted ServiceAccount tokens give exactly <code>default</code> + the role's policy, wrong audience and the other account refused; administrator revoked and refused; ConfigMap restored, restart and unseal, logins verified again</td>
+<td>PASS</td>
+<td><code>live/recovery/recovery.json</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Workloads after (still token mode): both ready; guarded path</td>
+<td>PASS</td>
+<td><code>live/route-2-after-auth-config/execution.json</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Switch token store, then connector, to <code>openbao.auth.method=kubernetes</code> (23 Nov, images of <code>candidate/m3-closeout</code> run 45213438757, signed with the interim key)</td>
+<td>done: see below</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="to-finish-needs-the-release-workflow">To finish (needs the release workflow)<a class="headerlink" href="#to-finish-needs-the-release-workflow" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Publish signed connector and token-store images from this branch (release workflow, interim
+   Cosign key; the <code>ztd-m3-b</code> admission policy checks that key and the repository).</li>
+<li>Token store: <code>helm upgrade ztd-token-store &lt;this branch&gt;/deployment/helm/token-store -n ztd-m3-b
+   --reset-then-reuse-values --set image.digest=&lt;new&gt; --set openbao.auth.method=kubernetes
+   --set openbao.auth.role=ztd-m3-token-store --set 'runtime.credentialKeys={fixture.pem,store-client-secret}'</code>;
+   retry a rollout refused with <code>ADM-PROVIDER-DOWN</code>; check <code>/readyz</code> and the guarded path.</li>
+<li>Connector: the same with <code>openbao.auth.role=ztd-m3-connector</code> (its chart drops the token key from
+   its mount in this mode).</li>
+<li>Rollback for either: <code>--set openbao.auth.method=token</code> (or <code>helm rollback</code>); the token Secrets
+   stay until the new mode has run past several token lifetimes, then the scoped tokens are revoked
+   by accessor.</li>
+</ol>
+<p>Rollback of what was done (not needed; the workloads ignore it while in token mode): the recovery
+procedure with a temporary administrator to disable <code>auth/kubernetes/</code>, and
+<code>kubectl delete clusterrolebinding ztd-m3-openbao-auth-delegator</code>.</p>
+<h2 id="workload-switch-23-november-2026">Workload switch, 23 November 2026<a class="headerlink" href="#workload-switch-23-november-2026" title="Permanent link">&para;</a></h2>
+<p>Images from the candidate release run 45213438757 (commit <code>6daec0c3</code>), signed with the interim key:
+token-store <code>sha256:123343bb…08fab</code>, connector <code>sha256:da4e8d2e…e2ff5</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Guarded path before (<code>POST https://160.44.12.245/demo</code>)</td>
+<td>200 <code>RESOURCE_REPORT_RETURNED</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ztd-token-store</code>: server-side dry run, then <code>helm upgrade --reset-then-reuse-values</code> with the new digest, <code>openbao.auth.method=kubernetes</code>, role <code>ztd-m3-token-store</code>, <code>runtime.credentialKeys={fixture.pem,store-client-secret}</code>; two rollouts refused with <code>ADM-PROVIDER-DOWN</code> (cold cache), the third admitted</td>
+<td>revision 7, ready; pod mounts a projected token (audience <code>openbao</code>, 600 s), not the scoped token; signing key resolved through transit</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ztd-connector</code>: the chart now requires <code>zone</code> (<code>zone=b</code> added); same switch with role <code>ztd-m3-connector</code></td>
+<td>the new pod reported <code>openbao: ok</code> but <code>postgres: schema_behind</code>: the connector's <code>issuer</code> database was at migration 4, the image expects 5</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Migration 5 on <code>issuer</code> (no <code>signing_key</code> rows, so only the index is created): one-off Job <code>ztd-connector-schema-v5</code>, a copy of the 27 Oct <code>ztd-connector-schema</code> Job with the new token-store image</td>
+<td><code>migration applied version 5</code>, <code>schema is current</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Connector rollout completes; <code>helm upgrade</code> re-run so the release records it</td>
+<td>revision 5, deployed; old pod gone</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Guarded path after</td>
+<td>200 <code>RESOURCE_REPORT_RETURNED</code></td>
+</tr>
+</tbody>
+</table>
+<p>Rollback for either: <code>helm rollback</code> to the previous revision (token mode; the scoped token Secrets were
+kept). The scoped tokens expire about 28 November 17:26 UTC and are no longer used.</p>
+<p>Open: the connector's <code>issuer</code> schema is migrated by a hand-made Job, as on 27 Oct; no chart owns it.</p>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../../..";</script>
+    <script src="../../../js/theme_extra.js"></script>
+    <script src="../../../js/theme.js"></script>
+      <script src="../../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

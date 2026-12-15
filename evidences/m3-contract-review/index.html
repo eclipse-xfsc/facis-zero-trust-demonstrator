@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Identity policy set reviewed against the interface contracts - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Identity policy set reviewed against the interface contracts";
+        var mkdocs_page_input_path = "evidences/m3-contract-review/README.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Identity policy set reviewed against the interface contracts</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/m3-contract-review/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="identity-policy-set-reviewed-against-the-interface-contracts">Identity policy set reviewed against the interface contracts<a class="headerlink" href="#identity-policy-set-reviewed-against-the-interface-contracts" title="Permanent link">&para;</a></h1>
+<p>Review of 2026-11-22. It covers every mesh allow rule (Istio <code>AuthorizationPolicy</code>) the repository
+renders for a zone, the rules running on zone A and zone B that day, and the rules of the three
+M3 tracks not yet merged into the close-out. For each declared pair it names the contract that
+gives the reason for the call and the evidence that the pair works and that callers outside it are
+refused. It extends the table
+<a href="../../architecture/#pairs-and-the-interface-contracts">Pairs and the interface contracts</a>, which
+predates the guard, feed bridge, TSA, connector and token store charts.</p>
+<h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Revision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Umbrella <code>deployment/helm/ztd</code> (allow matrix, <code>intraPlanePairs</code> empty), <code>zone-policy</code> and <code>ztd-openbao</code> rendered by <code>scripts/install-zone</code> for <code>zones/zone-a.yaml</code>, <code>zones/zone-b.yaml</code> and <code>ci/values.yaml</code>; <code>ztd-guard</code> for zone A (<code>guard.install</code>)</td>
+<td>close-out <code>b24fbd12</code></td>
+</tr>
+<tr>
+<td><code>guard</code>, <code>feed-bridge</code>, <code>tsa-policy</code>, <code>connector</code>, <code>token-store</code> rendered with their <code>ci/values.yaml</code></td>
+<td>close-out <code>b24fbd12</code></td>
+</tr>
+<tr>
+<td><code>connector-gateway</code> (Connector routing)</td>
+<td><code>feat/m3-routing</code> at <code>dce608b5</code>, not merged</td>
+</tr>
+<tr>
+<td><code>verification-service</code> (presentation verification)</td>
+<td><code>feat/m3-vp</code> at <code>75ca18e8</code>, not merged</td>
+</tr>
+<tr>
+<td><code>tenant</code> and the guard's tenant mode</td>
+<td><code>feat/m3-tenants</code> at <code>e03f3fa6</code>, not merged; review again after the merge</td>
+</tr>
+<tr>
+<td>Live rules, read only with <code>kubectl get</code></td>
+<td>zone A (<code>istio-system</code>, <code>ztd-data</code>, <code>ztd-mgmt</code>, <code>tenant-a</code>, <code>tenant-b</code>), zone B (<code>istio-system</code>, <code>ztd-data</code>, <code>ztd-mgmt</code>, <code>ztd-m3-b</code>), 02:30-02:45 UTC</td>
+</tr>
+</tbody>
+</table>
+<p>Every zone runs the mesh-wide <code>istio-system/default-deny</code> (an ALLOW policy with no rules) and a
+mesh-wide <code>PeerAuthentication</code> <code>STRICT</code>; each component chart adds its own <code>STRICT</code> policy. A pair
+exists only through an allow rule naming the caller's SPIFFE ID
+(<code>spiffe://&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;account&gt;</code>), except where the table says otherwise.</p>
+<h2 id="pairs">Pairs<a class="headerlink" href="#pairs" title="Permanent link">&para;</a></h2>
+<p>"Kind" is a disposable kind cluster, "zone A" / "zone B" the participant clusters. A finding
+number points to <a href="#findings">Findings</a>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pair (caller → callee, port, operations)</th>
+<th>Declared by</th>
+<th>Contract reason</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ztd-data/pdp-adapter</code> → <code>tsa-policy-engine</code> (all ports)</td>
+<td>allow matrix <code>pdp-adapter-to-tsa</code></td>
+<td>IF-05 policy decision</td>
+<td>ZT-55 plane-separation runs, zone A and zone B, 10 Nov (39 pass, 0 fail each; records delivered with the milestone, outside the repository). Caller account not created by any chart: F3</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ztd-data/atls-gateway</code> → <code>cmcd</code></td>
+<td>allow matrix <code>atls-gateway-to-cmcd</code></td>
+<td>IF-07 attested channel (v0, not frozen)</td>
+<td>same plane-separation runs; component not deployed</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ztd-data/atls-gateway</code> → <code>tcr</code></td>
+<td>allow matrix <code>atls-gateway-to-tcr</code></td>
+<td>IF-07 (trust-list resolve)</td>
+<td>same; component not deployed</td>
+</tr>
+<tr>
+<td>4</td>
+<td>every identity of <code>ztd-data</code> → <code>otel-collector</code> 4317, 4318</td>
+<td>allow matrix <code>workloads-to-otel-collector</code></td>
+<td>IF-04 observability export, declared ZT-26 bypass</td>
+<td>same plane-separation runs</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ztd-data/backend</code> → <code>verification-service</code> (all ports)</td>
+<td>allow matrix <code>backend-to-verification-service</code></td>
+<td>IF-03 (<code>verification.v1</code>)</td>
+<td>same plane-separation runs. The verification service's real caller is the token store's presentation hook: F3</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>ztd-data/ztd-connector</code> → OpenBao 8200</td>
+<td>allow matrix <code>connector-to-openbao</code></td>
+<td>no IF: the secret-store lane of the connector's signing key and Kubernetes-auth login (<a href="../../secrets/#kubernetes-auth">Secrets</a>, ADR-0004)</td>
+<td><a href="../m3-t6-openbao-kubernetes-auth/">T6 kind</a>. Zone B runs an older zone-policy without this row: F4</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ztd-data/ztd-token-store</code> → OpenBao 8200</td>
+<td>allow matrix <code>token-store-to-openbao</code></td>
+<td>as 6 (store's key custody and login)</td>
+<td>as 6</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ztd-mgmt/ztd-openbao-bootstrap</code> → OpenBao server 8200</td>
+<td><code>ztd-openbao</code> own pair</td>
+<td>none: internal to the release (<a href="../../secrets/#bootstrap">Secrets</a>)</td>
+<td>rendered on all three meshed zone files, live on zone B</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ztd-mgmt/ztd-verify-openbao</code> → OpenBao server 8200</td>
+<td><code>ztd-openbao</code> own pair</td>
+<td>none: internal (verification job)</td>
+<td>as 8</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ztd-participant</code> → <code>ztd-guard</code> 8080 <code>POST /demo</code></td>
+<td>guard chart <code>ztd-guard-caller</code></td>
+<td>IF-02 (a DPoP-bound access token presented at the zone's guarded entry); ZT-06/ZT-18</td>
+<td>zone B <a href="../guard-bypass-zone-b-2026-11-22/">guarded call</a>; zone A <a href="../guard-zone-a-2026-11-22/">second instance</a>; kind <a href="../guard-catalogue-kind-2026-11-22-r2/">catalogue</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>ztd-guard</code> → <code>ztd-policy-evaluator</code> 8080 <code>POST /decision</code></td>
+<td>guard chart <code>ztd-policy-evaluator-caller</code></td>
+<td>IF-05 input and decision</td>
+<td>same three records</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>ztd-guard</code> → <code>ztd-protected-resource</code> 8080 <code>POST /demo</code></td>
+<td>guard chart <code>ztd-protected-resource-caller</code></td>
+<td>IF-05 header propagation (an allowed request forwarded with <code>x-request-id</code>)</td>
+<td>zone B guarded call, resource record under the guard's correlation id</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>ztd-ui/ztd-ui</code> → <code>ztd-feed-bridge</code> 8090 <code>GET /snapshot</code>, <code>/events</code>, <code>/v2/snapshot</code>, <code>/v2/events</code></td>
+<td>feed-bridge chart <code>ztd-feed-bridge-callers</code></td>
+<td>IF-01 feed v1 and v2</td>
+<td>kind catalogue r2: UI read both versions</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>ztd-guard</code> → <code>ztd-feed-bridge</code> 8090 <code>POST /ingest</code></td>
+<td>same policy, second rule</td>
+<td>IF-01 v2 ingest</td>
+<td>kind catalogue r2: producer posted</td>
+</tr>
+<tr>
+<td>15</td>
+<td>the listed IF-05 adapters (<code>callers</code>; empty by default, CI: <code>ztd-guard/ztd-policy-evaluator</code>) → <code>tsa-policy-engine</code> 8080 <code>POST /policy/policies/facis/guard/1.0/evaluation</code></td>
+<td>tsa-policy chart <code>tsa-policy-engine-caller</code></td>
+<td>IF-05 through the TSA adapter</td>
+<td><a href="../tsa-policy/">TSA policy, kind</a>. Overlaps row 1: F3</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>ztd-participant</code> → <code>ztd-connector</code> 8080 <code>/oauth2/*</code>, <code>/.well-known/jwks.json</code></td>
+<td>zone B only, <code>ztd-connector-identities</code> (created by hand): F1</td>
+<td>IF-02 challenge, token, registration</td>
+<td><a href="../dcr-mtls-zone-b-2026-11-22/">DCR over SPIRE mTLS, zone B</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>ztd-token-store</code> → <code>ztd-connector</code>, same operations</td>
+<td>as 16</td>
+<td>IF-02 token (acquisition and renewal of upstream tokens)</td>
+<td>as 16: 1 410 mTLS requests from this identity</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>ztd-guard</code>, <code>ztd-protected-resource</code> → <code>ztd-connector</code>, same operations</td>
+<td>as 16</td>
+<td>IF-02 key set only (<code>/.well-known/jwks.json</code>); <code>/oauth2/*</code> is wider than the contract needs: F2</td>
+<td>as 16</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>ztd-guard</code> → <code>ztd-token-store</code> 8080 <code>/internal/substitute</code>, <code>/internal/replay-check</code></td>
+<td>zone B only, <code>ztd-token-store-identities</code> (by hand): F1</td>
+<td>token store API (<code>token-store.v1</code>)</td>
+<td>zone B guarded call: the resource saw the token store's substituted upstream token</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>ztd-connector</code>, <code>ztd-connector-schema</code>, <code>ztd-token-store</code>, <code>ztd-token-store-schema</code> → <code>ztd-postgres</code> 5432</td>
+<td>zone B only, <code>ztd-postgres-identities</code> (by hand): F1</td>
+<td>no IF: the store's database (<a href="../../token-store/#one-database-two-owners">Token store</a>)</td>
+<td>zone B services ready and serving (rows 16-19)</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>ztd-edge</code> → <code>ztd-participant</code> 8080 <code>/*</code></td>
+<td>zone B only, <code>ztd-participant-identities</code> (by hand): F1</td>
+<td>ZT-26 ingress through the Connector's entry</td>
+<td>zone B guarded call through the public entry; routing records on <code>feat/m3-routing</code></td>
+</tr>
+<tr>
+<td>22</td>
+<td>outside → <code>ztd-edge</code> 8443 (no principal: the caller is outside the mesh)</td>
+<td><code>ztd-edge</code> release (<code>connector-gateway</code>, ingress role) <code>ztd-edge-public</code></td>
+<td>ZT-26 declared public entry</td>
+<td>routing records on <code>feat/m3-routing</code> (zone B entry adoption, 42 of 42 calls served)</td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>ztd-data/backend</code> → <code>ztd-connector-gateway</code> 8080 (egress role)</td>
+<td>connector-gateway chart <code>ztd-connector-gateway-callers</code>, live on zone A</td>
+<td>ZT-26 egress to the peer zone's entry</td>
+<td>routing records on <code>feat/m3-routing</code> (zone A, 12/12)</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>tenant-&lt;t&gt;/*</code> (any account of the tenant's namespace) → <code>tenant-data</code> 8080</td>
+<td>tenant chart <code>tenant-data-members</code>, live on zone A</td>
+<td>ZT-53 tenant isolation; no IF</td>
+<td>tenant records on <code>feat/m3-tenants</code> (kind 28 checks, zone A 21 checks, both PASS). Namespace-wide membership: F5</td>
+</tr>
+</tbody>
+</table>
+<p>Rows 1-9 render identically for zone A, zone B and the CI zone; the guard rows 10-12 render for
+zone A from its zone file and run on zone B from the guard chart (<code>ztd-m3-b</code>). No rule renders
+<code>notPrincipals</code>, a DENY or a CUSTOM action.</p>
+<h2 id="unaffiliated-mesh-calls-are-refused">Unaffiliated mesh calls are refused<a class="headerlink" href="#unaffiliated-mesh-calls-are-refused" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Where</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A meshed caller under the Participant's account calls the protected resource directly: <code>403 RBAC: access denied</code>; the resource's sidecar logs the denial with both SPIFFE IDs and its <code>rbac.denied</code> counter goes 0 → 1; nothing reaches the application</td>
+<td>zone B</td>
+<td><a href="../guard-bypass-zone-b-2026-11-22/">guard bypass</a></td>
+</tr>
+<tr>
+<td>A pod without the mesh in a plane namespace is refused at admission (<code>proxy-takes-spire-socket</code>)</td>
+<td>zone B</td>
+<td>same</td>
+</tr>
+<tr>
+<td>A meshed caller under another account calls the guard: <code>403 RBAC: access denied</code></td>
+<td>zone A</td>
+<td><a href="../guard-zone-a-2026-11-22/">second guard instance</a></td>
+</tr>
+<tr>
+<td>The Participant's identity reading the feed and another identity posting to <code>/ingest</code>: <code>403</code> from the bridge's sidecar</td>
+<td>kind</td>
+<td><a href="../guard-catalogue-kind-2026-11-22-r2/">catalogue r2</a></td>
+</tr>
+<tr>
+<td>An impostor with a lane's pod labels under its own account, and a registered neighbour without a pair: refused by the destination's proxy, one log line with both SPIFFE IDs</td>
+<td>kind, zone A, zone B</td>
+<td><code>mesh-default-deny</code> check of <code>scripts/verify-mesh-identity/verify.sh</code> (<a href="../../workload-identity/#what-a-run-of-the-proof-shows">what a run shows</a>)</td>
+</tr>
+<tr>
+<td>Every data → management and management → data attempt outside the matrix, refused at the network layer (Hubble policy drop) and the mesh layer</td>
+<td>zone A, zone B</td>
+<td>ZT-55 plane-separation runs (<code>scripts/verify-plane-separation/verify.sh</code>), 10 Nov</td>
+</tr>
+<tr>
+<td>Cross-tenant data, secret store and policy access, both directions</td>
+<td>kind, zone A</td>
+<td>tenant records on <code>feat/m3-tenants</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="no-policy-names-an-address">No policy names an address<a class="headerlink" href="#no-policy-names-an-address" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/ci/check-policy-addresses.sh</code> (every shipped zone file and the CI zone file)</td>
+<td>PASS: zone A 57 policies (ztd, zone-policy, ztd-openbao, ztd-guard), zone B 51, CI 52, IONOS 4 (no mesh); no address</td>
+</tr>
+<tr>
+<td><code>scripts/ci/check-policy-l7-owner.sh</code></td>
+<td>PASS: every allow-matrix policy names its L7 owner, no Cilium L7 rule</td>
+</tr>
+<tr>
+<td>The same address scan (<code>--manifest</code>) over the component charts the CI check does not render (<code>guard</code>, <code>feed-bridge</code>, <code>tsa-policy</code>, <code>connector</code>, <code>token-store</code>, <code>connector-gateway</code> egress and ingress, <code>tenant</code>, <code>verification-service</code>)</td>
+<td>only the connector gateway's two lanes outside the mesh: the egress role's <code>toCIDR</code> to the peer entry and the ingress role's <code>ipBlock</code> for the entry's source ranges; both declared in the routing track (the peer entry holds no identity in this mesh, as the telemetry export's lane)</td>
+</tr>
+<tr>
+<td>The same scan over the live policies (zone A 55 objects, zone B 61)</td>
+<td>zone A: the gateway's peer lane (<code>ztd-connector-gateway-peer</code>, the zone B entry's address, masked here); zone B: the public entry <code>ztd-edge-entry</code> (<code>0.0.0.0/0</code> to 8443). No address in any mesh rule</td>
+</tr>
+</tbody>
+</table>
+<p>The address scan of the component charts is not in CI: F6.</p>
+<h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
+<p>Reported, not fixed in this record.</p>
+<ul>
+<li><strong>F1 — Zone B's connector, token store, database and Participant rules are not in the
+  repository.</strong> <code>ztd-connector-identities</code>, <code>ztd-token-store-identities</code>, <code>ztd-postgres-identities</code>
+  and <code>ztd-participant-identities</code> in <code>ztd-m3-b</code> were applied by hand (no Helm owner). The connector
+  and token-store charts render a <code>STRICT</code> PeerAuthentication and no AuthorizationPolicy, so a zone
+  installed from the repository under the mesh default deny admits no caller to either (fail
+  closed), and the pairs 16-21 have no declaration to review in the repository.</li>
+<li><strong>F2 — The connector rule is wider than IF-02 needs.</strong> The guard and the protected resource only
+  fetch the key set, but the rule admits them to <code>/oauth2/*</code>, which includes <code>/oauth2/register</code>.
+  Registration is still held by the registrar token; the mesh layer does not narrow it.</li>
+<li><strong>F3 — Three matrix rows name accounts no chart creates, and the real callers have no row.</strong>
+  <code>pdp-adapter</code> (row 1): the deployed IF-05 caller is <code>ztd-policy-evaluator</code>, admitted by the
+  tsa-policy chart's own rule (row 15), whose <code>callers</code> list is empty by default and whose CI value
+  names a namespace (<code>ztd-guard</code>) the guard chart does not use on the zones. <code>backend</code> (row 5): on
+  <code>feat/m3-vp</code> the verification service is called by the token store's presentation hook, and its
+  chart renders only a PeerAuthentication and a DestinationRule, so in a meshed zone the call
+  <code>ztd-token-store</code> → <code>verification-service</code> is refused by the default deny until a pair names it.
+  <code>atls-gateway</code> (rows 2, 3) belongs to IF-07, not frozen. The architecture table's notes "connector
+  → token store: not yet declared" and "guard → gateway: not yet declared" are also out of date.</li>
+<li><strong>F4 — Zone B runs a zone-policy without the T6 OpenBao rows.</strong> The lanes are held by
+  <code>ztd-mgmt/ztd-m3-b-to-openbao</code> (connector and token store accounts of <code>ztd-m3-b</code>, 8200), approved
+  on 2 Nov; rows 6 and 7 are not yet live on either zone.</li>
+<li><strong>F5 — Tenant membership is namespace-wide.</strong> <code>tenant-data-members</code> admits <code>ns/&lt;tenant&gt;/sa/*</code>, so
+  any account created in a tenant's namespace is a member. It holds the isolation between tenants;
+  whether it is the intended membership is for the tenant track's merge review.</li>
+<li><strong>F6 — CI checks addresses only in the umbrella, zone-policy, ztd-openbao and (zone A) guard
+  renders.</strong> The other component charts were scanned by hand here.</li>
+</ul>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">helm dependency build deployment/helm/ztd
+bash scripts/ci/check-policy-addresses.sh            # bash 4 or later (mapfile)
+bash scripts/ci/check-policy-l7-owner.sh
+helm template guard deployment/helm/guard -n ztd-data -f deployment/helm/guard/ci/values.yaml &gt; guard.yaml   # same for each chart
+bash scripts/ci/check-policy-addresses.sh --manifest components guard.yaml ...
+kubectl get authorizationpolicies.security.istio.io,peerauthentications.security.istio.io -A
+</code></pre>
+<h2 id="follow-up-on-the-close-out-branch">Follow-up on the close-out branch<a class="headerlink" href="#follow-up-on-the-close-out-branch" title="Permanent link">&para;</a></h2>
+<p>The findings as the branch now stands; nothing here was re-run on a zone.</p>
+<ul>
+<li><strong>F1</strong>: the charts declare the callers. The connector chart's <code>callers</code> render
+  <code>ztd-connector-callers</code>, the token store's <code>runtime.callers</code> render <code>ztd-token-store-callers</code>
+  (the guard, <code>POST /internal/substitute</code> and <code>/internal/replay-check</code>), its <code>database.mesh</code> renders
+  <code>ztd-token-store-database</code> (the store's two accounts and the listed callers, the connector, on the
+  database port), and the application-service chart's <code>callers</code> render <code>&lt;name&gt;-callers</code> (the
+  Participant's entry). Empty lists render nothing, so a zone that sets none stays closed. Zone B's
+  hand-applied rules are unchanged until its releases are upgraded with these values; the
+  <code>ztd-connector-schema</code> account of zone B is created by no chart and is not declared.</li>
+<li><strong>F2</strong>: <code>callers.keySet</code> (the guard, the protected resource) reaches <code>GET /.well-known/jwks.json</code>
+  only; <code>callers.oauth</code> (the Participant, the token store) <code>/oauth2/*</code> and the key set.</li>
+<li><strong>F3</strong>: <code>pdp-adapter-to-tsa</code> admits <code>ztd-policy-evaluator</code> (the guard chart's PDP adapter);
+  <code>backend-to-verification-service</code> is <code>token-store-to-verification-service</code> (the token store's
+  presentation hook, port 8080). The two <code>atls-gateway</code> rows stay as reserved lanes: they hold the
+  ZT-55 roles Attestation and TRAIN (resolution) in the plane-separation design, and IF-07 is not
+  frozen. The architecture's interface table no longer says "not yet declared" for the pairs the
+  charts now declare.</li>
+<li><strong>F4</strong>: live, unchanged.</li>
+<li><strong>F5</strong>: <code>tenant-data-members</code> admits the tenant chart's <code>members</code> (default <code>ztd-participant</code>); the
+  tenant's guard reaches its data service through the guard chart's own <code>tenant-data-caller</code>.</li>
+<li><strong>F6</strong>: <code>scripts/ci/check-policy-addresses.sh</code> also renders and scans every other chart with its
+  <code>ci/values.yaml</code> and each <code>ci/&lt;variant&gt;-values.yaml</code>.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

@@ -113,6 +113,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#connector-boundary">Connector boundary</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#packaged-runtime-and-integration-proof">Packaged runtime and integration proof</a>
+    </li>
     </ul>
                 </li>
               </ul>
@@ -141,11 +143,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -199,6 +217,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -221,6 +243,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -327,6 +351,26 @@ with a measurement mid-demonstration.</p>
 path. Keycloak is not asked to reinterpret it, and nothing outside that path overrides it. The
 reasoning, including why Keycloak's own DPoP and OID4VCI support is not depended on, is in
 <a href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">ADR-0003</a>.</p>
+<h2 id="packaged-runtime-and-integration-proof">Packaged runtime and integration proof<a class="headerlink" href="#packaged-runtime-and-integration-proof" title="Permanent link">&para;</a></h2>
+<p>The viewer identity flows (OIDC UI at <code>/dev/facis-demo/</code>, identity endpoints at <code>/dev/ztd/</code>, the
+authenticated journey receiver) are proven as a component, not yet packaged: the ORCE image keeps its
+own built-in authentication and copies only the lifecycle flow, so a deployed ORCE does not serve these
+routes until they are packaged with a separate review. When they are, set the ORCE chart's <code>identity.issuer</code> to the Keycloak
+chart's <code>keycloak.publicUrl</code> plus <code>/realms/facis-ztd</code>; set <code>identity.uiOrigin</code> and the ingress host
+to the same UI origin configured in Keycloak's <code>ui.origin</code>. These become <code>FACIS_OIDC_ISSUER</code> and
+<code>FACIS_UI_ORIGIN</code> in the function runtime. Both require HTTPS. The realm's exact redirect/logout
+URLs must agree; no password grant or Keycloak service token is introduced.</p>
+<p>Viewer command decisions emit <code>ui.authorization</code> with <code>state</code>, <code>reason_code</code>, <code>action</code> and a
+server-generated <code>correlation_id</code>; the response carries the same ID in <code>X-Request-ID</code>. No session,
+password or token is logged. IF-08 keeps Basic authentication; only the exact identity routes and
+static UI assets use the viewer boundary. The legacy unauthenticated socket interface is not loaded.</p>
+<p>Run <code>PATH=/opt/homebrew/bin:$PATH scripts/verify-keycloak/run.sh</code> for the isolated local-services
+TDR-BDD-05 proof. It uses the Helm-rendered realm, real PKCE logins and JWKS, then verifies the
+machine chain and its refusal of a Keycloak viewer token. See the
+<a href="../scripts/verify-keycloak/README.md">proof instructions</a> and
+<a href="../evidences/bdd-keycloak-2026-11-23/">run record</a>. Packaged sample journeys remain
+samples; the machine authorization proof runs the real Go services separately, as the identity
+model requires.</p>
               
             </div>
           </div><footer>

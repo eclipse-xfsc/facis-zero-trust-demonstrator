@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>0010 Session attestation through cmcd - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "0010 Session attestation through cmcd";
+        var mkdocs_page_input_path = "adr/0010-session-attestation-through-cmcd.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">0010 Session attestation through cmcd</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#context">Context</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#decision">Decision</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#1-pin-the-upstream-library-unmodified">1. Pin the upstream library, unmodified</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#2-one-importer-our-own-types-a-frozen-interface">2. One importer, our own types, a frozen interface</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#3-one-cmcd-per-zone-reached-over-grpc">3. One cmcd per zone, reached over gRPC</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#4-the-wrapper-fails-closed-and-neutralises-the-known-defects">4. The wrapper fails closed and neutralises the known defects</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#5-static-certificates-from-the-zone-pki-rotation-by-a-new-channel">5. Static certificates from the zone PKI; rotation by a new channel</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#6-channel-lifetime-no-keep-alive-in-the-wrapper">6. Channel lifetime; no keep-alive in the wrapper</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#7-what-this-record-leaves-to-others">7. What this record leaves to others</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#consequences">Consequences</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Architecture decisions</li>
+      <li class="breadcrumb-item active">0010 Session attestation through cmcd</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/adr/0010-session-attestation-through-cmcd.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="adr-0010-session-attestation-through-cmcd-pinned-cmc-behind-the-internalatls-interface">ADR-0010: Session attestation through <code>cmcd</code> — pinned CMC behind the <code>internal/atls</code> interface<a class="headerlink" href="#adr-0010-session-attestation-through-cmcd-pinned-cmc-behind-the-internalatls-interface" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Status:</strong> Proposed. The decisions below are implemented and proven locally; the record awaits
+  review. Two items stay open independently of that review: the partner's sign-off of the
+  interface (the interface-freeze process) and the run of the channel proofs on the target cluster.</li>
+<li><strong>Date:</strong> 2026-10-01</li>
+<li><strong>Deciders:</strong> Delivery team, from the attested-channel investigation (2026-09-25 to 2026-10-01): the
+  reading of the attestation component, the wrapper and its tests, the channel proofs against a
+  real <code>cmcd</code>, and the freeze of the interface.</li>
+<li><strong>Requirement basis:</strong> ZT-28 (mutually attested TLS 1.3, certificates checked against the
+  cluster's identities), ZT-29 and ZT-30 (attestation request and response), ZT-31 (report format
+  and channel binding), ZT-32 and ZT-33 (verification before application traffic; close on error),
+  ZT-35 (peer hashes from TRAIN — hook only), ZT-50 (key algorithms), ZT-52 (fail closed);
+  SRS § 5.2 and the SRS appendix ("the REQUIRED CMC daemon")</li>
+<li><strong>Related:</strong> <a href="../0011-mock-tee-evidence-format-and-provisioning/">ADR-0011</a> — this record is the
+  "class 2 — session" artefact it names; <a href="../0004-openbao-as-x509-key-value-store/">ADR-0004</a> — the
+  zone PKI the channel's certificates come from; <a href="../0001-service-mesh-mode-istio-ambient-with-cilium/">ADR-0001</a>
+  — SPIRE identities stay in the mesh, see decision 5</li>
+<li><strong>Where it is implemented:</strong> <a href="../../attested-channel/">Attested channel control</a> (the interface,
+  frozen at v1), <code>internal/atls</code>, and the evidence under
+  <a href="../../evidences/cmc-atls-channel-binding/"><code>docs/evidences/cmc-atls-channel-binding/</code></a></li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
+<p>All traffic between the zones crosses a channel that is attested at both ends: a TLS 1.3 handshake,
+then an exchange in which each end proves what software it runs, bound to that very TLS session
+through the RFC 9266 exporter so that a report cannot be copied from one connection to another
+(ZT-28, ZT-31). The SRS appendix sketches this with Fraunhofer AISEC's CMC library and names "the
+REQUIRED CMC daemon" as the attester; the architecture draws one <code>cmcd</code> beside each zone's gateway.</p>
+<p>Three things had to be settled before anything could be built on the channel:</p>
+<ol>
+<li><strong>Which CMC, exactly.</strong> CMC is a research library with a moving API. The demonstrator needs one
+   known version, so that every proof, every finding and every workaround refers to the same code.</li>
+<li><strong>How much of CMC the rest of the code may see.</strong> CMC's types, its result callback and its error
+   texts are its own; letting them spread through the gateway would couple every consumer to that
+   one version.</li>
+<li><strong>What CMC v0.9.15 actually does.</strong> Reading it, and then testing it, showed behaviour that the
+   channel cannot inherit as it is: a server-side deadline that is never cleared, a client-side
+   attestation phase without any deadline, serial accepts, a result callback that fires before the
+   verdict and treats <code>warn</code> as success, a goroutine leak on a failing peer, a message reader without
+   a size bound, and a channel binding that reads only the first static certificate. The full list,
+   with what is tested and what is mitigated, is the limitations table of
+   <a href="../../attested-channel/">Attested channel control</a>.</li>
+</ol>
+<p>No TEE hardware is in scope, so the evidence comes from CMC's software driver; the format of that
+evidence and its provisioning are ADR-0011's. The SRS states "no special requirements for the TLS
+certificates for the attestation protocol".</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
+<h3 id="1-pin-the-upstream-library-unmodified">1. Pin the upstream library, unmodified<a class="headerlink" href="#1-pin-the-upstream-library-unmodified" title="Permanent link">&para;</a></h3>
+<p><code>github.com/Fraunhofer-AISEC/cmc</code> <strong>v0.9.15</strong>, commit <code>6754d3c8992133830a3fb0e4c56c860c28e38c1e</code>
+(2026-08-05, "attestedtls: introduce new channel binding"), required from upstream in <code>go.mod</code> with
+no <code>replace</code> and no fork. That commit is the one that introduced the asymmetric report nonce
+(<code>sha256(exporter ‖ prover leaf certificate)</code>), which the binding proof relies on.</p>
+<p><strong>Rejected:</strong> a fork carrying local fixes. Every defect found is worked around in the wrapper or
+documented, so the pin stays on code the maintainers published and the fixes can be offered upstream
+as patches rather than carried as divergence.</p>
+<h3 id="2-one-importer-our-own-types-a-frozen-interface">2. One importer, our own types, a frozen interface<a class="headerlink" href="#2-one-importer-our-own-types-a-frozen-interface" title="Permanent link">&para;</a></h3>
+<p>Only the package <code>internal/atls</code> imports CMC; a <code>depguard</code> rule fails the build for any other
+importer, and the package's exported API references no CMC type (checked by a test). The in-process
+CMC (<code>libapi</code>) exists for tests only, behind <code>internal/atls/atlstest</code>, which a second rule keeps out
+of non-test files. The exported surface is frozen at <strong>v1</strong> — listed in <code>internal/atls/api_v1.txt</code>
+and guarded by a test — and registered as the IF-07 contract; the stability rules are in
+<a href="../../attested-channel/#stability">Attested channel control</a>.</p>
+<p><strong>Rejected:</strong> using CMC's <code>attestedtls.Dial</code>/<code>Listen</code> directly from the gateway. It would spread
+CMC's types, its callback and its error texts into every consumer, and the workarounds of decision 4
+would have to be repeated at each call site.</p>
+<h3 id="3-one-cmcd-per-zone-reached-over-grpc">3. One <code>cmcd</code> per zone, reached over gRPC<a class="headerlink" href="#3-one-cmcd-per-zone-reached-over-grpc" title="Permanent link">&para;</a></h3>
+<p>The attester is the zone's <code>cmcd</code>, reached over gRPC at a configured address, as the SRS appendix,
+the architecture and ADR-0011's provisioning chain assume. The channel's own certificates and keys
+are not created through <code>cmcd</code>: they are static files from the zone PKI (decision 5), so <code>cmcd</code>
+needs no enrolment server to serve the channel. Messages are JSON-serialised (ZT-29, ZT-30).</p>
+<p><strong>Rejected:</strong> CMC in the gateway process (<code>libapi</code>). It re-initialises process-global TEE drivers on
+every call and mixes zones' keys when two zones share a process (findings N4 and N5), and it would
+put the attester's keys and metadata inside the gateway. It remains the test backend.</p>
+<h3 id="4-the-wrapper-fails-closed-and-neutralises-the-known-defects">4. The wrapper fails closed and neutralises the known defects<a class="headerlink" href="#4-the-wrapper-fails-closed-and-neutralises-the-known-defects" title="Permanent link">&para;</a></h3>
+<p>A channel is returned only when the TLS 1.3 handshake with mutual certificate authentication
+succeeded, the peer's certificate chains to the zone anchors and carries the expected identity,
+CMC completed the mutual attestation without error and produced exactly one <code>success</code> result for
+this connection, the peer's evidence is within its validity, and the configured peer verifier (the
+TRAIN hook, ZT-35) accepted the peer. <code>warn</code> is a refusal; a missing result is "not attested";
+every refusal closes the connection and returns one of the typed sentinels.</p>
+<p>Against CMC v0.9.15 the wrapper: clears the handshake deadline after accept; bounds the client's
+attestation phase by the caller's context; handshakes each connection in its own goroutine; caps
+concurrent handshakes per process; and requires exactly one static certificate. The message
+reader's missing size bound cannot be fixed from outside (CMC asserts a <code>*tls.Conn</code>); it is
+contained by mutual TLS in front of it, the handshake cap and a memory limit on the pod, and is
+reported upstream through the project's disclosure process.</p>
+<h3 id="5-static-certificates-from-the-zone-pki-rotation-by-a-new-channel">5. Static certificates from the zone PKI; rotation by a new channel<a class="headerlink" href="#5-static-certificates-from-the-zone-pki-rotation-by-a-new-channel" title="Permanent link">&para;</a></h3>
+<p>Each process holds one static TLS certificate and key issued by its zone's PKI; dynamic certificate
+callbacks are refused at configuration time, because the channel binding reads only
+<code>tls.Config.Certificates[0]</code> (finding N3). A certificate is rotated by opening a new channel with
+the new configuration, which fits the channel lifetime below. SPIRE provides the mesh identities
+(ADR-0001) and is not wired into the channel while N3 stands. The peer identity is one exact SAN,
+URI form recommended (<code>spiffe://&lt;zone trust domain&gt;/&lt;name&gt;</code>), DNS form accepted.</p>
+<h3 id="6-channel-lifetime-no-keep-alive-in-the-wrapper">6. Channel lifetime; no keep-alive in the wrapper<a class="headerlink" href="#6-channel-lifetime-no-keep-alive-in-the-wrapper" title="Permanent link">&para;</a></h3>
+<p>TLS 1.3 does not renegotiate, so evidence never refreshes on a live channel. A channel is valid
+until the earlier of its attestation time plus the configured lifetime (default 15 minutes) and the
+validity end of the peer's evidence; the owner of the channel re-establishes it before then. The
+wrapper sends no keep-alives and closes nothing on its own: detecting a half-open peer and
+reconnecting are the owner's, with the read deadlines the connection supports. What each end
+observes when a process dies, when a <code>cmcd</code> dies with a channel open or during a handshake, and when
+a peer freezes, is recorded by the session-loss proof.</p>
+<h3 id="7-what-this-record-leaves-to-others">7. What this record leaves to others<a class="headerlink" href="#7-what-this-record-leaves-to-others" title="Permanent link">&para;</a></h3>
+<p>Provisioning of the attester's metadata and the enrolment server (ADR-0011 and the provisioning
+chain); resolution of the peer's expected measurement in TRAIN (behind the peer verifier); the
+gateway process and the channel's lifecycle (rotation, drain, reconnect); an attester health check
+(<code>cmcd</code> v0.9.15 has none; an additive <code>CheckAttester</code> stays possible without breaking v1).</p>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
+<ul>
+<li>One version of CMC, one importer, one documented interface: a CMC upgrade is a single change
+  whose regression tests say what changed, and consumers code against v1.</li>
+<li>The proofs of the channel — identical binding at both ends, refusal of a report bound to another
+  session, recorded session loss — run against real <code>cmcd</code> processes and are committed as evidence,
+  re-run by CI on every pull request that touches the channel. The run on the target cluster is
+  pending; only that run closes them for acceptance.</li>
+<li>Costs accepted: CMC's error texts are matched by text (pinned by tests, so an upgrade that
+  rewords an error fails the build); a frozen peer is invisible to the wrapper until the owner's
+  traffic shows it; a dead <code>cmcd</code> is noticed at the next handshake; certificates cannot rotate in
+  place.</li>
+</ul>
+<p><strong>What would reopen this record:</strong></p>
+<ul>
+<li>a CMC release that fixes the limitations the wrapper works around — the regression tests fail on
+  purpose and the pin moves, with decision 4 revisited;</li>
+<li>a fix of the single-certificate binding (N3), which would allow SPIRE-delivered, rotating
+  certificates on the channel and revisit decision 5;</li>
+<li>TEE hardware in a zone, which changes the driver and the evidence but not this interface;</li>
+<li>the partner's sign-off asking for a different interface, handled as a deliberate v1.x change
+  under the stability rules;</li>
+<li>the target-cluster run showing an error surface the session-loss proof did not.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../0008-envoy-ext-authz-as-the-guard-policy-hook/" class="btn btn-neutral float-left" title="0008 Guard policy hook"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../0011-mock-tee-evidence-format-and-provisioning/" class="btn btn-neutral float-right" title="0011 Mock TEE evidence">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../0008-envoy-ext-authz-as-the-guard-policy-hook/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../0011-mock-tee-evidence-format-and-provisioning/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

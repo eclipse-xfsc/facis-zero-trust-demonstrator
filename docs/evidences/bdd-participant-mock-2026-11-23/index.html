@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Participant backend mock row as executable BDD (2026-11-23) - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Participant backend mock row as executable BDD (2026-11-23)";
+        var mkdocs_page_input_path = "evidences/bdd-participant-mock-2026-11-23/README.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Participant backend mock row as executable BDD (2026-11-23)</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/bdd-participant-mock-2026-11-23/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="participant-backend-mock-row-as-executable-bdd-2026-11-23">Participant backend mock row as executable BDD (2026-11-23)<a class="headerlink" href="#participant-backend-mock-row-as-executable-bdd-2026-11-23" title="Permanent link">&para;</a></h1>
+<p>Row ZT-74 (<em>Participant Backend Mock</em>, G3) runs as a Go scenario in the cluster mode
+(<code>BDD_MODE=cluster</code>, steps in <code>internal/bdd/participant_mock_cluster_test.go</code>) on a throwaway kind
+cluster. The scenario runs the participant-backend mock proof,
+<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/scripts/verify-guard-catalogue/README.md"><code>scripts/verify-guard-catalogue/verify.sh --participant</code></a>,
+and decides the row from the records the proof writes (<code>decideParticipantMock</code>, held to those records
+by <code>TestDecideParticipantMock</code>, which runs in the strict mode), not from its exit status alone.</p>
+<p>The trusted channel of this row is the in-zone mesh path, as decided by the Project Leader on 23 Nov
+and as for ZT-73: mutual TLS between workload identities and a DPoP-bound token through the
+Connector's guard. It is not the attested inter-zone channel.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run</td>
+<td><code>zt74-20261123T160944Z</code>, target <code>kind</code>, 16:09-16:13 UTC</td>
+</tr>
+<tr>
+<td>Commit</td>
+<td><code>1800544a</code> (clean tree)</td>
+</tr>
+<tr>
+<td>Where</td>
+<td>kind cluster <code>ztd-zt74</code> (one node, Kubernetes v1.35.8, Istio 1.31.1 with istiod's CA, trust domain <code>cluster.local</code>), <code>kube-system</code> UID <code>e1da1595-7e50-4480-9591-9c512115f200</code>, namespace <code>ztd-m3</code>; created and deleted by the run, own kubeconfig, no zone touched</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>1 scenario, 3 steps, all passed (<code>bundles/bdd/zt74-cluster-report-zt74-20261123T160944Z.json</code>); the proof's verdict PASS, 25 checks</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td><code>bundles/bdd/evidence/bdd-zt-074/kind/zt74-20261123T160944Z/</code> (git-ignored, delivered with the submission)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">GUARD_CATALOGUE_KIND_CLUSTER=ztd-zt74 GUARD_CATALOGUE_REGISTRY_NAME=kind-registry-zt74 GUARD_CATALOGUE_HOST_REGISTRY=127.0.0.1:5074 \
+BDD_TARGET=kind BDD_RUN_ID=&lt;run&gt; BDD_MODE=cluster GODOG_CUCUMBER_OUT=bundles/bdd/zt74-cluster-report-&lt;run&gt;.json \
+  go test ./internal/bdd -count=1 -timeout 60m -godog.tags='@ZT-74'
+</code></pre>
+<h2 id="the-row">The row<a class="headerlink" href="#the-row" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What runs</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Given the participant-backend mock is configured with the approved Connector endpoints</td>
+<td>requires the run's inputs (target, run id); the configuration itself is the first record decided below</td>
+<td>passed</td>
+</tr>
+<tr>
+<td>When the demonstrator scenario runs</td>
+<td><code>verify.sh --participant</code>: kind with the mesh (namespace STRICT, the zone's XFCC sanitization), PostgreSQL, OpenBao, the Connector, the token store, the Protected Resource in token mode, the guard chart with its policy evaluator; then the Participant service from this branch (<code>services/participant</code>, image built by the run) installed from <code>deployment/helm/application-service</code> in token mode under the Participant's service account. It bootstraps at the Connector by itself, is asked by the operator's identity for one report, which it fetches through the guard, and for one more while the policy evaluator is scaled to zero</td>
+<td>passed</td>
+</tr>
+<tr>
+<td>Then the mock behaves as a participant backend using the trusted channel and publishes its registration/request/status events to the visualization</td>
+<td><code>decideParticipantMock</code> over the record</td>
+<td>passed</td>
+</tr>
+</tbody>
+</table>
+<p>As recorded:</p>
+<ul>
+<li><strong>Configured</strong> (<code>config.json</code>, read from the running Deployment): <code>PARTICIPANT_ADAPTER_MODE=token</code>,
+  <code>PARTICIPANT_CONNECTOR_URL=http://ztd-connector:8080</code>, <code>PARTICIPANT_RESOURCE_URL=http://ztd-guard:8080</code>
+  (the Connector's guard, not the resource), audience <code>https://guard.facis.invalid</code>. Its network
+  policy (<code>participant-networkpolicy.json</code>) opens the Connector, the guard and istiod and nothing else.
+  Its credentials are the client the Connector registered in this run for the guard's audience.</li>
+<li><strong>Behaves as a participant backend</strong> (<code>state.json</code>): mode <code>token</code>, <code>registering</code>, <code>registered</code>,
+  <code>presenting</code>, <code>acquiring_token</code>, <code>ready</code>. <code>served.http</code>: 200, outcome <code>success</code>,
+  <code>RESOURCE_SUMMARY_RETURNED</code>, the summary of the sample report, under
+  <code>c6420604172e064ca2ec33dc39c27b0c</code>; <code>resource.log</code> holds that id.</li>
+<li><strong>Fail closed</strong> (<code>refused.http</code>): with the policy evaluator away, 503, outcome <code>unavailable</code>,
+  <code>TOKEN_RESOURCE_UNAVAILABLE</code>, empty <code>safeData</code>, under <code>78d480004fc04247fce48e71947c4938</code>; the
+  resource's log does not hold that id.</li>
+<li><strong>Using the trusted channel</strong> (<code>hops.jsonl</code>, the receivers' sidecar counters <code>istio_requests_total</code>,
+  reporter destination; <code>mesh-policies.json</code>):</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Caller identity</th>
+<th>Receiver identity</th>
+<th>Security</th>
+<th>Answer</th>
+<th>Requests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant</code></td>
+<td><code>…/sa/ztd-connector</code></td>
+<td><code>mutual_tls</code></td>
+<td>200</td>
+<td>2 (challenge, grant)</td>
+</tr>
+<tr>
+<td><code>…/sa/ztd-participant</code></td>
+<td><code>…/sa/ztd-connector</code></td>
+<td><code>mutual_tls</code></td>
+<td>400</td>
+<td>1 (the grant's DPoP nonce round)</td>
+</tr>
+<tr>
+<td><code>…/sa/ztd-participant</code></td>
+<td><code>…/sa/ztd-guard</code></td>
+<td><code>mutual_tls</code></td>
+<td>200</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>…/sa/ztd-participant</code></td>
+<td><code>…/sa/ztd-guard</code></td>
+<td><code>mutual_tls</code></td>
+<td>503</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>…/sa/ztd-guard</code></td>
+<td><code>…/sa/ztd-protected-resource</code></td>
+<td><code>mutual_tls</code></td>
+<td>200</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>The guard's and the resource's AuthorizationPolicies admit one identity each (the Participant's,
+  the guard's). The token is the Participant's own, DPoP-bound to a key generated in its process.
+- <strong>Publishes its events</strong> (<code>feed.jsonl</code>, 11 events read by the UI's identity from the bridge's
+  <code>/v2/events</code>; ingest <code>{"accepted":11,"refused":0}</code>), source <code>participant-b</code>, IF-01 v2, one run id
+  <code>participant-b-a2292b591597716d65abfaa6</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>State</th>
+<th>Correlation id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>registration</td>
+<td><code>registering</code>, <code>registered</code></td>
+<td>the run id</td>
+</tr>
+<tr>
+<td>status</td>
+<td><code>presenting</code>, <code>acquiring_token</code>, <code>ready</code></td>
+<td>the run id</td>
+</tr>
+<tr>
+<td>request</td>
+<td><code>success</code>, <code>APP-RESOURCE-SUMMARY-RETURNED</code></td>
+<td><code>c6420604…</code>, also the id of the resource's access event (<code>access role=viewer</code>, <code>success</code>)</td>
+</tr>
+<tr>
+<td>request</td>
+<td><code>unavailable</code>, <code>APP-TOKEN-RESOURCE-UNAVAILABLE</code></td>
+<td><code>78d48000…</code>, on no other event</td>
+</tr>
+</tbody>
+</table>
+<p>The feed also holds exactly two guard decisions for the caller
+  <code>spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant</code> with the token of the Participant's client:
+  one <code>allowed</code> (rule <code>m3-report-summary</code>, with the policy's decision under the same guard id) and
+  one <code>denied</code>, <code>POL-PDP-UNAVAILABLE</code>.</p>
+<p>The row is held only when every item above is in the record; <code>TestDecideParticipantMock</code> fails it on
+each missing record and on 20 contrary ones (sample mode, another endpoint, a plain-text hop, another
+caller identity, a missing or foreign event, a refused request that reached the resource, and so on).</p>
+<h2 id="what-the-row-needed-that-did-not-exist">What the row needed that did not exist<a class="headerlink" href="#what-the-row-needed-that-did-not-exist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The proof's <code>--participant</code> mode (<code>3f6ad1c6</code>, <code>1800544a</code>): the first run in which the Participant
+  service itself, not a curl pod with its service account, calls through the guard in the mesh with
+  its lines read back from the feed bridge. No service code changed: the events are those added for
+  ZT-75.</li>
+</ul>
+<h2 id="earlier-runs-of-the-day">Earlier runs of the day<a class="headerlink" href="#earlier-runs-of-the-day" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>zt74-20261123T155836Z</code> (commit <code>a420400f</code>): the proof passed 24 of 24, the row's decision failed on
+  reading the answer's <code>safeData</code>; fixed in <code>72f6724b</code>, and the decision then held on that record.</li>
+<li><code>zt74-20261123T160433Z</code> (commit <code>72f6724b</code>): the proof failed 5 checks. The first post to the
+  bridge was answered <code>no healthy upstream</code> by the operator's sidecar right after the bridge's
+  rollout, so the feed stayed empty. The post is now repeated until the bridge answers (<code>1800544a</code>).</li>
+</ul>
+<h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>go build ./...</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>go vet ./internal/bdd</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>go run ./cmd/bddpack -check</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>go test ./internal/bdd</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>BDD_MODE=catalogue go test ./internal/bdd</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>BDD_MODE=cluster-dryrun go test ./internal/bdd</code></td>
+<td>pass, the row listed as not run</td>
+</tr>
+<tr>
+<td><code>golangci-lint run ./...</code> (pinned build)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>shellcheck scripts/verify-guard-catalogue/participant.sh</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>BDD_MODE=cluster go test ./internal/bdd -godog.tags=@ZT-74</code></td>
+<td>pass, the run above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>kind only: Istio's own CA with trust domain <code>cluster.local</code>, not the zone's SPIRE chain; no
+  admission policy; unsigned local images. Nothing was deployed on a zone.</li>
+<li>The in-zone mesh path, not the attested inter-zone channel.</li>
+<li>The guard's Envoy gives each request its own id, so the guard's decisions do not carry the
+  Participant's correlation id. They are joined by caller identity and token subject (exactly two in
+  the run); the Participant's id is shared by its request event, the resource's access event and the
+  resource's log.</li>
+<li>"Visualization" is proven at the feed: the events are served by the bridge's <code>/v2/events</code>. No
+  browser rendering was observed. No log forwarder runs on kind: the proof posts the producers'
+  container log lines to <code>/ingest</code> under the bridge's producer identity.</li>
+<li>Registration is the provisioned-client form: the client was registered at the Connector by the
+  run's registrar, and the Participant's registration step confirms it with an authenticated
+  challenge. A rejected registration is on the feed in the ZT-75 run, not here.</li>
+<li>The role-carrying outcome is an IF-03 fixture outcome signed by a run key, as in the guard
+  catalogue.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

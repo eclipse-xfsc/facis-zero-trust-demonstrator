@@ -169,11 +169,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -227,6 +243,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -249,6 +269,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -899,9 +921,10 @@ injection label (<a href="#the-capture-rule">the capture rule</a>), and STRICT r
 (<code>meshConfig.extensionProviders</code>: an Envoy file access log to the proxy's stdout, one JSON object
 per line), and <code>zone-policy</code> renders the mesh-wide <code>Telemetry</code> <code>mesh-default</code> in <code>istio-system</code>,
 which enables it for refusals only: its filter is the authorization decision,
-<code>response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied")</code>
-(the RBAC filter's detail for an HTTP request, the termination detail for a TCP connection), never
-the status code, so a served request and an application's own 403 are not logged. The destination's
+<code>response.code_details.startsWith("rbac_access_denied") || connection.termination_details.startsWith("rbac_access_denied") || response.code_details == "filter_chain_not_found"</code>
+(the RBAC filter's detail for an HTTP request, the termination detail for a TCP connection, and the
+listener's detail for a connection without mutual TLS, which no filter chain of a STRICT listener
+takes), never the status code, so a served request and an application's own 403 are not logged. The destination's
 proxy is the one place that holds both identities, its own certificate and the caller's, so the line
 is read there:</p>
 <pre><code class="language-bash">kubectl -n &lt;namespace&gt; logs &lt;pod&gt; -c istio-proxy | grep rbac_access_denied
@@ -950,11 +973,19 @@ is read there:</p>
 <td><code>%RESPONSE_FLAGS%</code>, <code>%START_TIME%</code></td>
 <td>Envoy's response flags and the request's start</td>
 </tr>
+<tr>
+<td><code>address</code></td>
+<td><code>%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%</code></td>
+<td>the caller's address: all that is known of a caller without an identity</td>
+</tr>
 </tbody>
 </table>
-<p>No body and no other header is logged. A workload refused during the mutual TLS handshake (one
-without a SPIRE entry, whose proxy has no certificate) presents no identity: STRICT refuses it
-before authorization, so no denial line names it. The line is evidence in Envoy's format, not an
+<p>No body and no other header is logged. A workload outside the mesh (one without a proxy, or
+without a SPIRE entry, whose proxy has no certificate) presents no identity: STRICT closes its
+connection before authorization, so no denial line names it. The listener writes a line for the
+closed connection instead: <code>source</code> and <code>destination</code> empty, <code>detail</code> <code>filter_chain_not_found</code>,
+<code>flags</code> <code>NR</code> and the caller's <code>address</code>
+(<code>kubectl -n &lt;namespace&gt; logs &lt;pod&gt; -c istio-proxy | grep filter_chain_not_found</code>). The line is evidence in Envoy's format, not an
 IF-01 event; its form as a security-state event is pending the observability work
 (<a href="../api-docs/#if-04-observability-and-evidence">IF-04</a>).</p>
 <p><strong>The reachability proof.</strong> That the two layers hold together on a running zone is shown by
@@ -1074,7 +1105,7 @@ record). A run shows:</p>
 </tr>
 <tr>
 <td><code>unregistered-workload-cut-off</code></td>
-<td>an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from it, made from a node other than the peer's, while the labelled pod's call succeeds</td>
+<td>an unlabelled pod's proxy has no certificate, its application never starts, and the peer refuses a call from it, made from a node other than the peer's, while the labelled pod's call succeeds; the same call from a pod without a proxy is refused too, and the peer's proxy logs both refused connections with the caller's address (<code>out-of-mesh-call-blocked-and-logged</code>)</td>
 </tr>
 <tr>
 <td><code>traffic-through-the-proxies</code></td>
@@ -1090,7 +1121,7 @@ record). A run shows:</p>
 </tr>
 <tr>
 <td><code>stand-in-identities</code></td>
-<td>every meshed stand-in runs in a service account of its own, named after the pod, and its proxy holds a SPIRE-issued certificate for <code>spiffe://&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;pod&gt;</code>; the matrix lane's caller <code>pdp-adapter</code> and the refused caller <code>data-plain</code> carry different SPIFFE IDs, and so do the management-plane stand-ins one from another</td>
+<td>every meshed stand-in runs in a service account of its own, named after the pod, and its proxy holds a SPIRE-issued certificate for <code>spiffe://&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/&lt;pod&gt;</code>; the matrix lane's caller <code>ztd-policy-evaluator</code> and the refused caller <code>data-plain</code> carry different SPIFFE IDs, and so do the management-plane stand-ins one from another</td>
 </tr>
 <tr>
 <td><code>default-deny-with-chained-cni</code></td>

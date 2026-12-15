@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>TSA policy evaluation - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "TSA policy evaluation";
+        var mkdocs_page_input_path = "tsa-policy.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">TSA policy evaluation</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#the-component">The component</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#how-it-runs">How it runs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-if-05-adapter">The IF-05 adapter</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#the-policy">The policy</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#bundles">Bundles</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#publishing">Publishing</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#activating-governed-by-git">Activating, governed by Git</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#rolling-back">Rolling back</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#trust-root">Trust root</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#proof">Proof</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#not-here-yet">Not here yet</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">TSA policy evaluation</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/tsa-policy.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="tsa-policy-evaluation">TSA policy evaluation<a class="headerlink" href="#tsa-policy-evaluation" title="Permanent link">&para;</a></h1>
+<p>The guard's decisions are taken by Rego policy bundles evaluated in the XFSC TSA policy service. The
+guard's IF-05 adapter (the policy evaluator) asks the TSA, the TSA evaluates the bundle that is
+active, and every decision names the rule that took it and the bundle revision it was taken under.
+Bundles are published as signed OCI artefacts, declared active by pull request, verified against a
+pinned trust root before they are loaded, and swapped without restarting anything. A rollback is
+the pull request that declares the previous bundle again.</p>
+<h2 id="the-component">The component<a class="headerlink" href="#the-component" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream</td>
+<td><a href="https://github.com/eclipse-xfsc/custom-policy-agent">eclipse-xfsc/custom-policy-agent</a> ("XFSC Policy Service", the TSA policy service), Apache-2.0</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>v1.1.4, commit <code>6c2ed6673ef860e79d027f8b41ebaca932e9d686</code> (5 November 2026); OPA v0.58.0 inside</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/policy:1.1.4@sha256:0275b144e1bb03ded111cdd12e185930fc53d4e8a4f65168feb56a6cc8c25862</code> (multi-arch index, XFSC's Harbor), pinned in <code>scripts/tools/pins.env</code></td>
+</tr>
+<tr>
+<td>API used</td>
+<td><code>POST /policy/{repository}/{group}/{name}/{version}/evaluation</code> (input in the body, the policy's package object back) and <code>POST /v1/policy/import</code> (a signed bundle)</td>
+</tr>
+<tr>
+<td>Chart</td>
+<td><a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/deployment/helm/tsa-policy"><code>deployment/helm/tsa-policy</code></a>; the upstream chart (<code>tsa/policy:1.1.4-helm</code>) assumes MongoDB, the XFSC cache, signer and OCM services, runs as root and pins no digest, so it is not used</td>
+</tr>
+</tbody>
+</table>
+<p>It is the only XFSC component that evaluates Rego for the TSA; <code>rego-policies</code> holds example
+policies and <code>trusted-info-hub</code> exports policy data, neither evaluates.</p>
+<h2 id="how-it-runs">How it runs<a class="headerlink" href="#how-it-runs" title="Permanent link">&para;</a></h2>
+<p>One pod, <code>tsa-policy-engine</code>, one replica (the TSA's in-memory storage is per instance):</p>
+<table>
+<thead>
+<tr>
+<th>Container</th>
+<th>Image</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nats</code> (native sidecar)</td>
+<td><code>nats:2.15.3</code>, pinned</td>
+<td>the TSA's change-event client connects to NATS at start-up; loopback only</td>
+</tr>
+<tr>
+<td><code>git</code> (native sidecar)</td>
+<td><code>deployment/docker/tsa-git</code> (Alpine 3.22, <code>git-daemon</code> 2.49.1)</td>
+<td>the TSA's in-memory storage clones a Git repository at start-up; this serves it an empty one, on loopback</td>
+</tr>
+<tr>
+<td><code>tsa</code></td>
+<td>the pinned TSA image</td>
+<td>evaluates; listens on <code>127.0.0.1:8081</code> only, so import, lock, export and admin are unreachable from outside the pod</td>
+</tr>
+<tr>
+<td><code>bundle</code></td>
+<td><code>deployment/docker/tsa-bundle</code> (<code>cmd/tsa-bundle serve</code>)</td>
+<td>verifies and activates bundles, serves the trust root to the TSA, and is the pod's only port: it forwards <code>POST</code> of the one evaluation path and nothing else</td>
+</tr>
+</tbody>
+</table>
+<p>The TSA starts with no policy, so until a verified bundle is active every evaluation fails, the
+evaluator answers 503 <code>POL-PDP-UNAVAILABLE</code> and the guard refuses the request. The pod is ready once
+the TSA evaluates a verified revision.</p>
+<pre><code class="language-text">guard ── IF-05 /decision ──▶ policy evaluator ── POST …/evaluation ──▶ tsa-policy-engine:8080 (bundle sidecar)
+                             (TSA adapter)                                   │ loopback
+                                                                             ▼
+                                         registry ◀── fetch + verify ── bundle sidecar ── import ──▶ TSA
+</code></pre>
+<h2 id="the-if-05-adapter">The IF-05 adapter<a class="headerlink" href="#the-if-05-adapter" title="Permanent link">&para;</a></h2>
+<p><code>services/policyevaluator/tsa.go</code>. With <code>tsa</code> in its configuration (guard chart value
+<code>tsa.evaluationURL</code>), the evaluator keeps its <code>/decision</code> interface and caller authentication and
+takes the decision from the TSA instead of its built-in rules. It sends the IF-05 input unchanged,
+reads the <code>decision</code> member of the result and acts on it only if it validates against the IF-05
+decision schema itself (a copy embedded in the evaluator, kept identical to
+<code>docs/contracts/if05-policy-decision.v1.schema.json</code> by a test: member presence, <code>null</code>, unique
+obligations, lengths and the link's URI format included) and names a rule. Anything else — no answer
+within <code>tsa.timeoutMS</code> (default 500 ms, refused at 1 s or more since the guard's own bound on the
+policy call is 1 s), a TSA error, a result without a decision, a decision outside the schema, no
+<code>rule_id</code> — is 503 <code>POL-PDP-UNAVAILABLE</code>. The adapter logs every decision as
+one JSON line: <code>correlation_id</code>, <code>allow</code>, <code>rule_id</code>, <code>bundle_revision</code>, <code>reason_code</code>; and every
+failure with its <code>correlation_id</code> and the reason.</p>
+<h2 id="the-policy">The policy<a class="headerlink" href="#the-policy" title="Permanent link">&para;</a></h2>
+<p><code>policies/tsa/facis/guard/1.0/</code>: <code>policy.rego</code> (package <code>facis.guard</code>, the TSA's naming convention
+<code>{group}/{name}/{version}</code>) and <code>data.json</code>, the zone's configuration (<code>data.config</code>: audience, host,
+Participant callers, scope tenants, withdrawn scopes and, for a tenant's guard, <code>tenant_members</code>: each
+tenant's member SPIFFE IDs; optionally <code>grpc_methods</code>, the gRPC methods the guard serves beside the
+REST route, and <code>presentation</code>, the scopes that need a credential presentation first and the OID4VP
+link the caller is answered with). It is the rule set of the built-in evaluator in Rego:
+<code>m3-report-read</code> and <code>m3-report-summary</code> allow with the substitution obligation,
+<code>m3-tenant-membership</code> denies a caller that is not a member of the tenant the guard's route names
+(<code>target_tenant</code>), and any target tenant where no members are configured,
+<code>m3-presentation-required</code> denies a token carrying a presentation scope with
+<code>POL-PRESENTATION-REQUIRED</code> and the link, <code>m3-scope-withdrawn</code>
+denies a scope the zone has withdrawn, <code>m3-default-deny</code> denies everything else, a gRPC method
+the data does not list included. <code>policy_test.rego</code>
+holds the membership cases of the built-in evaluator's tests, run in OPA at the TSA's version by the
+<code>TSA policy</code> workflow (<code>docker run … "$OPA_IMAGE" test policies/tsa/facis/guard/1.0</code>); it is not
+packed into a bundle.
+<code>decision</code> is the IF-05 decision; its <code>bundle_revision</code> is <code>data.bundle.revision</code>, which only the
+publisher writes.</p>
+<h2 id="bundles">Bundles<a class="headerlink" href="#bundles" title="Permanent link">&para;</a></h2>
+<p>A bundle is the TSA's own import format, so the TSA imports it unchanged: a zip of
+<code>policy_bundle.zip</code> (<code>metadata.json</code>, <code>policy.rego</code>, <code>data.json</code>) and <code>signature.raw</code>, an ECDSA P-256
+signature over the SHA-256 of <code>policy_bundle.zip</code>. It is pushed as an OCI artefact with one layer of
+type <code>application/vnd.facis.tsa.bundle.v1+zip</code>, and the artefact is signed with cosign. Both
+signatures use the repository's signing profile and key (<a href="../ci-cd/#image-signing">CI/CD</a>): cosign,
+key-based, no transparency log, today the interim key <code>docs/contracts/keys/interim-cosign.pub</code>.</p>
+<h3 id="publishing">Publishing<a class="headerlink" href="#publishing" title="Permanent link">&para;</a></h3>
+<pre><code class="language-sh">COSIGN_KEY=env://COSIGN_INTERIM_KEY COSIGN_PASSWORD=... \
+  scripts/supplychain/publish-tsa-bundle.sh policies/tsa/facis/guard/1.0 &lt;revision&gt; \
+  ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/tsa-policy-bundles docs/contracts/keys/interim-cosign.pub [zone-data.json]
+</code></pre>
+<p>It packs the directory (with the zone's <code>data.json</code> when given) and writes the revision into the
+data, signs it with <code>cosign sign-blob</code>, checks that signature against the public key, pushes the
+artefact under the tag <code>&lt;revision&gt;</code>, signs the artefact by digest, and prints the digest reference.
+Use a revision that names the source, such as <code>git-&lt;commit&gt;</code>; it appears in every decision. A
+revision names one bundle for good: the script refuses to publish under a revision whose tag already
+exists in the repository (the CI job uses <code>git-&lt;commit&gt;</code>, suffixed with the zone data file's name).</p>
+<h3 id="activating-governed-by-git">Activating, governed by Git<a class="headerlink" href="#activating-governed-by-git" title="Permanent link">&para;</a></h3>
+<p>The active bundle is a value of the zone's <code>tsa-policy</code> release:</p>
+<pre><code class="language-yaml">bundle:
+  ref: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/tsa-policy-bundles@sha256:…
+  revision: git-1a2b3c4d5e6f
+</code></pre>
+<p>A policy change is therefore two reviewed changes: the pull request that changes <code>policies/tsa/</code>,
+and, once the bundle is published, the pull request that declares its reference for the zone.
+Syncing the values (the zone's install, or GitOps) changes only the <code>tsa-policy-bundle</code> ConfigMap;
+the chart puts no checksum of it on the pod, and the chart gate fails if declaring another bundle
+would change anything in the pod template. The kubelet refreshes the mounted declaration (within
+about a minute), and the sidecar, polling every <code>bundle.pollSeconds</code>:</p>
+<ol>
+<li>does nothing if the declared reference and revision are the active pair;</li>
+<li>refuses a revision the ledger records under another reference (a revision names one bundle for
+   good), and a declaration that failed after import in the last 5 minutes;</li>
+<li>fetches the declared reference — only a digest reference under <code>bundle.repository</code> — and
+   verifies its cosign signature by the trust root (the admission verifier's code,
+   <code>internal/cosignverify</code>), then reads the manifest and its single bundle layer by digest;</li>
+<li>verifies the bundle (<code>internal/tsabundle</code>): exactly the two entries the TSA imports, the bundle
+   signature by the trust root, <code>metadata.json</code> first and naming the pod-local trust-root URL, the
+   configured policy and the declared revision as its version, nothing beside <code>policy.rego</code> and
+   <code>data.json</code> (no <code>data-config.json</code>, which would make the TSA fetch data from wherever it names),
+   and <code>data.bundle.revision</code> equal to the declared revision;</li>
+<li>only then imports it into the TSA, which checks the bundle signature again with the key it
+   fetches from the sidecar (<code>http://127.0.0.1:8080/trust-root.json</code>, the trust root as a JWK set);</li>
+<li>evaluates an empty input under the new revision's key; if the answer names the declared
+   revision, it switches the key it forwards evaluations to — the activation, one atomic step — and
+   logs <code>bundle activated</code> with the reference, the revision and the previous revision.</li>
+</ol>
+<p>Each revision is stored in the TSA under its own key, <code>/policy/policies/facis/guard/&lt;revision&gt;</code>,
+beside the active one; the adapters keep calling the configured path (<code>…/guard/1.0/evaluation</code>) and
+the sidecar forwards it to the active revision's key. Replacing a policy in place is avoided on
+purpose: the TSA (v1.1.4) drops its policy cache through a change notification that is lost when the
+import request ends first, so a replaced policy can keep answering indefinitely. The proof on kind
+showed it: with in-place replacement a refused candidate kept answering after the previous bundle
+had been imported again. With one key per revision a new key has no cache entry, and nothing that
+was not switched to is ever forwarded to.</p>
+<p>Independently of the declaration — also while it cannot be read, or a fetch is slow — the sidecar
+checks every poll that the active revision still answers under its key; after three unanswered
+probes in a row (the TSA restarted empty) it imports the active bundle again from its state
+directory. Readiness is that check's result.</p>
+<p>The sidecar's ledger (<code>/var/lib/tsa-bundle</code>, an emptyDir that survives a restart of the sidecar
+container) records every revision ever imported with its reference, the declarations that failed
+and when, and the bundles of the revisions it keeps. A sidecar that starts without a ledger records
+every key the TSA already holds as taken. The TSA has no delete: beyond the active, the previous and
+the two most recent other revisions, older keys are locked in the TSA (no longer evaluable) and stay
+in the ledger, so their revisions remain taken; a TSA restart frees them, after which only the
+active revision is imported again.</p>
+<p>The gate passes an answer on only if its decision names the active revision: a policy that answers
+the probe correctly but real input under another revision is refused with 503, never forwarded.</p>
+<p>Any failure is logged as <code>bundle refused</code> with the reason and the revision still active, and the
+active revision keeps serving throughout: a bundle refused before import never reaches the TSA, one
+refused after import (a correctly signed bundle whose Rego does not answer with its own revision)
+stays under its own key and is never forwarded to. Each decision is taken entirely under one
+revision, and says which.</p>
+<h3 id="rolling-back">Rolling back<a class="headerlink" href="#rolling-back" title="Permanent link">&para;</a></h3>
+<p>Declare the previous reference and revision again (revert the declaring pull request) and sync. The
+previous bundle is verified like any other, imported under its key again and switched to, without a
+restart. Bundles are never
+deleted from the registry, so every revision ever declared can be restored and audited. Which
+revision was active when is in Git (what was declared) and in the sidecar's and evaluator's logs
+(what was activated and used).</p>
+<p>If the TSA container restarts it comes back empty; the health check notices it within three polls
+and imports the active bundle again, and decisions fail closed in between.</p>
+<h3 id="trust-root">Trust root<a class="headerlink" href="#trust-root" title="Permanent link">&para;</a></h3>
+<p><code>trustRoot</code> in the chart values, by default the interim key (the chart gate checks the default is
+<code>docs/contracts/keys/interim-cosign.pub</code>). One key: the TSA verifies with the first key it is served.
+Rotation is a new trust root and re-signed bundles; replacing the interim key with the client's key
+follows the rest of the signing chain.</p>
+<p>The TSA's own import check is not a trust root: it fetches the key from the URL inside the bundle,
+from any host. That is why nothing but the sidecar can reach the import endpoint, and why the sidecar
+accepts only bundles that name its own loopback URL.</p>
+<h2 id="proof">Proof<a class="headerlink" href="#proof" title="Permanent link">&para;</a></h2>
+<p><code>scripts/verify-tsa-policy/verify.sh</code> runs it on a throwaway kind cluster — the TSA pod from this
+chart with the pinned TSA and NATS images, the guard chart's evaluator in TSA mode, a local registry,
+bundles published with <code>publish-tsa-bundle.sh</code> and an ephemeral key:</p>
+<ol>
+<li>under v1 an entitled summary request is allowed (<code>m3-report-summary</code>, v1);</li>
+<li>v2, which withdraws the summary scope, is declared: the same request is denied
+   (<code>m3-scope-withdrawn</code>, v2) and no pod was replaced or restarted;</li>
+<li>an unsigned bundle, one signed by another key, v2 with its policy altered after signing (with a
+   valid artefact signature) and a correctly signed v4 whose Rego answers with revision v2 are each
+   refused, and v2 keeps serving;</li>
+<li>v1 is declared again: allowed under v1, still without a restart;</li>
+<li>every decision the evaluator answered is in its log with the same <code>rule_id</code> and
+   <code>bundle_revision</code>.</li>
+</ol>
+<p>Requests are sent to the evaluator as the guard sends them, with the guard's identity in the
+<code>X-Forwarded-Client-Cert</code> header its mesh sidecar would set. No mesh, token store or connector is
+installed, so the guard's own token path, mTLS and the TSA pod's AuthorizationPolicy are not part of
+this proof. <code>go test ./internal/tsabundle ./services/policyevaluator</code> covers the refusals one by one
+and the adapter's fail-closed answers, including a TSA slower than the bound.</p>
+<p>The records of the last run are in <a href="../evidences/tsa-policy/"><code>evidences/tsa-policy/</code></a>.</p>
+<pre><code class="language-sh">BIN=&lt;dir with a linux cosign and istio-crds/&gt; scripts/verify-tsa-policy/verify.sh   # writes .dev/tsa-policy-evidence/
+</code></pre>
+<h2 id="not-here-yet">Not here yet<a class="headerlink" href="#not-here-yet" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The TSA, NATS and git images must be mirrored (TSA and NATS, unchanged digests) or built (git,
+  bundle) and signed by the release pipeline before an admission-labelled namespace admits them; the
+  upstream TSA image is built with Go 1.24.2 on Alpine 3.19 and its scan result is not yet known.</li>
+<li>A zone's <code>data.json</code> and the first bundle are published and declared in the live rollout.</li>
+<li>One replica: two would each hold their own active revision.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../policy-hook/" class="btn btn-neutral float-left" title="Guard policy hook"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../verification-service/" class="btn btn-neutral float-right" title="Verification service">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../policy-hook/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../verification-service/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

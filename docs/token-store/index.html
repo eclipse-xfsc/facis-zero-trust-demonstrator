@@ -177,11 +177,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -235,6 +251,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -257,6 +277,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -684,9 +706,9 @@ are one proof. Refusals carry the reason code and the correlation id and nothing
 the <code>X-Forwarded-Client-Cert</code> its own sidecar sets from the client certificate it verified, and
 admits it only if its SPIFFE ID is on <code>--replay-callers</code>; otherwise 403 <code>TOK-CALLER-DENIED</code>. That is
 sound only under two deployment prerequisites, which the chart owes when the endpoints are
-deployed: the store's sidecar replaces any such header a client sent (pod annotation
-<code>proxy.istio.io/config: {"proxyHeaders":{"forwardedClientCert":"SANITIZE_SET"}}</code>, and no
-ProxyConfig overriding it), and the API port is reachable only through the sidecar (STRICT mTLS and
+deployed: the store's sidecar replaces any such header a client sent (<code>SANITIZE_SET</code>, mesh-wide through
+the <code>EnvoyFilter</code> <code>xfcc-sanitize-set</code> of <code>zone-policy</code>, as <code>zone-policy</code> refuses a per-pod
+<code>proxy.istio.io/config</code>; and no ProxyConfig overriding it), and the API port is reachable only through the sidecar (STRICT mTLS and
 a NetworkPolicy). As a second line the store accepts exactly one certificate element across every
 header field: a client-supplied element next to the sidecar's, which the default <code>APPEND_FORWARD</code>
 would produce, is refused.</p>
@@ -830,8 +852,9 @@ and at every renewal the store presents a credential to a verification service a
 outcome that service signs. No person takes part, and no outcome is ever reused: the peer Connector
 has no refresh grant, so each renewal is a new challenge, a new presentation and a new outcome.</p>
 <p>This is the client side. The service it calls is specified by the
-<a href="../contracts/verification.v1.openapi.yaml">verification contract</a> and is not part of this repository
-yet; the tests run the hook against an in-test implementation of that contract. The holder that
+<a href="../contracts/verification.v1.openapi.yaml">verification contract</a> and implemented by the
+<a href="../verification-service/">verification service</a>; the hook's own tests run it against an in-test
+implementation of that contract, the end-to-end test against the service. The holder that
 presents is a stand-in, described below.</p>
 <pre><code class="language-json">&quot;verification_outcomes&quot;: {&quot;url&quot;: &quot;https://verification.zone-b.example&quot;, &quot;timeout_seconds&quot;: 5,
                           &quot;holder&quot;: {&quot;kind&quot;: &quot;file&quot;,

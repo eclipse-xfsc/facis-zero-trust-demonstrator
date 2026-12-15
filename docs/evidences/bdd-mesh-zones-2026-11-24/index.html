@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Zone runs of 24 Nov 2026: the mesh rows ZT-01, ZT-27, ZT-58 and the rows proven on kind only - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Zone runs of 24 Nov 2026: the mesh rows ZT-01, ZT-27, ZT-58 and the rows proven on kind only";
+        var mkdocs_page_input_path = "evidences/bdd-mesh-zones-2026-11-24/README.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Zone runs of 24 Nov 2026: the mesh rows ZT-01, ZT-27, ZT-58 and the rows proven on kind only</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/bdd-mesh-zones-2026-11-24/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="zone-runs-of-24-nov-2026-the-mesh-rows-zt-01-zt-27-zt-58-and-the-rows-proven-on-kind-only">Zone runs of 24 Nov 2026: the mesh rows ZT-01, ZT-27, ZT-58 and the rows proven on kind only<a class="headerlink" href="#zone-runs-of-24-nov-2026-the-mesh-rows-zt-01-zt-27-zt-58-and-the-rows-proven-on-kind-only" title="Permanent link">&para;</a></h1>
+<p>2026-11-24, zone A (<code>zerotrust-a</code>, kube-system UID <code>3fbf9fda-5cd2-459a-87f0-769126697d9a</code>) and zone B
+(<code>zerotrust-b</code>, <code>a39ae8ea-ac02-4aec-9c13-cda127b17e2d</code>), commit <code>243478b1</code>. The tree was clean for the
+<code>r8</code> runs; the <code>r9</code> runs record <code>dirty: true</code>, the uncommitted files being documents under <code>docs/</code> only (the two record folders of this day and, for zone
+A's <code>r9</code>, the evidence index); no script, chart, zone file or step file differed from the commit.
+The aim was to move rows that were proven on kind only to the participant zones without reinstalling
+anything. The outcome per row:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>On the zones</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zone-policy</code> upgrade for the new log clause</td>
+<td><strong>not needed</strong>: both zones already run it</td>
+<td>the releases were upgraded on 23 Nov; the live objects equal the render of this commit (<a href="#zone-policy-on-the-zones">below</a>)</td>
+</tr>
+<tr>
+<td>ZT-01 Secure Service Mesh</td>
+<td><strong>scenario not run</strong>; its two halves observed without a reinstall</td>
+<td>the scenario's proof uninstalls the zone (<a href="#zt-01-and-zt-58">below</a>)</td>
+</tr>
+<tr>
+<td>ZT-58 Service Mesh Setup</td>
+<td><strong>scenario not run</strong>; a read-only view of the mesh per node</td>
+<td>the same proof</td>
+</tr>
+<tr>
+<td>ZT-27 Observability</td>
+<td><strong>not run</strong></td>
+<td>no collector, Prometheus or tracing backend on either zone (<a href="#zt-27">below</a>)</td>
+</tr>
+<tr>
+<td>Token-store health and mesh identity</td>
+<td><strong>read back on zone B</strong></td>
+<td><a href="../token-store-zone-b-2026-11-24/">record</a>; the failure half stays on kind</td>
+</tr>
+<tr>
+<td>Replay window</td>
+<td><strong>the store's internal API on zone B</strong></td>
+<td>the same record; the database restart and the issuance side stay on kind and CI</td>
+</tr>
+<tr>
+<td>Guard decision stream, negative-case catalogue</td>
+<td><strong>not run on zone B</strong></td>
+<td><a href="#rows-proven-on-kind-only-zone-b">below</a></td>
+</tr>
+<tr>
+<td>ZT-20 Guarding</td>
+<td><strong>not run on zone B</strong></td>
+<td><a href="#rows-proven-on-kind-only-zone-b">below</a></td>
+</tr>
+<tr>
+<td>ZT-24, ZT-57, ZT-59, ZT-60</td>
+<td>out of scope</td>
+<td>their proof reinstalls the zone; the zones are on placeholder trust domains</td>
+</tr>
+</tbody>
+</table>
+<p>No release of either zone was installed, upgraded, rolled back or uninstalled by this work.</p>
+<h2 id="zone-policy-on-the-zones">zone-policy on the zones<a class="headerlink" href="#zone-policy-on-the-zones" title="Permanent link">&para;</a></h2>
+<p>The <a href="../bdd-mesh-kind-2026-11-23/">kind record</a> of ZT-01 said the zones lacked the third
+clause of the denial-log filter (<code>response.code_details == "filter_chain_not_found"</code>) until
+<code>zone-policy</code> was upgraded. They were upgraded later the same day, with the mesh rows' zone upgrade
+(the <a href="../bdd-mesh-2026-11-23/">mesh record</a>, "Rerun after the zone upgrade"):</p>
+<table>
+<thead>
+<tr>
+<th>Zone</th>
+<th>Release</th>
+<th>Revision</th>
+<th>Deployed (UTC)</th>
+<th><code>Telemetry</code> <code>mesh-default</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>zone-policy</code> in <code>istio-system</code>, chart <code>zone-policy-0.3.0</code></td>
+<td>10</td>
+<td>23 Nov 16:20</td>
+<td>three clauses, last applied by Helm 23 Nov 16:13</td>
+</tr>
+<tr>
+<td>B</td>
+<td>the same</td>
+<td>5</td>
+<td>23 Nov 16:28</td>
+<td>three clauses, last applied by Helm 23 Nov 16:28</td>
+</tr>
+</tbody>
+</table>
+<p>Checked on 24 Nov before anything else, per zone, against the render of this commit
+(<code>scripts/install-zone/install.sh render zone-policy</code> with <code>deployment/helm/ztd/zones/zone-&lt;a|b&gt;.yaml</code>):</p>
+<ul>
+<li>the release's stored values equal the rendered values file;</li>
+<li>the release's stored manifest holds the render's 17 objects that are not hooks, each equal;</li>
+<li>a server-side dry run of those 17 objects (<code>kubectl diff --server-side --field-manager helm</code>) differs
+  from the live objects only in the <code>meta.helm.sh</code> annotations Helm adds when it applies.</li>
+</ul>
+<p>The read-back of each zone is <a href="state/zone-a-zone-policy.txt"><code>state/zone-a-zone-policy.txt</code></a> and
+<a href="state/zone-b-zone-policy.txt"><code>state/zone-b-zone-policy.txt</code></a>; the release's values and manifest were
+saved outside the repository before the runs.</p>
+<p>An upgrade would have changed nothing and would have run the chart's post-upgrade hooks on both zones
+for no gain, so none was made. The revisions are still 10 and 5.</p>
+<p><strong>What the zones do not have.</strong> The <code>address</code> label of the denial line
+(<code>%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%</code>) is a value of the <code>istiod</code> release, not of <code>zone-policy</code>.
+The <code>istiod</code> release of both zones (revision 2) still holds the earlier values: against this commit's
+render it lacks the <code>address</code> label and the <code>ztd-otel-gateway</code> provider, and names the proxy image with
+its tag before the digest (<a href="state/zone-a-istiod-values.diff"><code>state/zone-a-istiod-values.diff</code></a>,
+<a href="state/zone-b-istiod-values.diff"><code>state/zone-b-istiod-values.diff</code></a>). So a refused plain-text connection is logged on the zones without the
+caller's address. Upgrading <code>istiod</code> changes the mesh configuration and the injector's image
+reference; it was not part of this work and is left open.</p>
+<h2 id="zt-01-and-zt-58">ZT-01 and ZT-58<a class="headerlink" href="#zt-01-and-zt-58" title="Permanent link">&para;</a></h2>
+<p><strong>The scenarios were not run on the zones.</strong> Both are decided from one run of
+<code>scripts/verify-mesh-identity/verify.sh</code>, which states: "DESTRUCTIVE, it uninstalls the zone from the
+cluster first and again at the end" (<code>ZTD_KEEP_ZONE</code> only replaces the last teardown). On zone B that
+would take the mesh, SPIRE and OpenBao away from under the Connector, the token store, the guard and
+the partner-facing Participant; on both zones the reinstall issues a new SPIRE CA. This is the reason ZT-24, ZT-57, ZT-59 and ZT-60 have no zone
+run, and it applies unchanged to these two rows, which run in the same test process. They stay
+<strong>kind only</strong> as BDD rows.</p>
+<p>What the zones show without a reinstall is below. It is evidence about the zones, not a decision of
+the rows.</p>
+<h3 id="zt-01-the-in-mesh-call-under-mutual-tls-the-plain-text-call-refused-and-logged">ZT-01: the in-mesh call under mutual TLS, the plain-text call refused and logged<a class="headerlink" href="#zt-01-the-in-mesh-call-under-mutual-tls-the-plain-text-call-refused-and-logged" title="Permanent link">&para;</a></h3>
+<p>The plane-separation verifier (<code>scripts/verify-plane-separation/verify.sh</code>, which installs nothing)
+already makes both kinds of call on a zone: each ALLOW lane's legitimate caller, served over mutual
+TLS, and plain-text requests without an identity from a proxy-less probe to meshed pods, behind a
+probe-scoped opening. Its record says the second kind is reset; it does not read the log. So the four
+rows it decides (ZT-23, ZT-25, ZT-61, ZT-62; not ZT-26) were run again as BDD scenarios, with a
+follower beside the run that read the <code>filter_chain_not_found</code> lines of every proxy of the plane
+namespaces while the run went on. <a href="match.py"><code>match.py</code></a> pairs each plain-text probe of the
+verifier's <code>matrix.csv</code> with the line of its destination's proxy (same pod, within one second of the
+time Hubble gives for the forwarded request).</p>
+<table>
+<thead>
+<tr>
+<th>Zone</th>
+<th>Run</th>
+<th>Legitimate callers served over mTLS, counted to the destination's SPIFFE ID</th>
+<th>Plain-text probes reset under <code>STRICT</code></th>
+<th>of them with the proxy's denial line</th>
+<th>Pairing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>mesh-a-20261124-r8</code> (10:03-10:34Z)</td>
+<td>8 lines</td>
+<td>19, all to real workloads (tenant data of both tenants, the connector gateway, the guard on 8080 and 9090, the policy evaluator)</td>
+<td><strong>19</strong></td>
+<td><a href="zone-a-r8-plaintext-denials.txt"><code>zone-a-r8-plaintext-denials.txt</code></a></td>
+</tr>
+<tr>
+<td>A</td>
+<td><code>mesh-a-20261124-r9</code> (10:34-11:05Z)</td>
+<td>8 lines</td>
+<td>19, to the same workloads</td>
+<td><strong>19</strong></td>
+<td><a href="zone-a-r9-plaintext-denials.txt"><code>zone-a-r9-plaintext-denials.txt</code></a></td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>mesh-b-20261124-r8</code> (10:03-10:14Z)</td>
+<td>8 lines</td>
+<td>3, to the verifier's stand-in <code>ztd-data/data-target</code></td>
+<td>2</td>
+<td><a href="zone-b-r8-plaintext-denials.txt"><code>zone-b-r8-plaintext-denials.txt</code></a></td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>mesh-b-20261124-r9</code> (10:15-10:26Z)</td>
+<td>8 lines</td>
+<td>3, to the same stand-in</td>
+<td>2</td>
+<td><a href="zone-b-r9-plaintext-denials.txt"><code>zone-b-r9-plaintext-denials.txt</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>A line, as the zones write it (zone A, the guard's proxy):</p>
+<pre><code class="language-json">{&quot;authority&quot;:null,&quot;code&quot;:0,&quot;destination&quot;:null,&quot;detail&quot;:&quot;filter_chain_not_found&quot;,&quot;flags&quot;:&quot;NR&quot;,&quot;source&quot;:null,&quot;termination&quot;:null,&quot;time&quot;:&quot;2026-11-24T10:26:25.902Z&quot;}
+</code></pre>
+<p>No source identity, the detail and the flag of the kind record, and no <code>address</code> (see above). Every
+paired line's time is within 2 ms of the forwarded request's.</p>
+<p>On zone B the third probe of each run has no line in the collection. The likely cause, not
+established: the stand-in it called is removed at the end of the verifier's run, 25 to 40 s after
+that probe, and the follower, which read every proxy in turn every 30 s or more, did not come back to
+it in time. The collection cannot tell a line that was not read from one that was not written. Each zone B collection also holds one such line of the
+stand-in collector's proxy (<code>ztd-mgmt/otel-collector</code>) that belongs to no plain-text probe of the
+matrix; what made that connection was not established.</p>
+<p><strong>Against the row.</strong> The row pairs an in-mesh call with <em>the same call</em> from outside the mesh. Here
+the two halves are different calls: the legitimate callers are the verifier's stand-ins on the ALLOW
+lanes, the plain-text requests go from a proxy-less probe in a management-plane namespace to pods of
+the data plane. On zone A the refused destinations are the zone's real workloads; on zone B the one
+data-plane destination the verifier has is its stand-in (<code>ztd-m3-b</code>, where the zone's real workloads
+run, is labelled plane <code>m3</code>; the verifier probes the planes <code>data</code> and <code>management</code>). The out-of-mesh caller is a probe inside the cluster,
+admitted with the capture rule lifted for the probes' creation, as in every run of this verifier.</p>
+<h3 id="zt-58-the-mesh-per-node-read-only">ZT-58: the mesh per node, read only<a class="headerlink" href="#zt-58-the-mesh-per-node-read-only" title="Permanent link">&para;</a></h3>
+<p><a href="zone-a-mesh-readback.txt"><code>zone-a-mesh-readback.txt</code></a> and
+<a href="zone-b-mesh-readback.txt"><code>zone-b-mesh-readback.txt</code></a>, written by <a href="readback.sh"><code>readback.sh</code></a>: per zone the nodes, the Istio CNI and SPIRE
+agent DaemonSets, the mutual-TLS mode, and for every running meshed pod of a namespace with a plane
+label (<code>ztd.facis.io/plane</code>, any value, so zone B's <code>ztd-m3-b</code> is in) its node, whether the proxy is a native sidecar, the SPIFFE ID in the proxy's certificate and
+whether that certificate verifies against the X.509 authority the zone's SPIRE server publishes.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Zone A</th>
+<th>Zone B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nodes, all Ready</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Istio CNI node agent / SPIRE agent ready</td>
+<td>3 of 3 / 3 of 3</td>
+<td>3 of 3 / 3 of 3</td>
+</tr>
+<tr>
+<td>Mesh-wide mutual TLS</td>
+<td><code>STRICT</code> (<code>istio-system/default</code>)</td>
+<td><code>STRICT</code> (<code>istio-system/default</code>)</td>
+</tr>
+<tr>
+<td>Meshed pods read</td>
+<td>6</td>
+<td>9</td>
+</tr>
+<tr>
+<td>with the SPIFFE ID of their own service account, verified against the SPIRE bundle</td>
+<td>6</td>
+<td>9</td>
+</tr>
+<tr>
+<td>with a native sidecar</td>
+<td>6</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Nodes holding such a pod</td>
+<td>3 of 3</td>
+<td>2 of 3</td>
+</tr>
+</tbody>
+</table>
+<p>This is not the row's proof. It does not show the traffic capture in each node's CNI configuration,
+nor a call across each node boundary with the caller's identity at the receiver (the proof places a
+stand-in on every node for that); on zone B one node holds no meshed pod at all, and the pods read are the zones' own few workloads (6 and 9). The certificates'
+issuer is the zone's SPIRE CA under its own subject (<code>O=FACIS ZTD, CN=zone-&lt;a|b&gt;.trust.invalid</code>), so
+the kind proof's check on the organisation <code>SPIRE</code> does not apply; the chain was verified instead.</p>
+<h3 id="the-four-rows-of-the-verifier-again">The four rows of the verifier, again<a class="headerlink" href="#the-four-rows-of-the-verifier-again" title="Permanent link">&para;</a></h3>
+<p>They were not the aim; they were run to make the calls above.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>BDD run id</th>
+<th>Plane-separation run</th>
+<th>ZT-23</th>
+<th>ZT-25</th>
+<th>ZT-61</th>
+<th>ZT-62</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zerotrust-a</code></td>
+<td><code>mesh-a-20261124-r8</code></td>
+<td><code>r68f02b7a</code>: 121 pass, 0 fail, 14 n/a, 3 declared; 1 failed check</td>
+<td>failed</td>
+<td>failed</td>
+<td>failed</td>
+<td>failed</td>
+</tr>
+<tr>
+<td><code>zerotrust-a</code></td>
+<td><code>mesh-a-20261124-r9</code></td>
+<td><code>rfa16d8e6</code>: 121 pass, 0 fail, 14 n/a, 3 declared; 0 failed checks</td>
+<td><strong>passed</strong></td>
+<td><strong>passed</strong></td>
+<td><strong>passed</strong></td>
+<td><strong>passed</strong></td>
+</tr>
+<tr>
+<td><code>zerotrust-b</code></td>
+<td><code>mesh-b-20261124-r8</code></td>
+<td><code>rf84a1864</code>: 41 pass, 0 fail, 6 n/a, 1 declared; 1 failed check</td>
+<td>failed</td>
+<td>failed</td>
+<td>failed</td>
+<td>failed</td>
+</tr>
+<tr>
+<td><code>zerotrust-b</code></td>
+<td><code>mesh-b-20261124-r9</code></td>
+<td><code>r9b8b11fa</code>: 41 pass, 0 fail, 6 n/a, 1 declared; 0 failed checks</td>
+<td><strong>passed</strong></td>
+<td><strong>passed</strong></td>
+<td><strong>passed</strong></td>
+<td><strong>passed</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The <code>r8</code> runs failed for the host, not the zones: the one failed check of each, "every proxy of the
+data-plane namespaces holds a configuration SYNCED with istiod", read <code>proxies 0</code> because <code>istioctl</code>
+was not on the path of the machine that ran them (<code>environment.json</code>: <code>"istioctl":""</code>), and the
+verifier does not test for the tool. Every line of both matrices passed. The <code>r9</code> runs are the same
+command with <code>istioctl</code> 1.31.1 on the path. An attempt before <code>r8</code> (<code>-r7</code>) was refused by the verifier
+before it read the zone (the first <code>python3</code> on the path had no YAML module, so the zone file's name
+read empty).</p>
+<pre><code class="language-bash">KUBECONFIG=&lt;zone&gt; KUBE_CONTEXT=zerotrust-&lt;a|b&gt; ZTD_CONFIRM_CLUSTER=zerotrust-&lt;a|b&gt; \
+BDD_ZONE_FILE=deployment/helm/ztd/zones/zone-&lt;a|b&gt;.yaml BDD_TARGET=zone-&lt;a|b&gt; BDD_RUN_ID=&lt;run&gt; BDD_MODE=cluster \
+GODOG_CUCUMBER_OUT=bundles/bdd/mesh-zone-&lt;a|b&gt;-&lt;run&gt;.json \
+  go test ./internal/bdd -count=1 -timeout 120m -run TestFeatures -godog.tags='@ZT-23,@ZT-25,@ZT-61,@ZT-62'
+</code></pre>
+<h2 id="zt-27">ZT-27<a class="headerlink" href="#zt-27" title="Permanent link">&para;</a></h2>
+<p>Not run. The scenario first requires the node collectors, the zone gateway, the entry, Prometheus and
+Jaeger to be ready, then runs <code>scripts/verify-observability/verify.sh</code>. Neither zone runs any of them:
+no <code>otel-node</code> or <code>otel-gateway</code> release is installed, the namespace <code>ztd-otel-node</code> the umbrella
+creates is empty on both (the <code>telemetry</code> line of <code>state/zone-&lt;a|b&gt;-after.txt</code>), and no cluster holds the demonstrator role (the entry, Prometheus, the
+tracing backend) for a zone to export to. The proof also stops and restores the zone's SPIRE server,
+an agent, a node collector and the gateway's egress to raise its alerts. Running the row on a zone
+means installing the telemetry releases on the zone and the demonstrator role somewhere first, which
+is an installation, not a run. The row stays <strong>kind only</strong>.</p>
+<h2 id="rows-proven-on-kind-only-zone-b">Rows proven on kind only: zone B<a class="headerlink" href="#rows-proven-on-kind-only-zone-b" title="Permanent link">&para;</a></h2>
+<p>Zone B's namespace <code>ztd-m3-b</code> runs the Connector, the token store, the guard with its policy
+evaluator, the Participant and the protected resource. For each row proven on kind only, what the zone
+could show without a release installed, upgraded or stopped:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Zone B</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token-store service with health and mesh identity</td>
+<td><strong>run, read only</strong>: <a href="../token-store-zone-b-2026-11-24/">record</a></td>
+<td>readiness green with both dependencies, liveness, no restart, the SPIRE-issued identity, correlation ids. The other half (readiness red with PostgreSQL or OpenBao unreachable) needs a dependency of the zone stopped or cut off (the kind proof scales PostgreSQL to zero and takes OpenBao's Service away from it), which would interrupt the zone's guarded path: not done</td>
+</tr>
+<tr>
+<td>Replay window at issuance and internal APIs</td>
+<td><strong>run for the store's internal API</strong>: the same record</td>
+<td>a seen proof refused, one of 20 concurrent identical proofs admitted, the window and the route held. The database restart with its bounded-exposure log restarts the zone's PostgreSQL: not done. The Connector's refusal at issuance needs a client's credentials: not done</td>
+</tr>
+<tr>
+<td>Guard decision stream, negative-case catalogue, PDP adapter latency</td>
+<td><strong>not run</strong></td>
+<td><code>scripts/verify-guard-catalogue/verify.sh</code> builds its own cluster and chain. Its cases need what the zone's deployment does not have or must not lose: the guard's policy rules of the run (<code>m3-scope-required</code>, <code>m3-client-blocked</code>, <code>m3-presentation-required</code>), a caller that holds a token and signs its own proofs, the evaluator and the store scaled to zero for <code>pdp-down</code> and <code>store-down</code>, a short-lived token for <code>expired-token</code>, and the feed bridge, which the zone does not run. The zone's guard is the image deployed with release revision 2 on 27 Oct, which still writes the runtime code <code>token_absent</code>. Two of the cases are on the zone already: the allowed call with the guard's decision event and the tokenless call refused, in the <a href="../guard-bypass-zone-b-2026-11-22/">guard bypass</a> and <a href="../bdd-upstreaming-2026-11-23/">ZT-73</a> records</td>
+</tr>
+<tr>
+<td>BDD row ZT-20 (guarding)</td>
+<td><strong>not run</strong></td>
+<td>the row is decided by the Rego bundle in the TSA policy service, over REST and gRPC. Zone B has no <code>tsa-policy</code> release and no signed bundle, and its guard configuration serves the one REST route <code>/demo</code> with the chart's own policy (<code>ztd-guard-config</code>, <code>ztd-policy-config</code>; read back in <a href="state/zone-b-guard.txt"><code>state/zone-b-guard.txt</code></a>). Running the row means installing the policy service and upgrading the guard release, which this work must not do</td>
+</tr>
+</tbody>
+</table>
+<h2 id="state-of-the-zones-after-the-runs">State of the zones after the runs<a class="headerlink" href="#state-of-the-zones-after-the-runs" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Helm: on zone A every release has the revision it had before. On zone B the same, except
+  <code>tspa-republish</code> in <code>ztd-train</code> (1 to 2), a namespace this work did not touch
+  (<a href="state/zone-a-after.txt"><code>state/zone-a-after.txt</code></a>, <a href="state/zone-b-after.txt"><code>state/zone-b-after.txt</code></a>,
+  each against a list taken before the runs and kept outside the repository).</li>
+<li><code>ValidatingAdmissionPolicy</code> <code>proxy-takes-spire-socket</code>: the verifier lifts its capture validation
+  for under a minute per run and restores it. On both zones its spec equals the one read before the
+  runs and its managers are <code>helm</code> and <code>validatingadmissionpolicy-status</code>; the generation rose by 2
+  per run (zone A 21 to 25, zone B 19 to 23).</li>
+<li>No object labelled <code>app.kubernetes.io/part-of=verify-plane-separation</code> remains, and no probe Job or
+  Pod of the token-store record.</li>
+</ul>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>ZT-01, ZT-27 and ZT-58 have no zone run as BDD rows.</strong> Their status in the evidence index stays
+  kind only. What is recorded here for ZT-01 and ZT-58 is supporting evidence of the zones' state.</li>
+<li><strong>No caller address in the zones' denial line</strong> until the <code>istiod</code> release carries this commit's
+  values.</li>
+<li>The denial lines were read by a follower run beside the verifier, kept outside the repository with
+  the run's records; only the pairings are committed. The node keeps a proxy's log for some hours
+  (the lines of 23 Nov were gone by the morning of the 24th), so the lines themselves cannot be read
+  back later.</li>
+<li>Trust domains are the interim <code>zone-*.trust.invalid</code> names.</li>
+<li>Records outside the repository (git-ignored, delivered with the milestone submission): the
+  cucumber reports <code>bundles/bdd/mesh-zone-&lt;a|b&gt;-&lt;run&gt;.json</code>, the verifier's records
+  <code>bundles/bdd/evidence/bdd-mesh/zone-&lt;a|b&gt;/&lt;run&gt;/plane-separation/</code>, the rows' decisions, and the
+  collected lines <code>bundles/bdd/evidence/bdd-zt-001/zone-&lt;a|b&gt;/&lt;run&gt;/denial-lines.txt</code>.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

@@ -133,11 +133,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul class="current">
@@ -170,6 +186,8 @@
     <li class="toctree-l2"><a class="reference internal" href="#9-the-open-publication-item-what-is-closed-and-what-remains">9. The open publication item — what is closed and what remains</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#10-round-trip-evidence-local-2026-09-16-re-run-2026-09-18">10. Round-trip evidence (local, 2026-09-16; re-run 2026-09-18)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#11-our-tspa-image-2026-11-21">11. Our TSPA image (2026-11-21)</a>
     </li>
     </ul>
                 </li>
@@ -221,6 +239,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -243,6 +265,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -292,9 +316,8 @@ built from those two commits.</p>
 four "done when" items are closed. What the artefact-chain design's open publication item still lacks is now named precisely:</p>
 <ol>
 <li><strong>There is no field for the measurement.</strong> TSPA's entry schema (<code>TSPSchema.json</code>) has no
-   measurement/hash/TEEM attribute. The value can only ride in a free-form <code>Type</code>/<code>Value</code> pair. Until the project
-   decides <em>which</em> pair, and the TCR/policy side agrees to read it, ZT-35's "upload the hash to TRAIN" is not
-   implementable in a way the verifier can consume. Candidates, in order of how naturally they read:</li>
+   measurement/hash/TEEM attribute. The value can only ride in a free-form <code>Type</code>/<code>Value</code> pair; which one is
+   decided below. Candidates, in order of how naturally they read:</li>
 </ol>
 <table>
 <thead>
@@ -358,10 +381,9 @@ four "done when" items are closed. What the artefact-chain design's open publica
    framework's rules" — but the TSPA/TCR implementation does not carry either. That leaves a third route next to
    A–C: implement the standard's extension elements in the shared model, TSPA and TCR, and contribute it upstream;
    cleaner, but development in another project.</p>
-<p><strong>Decision owner:</strong> whoever owns the connector/attestation design (ZT-64/ZT-67 verifier side), not WP12.
-   This document deliberately does not pick one. <strong>The carrier used in the local round-trip
-   (<code>TSPCertificationList</code>, <code>Type = TEEM-sha256</code>) is a test choice only, made so that a value could be written and
-   read back; it is not a recommendation and the design decision remains open.</strong>
+<p><strong>Decided:</strong> carrier A, <code>TSPCertificationList</code> with <code>Type = TEEM-sha256</code> and the digest as 64 lowercase
+   hexadecimal characters, as specified in <a href="../adr/0011-mock-tee-evidence-format-and-provisioning/#42-carrier-and-wire-grammar-in-the-trust-list">ADR-0011 § 4.2</a>
+   and confirmed by the client's technical team on 30 November 2026. The other candidates are kept above as the record of what was considered.
 2. <strong>Client-side inputs still external</strong> (the client's XFSC stack): TSPA base URL, framework name, OIDC issuer + a
    confidential client whose service account holds realm role <code>enrolltf</code>, Zone Manager reachability, and the
    TSPA version actually deployed.</p>
@@ -536,7 +558,7 @@ does not know is not stored (tested 2026-09-18 with extra keys at three levels: 
 <p><strong>There is no measurement/hash field in the schema.</strong> Candidate carriers, all free-form <code>Type</code>/<code>Value</code> pairs:
 <code>TSPInformation.TSPCertificationList.TSPCertification[]</code> (used in the local round-trip as
 <code>{"Type":"TEEM-sha256","Value":"&lt;hex&gt;"}</code>), <code>TSPEntityIdentifierList</code>, or <code>ServiceDigitalIdentity.DigitalId.X509Certificate</code>.
-Which one the TCR-side policy will read is a design decision (see §9).</p>
+The project uses the first, <code>TEEM-sha256</code> in <code>TSPCertificationList</code> (<a href="../adr/0011-mock-tee-evidence-format-and-provisioning/#42-carrier-and-wire-grammar-in-the-trust-list">ADR-0011 § 4.2</a>, §9).</p>
 <h2 id="7-idempotency-and-update-semantics-from-trustlistpublicationserviceimpl">7. Idempotency and update semantics (from <code>TrustListPublicationServiceImpl</code>)<a class="headerlink" href="#7-idempotency-and-update-semantics-from-trustlistpublicationserviceimpl" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>PUT .../tsp</code> is <strong>create-only</strong>: a second PUT with a UUID already in the list is rejected
@@ -633,21 +655,20 @@ launch-digest publication on it; until then that task is not Ready."</em></p>
 <blockquote>
 <p>TSPA's publish API is <strong>VERIFIED against source and a local instance (2026-09-16)</strong>:
 <code>PUT /tspa/v1/{fw}/trust-list/tsp</code> (create) and <code>PATCH .../tsp/{uuid}</code> (update), Bearer JWT with Keycloak
-realm role <code>enrolltf</code>, entry schema <code>TSPSchema.json</code>, create-only PUT. Two items remain before the launch-digest publication can be built:
-<strong>(a) Open-decision:</strong> TSPA's entry schema has no measurement field — the carrier for the launch digest
-(candidates A–C in the verification brief, §1) must be chosen together with whoever consumes it on the read side
-(TCR → connector/cmcd comparison, ZT-64/ZT-67); <strong>(b) Blocked-external (the client's XFSC stack):</strong> client TSPA URL,
+realm role <code>enrolltf</code>, entry schema <code>TSPSchema.json</code>, create-only PUT. Of the two items that stood before the launch-digest publication, (a) is decided and (b) remains:
+<strong>(a) Decided:</strong> TSPA's entry schema has no measurement field, so the launch digest rides in
+<code>TSPCertificationList</code> as <code>TEEM-sha256</code> (candidate A, §1; ADR-0011 § 4.2), confirmed by the client's technical team on 30 November 2026; <strong>(b) Blocked-external (the client's XFSC stack):</strong> client TSPA URL,
 framework name, OIDC client with <code>enrolltf</code>, Zone Manager reachability, deployed TSPA version.</p>
 </blockquote>
 <p>Note for (a): the design's chain is <em>Git-versioned metadata → pipeline-signed → per-zone CMC estserver → cmcd, with
 expected values published into TRAIN</em>. The value published to TRAIN must therefore be <strong>derived from the same
 signed reference metadata</strong> the pipeline already produces for cmcd, not computed separately, or the two sources
-of truth can disagree. Which representation of that metadata goes into the trust-list entry is the decision.</p>
+of truth can disagree. The representation is decided: the CMC container measurement (template hash) of the
+component as deployed (<a href="../adr/0011-mock-tee-evidence-format-and-provisioning/#41-the-published-value-is-the-container-measurement-not-the-image-digest">ADR-0011 § 4.1</a>).</p>
 <p>Closed now (no client instance needed): endpoint list, HTTP methods, auth mechanism and required authority,
 payload schema, error/idempotency semantics, and a working local round-trip.</p>
-<p>Still open — <strong>first, and not external:</strong>
-- <strong>decision</strong>: which TSP field carries the TEEM and what the TCR/policy side reads (candidates in §1). This is a
-  project convention to agree with the connector/attestation owner; nothing in TSPA forces it.</p>
+<p>Closed since: <strong>the carrier decision</strong> — <code>TEEM-sha256</code> in <code>TSPCertificationList</code> (candidate A, §1), recorded in
+ADR-0011 § 4.2 and confirmed by the client's technical team on 30 November 2026.</p>
 <p>Still external (needs the client's XFSC stack):
 - the client's TSPA base URL and framework name;
 - an OIDC issuer + confidential client whose service account has realm role <code>enrolltf</code>, provisioned for the pipeline;
@@ -741,7 +762,7 @@ commit <code>ecd5fdc</code> (+ <code>train-shared</code> <code>6a0abe4</code>), 
 </tbody>
 </table>
 <p>The value round-tripped is carried in <code>TSPInformation.TSPCertificationList.TSPCertification[]</code> as
-<code>{"Type":"TEEM-sha256","Value":"&lt;hex&gt;"}</code> — a placement chosen for the test, not yet a project decision (§6, §9).</p>
+<code>{"Type":"TEEM-sha256","Value":"&lt;hex&gt;"}</code> — chosen for the test and since adopted as the project's carrier (§1, §9).</p>
 <p>Re-run 2026-09-18 after correcting the payloads to put the connector's DID in <code>ServiceTypeIdentifier</code> (the TCR
 lookup key, §1): every status and check identical to 2026-09-16; <code>scripts/verify-tspa-api/evidence.md</code> is from this run and its steps
 4c/5c carry an explicit check that the read-back entry has <code>ServiceTypeIdentifier = did:web:connector-b.facis-ztd.local</code>.</p>
@@ -754,11 +775,65 @@ and switching the issuer to a self-contained <code>did:key</code> makes the TCR'
 <code>getServices()</code> for documents without a <code>service</code> section (HTTP 500). An exploratory run with a locally patched
 TCR exists outside this verification's scope and is recorded in <code>scripts/verify-tspa-api/tcr-findings/tcr-findings.md</code>; it is not evidence for the
 "done when" criteria, which are all on the write side.</p>
+<h2 id="11-our-tspa-image-2026-11-21">11. Our TSPA image (2026-11-21)<a class="headerlink" href="#11-our-tspa-image-2026-11-21" title="Permanent link">&para;</a></h2>
+<p>Two defects of the upstream image make its trust-list VCs unusable to a verifier that checks them
+itself, as the verification service does (<a href="../verification-service/">Verification service</a>):</p>
+<ul>
+<li><strong>The signing key is public.</strong> The <code>INTERNAL</code> signer reads <code>classpath:Vault/PrivateKey/WkJWKPrivateKey</code>
+  (for both the well-known and the trust-list VC), an Ed25519 private JWK committed to the upstream
+  repository since its first commit. Anyone can sign a trust list in the name of a TSPA that uses it.
+  <strong>Every trust list published by the upstream image, ours on zone B included, was signed with that
+  key and must not be trusted.</strong></li>
+<li><strong>The VC never expires correctly.</strong> <code>VCServiceImpl</code> sets <code>issuanceDate</code> at signing and copies
+  <code>expirationDate</code> from the template: always 2025-06-15 (§8).</li>
+<li>And JSON-LD drops the subject's <code>trustlisttype</code>, <code>trustlistURI</code> and <code>hash</code> from the signed data:
+  no context defines them, so the proof does not cover which list the VC vouches for.</li>
+</ul>
+<p><code>deployment/docker/tspa</code> builds upstream <code>ecd5fdc</code> with <code>train-shared</code> <code>6a0abe4</code> (both by checksum,
+base images by digest) and three patches, kept as files so they can be offered upstream:</p>
+<table>
+<thead>
+<tr>
+<th>Patch</th>
+<th>Change</th>
+<th>Configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0001-trust-list-vc-validity.patch</code></td>
+<td><code>expirationDate</code> = issuance + a configured period; without the period no VC is issued</td>
+<td><code>trustlist.vc.validity</code>, an ISO-8601 duration (<code>P30D</code>)</td>
+</tr>
+<tr>
+<td><code>0002-signing-key-file.patch</code></td>
+<td>the signing key is read from a file, the classpath key never; without the file nothing is signed</td>
+<td><code>tspa.signing-key-file</code> (a mounted Secret)</td>
+</tr>
+<tr>
+<td><code>0003-sign-trust-list-subject.patch</code></td>
+<td>the VC template defines the subject's terms (under <code>https://tspa.facis.cloud/ns/trustlist#</code>)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The verification method is <code>&lt;trustlist.vc.issuer&gt;#&lt;trustlist.vc.signer.key&gt;</code>; the issuer's DID
+document must list that key's public half under <code>assertionMethod</code>.</p>
+<p><strong>Renewal.</strong> A publication (<code>PUT</code> or <code>PATCH</code> of an entry, <code>PUT /init/...</code>) signs a new VC with a new
+window, and nothing else does. With <code>P30D</code> the list must be re-published at least every 30 days, or
+verifiers refuse it. The cadence to deploy with the image is weekly, a CronJob that <code>PATCH</code>es the
+framework's entry unchanged, so a missed run leaves three weeks of margin: the chart
+<code>deployment/helm/tspa-republish</code>, deployed on zone B (<code>ztd-train</code>) since 24 Nov 2026 with our image
+(<a href="../evidences/trust-list-zone-b-2026-11-24/">record</a>).</p>
+<p><code>scripts/verify-tspa-vc/run.sh</code> runs the image on Docker with a fresh key and Keycloak's test realm,
+creates and publishes a list, checks the window and its renewal, checks that the private key reaches
+no stored file and no log, and writes the VC, the list and the DID document that the verification
+service's tests use.</p>
               
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../contracts/" class="btn btn-neutral float-left" title="Interface contracts"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../attestation-provisioning/" class="btn btn-neutral float-left" title="Attestation evidence provisioning"><span class="icon icon-circle-arrow-left"></span> Previous</a>
         <a href="../train-dns/" class="btn btn-neutral float-right" title="TRAIN DNS zone">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
@@ -787,7 +862,7 @@ TCR exists outside this verification's scope and is recorded in <code>scripts/ve
         </span>
     
     
-      <span><a href="../contracts/" style="color: #fcfcfc">&laquo; Previous</a></span>
+      <span><a href="../attestation-provisioning/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
       <span><a href="../train-dns/" style="color: #fcfcfc">Next &raquo;</a></span>

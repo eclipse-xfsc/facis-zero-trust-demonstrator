@@ -133,11 +133,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -191,6 +207,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul class="current">
@@ -219,6 +239,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -319,10 +341,10 @@ here before it counts as settled.</p>
 </tr>
 <tr>
 <td>OAuth2 library behind the provider contract</td>
-<td>—</td>
-<td>pull request #19, filed as 0012</td>
-<td>Proposed</td>
-<td>Library evaluation in pull request #19. <strong>Number conflict:</strong> 0012 is allocated to the policy artefact chains</td>
+<td>0016</td>
+<td><a href="../0016-oauth2-library-behind-the-connector-provider-contract/">Behind the connector's provider contract</a></td>
+<td>Accepted on 22 November 2026 by the Project Leader</td>
+<td>Library evaluation in pull request #19; version pin and frozen contract tests</td>
 </tr>
 <tr>
 <td>Key material store</td>
@@ -389,10 +411,10 @@ here before it counts as settled.</p>
 </tr>
 <tr>
 <td>TRAIN launch-digest carrier</td>
-<td>—</td>
-<td>none</td>
-<td>Open: no entry field exists. Asked of the client, who has defined no variant and asked us to propose one; our proposal is a <code>Type</code>/<code>Value</code> list (<a href="../../specifications/">Specification changes</a>), not yet confirmed</td>
-<td>TSPA API verification</td>
+<td>0011</td>
+<td><a href="../0011-mock-tee-evidence-format-and-provisioning/#42-carrier-and-wire-grammar-in-the-trust-list">ADR-0011 § 4.2</a></td>
+<td>Accepted: <code>TSPCertification</code> pair with <code>Type</code> <code>TEEM-sha256</code> and the digest as 64 lowercase hexadecimal characters; our proposal, confirmed by the client's technical team on 30 November 2026</td>
+<td>TSPA API verification; local write, read-back and update round trip</td>
 </tr>
 <tr>
 <td>Observability without Grafana</td>
@@ -430,8 +452,6 @@ here before it counts as settled.</p>
   allocated to the policy artefact chains. One of the two takes a new number before either merges.</li>
 <li><strong>Records to write:</strong> 0008 (after the ext_authz spike), 0012 (with the client's answer on the policy
   split), 0013 (when the storage engine is chosen).</li>
-<li><strong>TRAIN launch-digest carrier:</strong> asked of the client, who asked us to propose one; the proposal waits
-  for confirmation and then needs a record.</li>
 <li><strong>Deviations declared to the client (F-05):</strong> the package sent on 11 September 2026 has not been
   located, so this ledger is not yet compared with it. Until it is, the deviation status in
   <a href="../../specifications/#deviation-status">Specification changes</a> stands unchanged.</li>

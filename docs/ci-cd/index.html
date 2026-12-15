@@ -133,11 +133,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -261,6 +277,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -283,6 +303,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -399,8 +421,8 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 </tr>
 <tr>
 <td><code>.github/workflows/policy-hook.yml</code></td>
-<td>pull requests touching the policy-hook probe, its script, the pinned Envoy image or the policy fixtures; manual</td>
-<td>Runs the guard policy-hook proofs (<code>scripts/verify-policy-hook/verify.sh</code>) against Envoy from the pinned image, uploads the records as an artefact and writes the verdict and the latency numbers to the job summary</td>
+<td>pull requests touching the policy-hook probe, its script, the guard, the policy evaluator, the guard chart, the pinned Envoy image or the policy fixtures; manual</td>
+<td>Runs the guard policy-hook proofs (<code>scripts/verify-policy-hook/verify.sh</code>) against Envoy from the pinned image, uploads the records as an artefact and writes the verdict and the latency numbers to the job summary; then sends gRPC and REST calls through an Envoy of the same pinned image, configured with the guard chart's rendered bootstrap, to the guard's runtime and the policy evaluator's rules (<code>TestGuardedGRPCThroughEnvoy</code>)</td>
 </tr>
 <tr>
 <td><code>.github/workflows/admission-evidence.yml</code></td>
@@ -410,7 +432,17 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <tr>
 <td><code>.github/workflows/connector.yml</code></td>
 <td>pull requests touching the connector service, the shared client and DPoP packages, the images of the connector and the token store, either chart, the proof or the pinned images; pushes to <code>main</code>; manual</td>
-<td>Installs the token-store and connector charts on kind against a PostgreSQL and an OpenBao from the pinned images, waits for the connector to be ready on all four checks, registers a client through the registrar with the connector's own image, has the policy refuse a registration with its specific error, and reads both decisions back from the audit trail and the security-state feed; the records are the run's artefact and the verdict goes to the job summary</td>
+<td>Installs the connector chart on kind against a PostgreSQL and an OpenBao from the pinned images, its migration hook applying the schema with the token-store image, waits for the connector to be ready on all four checks, reverts the newest migration and has an upgrade apply it again, registers a client through the registrar with the connector's own image, has the policy refuse a registration with its specific error, and reads both decisions back from the audit trail and the security-state feed; the records are the run's artefact and the verdict goes to the job summary</td>
+</tr>
+<tr>
+<td><code>.github/workflows/attestation-provision.yml</code></td>
+<td>pull requests touching the provisioning command, package, zone files or proof; manual</td>
+<td>Runs the provisioning package's unit tests and <code>scripts/attestation-provision/prove.sh</code>: every zone provisioned from Git through its own <code>estserver</code> and <code>cmcd</code>, a measurement change, and a refused signer. Uploads the run's records</td>
+</tr>
+<tr>
+<td><code>.github/workflows/atls-channel-binding.yml</code></td>
+<td>pull requests touching the attested channel, its probe or its proof scripts; manual</td>
+<td>Re-runs the three attested-channel proofs (<code>scripts/atls-probe/</code>) as plain processes, uploads the run's records and writes the verdicts to the job summary. It never writes the committed evidence</td>
 </tr>
 </tbody>
 </table>
@@ -433,7 +465,7 @@ and nobody hand-rolls their own:</p>
 </tr>
 <tr>
 <td><code>Go lint</code></td>
-<td><code>golangci-lint run ./...</code>, with a pinned golangci-lint built by the Go version <code>go.mod</code> names</td>
+<td><code>golangci-lint run --config .golangci.yml ./...</code>, with a pinned golangci-lint built by the Go version <code>go.mod</code> names. <code>.golangci.yml</code> adds <code>depguard</code> to the standard linters: only <code>internal/atls</code> may import the CMC attested-TLS library, and the test-only <code>internal/atls/atlstest</code> may not be imported from non-test code</td>
 <td>yes</td>
 </tr>
 <tr>

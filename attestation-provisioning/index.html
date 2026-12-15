@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Attestation evidence provisioning - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Attestation evidence provisioning";
+        var mkdocs_page_input_path = "attestation-provisioning.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Attestation evidence provisioning</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#the-source-in-git">The source in Git</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#from-the-file-to-the-evidence">From the file to the evidence</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#proof-repeatable-from-zero">Proof, repeatable from zero</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#not-covered-here">Not covered here</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Attestation evidence provisioning</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/attestation-provisioning.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="attestation-evidence-provisioning">Attestation evidence provisioning<a class="headerlink" href="#attestation-evidence-provisioning" title="Permanent link">&para;</a></h1>
+<p>The demonstrator has no TEE hardware, so each zone's attestation evidence comes from CMC's software
+driver (<a href="../adr/0011-mock-tee-evidence-format-and-provisioning/">ADR-0011</a>). This page is how that
+evidence is provisioned (ADR-0011's class 3, ZT-31, ZT-63): its measured values and its reference
+values both come from one file per zone in Git, the reference values are signed in the pipeline and
+served by the zone's <code>estserver</code>, and the zone's <code>cmcd</code> signs evidence over the measured values. A
+measurement changes only through a reviewed change to that file.</p>
+<h2 id="the-source-in-git">The source in Git<a class="headerlink" href="#the-source-in-git" title="Permanent link">&para;</a></h2>
+<p><code>deployment/attestation/&lt;zone&gt;.json</code>, one file per zone:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zone</code></td>
+<td>the zone, a DNS label; it must match the file name</td>
+</tr>
+<tr>
+<td><code>validity_days</code></td>
+<td>how long signed metadata stays valid from its signing, 1 to 365</td>
+</tr>
+<tr>
+<td><code>components[].name</code></td>
+<td>a measured container, a DNS label, unique in the zone</td>
+</tr>
+<tr>
+<td><code>components[].rootfs_sha256</code></td>
+<td>the digest of its root filesystem, 64 lower-case hex digits</td>
+</tr>
+<tr>
+<td><code>components[].oci_config</code></td>
+<td>its OCI runtime configuration (<code>ociVersion</code> and <code>process.args</code> required, unknown fields refused)</td>
+</tr>
+</tbody>
+</table>
+<p>The component in each file is the zone's attested-channel gateway. Its image is not built yet, so
+its <code>rootfs_sha256</code> is a mock value, the SHA-256 of the text
+<code>facis-ztd &lt;zone&gt; atls-gateway rootfs 1</code>, recomputable by anyone. When the gateway image exists, the
+value becomes the digest of its root filesystem.</p>
+<h2 id="from-the-file-to-the-evidence">From the file to the evidence<a class="headerlink" href="#from-the-file-to-the-evidence" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Render</td>
+<td><code>attestation-provision render --zone FILE --out DIR</code></td>
+<td><code>unsigned/manifest.json</code> (reference values: each component's rootfs digest and OCI configuration, trust anchor <code>SW</code>), <code>unsigned/image-description.json</code>, <code>measurements.json</code> (the container measurement log), <code>expected.json</code> (each template hash and the aggregate)</td>
+</tr>
+<tr>
+<td>2. Sign</td>
+<td>CMC's <code>metatool sign</code>, pinned with CMC</td>
+<td>the signed manifest and image description, JWS with the signer's chain</td>
+</tr>
+<tr>
+<td>3. Serve</td>
+<td>the zone's <code>estserver</code>, <code>httpFolder</code></td>
+<td>the signed metadata over TLS at <code>https://&lt;estserver&gt;/metadata-signed/</code></td>
+</tr>
+<tr>
+<td>4. Attest</td>
+<td>the zone's <code>cmcd</code>: <code>metadata</code> the URL above, <code>ctr: true</code>, <code>ctrDriver: sw</code>, <code>ctrLog</code> the measurement log</td>
+<td>evidence signing <code>sha256 = extend(…extend(0³², template₁)…, templateₙ)</code></td>
+</tr>
+<tr>
+<td>5. Check at startup</td>
+<td><code>attestation-provision check --zone FILE --cmcd ADDR --ca FILE</code> (<code>provision.Check</code>)</td>
+<td>a fresh report from the zone's <code>cmcd</code>, verified against the metadata CA; its verified template hashes and signed aggregate must be those the file gives</td>
+</tr>
+</tbody>
+</table>
+<p>A component's template hash is <code>sha256(configSha256 ‖ rootfsSha256)</code>, with <code>configSha256</code> computed
+by CMC's own <code>verifier.CalculateSpecHash</code>; the render step uses CMC's types and hashing
+(<code>internal/atls/provision</code>), so its output is what CMC's verifier recomputes. The template hash is
+the value ADR-0011 § 4.1 publishes into TRAIN. CMC's runtime measurement of a real container
+normalises its configuration first (it removes or rewrites fields such as <code>hostname</code> and <code>root</code>),
+so the hash of a configuration in these files is not the hash a runtime would produce for the same
+raw configuration; a real gateway image will need its reference configuration taken from such a
+measurement.</p>
+<p>Two components with the same measurement are refused when the file is loaded: CMC matches events to
+reference values by measurement and names a verified event after the first reference that matches,
+so the two could not be told apart.</p>
+<p>Step 5 is what a zone's gateway does before it serves: it does not trust its own <code>cmcd</code> to verify
+itself, it verifies the report against the metadata CA in process and requires the measured values
+to be those in Git: every verified event, each template hash, and the aggregate the evidence
+signs, read from the verified evidence with CMC's own JWS parser. The caller bounds the wait for
+<code>cmcd</code> (the command defaults to 30 s). The command exits 0 on success, 2 when a report was obtained
+and rejected, and 3 when no report could be obtained.</p>
+<p><code>cmcd</code> falls back to its cached metadata when the <code>estserver</code> cannot be reached. In a lasting
+deployment, evidence can then still verify with cached metadata that has not expired: the check
+establishes that the metadata is valid and signed by the metadata CA, not that it is the newest the
+pipeline signed. The proof clears the cache before every start, so its fetches come from the
+<code>estserver</code>.</p>
+<h2 id="proof-repeatable-from-zero">Proof, repeatable from zero<a class="headerlink" href="#proof-repeatable-from-zero" title="Permanent link">&para;</a></h2>
+<p><code>scripts/attestation-provision/prove.sh</code> starts from an empty directory: it builds <code>cmcd</code>,
+<code>estserver</code> and <code>metatool</code> at the CMC version <code>go.mod</code> pins, creates a throwaway PKI (metadata CA and
+pipeline signer, EST CA and the <code>estserver</code> TLS certificate, all ECDSA P-256), and for every zone
+file runs steps 1 to 5 with one <code>estserver</code> and one <code>cmcd</code> per zone as plain processes. Then:</p>
+<ul>
+<li>the first zone's rootfs digest is changed as a commit would change it, the zone is provisioned
+  again, and the signed aggregate differs; the new evidence passes the startup check against the
+  changed file and fails it against the original;</li>
+<li>the zone's reference values are signed by a key outside the metadata CA, and the startup check
+  obtains the report and rejects it as a failed verification; a fresh report over the same
+  metadata passes when that signer's CA is trusted instead, so the refusal is the CA's doing.</li>
+</ul>
+<p>Each refusal must come with a report (exit status 2) and the expected reason, so an unreachable
+<code>cmcd</code> cannot pass for a refusal.</p>
+<p>The <code>estserver</code> serves the metadata and accepts no enrolment: enrolment needs a token and the token
+store is empty. The software driver needs none; it creates its own key.</p>
+<p>The workflow <code>.github/workflows/attestation-provision.yml</code> runs the package's unit tests and the
+proof on every pull request that touches them, and uploads the run's records.</p>
+<h2 id="not-covered-here">Not covered here<a class="headerlink" href="#not-covered-here" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The gateway.</strong> It does not exist yet. The proof runs its startup check as a process; the
+  gateway calls <code>provision.Check</code> the same way when it is built.</li>
+<li><strong>Deployment in the cluster.</strong> <code>estserver</code> and <code>cmcd</code> run as processes in the proof. The umbrella
+  chart reserves their network paths (<code>atls-gateway-to-cmcd</code>); their charts are not written.</li>
+<li><strong>The pipeline's signing key.</strong> The proof and the workflow sign with a key created for the run.
+  Where the pipeline's long-lived metadata signing key is held, and how the zones receive the
+  metadata CA, is not decided here.</li>
+<li><strong>TRAIN.</strong> Publishing the template hash into the trust list (ADR-0011 § 4) is a separate step.</li>
+<li><strong>Real measurement.</strong> Nothing measures a running container: the measurement log is rendered from
+  Git, which is what makes the evidence a mock.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../attested-channel/" class="btn btn-neutral float-left" title="Attested channel control"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../tspa-publish-api/" class="btn btn-neutral float-right" title="TRAIN trust-list publishing">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../attested-channel/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../tspa-publish-api/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

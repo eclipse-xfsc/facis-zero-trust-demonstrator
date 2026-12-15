@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Token store on zone B: health, mesh identity and the replay check - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Token store on zone B: health, mesh identity and the replay check";
+        var mkdocs_page_input_path = "evidences/token-store-zone-b-2026-11-24/README.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Token store on zone B: health, mesh identity and the replay check</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/token-store-zone-b-2026-11-24/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="token-store-on-zone-b-health-mesh-identity-and-the-replay-check">Token store on zone B: health, mesh identity and the replay check<a class="headerlink" href="#token-store-on-zone-b-health-mesh-identity-and-the-replay-check" title="Permanent link">&para;</a></h1>
+<p>2026-11-24 10:22-10:23 UTC, zone B (context <code>zerotrust-b</code>, namespace <code>ztd-m3-b</code>), commit <code>243478b1</code>,
+verdict PASS (14 checks, <code>run/verdict.txt</code>). Records of <a href="observe.sh"><code>observe.sh</code></a> in <a href="run/"><code>run/</code></a>.
+No release was changed: the store is the one deployed on the zone (release <code>ztd-token-store</code> revision 7,
+chart <code>token-store-0.3.0</code>, logging in to OpenBao with its service-account token: <code>openbaoAuth</code> in
+<code>run/pod.json</code>). The AuthorizationPolicies, PeerAuthentications, NetworkPolicies, Deployments, Services
+and Helm releases of the namespace have the same resourceVersion and revision before and after
+(<code>run/before</code>, <code>run/after</code>, <code>run/objects.diff</code> empty).</p>
+<p>Two rows of the <a href="../../evidence-m3/">evidence index</a> were proven on kind only. This run shows on the
+zone the part of each that needs no dependency stopped.</p>
+<h2 id="health-and-mesh-identity-read-only">Health and mesh identity (read only)<a class="headerlink" href="#health-and-mesh-identity-read-only" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The pod is Ready and nothing restarted</td>
+<td>condition <code>Ready</code> true, every container ready with restart count 0, as read at the start of the run; pod started 23 Nov 16:35 UTC</td>
+<td><code>pod.json</code></td>
+</tr>
+<tr>
+<td>Readiness is green with its dependencies reachable</td>
+<td>the application's <code>/readyz</code>: <code>200</code>, <code>postgres</code> <code>ok</code>, <code>openbao</code> <code>ok</code>, <code>signing_key</code> <code>ok</code></td>
+<td><code>readyz-status.txt</code>, <code>readyz.json</code></td>
+</tr>
+<tr>
+<td>Liveness</td>
+<td>the application's <code>/healthz</code>: <code>200</code></td>
+<td><code>healthz-status.txt</code></td>
+</tr>
+<tr>
+<td>Mesh identity</td>
+<td>the store's proxy serves <code>spiffe://zone-b.trust.invalid/ns/ztd-m3-b/sa/ztd-token-store</code>; the certificate verified against the X.509 authority the zone's SPIRE server publishes (<code>spire-system/spire-bundle</code>)</td>
+<td><code>identity.txt</code>, <code>identity-verify.txt</code></td>
+</tr>
+<tr>
+<td>Correlation ids on the request records</td>
+<td>each of the 4596 request records among the store's last 5000 log lines carries one</td>
+<td><code>request-records.txt</code></td>
+</tr>
+</tbody>
+</table>
+<p>The health paths are the application's own handlers, read through a port-forward to the pod's ops port
+(9090). The kubelet reaches the same handlers through the sidecar's probe rewrite
+(<code>/app-health/server/...</code> on 15020, <code>pod.json</code>), a path this run did not take. Only the public
+certificate chain was read from the proxy (the proxy redacts the key); the chain and the bundle were
+verified during the run and not kept, so <code>identity-verify.txt</code> is the verification's output, not a
+reproducible input. The log's other records (a token acquired or renewed) name their route and token
+id and carry no correlation id: they belong to no request.</p>
+<h2 id="replay-check-of-the-internal-api">Replay check of the internal API<a class="headerlink" href="#replay-check-of-the-internal-api" title="Permanent link">&para;</a></h2>
+<p>One probe Job ran in the namespace under the guard's service account and pod label, meshed: the
+identity the store's network policy, its <code>AuthorizationPolicy</code> and the store's own caller list
+(<code>TOKEN_STORE_REPLAY_CALLERS</code>) name, <code>spiffe://zone-b.trust.invalid/ns/ztd-m3-b/sa/ztd-guard</code>. Its
+readiness never passes; before the calls it was listed in the guard's EndpointSlice as not ready, beside
+the guard's one ready endpoint (<code>guard-endpoints.json</code>). It called <code>POST /internal/replay-check</code> only,
+with made-up proof values (<code>jkt</code>, <code>jti</code>) for the guard's route target <code>http://ztd-guard:8080/demo</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Answer</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A proof not seen before</td>
+<td><code>200</code> <code>{"fresh":true}</code></td>
+<td><code>replay-calls.txt</code>, line <code>first</code></td>
+</tr>
+<tr>
+<td>The same proof again</td>
+<td><code>409</code> <code>TOK-REPLAY</code></td>
+<td>line <code>second</code></td>
+</tr>
+<tr>
+<td>20 identical proofs at once (a second <code>jti</code>)</td>
+<td>exactly one <code>200</code> <code>{"fresh":true}</code>, 19 times <code>409</code> <code>TOK-REPLAY</code></td>
+<td>lines <code>concurrent</code></td>
+</tr>
+<tr>
+<td>A proof issued 120 s ago; one dated 120 s ahead</td>
+<td><code>422</code> <code>TOK-PROOF-INVALID</code> each (the store accepts 60 s back and 30 s ahead; the edges themselves were not probed)</td>
+<td>lines <code>stale</code>, <code>early</code></td>
+</tr>
+<tr>
+<td>A target outside the guard's routes</td>
+<td><code>403</code> <code>TOK-ROUTE-DENIED</code></td>
+<td>line <code>off-route</code></td>
+</tr>
+</tbody>
+</table>
+<p>The store recorded 25 requests on the path in the window, with the statuses of the 25 answers. Each of
+the 23 refusals is in the store's own request record exactly once, under the correlation id its answer
+carried and with the same status (<code>replay-store-records.jsonl</code>). The two admitted calls carry no id in
+their answer; they are the two <code>200</code> records of the window.</p>
+<pre><code class="language-bash">ZTD_CONFIRM_CONTEXT=zerotrust-b docs/evidences/token-store-zone-b-2026-11-24/observe.sh \
+  --namespace ztd-m3-b --probe-image &lt;admitted image with bash&gt; --out &lt;new directory&gt;
+</code></pre>
+<p>The probe image and the commit are in <code>run/run.txt</code> (the zone's own PostgreSQL runtime image, by
+digest). The whole script ran 23 s; the probe lived for part of that.</p>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The failure half stays on kind.</strong> Readiness turning red with PostgreSQL or OpenBao unreachable,
+  and the bounded-exposure warning after a database restart, need a dependency of the zone stopped
+  or cut off (the kind proof scales PostgreSQL to zero, crash-restarts it, and takes OpenBao's Service
+  away from it), which would interrupt the zone's guarded path. Neither was done here. They are in the
+  <a href="../m3-t6-openbao-kubernetes-auth/">T6 lifecycle record</a> and the failure catalogue
+  (<code>scripts/verify-token-store-failures/verify.sh</code>), both on kind.</li>
+<li><strong>The replay check at the store, not at issuance.</strong> The Connector's own replay refusal at the token
+  endpoint needs a client's credentials and was not exercised on the zone; it stays with
+  <code>TestDPoP_*</code> in CI. The <code>not_after</code> form of the request was not sent.</li>
+<li><strong>The probe holds the guard's identity; it is not the guard.</strong> The calls prove the store's API and
+  its record on the zone for the caller the zone configures. The run kept neither the policies' specs
+  nor the store's sidecar counters, so it does not show by itself that no other caller is admitted;
+  that the deployed guard's path goes through the store is the one guarded call of the
+  <a href="../guard-bypass-zone-b-2026-11-22/">guard bypass</a> record.</li>
+<li><strong>Rows left in the replay record.</strong> Each admitted proof leaves one row until a periodic sweep after
+  its 90 s window; no sweep was observed. This run left two. The script was run twice before
+  it the same morning, and the 50 replay requests among the counts of <code>request-records.txt</code> (read
+  before this run's own calls) are theirs. Their records were not kept, so the rest is the
+  operator's account: the first failed one check of the script's own (it expected the issuer's
+  organisation to read <code>SPIRE</code>; the zone's SPIRE CA is named <code>O=FACIS ZTD, CN=zone-b.trust.invalid</code>,
+  so the check now verifies against the published bundle), the second passed and was repeated after
+  a review tightened five checks.</li>
+<li>Interim trust domain <code>zone-b.trust.invalid</code>.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

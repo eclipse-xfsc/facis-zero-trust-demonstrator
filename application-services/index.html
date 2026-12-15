@@ -125,6 +125,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#deployment-and-returned-evidence">Deployment and returned evidence</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#application-events-on-if-01">Application events on IF-01</a>
+    </li>
     </ul>
                 </li>
               </ul>
@@ -169,11 +171,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -227,6 +245,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -249,6 +271,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -434,9 +458,19 @@ docker build --platform linux/amd64 -f deployment/docker/protected-resource/Dock
 <td><code>sample</code>, or <code>token</code> for <a href="#token-mode">token mode</a>.</td>
 </tr>
 <tr>
+<td><code>PROTECTED_RESOURCE_GRPC_ADDRESS</code></td>
+<td>unset</td>
+<td>Token mode only: a second listener (cleartext HTTP/2) serving the gRPC sample method <code>/grpc.health.v1.Health/Check</code> behind the same token and proof verification as <code>/demo</code>; the proof names the public base URL plus the method path.</td>
+</tr>
+<tr>
 <td><code>PROTECTED_RESOURCE_ADAPTER_MODE</code></td>
 <td><code>sample</code></td>
 <td><code>sample</code> or <code>sample-alternative</code>; both are deterministic sample data.</td>
+</tr>
+<tr>
+<td><code>PROTECTED_RESOURCE_ADAPTER_MODE</code></td>
+<td><code>sample</code></td>
+<td><code>sample</code> or <code>sample-alternative</code>; both are deterministic sample data. <code>cloud-api</code> docks a real read-only API in their place, see <a href="../api-dock/">API dock</a>.</td>
 </tr>
 <tr>
 <td><code>PROTECTED_RESOURCE_LOG_LEVEL</code></td>
@@ -498,10 +532,10 @@ docker build --platform linux/amd64 -f deployment/docker/protected-resource/Dock
 </table>
 <p><code>LoadConfig</code> sets them only when the mode variable says <code>token</code>: the Participant's to a <code>ConnectorBootstrap</code>, the Resource's to a <code>tokenverify.Verifier</code>. Without it both binaries start in sample mode with the existing settings and no new required variable. A token-mode setting that is missing or invalid stops the process at start; it never falls back to sample mode.</p>
 <h3 id="token-mode">Token mode<a class="headerlink" href="#token-mode" title="Permanent link">&para;</a></h3>
-<p><strong>Participant.</strong> <code>ConnectorBootstrap</code> (<code>services/participant/connector.go</code>) is the <code>Bootstrapper</code> (design D12). Its DPoP key is a P-256 key generated in the process when it starts: a Participant is a workload, not the token store, so it has no transit key, and the key never leaves the process or survives a restart. The client is provisioned (its credentials come from the mounted file), so the <code>registering</code> step is skipped and a run starts at <code>presenting</code>:</p>
+<p><strong>Participant.</strong> <code>ConnectorBootstrap</code> (<code>services/participant/connector.go</code>) is the <code>Bootstrapper</code> (design D12). Its DPoP key is a P-256 key generated in the process when it starts: a Participant is a workload, not the token store, so it has no transit key, and the key never leaves the process or survives a restart. The client is provisioned (its credentials come from the mounted file), and a run confirms that registration through the authenticated challenge:</p>
 <ol>
-<li><code>presenting</code> / <code>step_started</code>; read the credentials file.</li>
-<li><code>POST /oauth2/challenge</code> with <code>client_secret_basic</code> and the audience.</li>
+<li><code>registering</code> / <code>step_started</code>; read the credentials file.</li>
+<li><code>POST /oauth2/challenge</code> with <code>client_secret_basic</code> and the audience; on success emit <code>registered</code> / <code>step_completed</code>, then <code>presenting</code> / <code>step_started</code>. This confirms the provisioned registration; it does not create another client.</li>
 <li>The fixture <code>OutcomeSource</code> (<code>internal/if03/if03fixture</code>) signs an IF-03 outcome for that challenge.</li>
 <li><code>acquiring_token</code> / <code>step_started</code>; the grant with a proof of the Participant's key, retried once with the Connector's nonce (<code>internal/connectorclient</code>, shared with the token store).</li>
 <li>The token must be <code>token_type</code> DPoP, <code>cnf.jkt</code> the Participant key's thumbprint, <code>aud</code> the audience, <code>exp</code> in the future; then <code>ready</code> / <code>step_completed</code>.</li>
@@ -780,6 +814,35 @@ go run ./cmd/participant
 <h2 id="deployment-and-returned-evidence">Deployment and returned evidence<a class="headerlink" href="#deployment-and-returned-evidence" title="Permanent link">&para;</a></h2>
 <p>Deploy the two services in the shared OSC <code>zero-trust</code> namespace per <a href="../environments/application-workloads/">Application workloads</a>, as separate releases outside the platform umbrella. Images target <code>linux/amd64</code>, are published by the release workflow and selected by digest; the application-service chart (<code>deployment/helm/application-service</code>) installs each one. Network policy must allow the approved caller to Participant, Participant to Resource and required DNS; Resource needs no outbound application route. Observe namespace quotas and minimum requests. No cluster-scoped resources are needed by these applications.</p>
 <p>Return the source revision, image digests, effective non-secret environment settings, both health results, scenario results and correlated JSON logs from both processes. The current deployment and its results are recorded in <a href="../application-services-verification/">Application service verification</a>. The UI/ORCE bridge is outside these services. Shared-OSC deployment and sample HTTP results establish application integration only, not final two-zone security acceptance.</p>
+<h2 id="application-events-on-if-01">Application events on IF-01<a class="headerlink" href="#application-events-on-if-01" title="Permanent link">&para;</a></h2>
+<p>The executables always wire an IF-01 v2 sink to stdout, independently of the application log level.
+<code>IF01_SOURCE</code> selects <code>participant-a/b</code> or <code>protected-resource-a/b</code>; defaults are <code>participant-a</code>
+and <code>protected-resource-b</code>. The Helm <code>eventSource</code> value sets it explicitly. Each process has a
+random run ID and serialized sequence numbers starting at zero. These are <code>step</code> events, not policy
+<code>decision</code> events. Existing v1 feeds omit these v2-only sources; use <code>/v2/events</code> and <code>/v2/snapshot</code>.</p>
+<p>The participant publishes registration transitions (including rejected provisioned credentials),
+lifecycle/status transitions, and one outcome for every <code>/demo</code> request, including
+validation errors and dependency failures. Request events reuse the response's correlation ID;
+token requests carry it in both the body and headers so pre-handler authentication refusals can
+retain it. Startup events use the producer's run ID as their correlation ID. A <code>/state</code> read
+publishes nothing, so polling cannot push events out of the feed's per-run buffer.</p>
+<p>The resource publishes one event per <code>/demo</code> access, including requests refused by the token
+verifier before the resource handler runs. <code>payload.detail</code> is <code>access role=reader</code>, <code>viewer</code>,
+<code>reader_and_viewer</code>, or <code>unauthorized</code>, derived only from verified <code>report:read</code> / <code>report:summary</code>
+scopes. Before authentication it is <code>not_evaluated</code>; unauthenticated sample mode is <code>sample</code>.
+<code>payload.state</code> carries the outcome and <code>reason_code</code> uses the registered <code>APP-</code> family, with the
+application reason converted from underscores to hyphens. No raw scopes, credentials, proofs or
+protected content enter the events. The participant reports a resource 403 as <code>APP-TOKEN-FORBIDDEN</code>;
+the resource's correlated event records <code>APP-RESOURCE-SCOPE-INSUFFICIENT</code>.</p>
+<p>As with the guard, the node collector reads the JSON container log lines (no new application egress).
+The feed bridge accepts the same lines through <code>/ingest</code>; the authorized collector/forwarder owns
+that hop. This change does not install a new continuous forwarder. The integration proof posts the
+producer lines to the real bridge and checks its SSE output and both snapshot contracts.</p>
+<p>Run <code>PATH=/opt/homebrew/bin:$PATH scripts/verify-application-feed/verify.sh</code> on a workstation with Docker.
+It creates isolated local Docker PostgreSQL and OpenBao containers, runs only ZT-75 in BDD cluster
+mode, saves the SSE events and cucumber report under <code>bundles/bdd/</code>, and removes its containers.
+It does not deploy to Kubernetes. It proves the DPoP-protected application path and feed behavior;
+mesh/attested-channel transport and a browser rendering require their existing deployment proofs.</p>
               
             </div>
           </div><footer>

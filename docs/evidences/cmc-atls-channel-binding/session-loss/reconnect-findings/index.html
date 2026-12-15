@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../../../img/favicon.ico" />
+    <title>Attested channel binding: session-loss findings - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../../../css/theme.css" />
+    <link rel="stylesheet" href="../../../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Attested channel binding: session-loss findings";
+        var mkdocs_page_input_path = "evidences/cmc-atls-channel-binding/session-loss/reconnect-findings.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../../../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../../../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Attested channel binding: session-loss findings</a>
+    <ul class="current">
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../../../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Evidence</li>
+      <li class="breadcrumb-item active">Attested channel binding: session-loss findings</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/cmc-atls-channel-binding/session-loss/reconnect-findings.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="session-loss-reconnect-findings">Session loss — reconnect findings<a class="headerlink" href="#session-loss-reconnect-findings" title="Permanent link">&para;</a></h1>
+<p>Generated by <code>scripts/atls-probe/prove-session-loss.sh</code>; not edited by hand.</p>
+<p>Run: commit <code>40a833484155e1b4d3db1415c7c870d2a4f5861b</code>, go1.27.0, CMC v0.9.15, 2026-11-23T15:43:49Z, host kind <code>local</code>.</p>
+<p>Every scenario starts from an established channel between a probe server (zone a) and a
+probe client (zone b), each attesting through the <code>cmcd</code> of its zone, with a heartbeat
+every second in both directions. A surviving end is given 15 s to observe an error.
+"Sentinel" is a refusal sentinel of <code>internal/atls</code>; "transport" is an error of the
+connection that matches none. Time to detect counts from the moment the process was
+killed or frozen. The records and logs of each scenario, and <code>findings.json</code>, belong to
+the full output of a run; the repository keeps this file, <code>verdict.txt</code> and
+<code>environment.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Surviving end</th>
+<th>Error observed</th>
+<th>Sentinel or transport</th>
+<th>Time to detect</th>
+<th>Reconnect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>server-killed</td>
+<td>client</td>
+<td>read: EOF</td>
+<td>transport (eof), no sentinel</td>
+<td>4 ms</td>
+<td>while the server is down: refused, ErrPeerUnreachable; after restarting it: established in 18 ms, verdict success</td>
+</tr>
+<tr>
+<td>client-killed</td>
+<td>server</td>
+<td>read: EOF</td>
+<td>transport (eof), no sentinel</td>
+<td>4 ms</td>
+<td>a new client against the surviving server: established in 15 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-channel-open</td>
+<td>server and client (open channel)</td>
+<td>no error observed within 8 s; the open channel keeps working (heartbeats received: server 3 to 11, client 2 to 10)</td>
+<td>none</td>
+<td>not detected</td>
+<td>not needed for the open channel; a new one after restarting cmcd: established in 29 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-channel-open</td>
+<td>server, zone without cmcd (new handshake)</td>
+<td>atls: local attester unavailable: the local attester could not be reached or failed: atls handshake failed: 127.0.0.1:58785: attestation with peer 127.0.0.1:39114 failed: failed to fetch peer cache: failed to fetch peer cache: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:34341: connect: connection refused"</td>
+<td>sentinel ErrAttesterUnavailable</td>
+<td>20 ms</td>
+<td>after restarting cmcd: established in 29 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-channel-open</td>
+<td>client, zone with cmcd (new handshake)</td>
+<td>atls: peer left before the attestation exchange completed: the peer left without completing the attestation exchange: atls handshake failed: 127.0.0.1:39114: failed to send handshake complete to 127.0.0.1:58785: failed to send: failed to write payload to 127.0.0.1:58785: write tcp 127.0.0.1:39114-&gt;127.0.0.1:58785: write: broken pipe</td>
+<td>sentinel ErrPeerAborted</td>
+<td>23 ms</td>
+<td>after restarting cmcd: established in 29 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-during-handshake</td>
+<td>server, its cmcd died (handshake in flight)</td>
+<td>atls: local attester unavailable: the local attester could not be reached or failed: atls handshake failed: 127.0.0.1:22418: attestation with peer 127.0.0.1:43404 failed: failed to fetch peer cache: failed to fetch peer cache: rpc error: code = Unavailable desc = connection error: desc = "error reading server preface: connection reset by peer"</td>
+<td>sentinel ErrAttesterUnavailable</td>
+<td>6 ms</td>
+<td>after restarting cmcd: established in 28 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-during-handshake</td>
+<td>client, its cmcd is up (handshake in flight)</td>
+<td>atls: peer left before the attestation exchange completed: the peer left without completing the attestation exchange: atls handshake failed: 127.0.0.1:43404: failed to send handshake complete to 127.0.0.1:22418: failed to send: failed to write payload to 127.0.0.1:22418: write tcp 127.0.0.1:43404-&gt;127.0.0.1:22418: write: broken pipe</td>
+<td>sentinel ErrPeerAborted</td>
+<td>11 ms</td>
+<td>after restarting cmcd: established in 28 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-during-handshake</td>
+<td>server and client (channel opened before)</td>
+<td>no error observed; the channel stayed open and in use throughout</td>
+<td>none</td>
+<td>not detected</td>
+<td>not needed for the open channel</td>
+</tr>
+<tr>
+<td>cmcd-killed-during-handshake-dialer-zone</td>
+<td>client, its cmcd died (handshake in flight)</td>
+<td>atls: local attester unavailable: the local attester could not be reached or failed: atls handshake failed: 127.0.0.1:51456: attestation with peer 127.0.0.1:27710 failed: failed to fetch peer cache: failed to fetch peer cache: rpc error: code = Unavailable desc = connection error: desc = "error reading server preface: connection reset by peer"</td>
+<td>sentinel ErrAttesterUnavailable</td>
+<td>8 ms</td>
+<td>after restarting cmcd: established in 23 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-during-handshake-dialer-zone</td>
+<td>server, its cmcd is up (handshake in flight)</td>
+<td>atls: peer left before the attestation exchange completed: the peer left without completing the attestation exchange: atls handshake failed: 127.0.0.1:27710: failed to send handshake complete to 127.0.0.1:51456: failed to send: failed to write payload to 127.0.0.1:51456: write tcp 127.0.0.1:27710-&gt;127.0.0.1:51456: write: broken pipe</td>
+<td>sentinel ErrPeerAborted</td>
+<td>20 ms</td>
+<td>after restarting cmcd: established in 23 ms, verdict success</td>
+</tr>
+<tr>
+<td>cmcd-killed-during-handshake-dialer-zone</td>
+<td>server and client (channel opened before)</td>
+<td>no error observed; the channel stayed open and in use throughout</td>
+<td>none</td>
+<td>not detected</td>
+<td>not needed for the open channel</td>
+</tr>
+<tr>
+<td>server-frozen</td>
+<td>client</td>
+<td>no error observed within 15 s; its writes still succeed (17 heartbeats sent); the last heartbeat from the peer is 15000 ms old</td>
+<td>none</td>
+<td>not detected</td>
+<td>while the server is frozen: refused, ErrHandshakeTimeout; after it runs again: established in 20 ms, verdict success; the frozen channel resumes once the server runs again</td>
+</tr>
+</tbody>
+</table>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../../" class="btn btn-neutral float-left" title="Attested channel binding: about"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../../../../adr/" class="btn btn-neutral float-right" title="Overview">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../../" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../../../../adr/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../../../..";</script>
+    <script src="../../../../js/theme_extra.js"></script>
+    <script src="../../../../js/theme.js"></script>
+      <script src="../../../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

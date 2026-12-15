@@ -133,11 +133,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -187,6 +203,14 @@
     <li class="toctree-l2"><a class="reference internal" href="#external-xfsc-components">External XFSC components</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#go-dependencies">Go dependencies</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#brought-in-by-cmc">Brought in by CMC</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#mpl-20-dependencies">MPL-2.0 dependencies</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#public-domain-sqlite">Public-domain SQLite</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#javascript-development-dependencies">JavaScript development dependencies</a>
     </li>
@@ -217,6 +241,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -239,6 +267,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -363,6 +393,158 @@ by 23 October 2026. Pending, each awaiting the IP review request a committer fil
 </tr>
 </tbody>
 </table>
+<p>Also pending, added 21 November 2026 for the verification service's own check of
+TRAIN trust-list VCs (<a href="../verification-service/">Verification service</a>); no review requested yet:</p>
+<table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Version</th>
+<th>Licence</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>github.com/piprate/json-gold</code></td>
+<td>v0.9.1</td>
+<td>Apache-2.0</td>
+<td>JSON-LD URDNA2015 canonicalisation for the JsonWebSignature2020 proof of a trust-list VC</td>
+</tr>
+<tr>
+<td><code>github.com/cayleygraph/quad</code></td>
+<td>v1.3.0</td>
+<td>Apache-2.0</td>
+<td>N-Quads serialisation, required by json-gold</td>
+</tr>
+<tr>
+<td><code>github.com/pquerna/cachecontrol</code></td>
+<td>v0.2.0</td>
+<td>Apache-2.0</td>
+<td>HTTP cache headers of json-gold's default document loader (not used: contexts are embedded), required by json-gold</td>
+</tr>
+</tbody>
+</table>
+<p>The 16 below are what Dash did not verify automatically in two scans. Fifteen are recorded from the
+latest scan of the attested-channel dependencies, on 4 November 2026, which ran before those
+dependencies were rebased onto the current <code>main</code>. Each version below is the one in <code>go.sum</code> now, but
+four modules that reached <code>go.sum</code> from <code>main</code> with the policy hook were not in that scanned tree, so
+that scan says nothing about them: <code>github.com/cncf/xds/go</code>,
+<code>github.com/envoyproxy/go-control-plane/envoy</code>, <code>github.com/envoyproxy/protoc-gen-validate</code> and
+<code>github.com/planetscale/vtprotobuf</code>.</p>
+<p>The 6 November 2026 scan covered a <code>go.mod</code> and <code>go.sum</code> identical to <code>main</code>'s, which hold those four
+modules and not the 15 others below that came with CMC. Of the four it flagged only
+<code>github.com/envoyproxy/protoc-gen-validate</code> v1.3.3, the one row recorded from this scan, and it did
+not flag the other three. The only other module it flagged is <code>google.golang.org/grpc</code> v1.83.2, which
+the 4 November scan flagged too; Eclipse has since approved it, so it is no longer listed.</p>
+<table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Version</th>
+<th>Why it is pending</th>
+<th>Review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>github.com/Fraunhofer-AISEC/cmc</code></td>
+<td>v0.9.15</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/containerd/containerd/v2</code></td>
+<td>v2.3.2</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/edgelesssys/ego</code></td>
+<td>v1.9.0</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/envoyproxy/protoc-gen-validate</code> (from <code>main</code>, with the policy hook; not new with CMC)</td>
+<td>v1.3.3</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-attestation</code></td>
+<td>v0.6.0</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-configfs-tsm</code></td>
+<td>v0.3.3</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-eventlog</code></td>
+<td>v0.0.2</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-sev-guest</code></td>
+<td>v0.14.1</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-tdx-guest</code></td>
+<td>v0.3.2-0.20250131194449-460f94c01da7</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-tpm-tools</code> (in <code>go.sum</code> only, not in <code>go.mod</code>)</td>
+<td>v0.4.6</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-tpm</code></td>
+<td>v0.9.8</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/google/logger</code></td>
+<td>v1.1.2</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/opencontainers/runtime-spec</code></td>
+<td>v1.3.0</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/pion/dtls/v3</code></td>
+<td>v3.1.4</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/plgd-dev/go-coap/v3</code></td>
+<td>v3.5.1</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+<tr>
+<td><code>github.com/veraison/go-cose</code></td>
+<td>v1.3.0</td>
+<td>not verified automatically by Dash</td>
+<td>no work item recorded</td>
+</tr>
+</tbody>
+</table>
 <h2 id="licence-exceptions">Licence exceptions<a class="headerlink" href="#licence-exceptions" title="Permanent link">&para;</a></h2>
 <p>When a component under a non-Apache-2.0-compatible licence is <strong>prescribed by the requirements</strong> and
 therefore cannot be replaced, the Technical Development Requirements oblige us to inform the client
@@ -389,6 +571,30 @@ open and tracked as follow-up requirement F-07.</p>
 <p>The demonstrator integrates XFSC components rather than reimplementing them: the Trust Services API
 for policy evaluation, the Organisation Credential Manager for wallets, TRAIN for trust anchoring,
 and ORCE for orchestration. Versions are pinned at deployment and recorded with the release.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Version</th>
+<th>Licence</th>
+<th>Consumed as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TSA policy service (<a href="https://github.com/eclipse-xfsc/custom-policy-agent">eclipse-xfsc/custom-policy-agent</a>)</td>
+<td>v1.1.4, image <code>tsa/policy:1.1.4@sha256:0275b144…</code> (<code>TSA_POLICY_IMAGE</code> in <code>scripts/tools/pins.env</code>)</td>
+<td>Apache-2.0</td>
+<td>deployed service, called through its HTTP API (<a href="../tsa-policy/">TSA policy evaluation</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>The TSA pod also runs two runtime images, not linked into project code: the NATS server the TSA's
+event client needs (<code>nats:2.15.3</code>, Apache-2.0, <code>NATS_IMAGE</code>) and a git daemon for its start-up clone
+(<code>deployment/docker/tsa-git</code>: Alpine 3.22 with <code>git-daemon</code> 2.49.1, GPL-2.0, run unmodified as a
+separate process). CI runs the guard bundle's Rego tests in OPA at the TSA's version (<code>opa:0.58.0-static</code>,
+Apache-2.0, <code>OPA_IMAGE</code>), a test tool only. The TSA integration adds no Go or npm dependency: bundle verification reuses the
+first-party OCI client and cosign verifier, the rest is the standard library.</p>
 <p>The OCM W-Stack wallet lane (<a href="../ocm-wallet/">OCM wallet</a>) runs these published XFSC images, by
 digest, from the XFSC Harbor on the client's registry host; the digests are in
 <code>scripts/tools/pins.env</code>. All are Apache-2.0.</p>
@@ -502,13 +708,49 @@ digest, from the XFSC Harbor on the client's registry host; the digests are in
 <td><code>google.golang.org/grpc</code></td>
 <td>v1.83.2</td>
 <td>Apache-2.0</td>
-<td>gRPC transport of the policy hook's Envoy services</td>
+<td>gRPC transport of the policy hook's Envoy services. Transport to the zone's <code>cmcd</code> (through CMC), and the in-process <code>cmcd</code> stand-in of the <code>internal/atls</code> tests.</td>
 </tr>
 <tr>
 <td><code>go.opentelemetry.io/otel</code>, <code>/otel/sdk</code>, <code>/otel/trace</code>, <code>/otel/exporters/otlp/otlptrace/otlptracehttp</code></td>
 <td>v1.47.0</td>
 <td>Apache-2.0 AND BSD-3-Clause</td>
 <td>the OpenTelemetry Go SDK of the observability proof's echo service (<code>tools/trace-echo</code>): W3C trace-context propagation and one server span per request, exported by OTLP/HTTP</td>
+</tr>
+<tr>
+<td><code>github.com/piprate/json-gold</code></td>
+<td>v0.9.1</td>
+<td>Apache-2.0</td>
+<td>URDNA2015 canonicalisation of TRAIN trust-list VCs in the verification service (pending Eclipse IP review, above)</td>
+</tr>
+<tr>
+<td><code>github.com/opencontainers/runtime-spec</code></td>
+<td>v1.3.0</td>
+<td>Apache-2.0</td>
+<td>the OCI runtime configuration type of a zone's measured containers (<code>internal/atls/provision</code>); already in the build through CMC</td>
+</tr>
+<tr>
+<td><code>google.golang.org/genproto/googleapis/rpc</code></td>
+<td>v0.0.0-20260928230214-8a89bd6388cc</td>
+<td>Apache-2.0</td>
+<td>the <code>google.rpc</code> <code>Status</code> type the guard policy hook sets in its <code>ext_authz</code> answers (<code>cmd/policy-hook-probe/internal/envoyhook</code>)</td>
+</tr>
+<tr>
+<td><code>github.com/Fraunhofer-AISEC/cmc</code></td>
+<td>v0.9.15 (commit <code>6754d3c</code>)</td>
+<td>Apache-2.0</td>
+<td>Attested TLS (CMC <code>attestedtls</code>) for the inter-zone channel, wrapped by <code>internal/atls</code>, the only package allowed to import it. Unmodified upstream. See <a href="../attested-channel/">Attested channel control</a>. Its types and hashing also render each zone's reference values and measurement log (<code>internal/atls/provision</code>), and the provisioning proof builds its <code>cmcd</code>, <code>estserver</code> and <code>metatool</code> at this version (<a href="../attestation-provisioning/">Attestation evidence provisioning</a>).</td>
+</tr>
+<tr>
+<td><code>github.com/go-jose/go-jose/v4</code></td>
+<td>v4.1.4</td>
+<td>Apache-2.0</td>
+<td>JWS signing of the throwaway attestation metadata in the <code>internal/atls</code> test fixtures. Also used by CMC.</td>
+</tr>
+<tr>
+<td><code>github.com/sirupsen/logrus</code></td>
+<td>v1.9.4</td>
+<td>MIT</td>
+<td>CMC's logger. The <code>internal/atls</code> tests set its level to keep CMC's per-handshake logging quiet.</td>
 </tr>
 </tbody>
 </table>
@@ -519,6 +761,286 @@ digest, from the XFSC Harbor on the client's registry host; the digests are in
 the schemas they reference (CycloneDX specification tag 1.7.2, Apache-2.0), vendored in
 <code>internal/cosignverify/schemas/</code> and pinned by SHA-256. CycloneDX 1.7 is accepted because it is what
 the pinned Syft and Grype write by default.</p>
+<h3 id="brought-in-by-cmc">Brought in by CMC<a class="headerlink" href="#brought-in-by-cmc" title="Permanent link">&para;</a></h3>
+<p>CMC v0.9.15 adds the following modules to <code>go.mod</code>, with two exceptions: <code>google.golang.org/protobuf</code>
+was already on <code>main</code> at v1.36.11, and CMC and <code>github.com/containerd/containerd/v2</code> raise it to the
+pseudo-version below; <code>golang.org/x/sync</code> was already on <code>main</code> (for <code>github.com/jackc/pgx/v5</code>) and
+stays at v0.23.0. All of them are free and open-source software.
+Like every other third-party component, each is declared in writing with its licence (tender
+clause 9.5), and the client confirms the included FOSS components and their versions (TDR,
+"Open-Source Software"). That confirmation includes the CMC pin, v0.9.15, itself, and the two
+MPL-2.0 modules it adds, <code>github.com/veraison/go-cose</code> and <code>github.com/edgelesssys/ego</code> (see
+<a href="#mpl-20-dependencies">MPL-2.0 dependencies</a>).</p>
+<p>The last column says whether a CGO-free production build with the tags <code>nodefaults,grpc</code> still
+links the module on Linux. That build keeps only the gRPC attester and drops the TEE drivers and
+the in-process backend.</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Version</th>
+<th>Licence</th>
+<th>Linked with <code>nodefaults,grpc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>github.com/Microsoft/go-winio</code></td>
+<td>v0.6.3-0.20251027160822-ad3df93bed29</td>
+<td>MIT</td>
+<td>no (Windows only; never linked on Linux)</td>
+</tr>
+<tr>
+<td><code>github.com/containerd/containerd/v2</code></td>
+<td>v2.3.2</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/containerd/continuity</code></td>
+<td>v0.5.0</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/containerd/log</code></td>
+<td>v0.1.0</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/dsnet/golib/memfile</code></td>
+<td>v1.0.0</td>
+<td>BSD-3-Clause</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/edgelesssys/ego</code></td>
+<td>v1.9.0</td>
+<td>MPL-2.0</td>
+<td>no (SGX driver, needs cgo)</td>
+</tr>
+<tr>
+<td><code>github.com/fxamacker/cbor/v2</code></td>
+<td>v2.9.1</td>
+<td>MIT</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-attestation</code></td>
+<td>v0.6.0</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-configfs-tsm</code></td>
+<td>v0.3.3</td>
+<td>Apache-2.0</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-eventlog</code></td>
+<td>v0.0.2</td>
+<td>Apache-2.0</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-sev-guest</code></td>
+<td>v0.14.1</td>
+<td>Apache-2.0</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-tdx-guest</code></td>
+<td>v0.3.2-0.20250131194449-460f94c01da7</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/google/go-tpm</code></td>
+<td>v0.9.8</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/google/logger</code></td>
+<td>v1.1.2</td>
+<td>Apache-2.0</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/mattn/go-sqlite3</code></td>
+<td>v1.14.44</td>
+<td>MIT; bundles SQLite (<code>sqlite3-binding.c</code>), public domain — see below</td>
+<td>no (default cgo build only)</td>
+</tr>
+<tr>
+<td><code>github.com/opencontainers/runtime-spec</code></td>
+<td>v1.3.0</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/pion/dtls/v3</code></td>
+<td>v3.1.4</td>
+<td>MIT</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/pion/logging</code></td>
+<td>v0.2.4</td>
+<td>MIT</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/pion/transport/v4</code></td>
+<td>v4.0.1</td>
+<td>MIT</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/plgd-dev/go-coap/v3</code></td>
+<td>v3.5.1</td>
+<td>Apache-2.0</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>github.com/robertkrimen/otto</code></td>
+<td>v0.5.1</td>
+<td>MIT</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>github.com/veraison/go-cose</code></td>
+<td>v1.3.0</td>
+<td>MPL-2.0</td>
+<td>yes (COSE signatures of CMC reports)</td>
+</tr>
+<tr>
+<td><code>github.com/x448/float16</code></td>
+<td>v0.8.4</td>
+<td>MIT</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>go.mozilla.org/pkcs7</code></td>
+<td>v0.9.0</td>
+<td>MIT</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>go.uber.org/atomic</code></td>
+<td>v1.11.0</td>
+<td>MIT</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>go.uber.org/multierr</code></td>
+<td>v1.11.0</td>
+<td>MIT</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>golang.org/x/exp</code></td>
+<td>v0.0.0-20260410095643-746e56fc9e2f</td>
+<td>BSD-3-Clause</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>golang.org/x/sync</code></td>
+<td>v0.23.0</td>
+<td>BSD-3-Clause</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>google.golang.org/protobuf</code></td>
+<td>v1.36.12-0.20260120151049-f2248ac996af</td>
+<td>BSD-3-Clause</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>gopkg.in/sourcemap.v1</code></td>
+<td>v1.0.5</td>
+<td>BSD-2-Clause</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>Licences were read from each module's licence file; Dash and the SBOM remain authoritative.</p>
+<p><strong>Build tags do not change the compliance scope.</strong> <code>-tags nodefaults,grpc</code> shrinks what a binary
+links, but Eclipse Dash (<code>.github/workflows/eclipse-dash.yml</code>) scans <code>go.sum</code> and the SBOM is
+generated from the module graph. Every module above is therefore declared and scanned, whether a
+given binary links it or not.</p>
+<h3 id="mpl-20-dependencies">MPL-2.0 dependencies<a class="headerlink" href="#mpl-20-dependencies" title="Permanent link">&para;</a></h3>
+<p>MPL-2.0 is on the <a href="https://www.eclipse.org/legal/licenses.php#approved">Eclipse approved licence list</a>.
+The TDR requires third-party content under an approved licence and written notice only for
+exceptions; the SRS requires Apache-2.0-compatible, Eclipse-compatible licences (§2.3.1, §2.3.2);
+the tender requires every third-party component to be declared, with prior authorisation only for
+strong copyleft such as GPL or AGPL. MPL-2.0 modules are therefore <strong>accepted and declared</strong> like
+any other FOSS component; they are not licence exceptions. MPL-2.0 is file-level copyleft: it
+binds modifications to the MPL-2.0 files themselves, which the project does not modify, and does
+not extend to project code, which stays Apache-2.0.</p>
+<p>MPL-2.0 was already part of the module before CMC:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Version</th>
+<th>Reached through</th>
+<th>Linked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>github.com/hashicorp/go-cleanhttp</code></td>
+<td>v0.5.2</td>
+<td><code>authelia.com/provider/oauth2</code></td>
+<td>yes — production connector, also with <code>nodefaults,grpc</code></td>
+</tr>
+<tr>
+<td><code>github.com/hashicorp/go-retryablehttp</code></td>
+<td>v0.7.8</td>
+<td><code>authelia.com/provider/oauth2</code></td>
+<td>yes — production connector, also with <code>nodefaults,grpc</code></td>
+</tr>
+<tr>
+<td><code>github.com/hashicorp/go-memdb</code></td>
+<td>v1.3.5</td>
+<td><code>github.com/cucumber/godog</code></td>
+<td>tests only (BDD suite)</td>
+</tr>
+<tr>
+<td><code>github.com/hashicorp/go-immutable-radix</code></td>
+<td>v1.3.1</td>
+<td><code>github.com/cucumber/godog</code></td>
+<td>tests only (BDD suite)</td>
+</tr>
+<tr>
+<td><code>github.com/hashicorp/golang-lru</code></td>
+<td>v0.5.4</td>
+<td><code>github.com/cucumber/godog</code></td>
+<td>tests only (BDD suite)</td>
+</tr>
+</tbody>
+</table>
+<p>CMC adds <code>github.com/veraison/go-cose</code> (always linked) and <code>github.com/edgelesssys/ego</code> (default
+cgo build only).</p>
+<p>These two modules are approved-licence components too: they need no exception notice, and they
+are covered by the client's confirmation of the included FOSS components and their versions, like
+the rest of <a href="#brought-in-by-cmc">what CMC brings in</a>. The TDR asks for written notice only for
+content outside the <a href="https://www.eclipse.org/legal/licenses.php#approved">Eclipse approved licence list</a>,
+which lists MPL-2.0 as approved.</p>
+<p><a href="../adr/0004-openbao-as-x509-key-value-store/">ADR-0004</a> records a licence exception notice for
+OpenBao, an MPL-2.0 service the requirements prescribe, filed under a stricter reading than the
+TDR wording: an exception for any non-Apache licence. The notice stands and remains the record for
+OpenBao. That reading is not applied to approved-licence modules linked into a deliverable, because
+the TDR wording summarised above does not ask for it.</p>
+<h3 id="public-domain-sqlite">Public-domain SQLite<a class="headerlink" href="#public-domain-sqlite" title="Permanent link">&para;</a></h3>
+<p><code>github.com/mattn/go-sqlite3</code> is MIT, but it bundles the SQLite amalgamation (<code>sqlite3-binding.c</code>),
+which is in the public domain ("the author disclaims copyright … here is a blessing"). Public domain
+is not an entry on the Eclipse approved list, so Eclipse Dash may flag the module for IP-team review.
+It comes in through CMC's SGX driver and is linked only by the default cgo build, not by a
+<code>nodefaults,grpc</code> build; being in <code>go.sum</code>, it is scanned either way.</p>
 <h2 id="javascript-development-dependencies">JavaScript development dependencies<a class="headerlink" href="#javascript-development-dependencies" title="Permanent link">&para;</a></h2>
 <p>Used by the acceptance harness only; never shipped in an image.</p>
 <table>

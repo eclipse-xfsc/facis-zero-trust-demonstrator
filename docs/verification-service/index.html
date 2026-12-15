@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Verification service - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Verification service";
+        var mkdocs_page_input_path = "verification-service.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Verification service</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#what-it-reuses-and-what-it-adds">What it reuses and what it adds</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#trust-list-vc-check">Trust-list VC check</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#refusals">Refusals</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#mesh-identity-both-ways">Mesh identity, both ways</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#configuration">Configuration</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#verification">Verification</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#not-yet-shown">Not yet shown</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Verification service</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/verification-service.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="verification-service">Verification service<a class="headerlink" href="#verification-service" title="Permanent link">&para;</a></h1>
+<p>The verification service is the other end of the token store's
+<a href="../token-store/#presentation-hook">presentation hook</a>: it implements the two endpoints of the
+<a href="../contracts/verification.v1.openapi.yaml">verification contract</a> and turns one connector challenge
+into one signed IF-03 outcome, which the connector's verified-presentation grant consumes. The code
+is <code>services/verification-service</code>, the image <code>deployment/docker/verification-service</code>, the chart
+<code>deployment/helm/verification-service</code>.</p>
+<pre><code>token store (hook)                     verification service                         zone B connector
+POST /v1/requests {challenge,…}  ──▶  row in PostgreSQL (challenge UNIQUE)
+holder builds the presentation
+POST /v1/responses/{id} vp_token ──▶  row consumed, presentation judged
+                                       (internal/presentation), outcome signed in
+                                 ◀──  OpenBao transit
+grant with the outcome  ───────────────────────────────────────────────────────▶  if03.Verify, token
+</code></pre>
+<h2 id="what-it-reuses-and-what-it-adds">What it reuses and what it adds<a class="headerlink" href="#what-it-reuses-and-what-it-adds" title="Permanent link">&para;</a></h2>
+<p>The judgement is #52's and is not changed: <code>internal/presentation</code> (issuer trust, issuer
+signature, envelope, disclosures, holder binding, validity, status reference), <code>internal/sdjwt</code>,
+<code>internal/statuslist</code> and <code>internal/oid4vp</code>. The client contract and the hook are #60's
+(<code>internal/verificationclient</code>). The service adds what a deployment needs around them:</p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single use</td>
+<td>One PostgreSQL table, <code>verification_request</code>. A request is consumed by one <code>UPDATE … WHERE consumed_at IS NULL AND expires_at &gt; now AND caller = $caller</code> before the presentation is judged, so of any number of concurrent answers one is judged. <code>challenge</code> is <code>UNIQUE</code>: a connector challenge opens one request, ever, across restarts and replicas. Rows are deleted 24 h after they expire.</td>
+</tr>
+<tr>
+<td>Outcome custody</td>
+<td>The outcome key is a transit key (<code>--signing-key</code>, created non-exportable as <code>ecdsa-p256</code> if missing), the key-custody pattern of the token store and the connector (#45). The service pins the version current at start; its <code>kid</code> is <code>&lt;key&gt;-v&lt;version&gt;</code>. Only the public key ever enters the process.</td>
+</tr>
+<tr>
+<td>Consumers' trust</td>
+<td><code>verification-service trust-set</code> prints <code>{"&lt;issuer&gt;": {"keys": [&lt;JWK&gt;]}}</code>, the format of the connector's <code>--vp-trusted-issuers-file</code> and the store's <code>trusted_issuers</code>.</td>
+</tr>
+<tr>
+<td>Trust in credential issuers</td>
+<td>The issuers and their keys come from a file (<code>--issuer-keys-file</code>, the same trust-set format); an issuer is trusted only while the trust source lists it. The set is rebuilt every <code>--trust-refresh</code> (5 min), asking the trust source again each time. It fails closed: an issuer whose listing cannot be read is dropped, and a keys file that cannot be read or parsed (or is empty) withdraws every issuer and makes the service not ready until a refresh succeeds.</td>
+</tr>
+<tr>
+<td>Trust source</td>
+<td><strong>TRAIN:</strong> <code>--tcr-url</code> and <code>--trust-scheme-pointers</code>. The TCR's <code>POST /tcr/v1/resolve</code> (<a href="../tspa-publish-api/">TSPA page, §4</a>) is used only for what it alone does: walking the DNS chain from the pointers to the trust-list issuers' DIDs and their VC locations (<code>vcUri</code>). Its <code>vcVerified</code> is not relied on, since it never checks the VC's <code>expirationDate</code>. The service fetches each VC itself and checks it (<a href="#trust-list-vc-check">Trust-list VC check</a>); the issuer is trusted when a list so verified holds an active service whose <code>ServiceTypeIdentifier</code> is the issuer. <strong>FIXTURE:</strong> <code>--trust-list-file</code>, a trust list in the JSON form TSPA serves, read from a file and matched the same way. It checks no signature, no hash and no DNS, the service logs a warning at start, and it exists only where no TCR is reachable. Exactly one of the two is accepted.</td>
+</tr>
+<tr>
+<td>Caller identity</td>
+<td>Every request must carry exactly one <code>X-Forwarded-Client-Cert</code> element whose <code>URI</code> is one of <code>--callers</code> (<code>internal/meshcaller</code>, the guard's authenticator); anything else is 403. A request is answered only by the identity that opened it.</td>
+</tr>
+<tr>
+<td>Readiness</td>
+<td><code>/readyz</code> on the ops port is 200 while PostgreSQL answers and at least one issuer is trusted.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="trust-list-vc-check">Trust-list VC check<a class="headerlink" href="#trust-list-vc-check" title="Permanent link">&para;</a></h2>
+<p>For each VC location the TCR resolves, in this order, failing closed at every step
+(<code>internal/trustlist/trustlist.go</code>):</p>
+<ol>
+<li>The VC's <code>@context</code> is exactly the three pinned documents (W3C credentials v1, Ed25519 2020,
+   JWS 2020; embedded in <code>contexts/</code>, fetched once on 2026-11-21, never loaded from the network) and
+   the trust-list terms our TSPA's template defines. JSON-LD runs in safe mode: no term is silently
+   dropped from what the proof covers.</li>
+<li>Its <code>issuer</code> is the DID the TCR resolved, a <code>did:web</code>.</li>
+<li>Its validity window: <code>expirationDate</code> or <code>validUntil</code> required and not passed, <code>issuanceDate</code> or
+   <code>validFrom</code> not in the future.</li>
+<li>The <code>JsonWebSignature2020</code> proof (EdDSA, a detached unencoded JWS over the SHA-256 of the URDNA2015
+   canonical proof options and document) verifies with the Ed25519 key that the issuer's DID document
+   (did:web, fetched over HTTPS) names as the proof's <code>verificationMethod</code> and lists under
+   <code>assertionMethod</code>.</li>
+<li>The trust list at <code>credentialSubject.trustlistURI</code> has the multihash <code>credentialSubject.hash</code>.</li>
+</ol>
+<p>A verified VC is cached by the SHA-256 of its bytes for at most 5 minutes and never past its expiry.
+Canonicalisation uses <code>github.com/piprate/json-gold</code> (Apache-2.0, pending Eclipse IP review,
+<a href="../dependencies/">Dependencies</a>). The check runs against a VC signed by our patched TSPA image
+(<code>testdata/tspa/</code>, produced by <code>scripts/verify-tspa-vc/run.sh</code>) and against VCs signed in the tests
+to cover each refusal: expired, no validity end, not yet valid, expiry or subject changed after
+signing, bad proof, unpinned or changed context, DID document naming another key, issuer not the
+resolved DID, and the VC, DID document, list or TCR not answering.</p>
+<p>The upstream TSPA cannot produce a VC that passes: it never sets <code>expirationDate</code> and signs with a
+key published in its own source. Only our image does (<a href="../tspa-publish-api/">TSPA page, §11</a>).
+<strong>Trust lists published by the upstream TSPA image, on zone B before this change included, were
+signed with that public key and must not be trusted.</strong></p>
+<h2 id="refusals">Refusals<a class="headerlink" href="#refusals" title="Permanent link">&para;</a></h2>
+<p>Every failure is told apart: by the signed outcome's status and IF-03 reason code where the
+contract defines one, and by the <code>detail</code> the service records (table column and log record)
+where two failures share a code. The caller sees only the contract's answer.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Answer</th>
+<th>Outcome status / reason</th>
+<th>Recorded detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issuer not trusted (no keys, or not listed by the trust source)</td>
+<td>200</td>
+<td><code>failed</code> / <code>CRED-ISSUER-UNTRUSTED</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Credential revoked (status list entry set)</td>
+<td>200</td>
+<td><code>revoked</code> / <code>CRED-REVOKED</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Status list unreadable</td>
+<td>200</td>
+<td><code>failed</code> / <code>CRED-STATUS-UNAVAILABLE</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Key binding not by the credential's holder key</td>
+<td>200</td>
+<td><code>failed</code> / <code>CRED-INVALID</code></td>
+<td><code>holder-binding</code></td>
+</tr>
+<tr>
+<td>Credential expired</td>
+<td>200</td>
+<td><code>failed</code> / <code>CRED-INVALID</code></td>
+<td><code>credential-expired</code></td>
+</tr>
+<tr>
+<td>Not an SD-JWT VC presentation</td>
+<td>200</td>
+<td><code>failed</code> / <code>CRED-INVALID</code></td>
+<td><code>malformed-presentation</code></td>
+</tr>
+<tr>
+<td>Issuer signature, disclosure, type, missing role or status reference</td>
+<td>200</td>
+<td><code>failed</code> / <code>CRED-INVALID</code></td>
+<td><code>issuer-signature</code>, <code>disclosure</code>, <code>credential-type</code>, <code>credential-claims</code></td>
+</tr>
+<tr>
+<td>Form or <code>vp_token</code> malformed</td>
+<td>400 <code>CRED-REQUEST-INVALID</code></td>
+<td>none (request consumed)</td>
+<td><code>malformed-form</code>, <code>malformed-vp-token</code></td>
+</tr>
+<tr>
+<td>Request answered before</td>
+<td>404 <code>CRED-REQUEST-UNKNOWN</code></td>
+<td>none</td>
+<td><code>replayed</code></td>
+</tr>
+<tr>
+<td>Request unknown, expired, or opened by another caller</td>
+<td>404 <code>CRED-REQUEST-UNKNOWN</code></td>
+<td>none</td>
+<td><code>unknown</code>, <code>expired</code>, <code>other-caller</code></td>
+</tr>
+<tr>
+<td>Request expired while its answer waited on the row</td>
+<td>404 <code>CRED-REQUEST-UNKNOWN</code></td>
+<td>none (request consumed; expiry re-checked with a fresh clock, which is also the time judged with)</td>
+<td><code>expired</code></td>
+</tr>
+<tr>
+<td>Challenge offered a second time</td>
+<td>400 <code>CRED-REQUEST-INVALID</code></td>
+<td>none</td>
+<td><code>challenge-replayed</code></td>
+</tr>
+<tr>
+<td>Request body malformed or expiry out of bounds</td>
+<td>400 <code>CRED-REQUEST-INVALID</code></td>
+<td>none</td>
+<td><code>malformed-request</code></td>
+</tr>
+<tr>
+<td>No, another or more than one forwarded identity</td>
+<td>403</td>
+<td>none</td>
+<td>log record <code>caller refused</code></td>
+</tr>
+</tbody>
+</table>
+<p>A revoked credential is seen once the status list the service holds expires: its <code>ttl</code>, never more
+than 60 s (<code>internal/statuslist</code>).</p>
+<h2 id="mesh-identity-both-ways">Mesh identity, both ways<a class="headerlink" href="#mesh-identity-both-ways" title="Permanent link">&para;</a></h2>
+<p>The contract leaves authentication to the deployment and the hook delegates it to the mesh; the
+chart declares both directions:</p>
+<ul>
+<li><strong>Inbound:</strong> a <code>PeerAuthentication</code> in <code>STRICT</code> mode for the service's pods, so only mesh mutual
+  TLS reaches the API port, and the service's own check of the forwarded identity above. The
+  forwarded header is trustworthy only where the sidecar replaces any value a client sent
+  (<code>SANITIZE_SET</code>). <strong>Required integration:</strong> the zone-policy EnvoyFilter <code>xfcc-sanitize-set</code> of
+  the integrated M3 base (<code>feat/m3-closeout</code>,
+  <code>deployment/helm/zone-policy/templates/envoyfilter-xfcc-sanitize.yaml</code>), which sets it on every
+  inbound sidecar. This branch's base does not have it: the caller check is valid only in a zone
+  where that filter is installed, and must not be relied on anywhere else. The service also refuses
+  two elements, what Istio's default <code>APPEND_FORWARD</code> would produce from a forged client value.</li>
+<li><strong>Outbound, at the caller:</strong> a <code>DestinationRule</code> for the service's host with <code>ISTIO_MUTUAL</code> and
+  <code>subjectAltNames: [spiffe://&lt;trust domain&gt;/ns/&lt;namespace&gt;/sa/verification-service]</code>, so the token
+  store's proxy refuses any server certificate but this service's.</li>
+<li><strong>Identity matrix:</strong> the service runs in the management plane as ServiceAccount
+  <code>verification-service</code> with the label <code>app.kubernetes.io/name: verification-service</code>, the
+  destination of the existing <code>backend-to-verification-service</code> lane. The token store, also in the
+  management plane, is a same-plane caller; its pair goes into the umbrella's <code>intraPlanePairs</code> on
+  the integrated base:</li>
+</ul>
+<p><code>yaml
+  - name: token-store-to-verification-service
+    from: { plane: management, podSelector: { app.kubernetes.io/name: ztd-token-store }, serviceAccount: ztd-token-store }
+    to: { plane: management, podSelector: { app.kubernetes.io/name: verification-service }, ports: [{ port: 8080, protocol: TCP }] }</code></p>
+<p>Egress the service needs: PostgreSQL and OpenBao in its namespace, the TCR (management plane),
+  and the status-list hosts named by <code>--status-prefixes</code>, which are outside the zone and need a
+  declared egress rule per host.</p>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p><code>verification-service serve</code> takes every flag also as <code>VERIFICATION_SERVICE_&lt;NAME&gt;</code>; the chart sets
+them from its values (<code>deployment/helm/verification-service/values.yaml</code>). Required: <code>--public-url</code>,
+<code>--database-url</code>, <code>--openbao-url</code>, <code>--openbao-token-file</code>, <code>--signing-key</code>, <code>--issuer</code>,
+<code>--callers</code>, <code>--issuer-keys-file</code>, <code>--accepted-vct</code>, <code>--status-prefixes</code>, and one trust source.
+The database role needs <code>CREATE</code> on its schema: the service creates its one table at start.</p>
+<h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Command</th>
+<th>Real</th>
+<th>Fixture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Handlers, refusals, single use under concurrency, callers</td>
+<td><code>go test ./services/verification-service/...</code> with <code>TOKEN_STORE_TEST_DATABASE_URL</code></td>
+<td>PostgreSQL</td>
+<td>issuer, holder and status list generated per test (<code>verificationtest.Provision</code>); pinned trust list; outcomes signed with a process key</td>
+</tr>
+<tr>
+<td>Trust sources</td>
+<td>same package</td>
+<td>json-gold, Ed25519, a VC signed by our TSPA image</td>
+<td>TCR, DID document, VC and list served by a TLS test server; refusal VCs signed by the tests</td>
+</tr>
+<tr>
+<td>End to end</td>
+<td><code>go test -run TestEndToEnd ./services/token-store/internal/renew/</code> with the database and <code>TRANSIT_TEST_*</code> variables; <code>VP_E2E_RECORD=&lt;file&gt;</code> keeps the transcript</td>
+<td>the service binary, PostgreSQL, OpenBao transit, the token store's acquisition and renewal worker, the connector binary, a protected resource with <code>internal/tokenverify</code></td>
+<td>per-run issuer and holder, pinned trust list, status list from a test server; the mesh: the hook's transport sets the forwarded identity</td>
+</tr>
+<tr>
+<td>Chart on kind</td>
+<td><code>scripts/verify-verification-service/verify.sh</code></td>
+<td>the image by digest, PostgreSQL and OpenBao in the cluster, readiness, <code>trust-set</code>, caller refusals, single use, PostgreSQL loss</td>
+<td>no mesh (Istio CRDs inert); the script sets the forwarded identity through the pod proxy</td>
+</tr>
+</tbody>
+</table>
+<p>The recorded run is in <a href="../evidences/verified-presentation/local-2026-11-21/">evidences/verified-presentation</a>.</p>
+<h2 id="not-yet-shown">Not yet shown<a class="headerlink" href="#not-yet-shown" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A run under a live mesh: the DestinationRule refusing a wrong server certificate and the
+  <code>STRICT</code> PeerAuthentication refusing plain text are Istio's, rendered and applied here but
+  exercised only on a cluster with istiod and SPIRE.</li>
+<li>A run against a live TCR and our TSPA on zone B: it needs our TSPA image deployed there, its
+  DID document served at <code>https://tspa.facis.cloud/.well-known/did.json</code>, and the trust list
+  re-published with it.</li>
+<li>Rotation of the outcome key: the service pins the version at start, so a rotation needs a
+  restart and the consumers' trust sets must carry the new key first.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../tsa-policy/" class="btn btn-neutral float-left" title="TSA policy evaluation"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../api-docs/" class="btn btn-neutral float-right" title="API documentation">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../tsa-policy/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../api-docs/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

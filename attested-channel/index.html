@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Attested channel control - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Attested channel control";
+        var mkdocs_page_input_path = "attested-channel.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Attested channel control</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#pinned-library">Pinned library</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#interface">Interface</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-a-returned-channel-guarantees-fail-closed">What a returned channel guarantees (fail closed)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#attestation-modes">Attestation modes</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#refusals">Refusals</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#peers-that-do-not-attest-which-sentinel">Peers that do not attest: which sentinel</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#lifetime">Lifetime</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#concurrency-and-timeouts">Concurrency and timeouts</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#errors-of-an-established-channel">Errors of an established channel</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#stability">Stability</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#what-is-frozen">What is frozen</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#what-is-not-frozen">What is not frozen</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#errors-that-are-not-atlserror">Errors that are not *atls.Error</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#change-policy">Change policy</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#peer-identity">Peer identity</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#liveness-is-the-callers">Liveness is the caller's</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#handshake-queue">Handshake queue</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#attester-selection-and-builds">Attester selection and builds</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#session-loss-what-each-end-observes">Session loss: what each end observes</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#what-v1-decided-for-each-error-surface">What v1 decided for each error surface</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#known-cmc-v0915-limitations">Known CMC v0.9.15 limitations</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Attested channel control</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/attested-channel.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="attested-channel-control">Attested channel control<a class="headerlink" href="#attested-channel-control" title="Permanent link">&para;</a></h1>
+<p>The zones talk to each other only over an attested TLS 1.3 channel (ZT-28 to ZT-35), mutually
+attested unless both ends choose a one-sided <a href="#attestation-modes">attestation mode</a>. The
+Go package <code>internal/atls</code> is the one place that establishes such a channel. It wraps the
+Fraunhofer AISEC CMC attested-TLS library and exposes only the demonstrator's own types.</p>
+<div class="admonition note">
+<p class="admonition-title">v1 — frozen at <code>876f9d3</code>, 2026-10-05</p>
+<p>This page is the contract of interface <strong>IF-07 Attested channel control</strong> in the
+<a href="../api-docs/">interface registry</a>: the Go interface of <code>internal/atls</code>, frozen at <strong>v1</strong> at
+commit <code>876f9d3</code> on 2026-10-05. The exported identifiers and their signatures are listed in
+<code>internal/atls/api_v1.txt</code>, and a test fails when the package differs from that listing.
+<a href="#stability">Stability</a> states what is frozen and how the interface may change. The freeze
+is ours; the partner sign-off under the interface-freeze process is pending.</p>
+</div>
+<h2 id="pinned-library">Pinned library<a class="headerlink" href="#pinned-library" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Library</td>
+<td><code>github.com/Fraunhofer-AISEC/cmc</code>, <strong>v0.9.15</strong> (commit <code>6754d3c</code>), unmodified upstream, no <code>replace</code></td>
+</tr>
+<tr>
+<td>Only importer</td>
+<td><code>internal/atls</code> and its sub-packages. A <code>depguard</code> rule in CI fails the build for any other importer (<a href="../ci-cd/">CI/CD</a>)</td>
+</tr>
+<tr>
+<td>Attester</td>
+<td>one <code>cmcd</code> per zone, reached over gRPC at <code>Config.CmcdAddr</code></td>
+</tr>
+<tr>
+<td>Test-only attester</td>
+<td>the in-process CMC (<code>libapi</code>), reachable only from <code>internal/atls/atlstest</code></td>
+</tr>
+<tr>
+<td>Handshake messages</td>
+<td>JSON; attestation reports as the <code>cmcd</code> produces them (CBOR over gRPC)</td>
+</tr>
+<tr>
+<td>Channel binding</td>
+<td>RFC 9266 TLS exporter, label <code>EXPORTER-Channel-Binding</code>, 32 bytes. Report nonce = <code>sha256(exporter ‖ prover's TLS leaf certificate)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="interface">Interface<a class="headerlink" href="#interface" title="Permanent link">&para;</a></h2>
+<pre><code class="language-go">package atls
+
+type Config struct {
+    TLS                     *tls.Config    // exactly one static certificate + zone trust anchors
+    CmcdAddr                string         // this zone's cmcd, host:port (gRPC)
+    Policies                []byte         // optional attestation policies for the verifier
+    ExpectedPeerIdentity    string         // URI SAN if it contains &quot;://&quot;, DNS SAN otherwise
+    HandshakeTimeout        time.Duration  // default 10 s
+    ChannelLifetime         time.Duration  // default 15 min
+    MaxConcurrentHandshakes int            // default 8
+    Mode                    Mode           // default ModeMutual; both ends must agree
+    PeerVerifier            PeerVerifier   // optional veto after attestation
+}
+
+type Mode int // ZT-29: which ends present an attestation report
+const (
+    ModeMutual Mode = iota // both ends (the zero value)
+    ModeServer             // only the server (Listener end); the client verifies it
+    ModeClient             // only the client (Dial end); the server verifies it
+)
+func (m Mode) String() string // &quot;mutual&quot;, &quot;server-side&quot;, &quot;client-side&quot;
+
+const (
+    DefaultHandshakeTimeout        = 10 * time.Second
+    DefaultChannelLifetime         = 15 * time.Minute
+    DefaultMaxConcurrentHandshakes = 8
+)
+
+func Dial(ctx context.Context, addr string, cfg Config) (*Conn, error)
+func Listen(addr string, cfg Config) (*Listener, error)
+
+func (l *Listener) Accept(ctx context.Context) (*Conn, error) // refusals come back as errors; call again
+func (l *Listener) Addr() net.Addr
+func (l *Listener) Close() error
+
+type Conn struct{ net.Conn /* … */ }
+func (c *Conn) Binding() []byte                    // RFC 9266 exporter, same on both ends
+func (c *Conn) Peer() PeerAttestation
+func (c *Conn) ConnectionState() tls.ConnectionState
+func (c *Conn) Read(b []byte) (int, error)         // io.EOF and timeouts as they are; else ErrChannelLost
+func (c *Conn) Write(b []byte) (int, error)        // timeouts as they are; else ErrChannelLost
+
+type PeerAttestation struct {
+    Verdict          Verdict        // VerdictSuccess, or VerdictNotAttested (see Attestation modes)
+    PeerID           string         // hex SHA-256 of the peer's TLS leaf certificate
+    Identity         string         // the identity the peer's certificate matched
+    Measurements     []Measurement  // verified measurements of the peer's evidence
+    AttestedAt       time.Time      // when this end received the verification result
+    EvidenceNotAfter time.Time      // validity end of the peer's evidence (zero if none stated)
+    ValidUntil       time.Time      // min(AttestedAt + ChannelLifetime, EvidenceNotAfter); not attested: handshake end + ChannelLifetime
+}
+
+type Verdict string
+const VerdictSuccess Verdict = &quot;success&quot;
+const VerdictNotAttested Verdict = &quot;not_attested&quot; // this end's Mode does not attest the peer
+
+type Measurement struct {
+    Evidence string  // evidence type the measurement belongs to
+    Name     string  // measured component, when the evidence names it
+    Index    int     // register or position
+    Digest   string  // hex
+    HashAlg  string  // when the evidence states it
+}
+
+type PeerVerifier interface {
+    VerifyPeer(ctx context.Context, peer PeerAttestation) error
+}
+type PeerVerifierFunc func(ctx context.Context, peer PeerAttestation) error // adapts a function
+
+type Error struct {
+    Kind   error     // the sentinel the error matches
+    Reason string    // the cause in words
+    Err    error     // the underlying cause, if any
+    Peer   net.Addr  // transport address of the peer; nil when no connection existed
+}
+func (e *Error) Error() string
+func (e *Error) Unwrap() []error
+
+var (
+    // Refusals: no channel was returned.
+    ErrNotAttested, ErrBindingMismatch, ErrEvidenceExpired, ErrIdentityMismatch,
+    ErrPlainTLS, ErrPeerAborted, ErrAttestModeMismatch, ErrAttesterUnavailable,
+    ErrHandshakeTimeout, ErrPeerRejected, ErrPeerUnreachable, ErrConfig error
+    // An established channel failed.
+    ErrChannelLost error
+)
+</code></pre>
+<p>The block above is for reading. The listing that the build checks is <code>internal/atls/api_v1.txt</code>.</p>
+<p><code>*atls.Error</code> carries every refusal and every lost channel: <code>Kind</code> (the sentinel), <code>Reason</code>
+(words), <code>Err</code> (the cause) and <code>Peer</code> (the transport address of the peer). Match with
+<code>errors.Is(err, atls.ErrX)</code>.</p>
+<p><code>Peer</code> is set on every refusal <code>Accept</code> returns, so a listener can attribute a refusal, and on a
+lost channel. A refusal from <code>Dial</code> carries it once a connection existed — in practice when the
+verdict rules or the <code>PeerVerifier</code> refuse the peer; CMC keeps the connection of a handshake it
+fails to itself. It is nil when no connection existed: a configuration error from <code>Dial</code> or
+<code>Listen</code>, an unreachable peer, a <code>Dial</code> that timed out. It is an address, not an identity, and it
+is not part of the error text.</p>
+<p><code>Peer().Identity</code> is the identity the peer's certificate matched, which is the configured
+<code>ExpectedPeerIdentity</code>. A <code>PeerVerifier</code> reads the peer's identity from it without access to the
+caller's configuration.</p>
+<h2 id="what-a-returned-channel-guarantees-fail-closed">What a returned channel guarantees (fail closed)<a class="headerlink" href="#what-a-returned-channel-guarantees-fail-closed" title="Permanent link">&para;</a></h2>
+<p><code>Dial</code> and <code>Accept</code> return a connection only when <strong>all</strong> of the following hold. Any other outcome
+closes the connection and returns a refusal.</p>
+<ol>
+<li><strong>TLS 1.3 with mutual certificate authentication.</strong> This holds whatever the caller's <code>tls.Config</code>
+   allows: the wrapper forces TLS 1.3 as the minimum and requires a client certificate. Key exchange
+   is limited to NIST curves, with hybrid ML-KEM preferred. Session resumption is off, so every
+   channel is attested afresh.</li>
+<li><strong>The peer's certificate is trusted and names the expected peer.</strong> Its chain ends at the zone
+   trust anchors, it carries <code>ExpectedPeerIdentity</code>, and its key is ECDSA P-256/P-384 or RSA with
+   at least 4096 bits (ZT-50). The peer is identified by <code>ExpectedPeerIdentity</code>, not by the host
+   name it was dialled at.</li>
+<li><strong>CMC completed the attestation exchange of the configured mode without error.</strong> The mode is
+   <code>Mode</code>, mutual unless set; a peer that asks for another mode is refused. A failure to produce
+   this end's own report is not among the errors CMC returns here when the peer claims success
+   (N11, under <a href="#known-cmc-v0915-limitations">Known CMC v0.9.15 limitations</a>); it costs the peer its
+   assurance about this end, not this end's checks of the peer.</li>
+<li><strong>On an end that attests its peer, exactly one attestation result exists for this connection,
+   and its verdict is <code>success</code>.</strong> A <code>warn</code> verdict is a refusal. A missing result means not
+   attested. The result must belong to the certificate of this connection's peer. On an end whose
+   mode does not attest its peer (the server in <code>ModeServer</code>, the client in <code>ModeClient</code>) no result
+   may exist, and the connection's peer carries <code>VerdictNotAttested</code>: it is identified by its
+   certificate (points 1 and 2) and nothing else. Points 5 and 6 apply only where the peer is
+   attested.</li>
+<li><strong>The peer's evidence is still valid</strong> at the moment the connection is returned.</li>
+<li><strong>The <code>PeerVerifier</code>, if configured, accepted the peer.</strong> Without a verifier, the decision rests
+   on points 1 to 5.</li>
+</ol>
+<p>A returned connection has no read or write deadline left over from the handshake.</p>
+<h2 id="attestation-modes">Attestation modes<a class="headerlink" href="#attestation-modes" title="Permanent link">&para;</a></h2>
+<p>ZT-29 lets the attestation request state one of three modes. Both ends set the same <code>Mode</code>; CMC
+sends it in its attestation request (<code>"attest"</code>: 0 mutual, 1 client-side, 2 server-side) and each
+end refuses a request of another mode with <code>ErrAttestModeMismatch</code>.</p>
+<table>
+<thead>
+<tr>
+<th><code>Mode</code></th>
+<th>Reports presented</th>
+<th>Server's view of the client</th>
+<th>Client's view of the server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ModeMutual</code> (default)</td>
+<td>both</td>
+<td><code>VerdictSuccess</code></td>
+<td><code>VerdictSuccess</code></td>
+</tr>
+<tr>
+<td><code>ModeServer</code></td>
+<td>the server's</td>
+<td><code>VerdictNotAttested</code></td>
+<td><code>VerdictSuccess</code></td>
+</tr>
+<tr>
+<td><code>ModeClient</code></td>
+<td>the client's</td>
+<td><code>VerdictSuccess</code></td>
+<td><code>VerdictNotAttested</code></td>
+</tr>
+</tbody>
+</table>
+<p>TLS 1.3 with mutual certificate authentication, the identity check and the channel binding hold in
+every mode: a report that is verified is bound to the session and to its prover's certificate as
+in mutual mode (a report the mode does not ask for is not verified, N10), and the response of an end that presents none carries an empty
+report. A <code>PeerVerifier</code> is refused (<code>ErrConfig</code>) on an end that does not attest its peer, since
+there is nothing attested for it to judge. <code>ValidUntil</code> of a peer that is not attested is the
+moment its handshake finished plus the channel lifetime.</p>
+<p>The size rule of ZT-29 and ZT-30 (what a message carries besides the report is smaller than the
+report) is checked for each end: its request against the peer's report that answers it, and its
+response, without its report, against that report. Where the mode asks for no such report, fixed
+bounds apply instead: 128 bytes for a request no report answers, 64 bytes for a response that
+presents none. Such a response carries the version and nothing else; this is the empty report
+ZT-30 allows where none was requested. Handshakes with a populated report cache, whose requests carry cache keys and
+whose reports are shorter, are not covered by these tests.</p>
+<p>Two CMC v0.9.15 behaviours of the one-sided modes cannot be enforced by the wrapper, because CMC
+reads and writes the attestation messages itself on the TLS connection: a report the mode does not
+ask for is ignored rather than refused (N10), and an end whose own report cannot be produced is
+still accepted by a peer that claims success (N11). Both are listed under
+<a href="#known-cmc-v0915-limitations">Known CMC v0.9.15 limitations</a> and pinned by
+<code>TestOneSidedModeLimitations</code>.</p>
+<p><code>TestHandshakeInEachMode</code> completes a handshake in each mode through the zones' <code>cmcd</code> and checks
+which <code>cmcd</code> generated and which verified a report; <code>TestModeOnTheWire</code> reads the request and the
+response on the wire in each mode from a real listener and <code>TestClientModeOnTheWire</code> from a real
+dialer (JSON, the mode stated, a report exactly where the mode asks for one, and everything besides
+the report smaller than it); <code>TestModesMustMatch</code> refuses each of the six
+ordered pairs of different modes at both ends; <code>TestUnattestedRefusesAnyResult</code> refuses an
+attestation result on an end that does not attest its peer.</p>
+<h2 id="refusals">Refusals<a class="headerlink" href="#refusals" title="Permanent link">&para;</a></h2>
+<p>Each refusal matches exactly one sentinel and states its reason in words. <code>Decided from</code> tells how
+the wrapper reaches the decision today; it is not part of the freeze.</p>
+<table>
+<thead>
+<tr>
+<th>Sentinel</th>
+<th>Meaning</th>
+<th>Decided from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ErrNotAttested</code></td>
+<td>The peer's attestation did not verify as <code>success</code>: failed verification, <code>warn</code>, no result, a result for another peer, or the peer reported that it could not verify this end</td>
+<td>wrapper verdict rules; CMC result; CMC error text</td>
+</tr>
+<tr>
+<td><code>ErrBindingMismatch</code></td>
+<td>The peer's report is not bound to this TLS session (for example relayed from another session)</td>
+<td>CMC result: freshness check failed (error code <code>Freshness</code>)</td>
+</tr>
+<tr>
+<td><code>ErrEvidenceExpired</code></td>
+<td>The peer's evidence is past its validity</td>
+<td>CMC result: metadata validity check <code>Expired</code>; wrapper check at return time and before <code>Accept</code> delivers</td>
+</tr>
+<tr>
+<td><code>ErrIdentityMismatch</code></td>
+<td>The peer's certificate is untrusted, lacks the expected identity or uses a key outside the crypto baseline; or the peer refused this end's certificate</td>
+<td>wrapper TLS verification; TLS alert text</td>
+</tr>
+<tr>
+<td><code>ErrPlainTLS</code></td>
+<td>The peer does not speak attested TLS 1.3: no TLS at all, TLS 1.2 or older, or a malformed first attestation message</td>
+<td>TLS error text; CMC error text</td>
+</tr>
+<tr>
+<td><code>ErrPeerAborted</code></td>
+<td>The peer completed TLS 1.3 with a valid zone certificate and left before the attestation exchange completed. Typically its attester is down. A TLS 1.3 client that holds a zone certificate and never speaks attestation looks the same</td>
+<td>CMC error text of the final handshake exchange, with no attestation result on this end</td>
+</tr>
+<tr>
+<td><code>ErrAttestModeMismatch</code></td>
+<td>The peer requested an attestation mode other than this end's <code>Mode</code> (mutual unless set)</td>
+<td>CMC error text</td>
+</tr>
+<tr>
+<td><code>ErrAttesterUnavailable</code></td>
+<td>This zone's <code>cmcd</code> could not be reached or failed</td>
+<td>CMC error text (gRPC / in-process backend)</td>
+</tr>
+<tr>
+<td><code>ErrHandshakeTimeout</code></td>
+<td>The handshake did not end within the caller's deadline or <code>HandshakeTimeout</code>, or, for <code>Dial</code>, no handshake slot became free in time</td>
+<td>wrapper deadline; <code>i/o timeout</code> from CMC; a channel lifetime that ended before <code>Accept</code> took the connection</td>
+</tr>
+<tr>
+<td><code>ErrPeerRejected</code></td>
+<td>The <code>PeerVerifier</code> refused the attested peer. Its error is wrapped and stays inspectable</td>
+<td>wrapper</td>
+</tr>
+<tr>
+<td><code>ErrPeerUnreachable</code></td>
+<td>No TCP connection to the peer. This is a transport failure, not a refusal</td>
+<td>dial error text</td>
+</tr>
+<tr>
+<td><code>ErrConfig</code></td>
+<td>Invalid configuration; no connection was attempted</td>
+<td>wrapper validation</td>
+</tr>
+</tbody>
+</table>
+<p>One sentinel is not a refusal. It reports the loss of a channel that was established:</p>
+<table>
+<thead>
+<tr>
+<th>Sentinel</th>
+<th>Meaning</th>
+<th>Decided from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ErrChannelLost</code></td>
+<td>A <code>Read</code> or <code>Write</code> on an established channel failed with an error other than <code>io.EOF</code> or a timeout: a connection reset, a broken pipe, a TLS alert, or use of a channel this end closed. The error wraps the cause, so <code>errors.Is</code> against the transport error still holds</td>
+<td>the error of the TLS connection</td>
+</tr>
+</tbody>
+</table>
+<p>A peer that closes the channel, and a peer whose process is killed, both surface as <code>io.EOF</code>,
+not as <code>ErrChannelLost</code>: see <a href="#errors-of-an-established-channel">Errors of an established channel</a>.</p>
+<h3 id="peers-that-do-not-attest-which-sentinel">Peers that do not attest: which sentinel<a class="headerlink" href="#peers-that-do-not-attest-which-sentinel" title="Permanent link">&para;</a></h3>
+<p>The negative scenarios of the attested channel map to the sentinels as follows, seen from the
+listener:</p>
+<table>
+<thead>
+<tr>
+<th>The client</th>
+<th>Refused with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>speaks TLS 1.2 or older, or no TLS</td>
+<td><code>ErrPlainTLS</code></td>
+</tr>
+<tr>
+<td>speaks TLS 1.3 without a zone certificate, or with one that is untrusted or names another identity</td>
+<td><code>ErrIdentityMismatch</code></td>
+</tr>
+<tr>
+<td>speaks TLS 1.3 with a valid zone certificate and does not complete the attestation exchange</td>
+<td><code>ErrPeerAborted</code></td>
+</tr>
+<tr>
+<td>speaks TLS 1.3 with a valid zone certificate and sends a malformed first attestation message</td>
+<td><code>ErrPlainTLS</code></td>
+</tr>
+<tr>
+<td>completes the exchange with a report that does not verify</td>
+<td><code>ErrNotAttested</code>, <code>ErrBindingMismatch</code> or <code>ErrEvidenceExpired</code></td>
+</tr>
+</tbody>
+</table>
+<p>The classifier checks its sources in this order: the wrapper's own deadline, its identity check,
+the typed error codes of this connection's attestation result, then the text of CMC's error. CMC
+reports errors as plain text. Every text pattern the classifier relies on is pinned by a test
+against the CMC v0.9.15 source. An upgrade that rewords an error therefore fails the build instead
+of silently changing a refusal. Text that CMC relays from the peer never counts as a local
+attester, TLS or timeout failure. No CMC error type leaves the wrapper; CMC causes are reduced to
+their text.</p>
+<h2 id="lifetime">Lifetime<a class="headerlink" href="#lifetime" title="Permanent link">&para;</a></h2>
+<p><code>ValidUntil</code> is the earlier of <code>AttestedAt + ChannelLifetime</code> and the validity end of the peer's
+evidence. For a peer this end does not attest (<code>VerdictNotAttested</code>) it is the moment its handshake
+finished plus <code>ChannelLifetime</code>. TLS 1.3 does not renegotiate, so evidence never refreshes on a live channel. The owner of
+the channel must re-establish it before <code>ValidUntil</code>. The default lifetime of 15 minutes matches
+the channel rotation.</p>
+<p><code>Accept</code> never delivers a connection whose <code>ValidUntil</code> has passed. A handshaken connection that no
+<code>Accept</code> call takes by its <code>ValidUntil</code> is closed by the listener, and the next <code>Accept</code> reports a
+refusal attributed to that peer: <code>ErrEvidenceExpired</code> when the evidence validity end set
+<code>ValidUntil</code>, <code>ErrHandshakeTimeout</code> when the channel lifetime did. <code>Accept</code> checks <code>ValidUntil</code>
+again when it takes a connection. A channel that <code>Dial</code> or <code>Accept</code> has returned is still not
+closed at <code>ValidUntil</code>; that stays with its owner.</p>
+<p>The evidence validity end is the earliest of:</p>
+<ul>
+<li>the <code>Validity.NotAfter</code> of the peer's signed metadata (image description, manifests, company
+  description);</li>
+<li>the certificates that signed that metadata;</li>
+<li>certificates that signed the evidence itself.</li>
+</ul>
+<p>sw-driver evidence is signed with a bare key and has no certificate.</p>
+<h2 id="concurrency-and-timeouts">Concurrency and timeouts<a class="headerlink" href="#concurrency-and-timeouts" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A listener handshakes each incoming connection in its own goroutine, so one slow peer does not
+  delay the others.</li>
+<li>At most <code>MaxConcurrentHandshakes</code> handshakes run at once per listener, and at most that many
+  across all <code>Dial</code> calls of the process.</li>
+<li>The handshake slot and the handshake deadline cover the whole handshake: TLS, the attestation
+  exchange, the verdict rules, the <code>PeerVerifier</code> and the channel binding. A <code>PeerVerifier</code> therefore
+  never runs more often at once than the cap allows. When the deadline passes while it runs, the
+  connection is closed at once and the handshake is refused with <code>ErrHandshakeTimeout</code>, also when
+  the verifier ignores its context and accepts the peer later. On the listener the slot stays
+  taken until the verifier returns.</li>
+<li>A listener takes a handshake slot before it accepts a TCP connection. While every slot is busy it
+  stops accepting, and further connections wait in the operating system's backlog: the process
+  holds no goroutine, descriptor or timer for them, so the cap bounds what incoming connections
+  cost the listener. A connection's <code>HandshakeTimeout</code> starts when the listener accepts it, not
+  while it waits in the backlog. A connection keeps its slot until <code>Accept</code> takes it or the
+  listener closes it, at the latest at its <code>ValidUntil</code>, so a caller that stops calling <code>Accept</code>
+  also stops the listener accepting.</li>
+<li>A <code>Dial</code> call waits for a slot up to its deadline and is then refused with
+  <code>ErrHandshakeTimeout</code>; the listener never refuses for want of a slot.</li>
+<li><code>Dial</code> returns within the context deadline or <code>HandshakeTimeout</code>, whichever is sooner, peer
+  verification included. If CMC is still blocked in the peer exchange at that point, the
+  connection it returns later is closed; a connection whose <code>PeerVerifier</code> is still running is
+  closed at the deadline. The goroutine keeps its handshake slot until CMC and the verifier have
+  returned, so stalled peers and slow verifiers cannot exceed the cap.</li>
+<li>The listener closes a connection whose handshake outlives <code>HandshakeTimeout</code>.</li>
+</ul>
+<h2 id="errors-of-an-established-channel">Errors of an established channel<a class="headerlink" href="#errors-of-an-established-channel" title="Permanent link">&para;</a></h2>
+<p>After <code>Dial</code> or <code>Accept</code> has returned a channel, <code>Read</code> and <code>Write</code> behave as follows.</p>
+<table>
+<thead>
+<tr>
+<th>What <code>Read</code> or <code>Write</code> returns</th>
+<th>When</th>
+<th>Form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>io.EOF</code></td>
+<td>The peer closed the channel, or its process died and its kernel closed the connection</td>
+<td>as the connection returns it, not wrapped: <code>err == io.EOF</code> holds</td>
+</tr>
+<tr>
+<td>a timeout error</td>
+<td>A deadline the caller set has expired</td>
+<td>as the connection returns it, not wrapped: it is a <code>net.Error</code> with <code>Timeout() == true</code> and matches <code>os.ErrDeadlineExceeded</code></td>
+</tr>
+<tr>
+<td><code>ErrChannelLost</code></td>
+<td>Any other error: connection reset, broken pipe, TLS alert sent or received, use of a channel this end closed</td>
+<td>an <code>*atls.Error</code> that wraps the cause; <code>errors.Is(err, syscall.ECONNRESET)</code>, <code>errors.Is(err, net.ErrClosed)</code> and the like still hold</td>
+</tr>
+</tbody>
+</table>
+<p>Standard-library consumers therefore keep working: <code>io.Copy</code>, <code>io.ReadAll</code> and <code>bufio</code> end on the
+raw <code>io.EOF</code>, and a heartbeat built on read deadlines sees the raw timeout.</p>
+<p>Limits, stated plainly:</p>
+<ul>
+<li><strong><code>ErrChannelLost</code> does not cover the common crash.</strong> A peer killed with <code>SIGKILL</code> surfaces as
+  <code>io.EOF</code>, exactly as an orderly close does: Go reports an end of stream at a record boundary as
+  <code>io.EOF</code> whether or not the peer sent its closing alert. The sentinel covers resets, broken
+  pipes and TLS alerts. A crash and a close cannot be told apart by the error value.</li>
+<li><strong>A read deadline leaves the channel usable.</strong> After the timeout the caller can clear or move
+  the deadline and go on.</li>
+<li><strong>A write deadline that expires breaks the channel.</strong> <code>crypto/tls</code> leaves the session corrupt
+  after a write timed out; every later <code>Write</code> fails with the same timeout error. The channel must
+  be discarded and a new one opened.</li>
+</ul>
+<h2 id="stability">Stability<a class="headerlink" href="#stability" title="Permanent link">&para;</a></h2>
+<p>The interface is frozen at <strong>v1</strong> (commit <code>876f9d3</code>, 2026-10-05).</p>
+<h3 id="what-is-frozen">What is frozen<a class="headerlink" href="#what-is-frozen" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The exported surface.</strong> Every exported identifier of <code>internal/atls</code> and its signature:
+  functions, methods, types, struct fields, constants and sentinels, as listed in
+  <code>internal/atls/api_v1.txt</code>.</li>
+<li><strong>The sentinel set and the meaning of each sentinel</strong>, as the two tables under
+  <a href="#refusals">Refusals</a> state them, and the rule that a refusal matches exactly one sentinel.</li>
+<li><strong>The fail-closed guarantees</strong> of
+  <a href="#what-a-returned-channel-guarantees-fail-closed">What a returned channel guarantees</a>.</li>
+<li><strong>The defaults:</strong> handshake timeout 10 s, channel lifetime 15 min, 8 concurrent handshakes.</li>
+<li><strong>The errors of an established channel</strong>, as the section above states them.</li>
+</ul>
+<h3 id="what-is-not-frozen">What is not frozen<a class="headerlink" href="#what-is-not-frozen" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Error texts.</strong> The text of a sentinel, <code>Reason</code>, the text of the cause and the result of
+  <code>Error()</code> may change. Match with <code>errors.Is</code>, never on text.</li>
+<li><strong>Internals.</strong> Unexported identifiers, the classifier and its text patterns, the <code>Decided from</code>
+  column, and the test-only packages <code>internal/atls/atlstest</code> and <code>internal/atls/internal/...</code>.</li>
+<li><strong>The CMC version.</strong> The pin to v0.9.15 may move; the interface hides it. The limitations
+  listed under <a href="#known-cmc-v0915-limitations">Known CMC v0.9.15 limitations</a> describe that
+  version.</li>
+</ul>
+<h3 id="errors-that-are-not-atlserror">Errors that are not <code>*atls.Error</code><a class="headerlink" href="#errors-that-are-not-atlserror" title="Permanent link">&para;</a></h3>
+<p>Not every error this package returns is an <code>*atls.Error</code>:</p>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Error</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Listen</code></td>
+<td>the error of package <code>net</code>, wrapped</td>
+<td>the address could not be opened. An invalid <code>Config</code> is an <code>*atls.Error</code> matching <code>ErrConfig</code></td>
+</tr>
+<tr>
+<td><code>Accept</code></td>
+<td><code>ctx.Err()</code></td>
+<td>the caller's context ended before a channel or a refusal was ready</td>
+</tr>
+<tr>
+<td><code>Accept</code></td>
+<td><code>net.ErrClosed</code></td>
+<td>the listener was closed</td>
+</tr>
+<tr>
+<td><code>Read</code>, <code>Write</code></td>
+<td><code>io.EOF</code></td>
+<td>the peer closed the channel or died</td>
+</tr>
+<tr>
+<td><code>Read</code>, <code>Write</code></td>
+<td>a timeout error</td>
+<td>a deadline of the caller expired</td>
+</tr>
+</tbody>
+</table>
+<p>Everything else <code>Dial</code>, <code>Accept</code>, <code>Read</code> and <code>Write</code> return is an <code>*atls.Error</code> matching exactly
+one sentinel.</p>
+<h3 id="change-policy">Change policy<a class="headerlink" href="#change-policy" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A difference is detected by the build.</strong> <code>TestExportedAPIFrozen</code> regenerates the listing of
+  the exported API and fails when it differs from <code>internal/atls/api_v1.txt</code>, naming each line
+  that differs.</li>
+<li><strong>An additive change</strong> — a new function, method, field, sentinel or constant — updates the
+  listing and this document in the same change. It does not need agreement, and it does not
+  change the version: the interface stays v1.</li>
+<li><strong>A removal, a changed signature, a changed default or a changed meaning of a sentinel</strong> needs
+  agreement under the interface-freeze process before it is made, and is recorded here with the
+  commit and the date.</li>
+<li><strong>Recorded changes.</strong><ul>
+<li>2026-11-18, the attestation modes of ZT-29: <code>Mode</code>, <code>ModeMutual</code>, <code>ModeServer</code>, <code>ModeClient</code>,
+  <code>Mode.String</code>, <code>Config.Mode</code> and <code>VerdictNotAttested</code> are added. The default stays mutual,
+  and for a <code>Config</code> that does not set <code>Mode</code> nothing changes. With another mode, guarantee 3
+  refers to the configured mode, guarantees 4 to 6 hold only on the end that attests its peer,
+  <code>ErrAttestModeMismatch</code> refers to the configured mode rather than to mutual, and a
+  <code>PeerVerifier</code> on an end that does not attest its peer is a configuration error. These are
+  changes of meaning, agreed by the Project Leader on 2026-11-18 (commit <code>fcf5381</code>).</li>
+</ul>
+</li>
+<li><strong>The listing is never updated alone.</strong> A failing guard is resolved by deciding the change and
+  updating the listing together with this document, not by regenerating the listing to make the
+  test pass.</li>
+</ul>
+<h3 id="peer-identity">Peer identity<a class="headerlink" href="#peer-identity" title="Permanent link">&para;</a></h3>
+<p><code>ExpectedPeerIdentity</code> names the one peer a channel accepts. The rules:</p>
+<ul>
+<li><strong>Recommended form: a URI SAN <code>spiffe://&lt;zone trust domain&gt;/&lt;name&gt;</code></strong>, for example
+  <code>spiffe://zone-b.example/gateway</code>. A value that contains <code>://</code> is compared with the URI SANs of
+  the peer's leaf certificate.</li>
+<li><strong>A DNS SAN is accepted.</strong> A value without <code>://</code> is compared with the DNS SANs, ignoring case.</li>
+<li><strong>The match is exact.</strong> The whole value must equal one SAN. There are no wildcards: a
+  certificate for <code>*.zone-b.example</code> does not match <code>gateway.zone-b.example</code>.</li>
+<li><strong>IP SANs and the common name are never used.</strong> Neither is the host name the peer was dialled
+  at.</li>
+<li>One channel expects one identity. <code>Peer().Identity</code> reports it.</li>
+</ul>
+<h3 id="liveness-is-the-callers">Liveness is the caller's<a class="headerlink" href="#liveness-is-the-callers" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The wrapper sends no keep-alives and no heartbeats</strong> and sets no deadline on a returned
+  channel. A peer that is frozen, or unreachable behind a partition, is invisible until the
+  caller's own traffic shows it. The caller detects it with an application heartbeat and a read
+  deadline; the read timeout arrives unwrapped and leaves the channel usable.</li>
+<li><strong>A write deadline that expires makes the channel unusable</strong> (see above). A caller that bounds
+  its writes must discard the channel after a write timeout.</li>
+<li><strong>The wrapper does not close a returned channel at <code>ValidUntil</code>.</strong> It reports the time; the
+  owner of the channel re-establishes it before then and closes the old one. Only a connection
+  that no <code>Accept</code> call has taken yet is closed at its <code>ValidUntil</code> (see <a href="#lifetime">Lifetime</a>).</li>
+<li><strong>Losing this zone's <code>cmcd</code> is silent on open channels.</strong> The attester is needed only during a
+  handshake, so the loss shows at the next handshake as <code>ErrAttesterUnavailable</code>. <code>cmcd</code> v0.9.15
+  has no health endpoint, and this interface offers no attester check; a check is a possible
+  additive change.</li>
+</ul>
+<h3 id="handshake-queue">Handshake queue<a class="headerlink" href="#handshake-queue" title="Permanent link">&para;</a></h3>
+<p>Handshakes beyond <code>MaxConcurrentHandshakes</code> wait for a free slot.</p>
+<ul>
+<li><strong><code>Dial</code>:</strong> the wait and the handshake share one budget. A call that has waited and handshaken
+  for <code>HandshakeTimeout</code> in total, or until the caller's context ends if sooner, is refused with
+  <code>ErrHandshakeTimeout</code>. There is no separate queue timeout.</li>
+<li><strong>Listener:</strong> incoming connections wait in the operating system's backlog, which the listener
+  does not read while every slot is busy. Its length is the kernel's limit for the listening
+  socket, not a <code>Config</code> field. Connections that wait there are not refused by the wrapper. Their
+  handshake budget of <code>HandshakeTimeout</code> starts when the listener accepts them. A peer that fills
+  every slot with silent connections delays the others by at most one handshake timeout per
+  batch of slots.</li>
+</ul>
+<h2 id="attester-selection-and-builds">Attester selection and builds<a class="headerlink" href="#attester-selection-and-builds" title="Permanent link">&para;</a></h2>
+<p>Production code sets <code>CmcdAddr</code> and attests through the zone's <code>cmcd</code>. The in-process CMC cannot be
+selected from production code:</p>
+<ul>
+<li>the Config field that selects it is unexported;</li>
+<li>the hook that sets it lives in a package Go's internal-package rule restricts to
+  <code>internal/atls/...</code>;</li>
+<li><code>internal/atls/atlstest</code> panics outside a test binary, and <code>depguard</code> refuses it in non-test
+  files.</li>
+</ul>
+<p>CMC's default build links every TEE driver, and the SGX driver needs cgo. A binary built with
+<code>CGO_ENABLED=0</code> must use the build tags <code>nodefaults,grpc</code>. They keep only the gRPC attester and
+drop the in-process backend and the TEE drivers from the binary.</p>
+<h2 id="session-loss-what-each-end-observes">Session loss: what each end observes<a class="headerlink" href="#session-loss-what-each-end-observes" title="Permanent link">&para;</a></h2>
+<p>The session-loss proof (<code>scripts/atls-probe/prove-session-loss.sh</code>) runs two probe processes over this
+interface, each with the real <code>cmcd</code> of its zone, and takes one thing away at a time. Its findings
+are in
+<a href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">reconnect-findings.md</a>.
+The run recorded there is local (one machine, loopback); a run on the target cluster is pending.</p>
+<table>
+<thead>
+<tr>
+<th>What happens</th>
+<th>What the surviving end gets</th>
+<th>Refusal sentinel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The peer process is killed while the channel is open</td>
+<td>The next <code>Read</code> returns <code>io.EOF</code> within milliseconds</td>
+<td>none — <code>io.EOF</code>, unwrapped</td>
+</tr>
+<tr>
+<td>This zone's <code>cmcd</code> is killed while the channel is open</td>
+<td>Nothing. The channel keeps working; the attester is needed only during a handshake</td>
+<td>none</td>
+</tr>
+<tr>
+<td>A handshake while this zone's <code>cmcd</code> is down, or dies during the handshake</td>
+<td>The handshake is refused within milliseconds</td>
+<td><code>ErrAttesterUnavailable</code></td>
+</tr>
+<tr>
+<td>A handshake while the <em>peer's</em> <code>cmcd</code> is down, or dies during the handshake</td>
+<td>The handshake is refused: "the peer left without completing the attestation exchange"</td>
+<td><code>ErrPeerAborted</code></td>
+</tr>
+<tr>
+<td>The peer process is frozen (half-open channel)</td>
+<td>No error within 15 s. Writes keep succeeding, reads wait. Only the missing heartbeats of the application show it. After the peer runs again the channel continues</td>
+<td>none</td>
+</tr>
+<tr>
+<td>A new handshake towards a frozen peer</td>
+<td>The handshake is refused after <code>HandshakeTimeout</code></td>
+<td><code>ErrHandshakeTimeout</code></td>
+</tr>
+<tr>
+<td>A new handshake towards a peer that is down</td>
+<td>The handshake is refused at once</td>
+<td><code>ErrPeerUnreachable</code></td>
+</tr>
+</tbody>
+</table>
+<p>In every scenario a new channel could be opened as soon as the missing process was back.</p>
+<h3 id="what-v1-decided-for-each-error-surface">What v1 decided for each error surface<a class="headerlink" href="#what-v1-decided-for-each-error-surface" title="Permanent link">&para;</a></h3>
+<p>The session-loss proof showed five error surfaces the draft interface did not express. v1 settles
+each one:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Error surface</th>
+<th>Decision in v1</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The loss of an established channel had no sentinel: <code>Read</code> and <code>Write</code> returned the errors of <code>crypto/tls</code> and <code>net</code> as they were</td>
+<td><strong>Sentinel added, in part.</strong> <code>ErrChannelLost</code> wraps every <code>Read</code> and <code>Write</code> error except <code>io.EOF</code> and timeouts. A killed peer still surfaces as <code>io.EOF</code>, like an orderly close; the two cannot be told apart</td>
+<td><a href="#errors-of-an-established-channel">Errors of an established channel</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>A half-open channel is not detected: a frozen peer raises no error, and TCP keep-alive does not show it because the kernel of a frozen process still acknowledges</td>
+<td><strong>Left to the caller.</strong> The wrapper sends no heartbeat and sets no deadline. The caller runs an application heartbeat with a read deadline. A network partition, where the peer's kernel is unreachable too, was not part of the run</td>
+<td><a href="#liveness-is-the-callers">Liveness is the caller's</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>A peer whose attester is unavailable was reported as <code>ErrPlainTLS</code>, which reads as "this peer does not speak attested TLS"</td>
+<td><strong>Sentinel added.</strong> <code>ErrPeerAborted</code> names a peer that completed TLS 1.3 with a valid zone certificate and left before the attestation exchange completed. CMC hides the peer's cause (limitation N7), so a peer with a zone certificate that never attests gets the same sentinel. The end whose own <code>cmcd</code> is down still gets <code>ErrAttesterUnavailable</code></td>
+<td><a href="#refusals">Refusals</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Losing the local <code>cmcd</code> is silent until the next handshake: with a rotation every 15 minutes it is first noticed when the rotation fails, while the old channel stays usable until its <code>ValidUntil</code></td>
+<td><strong>Documented only.</strong> Noticing it earlier is a health check on <code>cmcd</code>, which v0.9.15 does not offer and this interface does not add. An attester check is a possible additive change</td>
+<td><a href="#liveness-is-the-callers">Liveness is the caller's</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>A refusal returned by <code>Accept</code> did not identify the peer</td>
+<td><strong>Field added.</strong> <code>Error.Peer</code> carries the transport address of the refused connection on every refusal <code>Accept</code> returns</td>
+<td><a href="#interface">Interface</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-cmc-v0915-limitations">Known CMC v0.9.15 limitations<a class="headerlink" href="#known-cmc-v0915-limitations" title="Permanent link">&para;</a></h2>
+<p>The wrapper is built around the following behaviour of CMC v0.9.15. Findings marked <em>tested</em> are
+pinned by regression tests in <code>internal/atls</code>, which drive CMC directly. If CMC changes, those tests
+fail and the entry must be revisited.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Behaviour</th>
+<th>Effect without the wrapper</th>
+<th>Mitigation in the wrapper</th>
+<th>Residual</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The listener sets a 10 s read/write deadline for the handshake and never clears it (<em>tested</em>)</td>
+<td>Accepted connections fail their first read after 10 s</td>
+<td>Deadline cleared after a successful handshake</td>
+<td>none</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The client bounds only TCP connect and TLS; the attestation phase has no deadline (<em>tested</em>)</td>
+<td><code>Dial</code> blocks indefinitely against a silent server</td>
+<td><code>Dial</code> bounded by context and <code>HandshakeTimeout</code></td>
+<td>the abandoned goroutine and socket live until the peer or keep-alive ends them; bounded by the handshake cap</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Accept</code> runs TLS and attestation inline</td>
+<td>One slow client blocks all other accepts</td>
+<td>One goroutine per connection</td>
+<td>none</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The result callback fires inside verification, on failure too, and before <code>Accept</code>/<code>Dial</code> return; <code>warn</code> counts as success; some failure paths produce no callback (<em>tested</em>)</td>
+<td>Callers may trust a result of a failed handshake, or a <code>warn</code></td>
+<td>A result is trusted only after a handshake that returned without error; <code>warn</code> is a refusal; on an end that attests its peer a missing result is a refusal and exactly one callback is accepted, on an end that does not, any callback is a refusal</td>
+<td>none</td>
+</tr>
+<tr>
+<td>N1</td>
+<td>When the peer answers with an error, one goroutine per handshake blocks forever (<em>tested</em>)</td>
+<td>Goroutine growth under repeated failing handshakes</td>
+<td>None in the wrapper: the goroutine outlives the handshake, so the handshake cap does not bound it. Mutual TLS limits who can reach this phase to holders of a zone certificate</td>
+<td>leaked goroutines accumulate, one per such handshake; upstream fix needed</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>Resource-exhaustion class issue in the attestation message framing, triggerable by a peer</td>
+<td>Memory pressure from a single connection</td>
+<td>Mutual TLS gates the phase; the handshake cap bounds concurrency; pod memory limits</td>
+<td>not fixable in the wrapper (CMC requires the concrete TLS connection type). Details are withheld until coordinated disclosure with the contracting authority</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>Channel binding reads only <code>tls.Config.Certificates[0]</code></td>
+<td>A dynamic or second certificate breaks the binding</td>
+<td>Exactly one static certificate required; certificate callbacks refused (<code>ErrConfig</code>)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>The in-process backend re-initialises process-global TEE drivers on every call, without a lock; the sw driver also writes state per report (<em>tested</em>)</td>
+<td>Data races; with two zones in one process, a report can mix one zone's key and the other's signature, and its peer refuses it</td>
+<td>In-process backend is test-only. Test fixtures share one sw key across the zones of one PKI. Every test zone's stand-in <code>cmcd</code> attests with a private sw driver and serialises its own report generation, so it is isolated from the global driver and only the in-process backend shares it; concurrency tests use the gRPC path</td>
+<td>a <code>cmcd</code> serving concurrent sw-driver reports races internally. This concerns mock evidence only</td>
+</tr>
+<tr>
+<td>N5</td>
+<td>On the peer-error path, the response and the handshake-complete message are written concurrently, and their frames can interleave</td>
+<td>The peer may fail to parse and stall until its deadline</td>
+<td>Wrapper deadlines bound this side</td>
+<td>upstream fix needed</td>
+</tr>
+<tr>
+<td>N6</td>
+<td>Attestation messages carry no type. When one side fails before sending its request, the other side parses its handshake-complete message as the request</td>
+<td>The protocol desynchronises until CMC's 10 s deadline</td>
+<td><code>HandshakeTimeout</code> bounds the listener side</td>
+<td>none beyond the timeout</td>
+</tr>
+<tr>
+<td>N7</td>
+<td>CMC returns the real handshake error only when the handshake-complete exchange succeeds</td>
+<td>A peer that leaves early hides the cause (for example a peer whose attester is down, or a plain-TLS peer)</td>
+<td>Complete-stage failure without an attestation result on this side is reported as <code>ErrPeerAborted</code>; with a result, as <code>ErrNotAttested</code></td>
+<td>the precise cause is lost for peers that leave early</td>
+</tr>
+<tr>
+<td>N8</td>
+<td>The client does not close the TLS connection when attestation fails (code reading)</td>
+<td>Socket held until garbage collection</td>
+<td>none possible; the peer closes its end</td>
+<td>upstream fix needed</td>
+</tr>
+<tr>
+<td>N10</td>
+<td>In a one-sided mode, the end that does not verify parses a report it did not ask for and ignores it (<em>tested</em>)</td>
+<td>A peer can send a report, and its size, where the mode asks for none</td>
+<td>The report is never verified or reported; the peer stays <code>VerdictNotAttested</code></td>
+<td>not refusable in the wrapper, which does not see the messages</td>
+</tr>
+<tr>
+<td>N11</td>
+<td>When this end's own report cannot be produced, CMC writes the error only into the response to the peer and completes locally on the peer's success (<em>tested</em>); this holds in mutual mode too</td>
+<td>An honest peer refuses and the channel fails at both ends; a peer that claims success anyway gets a channel without this end's evidence</td>
+<td>Only the peer loses assurance, and only by its own choice; this end's guarantees about the peer are unchanged</td>
+<td>upstream fix needed for this end to refuse on its own failure</td>
+</tr>
+<tr>
+<td>N9</td>
+<td>A failed TLS dial dereferences the certificate's parsed leaf without a nil check (code reading)</td>
+<td>A certificate without a parsed leaf panics the dialing goroutine</td>
+<td>The wrapper always sets the parsed leaf</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>Findings 1 to 4 and N1 were first established by reading the code; the regression tests confirmed
+all five. N4 to N7 were found while testing the wrapper. N4 surfaced as an intermittent refusal of
+a gRPC handshake while another test drove the in-process backend; a regression test re-initialises
+CMC in a loop during a few hundred handshakes through a stand-in <code>cmcd</code> and refuses none.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../contracts/" class="btn btn-neutral float-left" title="Interface contracts"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../attestation-provisioning/" class="btn btn-neutral float-right" title="Attestation evidence provisioning">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../contracts/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../attestation-provisioning/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

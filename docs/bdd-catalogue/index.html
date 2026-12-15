@@ -133,11 +133,27 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
                 </li>
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
                 </li>
               </ul>
               <ul>
@@ -381,6 +397,10 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -403,6 +423,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
                   </li>
@@ -452,7 +474,7 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
   This page is built from the repository, not from a run: each cluster run publishes its own
   copy of the catalogue with the basis filled in.</li>
 </ul>
-<p>94 rows: 9 implemented, 85 pending.</p>
+<p>94 rows: 33 implemented, 61 pending.</p>
 <table>
 <thead>
 <tr>
@@ -468,7 +490,7 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 <td><a href="#zt-01">ZT-01</a></td>
 <td>Secure Service Mesh</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
@@ -503,14 +525,14 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 <td><a href="#zt-06">ZT-06</a></td>
 <td>Attribute/Credential Based Access Control</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-07">ZT-07</a></td>
 <td>API Dock</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
@@ -587,70 +609,70 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 <td><a href="#zt-18">ZT-18</a></td>
 <td>TRAIN Allow List</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-19">ZT-19</a></td>
 <td>Upstream / Downstream Proxy Functionality</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-20">ZT-20</a></td>
 <td>Guarding Functionality</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-21">ZT-21</a></td>
 <td>OAuth2 Server</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-22">ZT-22</a></td>
 <td>Token Storage</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-23">ZT-23</a></td>
 <td>Service Mesh Implementation</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-24">ZT-24</a></td>
 <td>SPIFFE/SPIRE Deployment</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-25">ZT-25</a></td>
 <td>Routing Policies</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-26">ZT-26</a></td>
 <td>Ingress and Egress</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-27">ZT-27</a></td>
 <td>Observability</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
@@ -860,42 +882,42 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 <td><a href="#zt-57">ZT-57</a></td>
 <td>SPIFFE/SPIRE Setup</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-58">ZT-58</a></td>
 <td>Service Mesh Setup</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-59">ZT-59</a></td>
 <td>Successful Identification</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-60">ZT-60</a></td>
 <td>Unsuccessful Identification</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-61">ZT-61</a></td>
 <td>Traffic routed via Service Mesh</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-62">ZT-62</a></td>
 <td>Limited Communication within Mesh</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
@@ -972,28 +994,28 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 <td><a href="#zt-73">ZT-73</a></td>
 <td>Authorized Upstreaming over the Zero Trust Connector</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-74">ZT-74</a></td>
 <td>Participant Backend Mock</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-75">ZT-75</a></td>
 <td>Protected Resource Mock</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
 <td><a href="#zt-76">ZT-76</a></td>
 <td>Credential Based Access</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
@@ -1063,7 +1085,7 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 <td><a href="#tdr-bdd-05">TDR-BDD-05</a></td>
 <td>Keycloak / policy / token integration</td>
 <td>G3</td>
-<td>pending</td>
+<td>implemented</td>
 <td>godog</td>
 </tr>
 <tr>
@@ -1156,11 +1178,11 @@ reported is described in <a href="../bdd/">BDD acceptance</a>.</p>
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -1416,11 +1438,11 @@ Then the demonstrator visibly presents connection and trust state, the decisions
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -1468,11 +1490,11 @@ Then the authorized request is permitted according to credential/policy evaluati
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2040,11 +2062,11 @@ Then the documented setup/usage can be reproduced step by step and the documenta
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2092,11 +2114,11 @@ Then the listed peer is admitted on the basis of the retrieved trust list AND th
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2144,11 +2166,11 @@ Then the request reaches the counter side over that protected channel with requi
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2196,11 +2218,11 @@ Then the authorized request passes the PEP/PDP policy chain AND the unauthorized
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2248,11 +2270,11 @@ Then it issues the appropriate DPoP-bound access tokens AND an invalid presentat
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2300,11 +2322,11 @@ Then the backend token and DPoP proof are validated and the correct counter-side
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2352,11 +2374,11 @@ Then the mesh is present in every cluster and service traffic is routed through 
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2404,11 +2426,11 @@ Then SPIRE is deployed in every cluster, all mesh services obtain SPIRE-backed i
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2456,11 +2478,11 @@ Then policy-related workloads communicate according to configured trust policy A
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -2508,11 +2530,11 @@ Then protected inter-cluster application traffic is routed through the ZT Connec
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4068,11 +4090,11 @@ Then all third-party actions are pinned to commit SHAs, the run holds only the m
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4120,11 +4142,11 @@ Then each relevant microservice has access to a SPIRE Agent on its node and can 
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4172,11 +4194,11 @@ Then service traffic is captured on each node and protected with workload-certif
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4224,11 +4246,11 @@ Then SPIRE attests the workload successfully and issues the expected identity, w
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4276,11 +4298,11 @@ Then no identity is issued and all service communication is denied.
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4328,11 +4350,11 @@ Then its service communication traverses the service-mesh data path and is subje
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4900,11 +4922,11 @@ Then the signed compliant pod may start AND the unsigned/non-compliant pod is de
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -4952,11 +4974,11 @@ Then the request is authorized, traverses the trusted channel and receives the p
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -5004,11 +5026,11 @@ Then the mock behaves as a participant backend using the trusted channel and pub
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -5056,11 +5078,11 @@ Then role-appropriate responses are returned and visualized AND unauthorized rol
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
@@ -5592,11 +5614,11 @@ Then the release is removed without manual intervention and the expected project
 </tr>
 <tr>
 <td>Automation status</td>
-<td>pending</td>
+<td>implemented, runs on a cluster</td>
 </tr>
 <tr>
 <td>Evidence basis</td>
-<td>none (pending)</td>
+<td>recorded per run</td>
 </tr>
 <tr>
 <td>Runner</td>
