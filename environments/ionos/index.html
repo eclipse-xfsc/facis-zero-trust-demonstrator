@@ -101,6 +101,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#teardown">Teardown</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#tls-13-on-the-public-ingress">TLS 1.3 on the public ingress</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#operations">Operations</a>
     </li>
     </ul>
@@ -208,6 +210,18 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
                 </li>
               </ul>
@@ -302,12 +316,14 @@ holds no demonstration workload: nothing that participates in a zone-to-zone cal
 failure in the pipeline cannot be mistaken for a failure in the demonstrator.</p>
 <div class="admonition note">
 <p class="admonition-title">Status</p>
-<p>The cluster was provided on 23 September 2026. What is installed today is ORCE, the BDD pool and
-nothing else; stages 1 to 5 below describe that state and were checked against the cluster,
+<p>The cluster was provided on 23 September 2026. Of what this guide installs, ORCE and the BDD
+pool are there today; stages 1 to 5 below describe them and were checked against the cluster,
 except where a stage says otherwise. The runner, registry access and visualization stages are
 planned and marked so. The ORCE chart and the pipeline deploy (stage 3 and
 <a href="#deploying-from-the-pipeline">Deploying from the pipeline</a>) are not applied yet: ORCE still runs
-from the former interim manifest, without an Ingress of its own.</p>
+from the former interim manifest, without an Ingress of its own.
+The cluster also serves a Keycloak and the demonstrator UI on two public
+hosts that this guide does not install (<a href="#tls-13-on-the-public-ingress">TLS 1.3 on the public ingress</a>).</p>
 </div>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <p>You need:</p>
@@ -565,6 +581,24 @@ kubectl delete -f deployment/orce-minimal/base.yaml --ignore-not-found
 </code></pre>
 <p><strong>Verify:</strong> <code>kubectl get namespaces | grep ztd-</code> prints nothing, and
 <code>kubectl get clusterrole,clusterrolebinding | grep ztd-</code> prints nothing.</p>
+<h2 id="tls-13-on-the-public-ingress">TLS 1.3 on the public ingress<a class="headerlink" href="#tls-13-on-the-public-ingress" title="Permanent link">&para;</a></h2>
+<p>The ORCE of stages 2 and 3 has no ingress. The cluster also serves two public hosts that those
+stages do not install: the Keycloak whose realm <code>deployment/helm/facis-ztd-keycloak</code> manages, and
+the demonstrator UI that realm names as its origin. Both come in through the ingress class
+<code>ztd-public</code>, a Traefik that this repository does not install. As its chart ships it, Traefik
+accepts TLS 1.2, and on 18 Nov 2026 both hosts did. One object in the controller's namespace sets
+TLS 1.3 as the minimum for every host it terminates through a router that names no TLSOption of
+its own:</p>
+<pre><code class="language-bash">kubectl -n &lt;traefik namespace&gt; apply -f deployment/ingress/traefik-tls-options.yaml
+</code></pre>
+<p>There must be no other TLSOption named <code>default</code> in a namespace the controller watches, and a
+router that names its own TLSOption keeps that one.</p>
+<p><strong>Verify:</strong> the public-ingress scenario against the cluster's hosts, which fails while either
+accepts a version older than TLS 1.3:</p>
+<pre><code class="language-bash">BDD_MODE=cluster BDD_TLS_ENDPOINTS=&lt;keycloak host&gt;:443,&lt;orce host&gt;:443 \
+  go test ./internal/bdd -count=1 -godog.tags=@tls-ingress
+</code></pre>
+<p>Not yet applied to this cluster.</p>
 <h2 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The pipeline is the record.</strong> Every image that reaches a cluster was built by the pipeline and

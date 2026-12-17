@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Cryptographic baseline - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Cryptographic baseline";
+        var mkdocs_page_input_path = "crypto-baseline.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Cryptographic baseline</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#accepted-mechanisms">Accepted mechanisms</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#register">Register</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#what-changes-on-an-existing-installation">What changes on an existing installation</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#not-covered-by-a-baseline-mechanism">Not covered by a baseline mechanism</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#not-set-in-this-repository">Not set in this repository</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Cryptographic baseline</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/crypto-baseline.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="cryptographic-baseline">Cryptographic baseline<a class="headerlink" href="#cryptographic-baseline" title="Permanent link">&para;</a></h1>
+<p>ZT-50 requires every algorithm and key length in the demonstrator to follow BSI TR-02102, and
+states the strengths it accepts: AES-256 or equivalent for symmetric encryption, RSA-4096 or ECC
+P-256/P-384 for asymmetric keys, SHA-256 or stronger for hashes, TLS as in TR-02102-2, and no
+MD5, SHA-1 or RSA below 2048 bits anywhere. The strengths are the requirement's own, which are
+stricter than the guideline for RSA (TR-02102-1 accepts 3000 bits).</p>
+<p>This page is the register of what the repository sets. <code>scripts/check-crypto-baseline.sh</code> reads it
+and fails when a row names a mechanism outside the list below, when the file a row names no longer
+holds the text the row quotes, or when one of the patterns it scans for (below) appears in the Go
+code or the deployment configuration. That is all it proves: it cannot tell that a row is missing,
+that a quoted setting is in effect, or what an upstream chart or image defaults to. It does not
+inspect a running zone. <code>scripts/verify-crypto-baseline/verify.sh</code> inspects some of the keys and
+certificates the configuration generates, and Annex row ZT-50 stays open until an inspection runs
+against a deployed zone.</p>
+<p>The scan fails on: an import of <code>crypto/md5</code>, <code>crypto/sha1</code>, <code>crypto/des</code>, <code>crypto/rc4</code>,
+<code>crypto/dsa</code> or <code>crypto/rsa</code> in the Go code outside its tests, except <code>crypto/rsa</code> in a file a
+register row names, where the row quotes the size that file enforces (tests are not scanned: they
+hold the short keys a refusal is tested with); a Sprig certificate helper
+that takes no key in a chart (it makes an RSA-2048 key); and, in the YAML, JSON and template files
+of the deployment configuration, <code>rsa-1024</code>, <code>rsa-2048</code> or <code>rsa-3072</code>, a <code>keySize</code>, <code>key_size</code> or
+<code>key_bits</code> followed on the same line by a number from 100 to 4095, <code>RSA-OAEP</code> (it hashes with
+SHA-1; <code>RSA-OAEP-256</code> does not), <code>RSA1_5</code> (PKCS #1 v1.5 encryption, which TR-02102-1 no longer
+recommends), and MD5 or SHA-1 by name. A comment that names one of these fails it too; a size
+written any other way, or on the line after its key, is not seen.</p>
+<h2 id="accepted-mechanisms">Accepted mechanisms<a class="headerlink" href="#accepted-mechanisms" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Accepted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>signature</td>
+<td><code>ECDSA P-256</code>, <code>ECDSA P-384</code>, <code>RSA-4096</code></td>
+</tr>
+<tr>
+<td>key transport</td>
+<td><code>RSA-4096</code></td>
+</tr>
+<tr>
+<td>encryption</td>
+<td><code>AES-256</code></td>
+</tr>
+<tr>
+<td>hash or MAC</td>
+<td><code>SHA-256</code>, <code>SHA-384</code>, <code>SHA-512</code>, <code>HMAC-SHA-256</code>, <code>HMAC-SHA-512</code>, <code>HMAC-SHA-512/256</code></td>
+</tr>
+<tr>
+<td>transport</td>
+<td><code>TLS 1.3</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="register">Register<a class="headerlink" href="#register" title="Permanent link">&para;</a></h2>
+<p>Each row is one place a key is generated or an algorithm is chosen. <code>Set in</code> is the file that
+decides it and <code>Setting</code> is the text in that file that does.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Purpose</th>
+<th>Use</th>
+<th>Mechanism</th>
+<th>Set in</th>
+<th>Setting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SPIRE server</td>
+<td>X.509 CA of the workload identities, JWT signing keys</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>deployment/helm/values/spire.yaml</code></td>
+<td><code>caKeyType: ec-p256</code></td>
+</tr>
+<tr>
+<td>Service mesh</td>
+<td>mutual TLS between workloads</td>
+<td>transport</td>
+<td><code>TLS 1.3</code></td>
+<td><code>deployment/helm/values/istiod.yaml</code></td>
+<td><code>minProtocolVersion: TLSV1_3</code></td>
+</tr>
+<tr>
+<td>Connector</td>
+<td>access tokens (JWS)</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>internal/jose/jose.go</code></td>
+<td><code>const AlgES256 = "ES256"</code></td>
+</tr>
+<tr>
+<td>Connector, Token store</td>
+<td>signing and DPoP keys held in OpenBao transit</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>internal/transit/http.go</code></td>
+<td><code>const keyType = "ecdsa-p256"</code></td>
+</tr>
+<tr>
+<td>Connector</td>
+<td>opaque access tokens and registration tokens (secret of 32 bytes or more; the hash is the OAuth2 library's)</td>
+<td>hash or MAC</td>
+<td><code>HMAC-SHA-512/256</code></td>
+<td><code>services/connector/serve.go</code></td>
+<td><code>const minSecret = 32</code></td>
+</tr>
+<tr>
+<td>Guard, Protected Resource</td>
+<td>token and DPoP proof verification</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>internal/tokenverify/keyset.go</code></td>
+<td><code>alg != jose.AlgES256</code></td>
+</tr>
+<tr>
+<td>Participant, Connector registrar</td>
+<td>DPoP proof key</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>internal/dpopproof/processkey.go</code></td>
+<td><code>ecdsa.GenerateKey(elliptic.P256(), rand.Reader)</code></td>
+</tr>
+<tr>
+<td>Admission provider</td>
+<td>cosign image signatures it accepts</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>internal/cosignverify/cosignverify.go</code></td>
+<td><code>key.Curve != elliptic.P256()</code></td>
+</tr>
+<tr>
+<td>Attested TLS (<code>internal/atls</code>)</td>
+<td>peer certificate keys it accepts (ECDSA P-256 or P-384, or RSA of 4096 bits or more)</td>
+<td>signature</td>
+<td><code>RSA-4096</code></td>
+<td><code>internal/atls/config.go</code></td>
+<td><code>const minRSABits = 4096</code></td>
+</tr>
+<tr>
+<td>did:web document (<code>cmd/didweb</code>)</td>
+<td>release signing keys it publishes as JWKs (RSA below 4096 bits refused)</td>
+<td>signature</td>
+<td><code>RSA-4096</code></td>
+<td><code>cmd/didweb/main.go</code></td>
+<td><code>const minRSABits = 4096</code></td>
+</tr>
+<tr>
+<td>Admission provider</td>
+<td>its CA and server certificate</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>deployment/helm/admission/templates/tls.yaml</code></td>
+<td><code>genSignedCertWithKey (index $dns 2) nil $dns (int .Values.tls.validityDays) $genCA (genPrivateKey "ecdsa")</code></td>
+</tr>
+<tr>
+<td>Public ingress (Traefik)</td>
+<td>the hosts the controller terminates through a router that names no TLSOption of its own, once the manifest is applied to the cluster as its only <code>default</code> TLSOption</td>
+<td>transport</td>
+<td><code>TLS 1.3</code></td>
+<td><code>deployment/ingress/traefik-tls-options.yaml</code></td>
+<td><code>minVersion: VersionTLS13</code></td>
+</tr>
+<tr>
+<td>Admission provider</td>
+<td>its HTTPS listener</td>
+<td>transport</td>
+<td><code>TLS 1.3</code></td>
+<td><code>services/admission-provider/provider.go</code></td>
+<td><code>MinVersion:   tls.VersionTLS13</code></td>
+</tr>
+<tr>
+<td>OpenBao</td>
+<td>transit key of the secrets baseline proof</td>
+<td>encryption</td>
+<td><code>AES-256</code></td>
+<td><code>deployment/helm/ztd-openbao/templates/_helpers.tpl</code></td>
+<td><code>{"type":"aes256-gcm96"}</code></td>
+</tr>
+<tr>
+<td>Keycloak, realm <code>facis-ztd</code></td>
+<td>token signatures (RS256)</td>
+<td>signature</td>
+<td><code>RSA-4096</code></td>
+<td><code>deployment/helm/facis-ztd-keycloak/files/realm.json</code></td>
+<td><code>"providerId": "rsa-generated", "subComponents": {}, "config": {"priority": ["100"], "keySize": ["4096"]</code></td>
+</tr>
+<tr>
+<td>Keycloak, realm <code>facis-ztd</code></td>
+<td>token encryption key transport (RSA-OAEP-256)</td>
+<td>key transport</td>
+<td><code>RSA-4096</code></td>
+<td><code>deployment/helm/facis-ztd-keycloak/files/realm.json</code></td>
+<td><code>"providerId": "rsa-enc-generated", "subComponents": {}, "config": {"priority": ["100"], "keySize": ["4096"], "algorithm": ["RSA-OAEP-256"]</code></td>
+</tr>
+<tr>
+<td>Keycloak, realm <code>facis-ztd</code></td>
+<td>symmetric key (32 bytes)</td>
+<td>encryption</td>
+<td><code>AES-256</code></td>
+<td><code>deployment/helm/facis-ztd-keycloak/files/realm.json</code></td>
+<td><code>"providerId": "aes-generated", "subComponents": {}, "config": {"priority": ["100"], "secretSize": ["32"]</code></td>
+</tr>
+<tr>
+<td>Keycloak, realm <code>facis-ztd</code></td>
+<td>access tokens of the runner's login client <code>ztd-access</code> (ES256)</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>deployment/helm/facis-ztd-keycloak/files/realm.json</code></td>
+<td><code>"providerId": "ecdsa-generated", "subComponents": {}, "config": {"priority": ["90"], "ecdsaEllipticCurveKey": ["P-256"]}</code></td>
+</tr>
+<tr>
+<td>Privileged-operations runner</td>
+<td>its listener, and its connections to Keycloak</td>
+<td>transport</td>
+<td><code>TLS 1.3</code></td>
+<td><code>cmd/access-runner/main.go</code></td>
+<td><code>TLSConfig: &amp;tls.Config{MinVersion: tls.VersionTLS13}}</code></td>
+</tr>
+<tr>
+<td>Privileged-operations runner</td>
+<td>approvals of privileged operations (grants)</td>
+<td>signature</td>
+<td><code>ECDSA P-256</code></td>
+<td><code>services/accessrunner/grant.go</code></td>
+<td><code>jose.Verify(compact, jose.HeaderPolicy{Typ: GrantType, KidNeeded: true}</code></td>
+</tr>
+<tr>
+<td>Keycloak, realm <code>facis-ztd</code></td>
+<td>internal token MAC (HS512, 128-byte secret)</td>
+<td>hash or MAC</td>
+<td><code>HMAC-SHA-512</code></td>
+<td><code>deployment/helm/facis-ztd-keycloak/files/realm.json</code></td>
+<td><code>"algorithm": ["HS512"], "secretSize": ["128"]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Keycloak signs with RS256 by default, and not with an elliptic-curve key, because the demonstrator
+UI's ORCE flow accepts RS256 tokens only (<code>flows/demonstrator/identity-on-start.js</code>). Only the runner's
+login client <code>ztd-access</code> has its access tokens signed ES256, by the lower-priority P-256 provider.</p>
+<h2 id="what-changes-on-an-existing-installation">What changes on an existing installation<a class="headerlink" href="#what-changes-on-an-existing-installation" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Keycloak.</strong> Applying the realm regenerates the two RSA keys of the realm at 4096 bits, and the
+  encryption key moves from RSA-OAEP to RSA-OAEP-256. Tokens and sessions issued under the old
+  signing key stop verifying once it is gone. The AES and HMAC secrets already have these sizes in
+  Keycloak 26.7 and are kept. Only the five providers named here are managed: a key provider added
+  by hand under another name is left alone, one added under one of these names is overwritten,
+  and one with a higher priority still decides the signing key. The master
+  realm is not configured by this chart.</li>
+<li><strong>Admission provider.</strong> Only a new installation gets the ECDSA certificates. An existing TLS
+  Secret is reused as it is, with its RSA-2048 keys, until it is replaced as the chart's README
+  describes.</li>
+<li><strong>SPIRE.</strong> The server keeps the CA it has, and a successor it has already prepared, until they
+  rotate out; only a key prepared after the change has the new type. A fresh install starts with it.</li>
+<li><strong>OpenBao.</strong> The key type is stated when the bootstrap creates the key. A key that already
+  exists is not converted or checked.</li>
+</ul>
+<h2 id="not-covered-by-a-baseline-mechanism">Not covered by a baseline mechanism<a class="headerlink" href="#not-covered-by-a-baseline-mechanism" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What</th>
+<th>Why it is listed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connector</td>
+<td>client secrets are stored as bcrypt hashes (<code>services/connector/server.go</code>)</td>
+<td>a password hash, which the three strength classes of ZT-50 do not name; TR-02102-1 recommends Argon2id for password hashing</td>
+</tr>
+<tr>
+<td>Service mesh, ingress, admission provider</td>
+<td>TLS 1.3 negotiates <code>TLS_AES_128_GCM_SHA256</code> as well as the AES-256 suite</td>
+<td>TR-02102-2 accepts the suite; ZT-50's "AES-256 or equivalent" is stricter. No chart restricts the TLS 1.3 suites, and Go does not let a server choose them</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-set-in-this-repository">Not set in this repository<a class="headerlink" href="#not-set-in-this-repository" title="Permanent link">&para;</a></h2>
+<p>These have cryptography that the register does not pin. They are inspected on the component that
+sets them, not here.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What is not here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public ingress</td>
+<td>the certificates of the ORCE and Keycloak hosts come from the cluster's ACME issuer or from a TLS Secret supplied to the chart; their key type is decided there. A TLS handshake with each of the two IONOS hosts on 18 Nov 2026 returned an RSA-2048 certificate; nothing in the repository records or repeats that measurement</td>
+</tr>
+<tr>
+<td>istiod</td>
+<td>its own serving certificate and CA, generated by Istio</td>
+</tr>
+<tr>
+<td>Gatekeeper</td>
+<td>the CA of its webhook and of the client certificate it presents to the admission provider, generated by Gatekeeper</td>
+</tr>
+<tr>
+<td>Keycloak import job</td>
+<td>the encryption of the import tool's remote state (<code>IMPORT_REMOTESTATE_ENCRYPTIONKEY</code>), the tool's own</td>
+</tr>
+<tr>
+<td>ORCE</td>
+<td>the bcrypt hashes of its administrator and HTTP passwords, supplied through the environment</td>
+</tr>
+<tr>
+<td>TRAIN</td>
+<td>the DNSSEC keys of the zone manager (ECDSAP256SHA256 in <code>docs/train-dns.md</code>) belong to its chart, which is not in this repository yet</td>
+</tr>
+<tr>
+<td>Attested channel</td>
+<td>its key material and cipher suites arrive with the channel</td>
+</tr>
+</tbody>
+</table>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../secrets/" class="btn btn-neutral float-left" title="Secrets"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../fail-closed/" class="btn btn-neutral float-right" title="Fail-closed behaviour">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../secrets/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../fail-closed/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

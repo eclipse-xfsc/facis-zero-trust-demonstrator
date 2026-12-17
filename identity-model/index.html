@@ -202,6 +202,18 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
                 </li>
               </ul>
@@ -295,8 +307,10 @@ roles, scopes and claims, token and session lifetimes, logout, personas and secr
 realm export in Git (<a href="../keycloak/">Keycloak integration</a>) implements this page; where the two
 disagree, this page is changed first, through review.</p>
 <h2 id="what-keycloak-is-for">What Keycloak is for<a class="headerlink" href="#what-keycloak-is-for" title="Permanent link">&para;</a></h2>
-<p>Keycloak authenticates <strong>people</strong>: the viewer who drives the demonstrator UI. It does not authorize
-machines. A participant backend calling a protected resource is authorized by the Go connector and
+<p>Keycloak authenticates <strong>people</strong>: the viewer who drives the demonstrator UI and, with the
+<a href="../privileged-access/">privileged-operations runner</a>, the operators who call it. It does not authorize
+the participant path; its one machine identity is the runner's own service account, which
+administers the realm's users. A participant backend calling a protected resource is authorized by the Go connector and
 the guard, with tokens derived from a verified credential presentation and bound to a key
 (<a href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">ADR-0003</a>). Nothing in this model
 reaches that path, and no Keycloak token is accepted by the guard.</p>
@@ -337,7 +351,7 @@ custom providers or extensions.</p>
 </tr>
 <tr>
 <td>Consent</td>
-<td>Off: the realm has one first-party client</td>
+<td>Off: the realm's clients are all first-party (<code>ztd-ui</code>; with the <a href="../privileged-access/">privileged-operations runner</a>, also <code>ztd-access</code> and <code>ztd-access-runner</code>)</td>
 </tr>
 <tr>
 <td>Front-channel logout</td>

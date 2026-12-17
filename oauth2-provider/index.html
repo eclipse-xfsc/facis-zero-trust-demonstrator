@@ -132,6 +132,10 @@
     <li class="toctree-l2"><a class="reference internal" href="#signed-access-tokens">Signed access tokens</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#verified-presentation-grant">Verified-presentation grant</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#session-re-validation">Session re-validation</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#reason-codes">Reason codes</a>
     </li>
@@ -229,6 +233,18 @@
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
                 </li>
               </ul>
               <ul>
@@ -641,8 +657,10 @@ outcome and the challenge cannot be used again (IF-03, D10: the next attempt use
 and outcome). A panic during the transaction rolls it back as well. The store adapter implements the
 library's <code>storage.Transactional</code> by delegating to <code>Stores.Transactions</code>, and the grant refuses to
 run outside a transaction. Of concurrent requests with one outcome or one challenge exactly one is
-issued a token; the others wait for its row lock and are refused <code>CRED-OUTCOME-CONSUMED</code>. A refused
-request is never signed.</p>
+issued a token; the others wait for its row lock and are refused <code>CRED-OUTCOME-CONSUMED</code>. A request
+refused before issuance is never signed; one refused after signing because the access it allows ran
+out (<a href="#session-re-validation">Session re-validation</a>) gets no token, and its consumption and token
+record are rolled back.</p>
 <p><strong>Token records.</strong> <code>TokenHandler</code> records the grant it validated with every access token
 (<code>TokenRecord.GrantType</code>, <code>oauth2_token.grant_type</code>), independently of the grant handler that adds
 the outcome. A verified-presentation token without an outcome, or an outcome on any other token, is
@@ -667,6 +685,48 @@ that gap: per registrar client id, the scopes the server lets that registrar gra
 registers, in addition to its token's. Only the registration endpoint consults it; the registrar is
 never issued those scopes itself, and the registration scope is never delegable (refused at start-up,
 and by the library whatever the ceiling).</p>
+<h3 id="session-re-validation">Session re-validation<a class="headerlink" href="#session-re-validation" title="Permanent link">&para;</a></h3>
+<p>The access-token lifespan is the session's re-validation interval. A session continues only by a new
+grant, and a grant needs a fresh outcome: the credential is verified again each time a token is
+renewed, and a credential the verifier no longer answers <code>verified</code> for gets no new token. The
+Participant renews when a request finds its token at three quarters of its life (renewal is driven by
+requests); the token store's worker renews on its own schedule, once a token is due. A session that
+is not renewed in time, because nobody uses it or because renewal fails, simply ends at its token's
+expiry.</p>
+<ul>
+<li><strong>Bound from the verification.</strong> A token expires no later than one lifespan after the verification
+  its outcome states (<code>verified_at</code>), and no later than one lifespan after the grant; it is cut to the
+  whole second. An outcome may be up to 120 s old when it is presented, and counting from the grant
+  would let access outlast the verification by that much. A grant that would leave less than two
+  seconds of access is refused with <code>CRED-OUTCOME-EXPIRED</code>; this is judged when the request arrives,
+  again inside the issuing transaction, and once more after the token is signed, when a refusal
+  still rolls back the consumption and the token record.</li>
+<li><strong>No grace at the end.</strong> The token verifier of the guard and the Protected Resource accepts no
+  token at or after its <code>exp</code>. The clock skew it allows applies to when a token or proof begins, not
+  to when a token ends. The bound therefore holds in the verifier's clock: the connector's and the
+  verifiers' clocks are assumed synchronised, and a difference between them shortens or lengthens
+  access by that difference.</li>
+<li><strong>Between 10 seconds and 15 minutes.</strong> The connector refuses an <code>--access-token-lifespan</code> outside
+  that range at start, and its chart refuses <code>oauth.accessTokenLifespanSeconds</code> outside 10 to 900. The
+  default is 5 minutes.</li>
+<li><strong>Authorization on every request.</strong> The guard asks the policy engine for each request, so
+  authorization does not wait for the interval.</li>
+<li><strong><code>client_credentials</code>.</strong> Those tokens stand on no credential; the client re-authenticates with its
+  secret at every issuance, under the same lifespan.</li>
+</ul>
+<p><code>TestSessionRevalidation</code> (<code>services/participant</code>) runs a Participant's session against the real
+connector with a 12 s interval, PostgreSQL and OpenBao, and records every grant the Participant makes.
+Over three intervals every request is served, by at least three tokens, each expiring no later than
+the verification of the outcome it was granted on plus the interval. After the verifier starts
+answering <code>revoked</code>, the Participant's own renewal is refused with <code>CRED-OUTCOME-NOT-VERIFIED</code>, and
+every request sent from one interval after the last granted verification is refused without data,
+with no action. A token used directly at the Resource after its <code>exp</code>, with a fresh proof, is refused
+<code>token_expired</code>. The connector's tests cover the deadline arithmetic and its refusal inside the
+transaction and after signing.</p>
+<p>What it does not show: the verifier is the fixture signer (<code>internal/if03/if03fixture</code>), so this is
+the enforcement of the interval, not a real source of credential status, and the Annex row for
+continuous authentication stays pending until one exists. The test's Participant calls the Resource
+directly, without the guard, and the token store's renewal is not part of it.</p>
 <h2 id="reason-codes">Reason codes<a class="headerlink" href="#reason-codes" title="Permanent link">&para;</a></h2>
 <p>Error responses keep the members the OAuth 2.0 specifications define and add a <code>reason</code> member with a
 machine-readable code, in line with the project's <a href="../api-docs/#conventions">error conventions</a>. The
@@ -965,7 +1025,7 @@ line break in a secret file is not part of the secret.</p>
 <td><code>--access-token-lifespan</code></td>
 <td><code>CONNECTOR_ACCESS_TOKEN_LIFESPAN</code></td>
 <td><code>300s</code></td>
-<td>Lifetime of an access token</td>
+<td>Lifetime of an access token, and so the session re-validation interval; <code>10s</code> to <code>15m</code> (<a href="#session-re-validation">Session re-validation</a>)</td>
 </tr>
 <tr>
 <td><code>--dpop-enforce</code></td>

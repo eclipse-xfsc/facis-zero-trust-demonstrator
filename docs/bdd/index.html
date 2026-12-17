@@ -190,6 +190,8 @@
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#running-it">Running it</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#tls-13-on-the-public-ingress">TLS 1.3 on the public ingress</a>
+    </li>
     <li class="toctree-l3"><a class="reference internal" href="#the-release-under-test">The release under test</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#evidence">Evidence</a>
@@ -213,6 +215,18 @@
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
                 </li>
               </ul>
               <ul>
@@ -415,7 +429,9 @@ pending (exact-text patterns, never Cucumber expressions, because many clauses c
 both are implemented, and the generator refuses the source otherwise. The Annex marks ZT-42/ZT-79
 and ZT-46/ZT-81 as one shared execution each; each pair is one scenario carrying both rows' tags.</p>
 <p>Checks that exist but prove only part of a row — the usage manual in the site navigation (behind
-ZT-17), pinned and scoped workflows (behind ZT-56) — stay as untagged <code>@regression</code> scenarios. They
+ZT-17), pinned and scoped workflows (behind ZT-56), JSON log records from every Go service that
+rejects its configuration (behind TDR-BDD-06), the cryptographic register against the repository
+(behind ZT-50), the TLS minimum of the public ingress (behind TDR-BDD-07, on a cluster) — stay as untagged <code>@regression</code> scenarios. They
 run strict and do not cover a row.</p>
 <p>Cucumber.js describes its <code>json</code> formatter as being in maintenance mode; it is the interchange
 format both runners share today, and the documented upgrade path when that changes is the
@@ -720,7 +736,7 @@ scripts/dev/orce-down.sh &amp;&amp; scripts/dev/kind-down.sh
 </tr>
 <tr>
 <td><code>BDD_ORCE_LOGS_CMD</code></td>
-<td>a command printing the ORCE log (rows 02 and 06 assert the JSON refusal record)</td>
+<td>a command printing the ORCE container's log, both of its streams, and nothing else on stdout: <code>kubectl logs</code> of that one container does (rows 02 and 06 assert the JSON refusal record; row 06 fails on any line that is not a JSON object, so a banner or another container's output fails it). The command's own stderr is not read</td>
 </tr>
 <tr>
 <td><code>BDD_RELEASE_CHART</code></td>
@@ -737,6 +753,27 @@ scripts/dev/orce-down.sh &amp;&amp; scripts/dev/kind-down.sh
 </tbody>
 </table>
 <p>A missing input stops the run and is named.</p>
+<h3 id="tls-13-on-the-public-ingress">TLS 1.3 on the public ingress<a class="headerlink" href="#tls-13-on-the-public-ingress" title="Permanent link">&para;</a></h3>
+<p><code>features/go/tls-public-ingress.feature</code> is a regression scenario behind TDR-BDD-07 that runs on a
+cluster target (<code>internal/bdd/tls_cluster_test.go</code>, tag <code>@tls-ingress</code>). For every endpoint in
+<code>BDD_TLS_ENDPOINTS</code> (comma-separated <code>host:port</code>, the repository variable
+<code>BDD_&lt;TARGET&gt;_TLS_ENDPOINTS</code> in CI) it makes four attempts, each at exactly one protocol version and
+each verifying the certificate for the host: TLS 1.3 must complete an HTTP request, and TLS 1.2,
+1.1 and 1.0 must each be refused by the server in the handshake with the protocol-version alert. A
+timeout, a reset or a certificate error is a failure, not a refusal. <code>BDD_TLS_CA_FILE</code> names the
+issuing CA when it is not in the system roots. The request is HTTP/1.1 and that is the only
+protocol the attempt offers, so an endpoint that speaks HTTP/2 only, or no HTTP, fails the scenario
+and does not belong in the list. A target that names no endpoints lists the scenario as not run.</p>
+<p>It does not cover the row. TDR-BDD-07 is about every relevant endpoint, and these are only the
+hosts a client outside the cluster reaches. Of the TLS listeners inside the cluster, the mesh's
+minimum (<code>meshMTLS.minProtocolVersion</code> in <code>deployment/helm/values/istiod.yaml</code>) is proven between
+workloads by <code>scripts/verify-mesh-identity/verify.sh</code>, and the admission provider accepts TLS 1.3
+only in its code. Nothing yet probes the listeners of istiod (xDS and its webhook), the SPIRE
+server and its controller-manager, or the Gatekeeper webhook, whose upstream defaults start at
+TLS 1.2; the row stays pending until something does.</p>
+<p><code>scripts/verify-tls13/verify.sh</code> runs the scenario against a Traefik on kind, first as its chart
+installs it, where it fails on TLS 1.2, then with <code>deployment/ingress/traefik-tls-options.yaml</code>,
+where it passes.</p>
 <h3 id="the-release-under-test">The release under test<a class="headerlink" href="#the-release-under-test" title="Permanent link">&para;</a></h3>
 <p>The pack deploys <code>features/fixtures/charts/lifecycle-fixture</code>, a namespaced chart with no CRDs,
 and every evidence directory records that it is fixture evidence. A fixture pass is <strong>not</strong>

@@ -202,6 +202,18 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
                 </li>
               </ul>
@@ -464,10 +476,10 @@ token without the entitlement (rule denial), no token asks for a presentation.</
 <li>The three bootstraps differ only between the markers.</li>
 </ul>
 <h2 id="not-here-yet">Not here yet<a class="headerlink" href="#not-here-yet" title="Permanent link">&para;</a></h2>
-<p>This page and the proofs establish the hook's behaviour; the hook runs as a verification binary
-only. The guard's deployable adapter — the policy engine
-client, the token store client, the guard's own token check feeding the policy input, and the
-Helm wiring that attaches the filter to the mesh's Envoy — is recorded as open in the
+<p>The proofs above establish the hook's behaviour with the probe's fixture transport. The deployable
+guard, with its real policy engine, token store and token check, is described below and in
+<a href="../fail-closed/">Fail-closed behaviour</a>; attaching the filter to the mesh's own Envoy instead of a
+namespace Envoy stays open in the
 <a href="../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">decision on the policy hook</a>.</p>
 <h2 id="m3-deployable-adapter-local-integration">M3 deployable adapter — local integration<a class="headerlink" href="#m3-deployable-adapter-local-integration" title="Permanent link">&para;</a></h2>
 <p>The the policy-hook proof transport/core is reused from <code>internal/policyhook</code>; the probe still

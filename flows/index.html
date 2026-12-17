@@ -198,6 +198,18 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
                 </li>
               </ul>
@@ -443,7 +455,18 @@ line holding one JSON object with exactly these fields:</p>
 <p>The lifecycle node's <code>msg</code> is itself a JSON object (<code>node</code>, <code>event</code>, <code>requestId</code>, <code>action</code>, <code>ok</code>,
 <code>reason</code>), so a reader parses the line, then <code>msg</code>. The payload is never merged into the top level.</p>
 <p><strong>What this does not cover:</strong> output written outside the logging API — <code>console</code> calls in function
-or third-party nodes, Node.js warnings, and the container entrypoint — is not JSON.</p>
+or third-party nodes, Node.js warnings, and the container entrypoint — is not JSON. The lifecycle
+flow writes none: TDR-BDD-06 fails on any line of the ORCE log that is not a JSON object.</p>
+<p>A command body that is not JSON is refused by the flow itself, with <code>400</code> and the same result
+object as any other refusal. The admin API shares the root of the flow endpoints and would
+otherwise parse the body first and answer with an HTML error page and a stack trace in the log, so
+<code>httpAdminMiddleware</code> in <code>settings.js</code> hands the body of <code>POST /lifecycle</code> to the flow as text.
+The body is read with the limit (5 MB) and the decompression of the JSON parser it replaces, on
+the path as Express routes it (<code>/lifecycle</code>, any case, with or without a trailing slash); a body
+over the limit is refused with <code>413</code> in the same shape, before the flow, and so is not in the
+context. A refused malformed body has no <code>requestId</code> to file it under; the flow context holds the
+last one as <code>lifecycleMalformed</code>, <code>{result, time}</code>. <code>scripts/verify-orce-errors/verify.sh</code> proves
+this against a container of the ORCE image.</p>
 <p>A node that alters the security outcome of a journey does not decide it: the decision stays on the
 connector and guard path, and the node reports it. This is the same boundary
 <a href="../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">ADR-0003</a> draws for the

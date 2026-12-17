@@ -252,6 +252,18 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
                 </li>
               </ul>
@@ -412,12 +424,17 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <tr>
 <td><code>.github/workflows/token-store.yml</code></td>
 <td>pull requests touching the token store, the connector, the Participant, the Protected Resource (their services and their <code>cmd/</code> entry points), the shared <code>internal/</code> packages, the images of the token store, the connector, the Participant and the Protected Resource, the chart or the pinned images; pushes to <code>main</code>; manual</td>
-<td>Runs the whole token path against a PostgreSQL and an OpenBao from the pinned images, once with opaque and once with signed access tokens, and fails on any skipped test: the schema migrations and queries, the store (replay check, acquisition and its recovery, substitution, renewal) with the real connector binary as the peer zone, the connector's conformance suite on the database stores, the shared packages, and the Participant and Protected Resource end to end through the real connector, their <code>cmd/</code> entry points included; then the chart's lifecycle (install, upgrade, uninstall) and the service's readiness against PostgreSQL and OpenBao on kind; then the failure catalogue on kind, every induced failure of the store with its reason code and recovery; the records of both are the run's artefacts and the verdicts go to the job summary</td>
+<td>Runs the whole token path against a PostgreSQL and an OpenBao from the pinned images, once with opaque and once with signed access tokens, and fails on any skipped test: the schema migrations and queries, the store (replay check, acquisition and its recovery, substitution, renewal) with the real connector binary as the peer zone, the connector's conformance suite on the database stores, the shared packages, and the Participant and Protected Resource end to end through the real connector, their <code>cmd/</code> entry points included; the guard's fail-closed proof with Prometheus from the pinned image; then the chart's lifecycle (install, upgrade, uninstall) and the service's readiness against PostgreSQL and OpenBao on kind; then the failure catalogue on kind, every induced failure of the store with its reason code and recovery; the records of both are the run's artefacts and the verdicts go to the job summary</td>
 </tr>
 <tr>
 <td><code>.github/workflows/ocm-wallet.yml</code></td>
 <td>pull request and push to <code>main</code> touching the OCM wallet lane (the <code>ocm-*</code> charts, the umbrella, <code>ztd-openbao</code>, the proof, the pins, the scripts and checks it calls), manual</td>
 <td>Installs the umbrella, <code>ztd-openbao</code> with two service tokens, <code>ocm-backbone</code> and two <code>ocm-wallet</code> releases on kind and runs <code>scripts/verify-ocm-wallet/verify.sh</code>, which also checks the charts' mesh variants as rendered (the mesh itself is not run in CI); publishes the records as the artifact <code>ocm-wallet-lane</code></td>
+</tr>
+<tr>
+<td><code>.github/workflows/access-runner.yml</code></td>
+<td>pull requests touching the privileged-operations runner, its commands, its chart, the Keycloak chart, the JOSE or token packages or the pinned images; manual</td>
+<td>Runs <code>scripts/verify-access-runner/verify.sh</code>: kind and a Keycloak over TLS from the pinned images, the realm applied by the Keycloak chart's import job, the access chart installed, every operation and refusal of the runner, and fails on a skipped test</td>
 </tr>
 <tr>
 <td><code>.github/workflows/policy-hook.yml</code></td>
@@ -1011,7 +1028,8 @@ the workloads, and <code>registryAuth.secretName</code> for the admission provid
 runners and the cluster dry run, then <code>bddreport --require-complete</code> over the five reports, so a
 row that is uncovered or failed fails the job (see <a href="../bdd/#the-harness">BDD acceptance</a>). The dry
 run exists only in this job: where a cluster run happens, its real report is used instead.</p>
-<p>The <code>bdd-cluster</code> job runs the cluster scenarios (TDR-BDD-01..04 and TDR-BDD-06) against each client
+<p>The <code>bdd-cluster</code> job runs the cluster scenarios (TDR-BDD-01..04 and TDR-BDD-06, and the public-ingress
+TLS check behind TDR-BDD-07 against the hosts in the repository variable <code>BDD_&lt;TARGET&gt;_TLS_ENDPOINTS</code>) against each client
 target, and <code>bdd-cluster-report</code> merges every target into one traceability sheet in which a row is
 proven only if it passed everywhere. They run on pushes to <code>main</code>, on every published release and
 on demand — never on pull requests — and one run at a time per target. Evidence is published even

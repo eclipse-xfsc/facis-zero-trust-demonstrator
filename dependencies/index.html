@@ -182,6 +182,18 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a>
                 </li>
               </ul>
@@ -1087,8 +1099,10 @@ from the OpenAPI Initiative), vendored in <code>docs/contracts/tooling/oas-3.1/<
 <ul>
 <li>the executables (cosign, Syft, Grype, gator) and the Gatekeeper chart archive by SHA-256 — installed
   by <code>scripts/tools/install.sh</code>, which refuses a download whose checksum does not match;</li>
-<li>the container images (Gatekeeper, PostgreSQL, OpenBao, the test registry) by digest — pulled by
-  digest where they are used.</li>
+<li>the container images (Gatekeeper, PostgreSQL, OpenBao, the test registry, the TLS proof's
+  application, Prometheus) by digest — pulled by digest where they are used;</li>
+<li>the Traefik chart archive by SHA-256 — checked by <code>scripts/verify-tls13/verify.sh</code> before it is
+  installed.</li>
 </ul>
 <p>The JavaScript packages above are pinned by exact version with integrity hashes in <code>package-lock.json</code>.</p>
 <table>
@@ -1154,6 +1168,24 @@ from the OpenAPI Initiative), vendored in <code>docs/contracts/tooling/oas-3.1/<
 <td>2.8.3 (test service)</td>
 <td>Apache-2.0</td>
 <td>a local registry for signing and verification tests in CI</td>
+</tr>
+<tr>
+<td>Traefik (Helm chart <code>traefik</code>)</td>
+<td>chart 42.4.1, Traefik v3.7.19 (test rig)</td>
+<td>MIT</td>
+<td>the ingress controller of the TLS 1.3 proof on kind (<code>scripts/verify-tls13</code>); the IONOS cluster's own Traefik is not installed from this repository</td>
+</tr>
+<tr>
+<td>traefik/whoami</td>
+<td>v1.11.0 (test rig)</td>
+<td>Apache-2.0</td>
+<td>the application behind the ingress in that proof</td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td>3.5.0 (test service)</td>
+<td>Apache-2.0</td>
+<td>evaluates the guard's alert rules against the real guard in the fail-closed proof</td>
 </tr>
 </tbody>
 </table>
