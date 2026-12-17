@@ -348,7 +348,7 @@ Steps 5 to 7 have not been run.</p>
 <li>the DNS zone delegation for the trust framework in place before the trust-list steps (5 to 7),
   which resolve the trust framework's records;</li>
 <li>Helm v4.3.0, the version the pipeline pins, kubectl, <code>jq</code>, <code>curl</code>, <code>openssl</code> and <code>python3</code> with
-  PyYAML (the zone installer and the proof), istioctl 1.31.1 and the <code>cilium</code> CLI;</li>
+  PyYAML (the zone installer and the proof), istioctl 1.31.5 and the <code>cilium</code> CLI;</li>
 <li>this repository checked out.</li>
 </ul>
 <p>Check the version first — everything below assumes 1.29 or later, and the mesh needs 1.33 or later:</p>
@@ -493,21 +493,21 @@ the previous, and stops at the first release that fails, naming it:</p>
 <td>4</td>
 <td><code>istio-base</code></td>
 <td><code>istio-system</code></td>
-<td>Istio <code>base</code> 1.31.1</td>
+<td>Istio <code>base</code> 1.31.5</td>
 <td>4</td>
 </tr>
 <tr>
 <td>5</td>
 <td><code>istiod</code></td>
 <td><code>istio-system</code></td>
-<td>Istio <code>istiod</code> 1.31.1</td>
+<td>Istio <code>istiod</code> 1.31.5</td>
 <td>4</td>
 </tr>
 <tr>
 <td>6</td>
 <td><code>istio-cni</code></td>
 <td><code>istio-system</code></td>
-<td>Istio <code>cni</code> 1.31.1</td>
+<td>Istio <code>cni</code> 1.31.5</td>
 <td>4</td>
 </tr>
 <tr>
@@ -764,7 +764,7 @@ start.</p>
 reason code rather than a generic admission error. A cluster where that image starts is not
 configured.</p>
 <p>The policy catalogue is then handed to the zone's Argo CD, which keeps it equal to Git from there on
-(<a href="../../deployment/argocd/README.md">deployment/argocd</a>). The two OSC clusters are Gardener shoots
+(<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/blob/main/deployment/argocd/README.md">deployment/argocd</a>). The two OSC clusters are Gardener shoots
 with Cilium, so the installer gets the Cilium lane to the API server and the namespace label that
 keeps the platform's API proxy out of it:</p>
 <pre><code class="language-bash">BIN=&lt;dir&gt; TRUST_REPOSITORY=&lt;the zone's trusted repository prefix&gt; CILIUM=1 \

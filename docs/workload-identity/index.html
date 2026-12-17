@@ -813,7 +813,7 @@ merged over the injected one without that annotation. A mesh proxy is therefore 
 namespace with the injection label, only under the name <code>istio-proxy</code> (no second proxy under
 another name), with the image <code>proxySocketPolicy.proxyImage</code> (which must equal the <code>istiod</code>
 release's <code>global.proxy.image</code>; the installer refuses a zone where they differ), no command, the
-arguments the 1.31.1 injector writes (<code>proxy sidecar --domain $(POD_NAMESPACE).svc.&lt;cluster
+arguments the 1.31.5 injector writes (<code>proxy sidecar --domain $(POD_NAMESPACE).svc.&lt;cluster
 domain&gt;</code> and the three log-level flags, with only <code>--stsPort</code>, <code>--log_as_json</code> or
 <code>--outlierLogPath</code> besides), no <code>envFrom</code>, only the environment variables the injector writes, with
 <code>PILOT_CERT_PROVIDER</code>, <code>CA_ADDR</code>, <code>ISTIO_META_INTERCEPTION_MODE</code> and <code>TRUST_DOMAIN</code> at the
