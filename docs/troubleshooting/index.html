@@ -245,6 +245,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -277,6 +279,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -337,7 +341,7 @@ whether the reason is the one you expected.</p>
 </tr>
 <tr>
 <td>Creating a <code>CiliumNetworkPolicy</code> (or a <code>CiliumClusterwideNetworkPolicy</code>) fails with <code>ValidatingAdmissionPolicy 'l7-owner-is-the-mesh' ... denied request</code> naming <code>toPorts[].rules.http</code> (or <code>rules.kafka</code>, <code>rules.l7</code>, <code>rules.l7proto</code>, <code>listener</code>, <code>serverNames</code>, <code>terminatingTLS</code>, <code>originatingTLS</code>), or creating a <code>CiliumEnvoyConfig</code> (or a <code>CiliumClusterwideEnvoyConfig</code>) fails with the same policy</td>
-<td>The object sends traffic to Cilium's L7 proxy in a plane namespace, or is cluster-wide: the mesh's sidecar is the L7 owner of those paths, and a Cilium L7 rule would be a second decision point (SRS 2.3.3, Table 4)</td>
+<td>The object sends traffic to Cilium's L7 proxy in a plane namespace, or is cluster-wide: the recorded L7 owner of those paths is the mesh's sidecar in sidecar mode, and none in ambient mode on the demonstrator cluster (ztunnel decides on L4 only), and a Cilium L7 rule would be a decision point the record does not name (SRS 2.3.3, Table 4)</td>
 <td>Express the L7 condition in the mesh, and keep the Cilium policy at L3/L4; a <code>dns</code> rule is admitted (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/deployment/helm/zone-policy">zone-policy</a>)</td>
 </tr>
 <tr>
@@ -388,7 +392,7 @@ whether the reason is the one you expected.</p>
 <tr>
 <td>Meshed pods on a node other than istiod's never start on a provider cluster: they stay in <code>Init:1/2</code>, their <code>istio-proxy</code> never ready, while pods on istiod's node start</td>
 <td>Their proxies cannot reach istiod on 15012. The pod network masquerades pod-to-pod traffic between nodes (Cilium in native routing with masquerading on and a node's pod range outside <code>ipv4-native-routing-cidr</code>): the destination sees the node, not the pod, and no policy admitting pods by namespace matches. The participant clusters route in tunnel mode (VXLAN), which keeps pod addresses; this is the diagnosis should that change</td>
-<td>The first sign is the proof's failing routing check in its preconditions, which names the nodes whose pod ranges lie outside the native-routing range. <code>cilium-dbg monitor --type drop</code> on istiod's node (read-only <code>kubectl exec</code> into its Cilium pod) shows SYNs to 15012 from node addresses. The fix is the provider's: keep pod addresses between nodes (tunnel routing, or the pod ranges inside the native-routing range); do not widen the lanes to node addresses; no workload lane admits a pod by address (the one address the chart admits is the kubelet probe address of the parked ambient mode, rendered only in that mode) (<a href="../environments/osc/#1-cni-verify-the-providers-cilium">OSC guide</a>)</td>
+<td>The first sign is the proof's failing routing check in its preconditions, which names the nodes whose pod ranges lie outside the native-routing range. <code>cilium-dbg monitor --type drop</code> on istiod's node (read-only <code>kubectl exec</code> into its Cilium pod) shows SYNs to 15012 from node addresses. The fix is the provider's: keep pod addresses between nodes (tunnel routing, or the pod ranges inside the native-routing range); do not widen the lanes to node addresses; no workload lane admits a pod by address (the one address the chart admits is the kubelet probe address of the parked ambient mode on Cilium, rendered only in that mode) (<a href="../environments/osc/#1-cni-verify-the-providers-cilium">OSC guide</a>)</td>
 </tr>
 <tr>
 <td><code>verify-mesh-identity: refusing context '&lt;context&gt;'</code></td>
@@ -426,9 +430,9 @@ whether the reason is the one you expected.</p>
 <td>First, if every injected pod is refused, the two proxy images differ: <code>zone-policy</code> <code>proxySocketPolicy.proxyImage</code> must equal <code>istiod</code> <code>global.proxy.image</code> (<code>scripts/install-zone/install.sh</code> refuses such a zone before it installs). Otherwise remove the pod's own proxy container, <code>proxyv2</code> or <code>pilot-agent</code> container, or a pre-set <code>sidecar.istio.io/status</code> annotation (<a href="../workload-identity/#the-capture-rule">the capture rule</a>)</td>
 </tr>
 <tr>
-<td><code>install-zone: the zone file sets mesh.revision "&lt;revision&gt;"</code> (or <code>mesh.mode "&lt;mode&gt;"</code>), <code>but this installer installs the default, unrevisioned istiod in sidecar mode only</code>, and nothing is rendered or installed</td>
-<td>The zone file asks for a revisioned mesh or for a mode other than sidecar (ambient, or <code>none</code>), which <code>scripts/install-zone/install.sh</code> does not install; the umbrella would otherwise label the plane namespaces for an injector that never comes</td>
-<td>Set <code>mesh.mode: sidecar</code> and remove <code>mesh.revision</code> from the zone file; a zone without a mesh (<code>none</code>, such as the IONOS zone) installs the umbrella alone through <code>scripts/lifecycle.sh</code>, not through the installer (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/install-zone">install-zone</a>)</td>
+<td><code>install-zone: the zone file sets mesh.revision "&lt;revision&gt;"</code> (or <code>mesh.mode "&lt;mode&gt;"</code>), <code>but this installer installs the default, unrevisioned istiod in sidecar mode (the zones) or in ambient mode (ADR-0018) only</code> (on the demonstrator cluster: <code>no mesh (none) or the default, unrevisioned istiod in ambient mode (ADR-0018) only</code>), and nothing is rendered or installed</td>
+<td>The zone file asks for a revisioned mesh or for a mode the installer does not install for the zone's role: on a participant zone anything but sidecar or ambient, on the demonstrator cluster (<code>zone.role: demonstrator</code>) anything but <code>none</code> or <code>ambient</code>; the umbrella would otherwise label the plane namespaces for an injector that never comes</td>
+<td>Set a mode the role takes and remove <code>mesh.revision</code> from the zone file; a participant zone without a mesh (<code>none</code>) installs the umbrella alone through <code>scripts/lifecycle.sh</code>, not through the installer (<a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/tree/main/scripts/install-zone">install-zone</a>)</td>
 </tr>
 <tr>
 <td>An entry nothing holds, a certificate without an entry, or a certificate that could not be read</td>

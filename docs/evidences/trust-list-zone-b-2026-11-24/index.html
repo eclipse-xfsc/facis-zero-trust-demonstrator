@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -255,6 +257,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -348,7 +352,7 @@ work; the routing proof's stand-ins were created and removed by the proof.</p>
 </tr>
 <tr>
 <td>ZT-26 as a BDD scenario on zone B</td>
-<td><code>go test ./internal/bdd -godog.tags=@ZT-26</code>, <code>BDD_MODE=cluster</code>, <code>BDD_TARGET=zone-b</code>, run <code>trustlist-b-20261124-r5</code> at <code>b3cbdcef</code> (10:32-10:37Z), the inputs of the 23 Nov runs (<code>ROLE=ingress</code>, entry <code>ztd-m3-b/ztd-edge</code>, <code>declared/zone-b.txt</code>, <code>TSPA_FRAMEWORK=trust.facis.cloud</code>, the five direct targets, <code>1.1.1.1:443/https</code>): <strong>passed</strong>, <code>go test</code> exit 0. Routing run <code>20261124T103249Z-21005</code>: 34 PASS, <code>Result: 0 failed check(s).</code>; the two lines that failed before now read <code>answered 200 application/json</code> and <code>valid from 2026-11-24T11:09:20+01:00 until 2026-12-24T11:09:20+01:00</code></td>
+<td><code>go test ./internal/bdd -godog.tags=@ZT-26</code>, <code>BDD_MODE=cluster</code>, <code>BDD_TARGET=zone-b</code>, run <code>trustlist-b-20261124-r5</code> at <code>b3cbdcef</code> (10:32-10:37Z), the inputs of the 23 Nov runs (<code>ROLE=ingress</code>, entry <code>ztd-m3-b/ztd-edge</code>, <code>declared/zone-b.txt</code>, <code>TSPA_FRAMEWORK=trust.facis.cloud</code>, the five direct targets, <code>203.0.113.17:443/https</code>): <strong>passed</strong>, <code>go test</code> exit 0. Routing run <code>20261124T103249Z-21005</code>: 34 PASS, <code>Result: 0 failed check(s).</code>; the two lines that failed before now read <code>answered 200 application/json</code> and <code>valid from 2026-11-24T11:09:20+01:00 until 2026-12-24T11:09:20+01:00</code></td>
 <td><code>connector-routing-r5.md</code>, <code>decision-r5.txt</code>, the runner's output in <code>live-records.txt</code></td>
 </tr>
 </tbody>
@@ -362,7 +366,7 @@ work; the routing proof's stand-ins were created and removed by the proof.</p>
   (<code>r1</code>: <code>valid from 2026-11-24T11:09:20+01:00</code>, refused at 10:09Z). Fixed in <code>cbf3faa1</code>: the window is compared
   as instants (<code>b3cbdcef</code>: fractions of a second kept). <code>r2</code> onwards pass that line.</li>
 <li><strong>A wrong input of this rerun.</strong> <code>r1</code> to <code>r3</code> gave the entry's own load-balancer address as <code>DIRECT_EXTERNAL</code>
-  instead of the 23 Nov runs' <code>1.1.1.1:443/https</code>. The caller's attempt was dropped (<code>denied(28)</code>), but the
+  instead of the 23 Nov runs' <code>203.0.113.17:443/https</code>. The caller's attempt was dropped (<code>denied(28)</code>), but the
   node translates that address to the entry's pod before the policy decides, so Hubble records the drop
   against <code>ztd-m3-b/ztd-edge-…:8443</code> (seen in a flow capture during <code>r3</code>:
   <code>ztd-data/route-backend:41834 &lt;&gt; ztd-m3-b/ztd-edge-779c79d6b8-nszxj:8443 Policy denied DROPPED</code>) and the proof's
@@ -399,6 +403,9 @@ work; the routing proof's stand-ins were created and removed by the proof.</p>
   run is Monday 30 Nov 03:17 UTC. The job is one more writer of the framework (the chart's README, on writers).</li>
 <li>Keycloak in <code>ztd-train</code> runs in dev mode; TSPA logs the bearer token it sends to the zone manager (upstream).</li>
 </ul>
+<p>An address in this record is replaced by a documentation address (RFC 5737, <code>203.0.113.0/24</code>): <code>203.0.113.17</code>
+stands for a public address outside the cluster and the zone, the host the caller must not reach; nothing else
+is changed.</p>
               
             </div>
           </div><footer>

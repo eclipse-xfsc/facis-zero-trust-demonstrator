@@ -257,6 +257,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -289,6 +291,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -1200,11 +1204,13 @@ release archive). The container images the charts run are pinned separately, by 
 <code>deployment/helm/values/</code>: the SPIRE server, agent, controller-manager and SPIFFE CSI driver, the
 CSI node-driver registrar, the server's <code>busybox</code> init container and <code>kubectl</code> hook image, and
 Istio's <code>pilot</code>, <code>proxyv2</code> (the injected proxy and the injected <code>istio-validation</code> init container)
-and <code>install-cni</code>; the two injected <code>proxyv2</code> references carry the 1.31.1 digest without the tag, so
+and <code>install-cni</code>, and on the IONOS cluster's ambient path also <code>ztunnel</code>; the two injected <code>proxyv2</code>
+references carry the 1.31.1 digest without the tag, so
 the admission digest allow-list can name them exactly. The images the charts already pin by digest are left
 as they ship. One image stays a tag: <code>busybox:1.28</code> in Istio's <code>grpc-simple</code> injection template,
-which only a pod that chooses its injection templates would run, and the <code>zone-policy</code> admission
-policy refuses such a pod in every plane namespace. The values the repository sets on the charts
+which only a pod that chooses its injection templates would run, and <code>zone-policy</code> refuses such a
+pod in every plane namespace: on the sidecar path its admission policy <code>proxy-takes-spire-socket</code>, on
+the demonstrator cluster's ambient path its admission policy <code>no-sidecar-in-planes</code>. The values the repository sets on the charts
 are listed with their reasons in <code>deployment/helm/values/README.md</code>.</p>
 <table>
 <thead>
@@ -1230,6 +1236,13 @@ are listed with their reasons in <code>deployment/helm/values/README.md</code>.<
 <td>charts <code>base</code>, <code>istiod</code> and <code>cni</code> 1.31.1, from the Istio release archive <code>istio-1.31.1-linux-amd64.tar.gz</code> (<code>manifests/charts</code>), pinned by its published sha256</td>
 <td>Apache-2.0</td>
 <td>the service mesh of <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>: native sidecars that take their certificates from SPIRE, mesh-wide STRICT mTLS, the CNI plugin chained behind Cilium</td>
+</tr>
+<tr>
+<td>Istio, ambient mode (the IONOS demonstrator cluster)</td>
+<td>1.31.4</td>
+<td>charts <code>base</code>, <code>istiod</code>, <code>cni</code> and <code>ztunnel</code> 1.31.4, from the Istio release archive <code>istio-1.31.4-linux-amd64.tar.gz</code> (<code>manifests/charts</code>), pinned apart from the zones' release by its published sha256 (<code>ISTIO_AMBIENT_*</code> in the installer); images <code>pilot</code>, <code>proxyv2</code>, <code>install-cni</code> and <code>ztunnel</code> 1.31.4 by digest</td>
+<td>Apache-2.0</td>
+<td>the mesh of <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>: ambient mode on the provider's Calico, one ztunnel per node, istiod's CA as the certificate source (no SPIRE), mesh-wide STRICT mTLS; 1.31.4 (6 November 2026) is the release of the security bulletin <a href="https://istio.io/latest/news/security/istio-security-2026-009/">ISTIO-SECURITY-2026-009</a></td>
 </tr>
 <tr>
 <td>Cilium</td>

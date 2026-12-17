@@ -231,6 +231,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -263,6 +265,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -309,7 +313,7 @@ the decision.</p>
 <tbody>
 <tr>
 <td>SRS 2.3.3 — secure service mesh with SPIFFE/SPIRE, mode unspecified</td>
-<td>Istio <strong>sidecar</strong> mode with Cilium as CNI, <code>cni.exclusive=false</code>, one named L7 enforcement owner per traffic path, SVIDs consumed by the sidecar over SDS; ambient parked</td>
+<td>Istio <strong>sidecar</strong> mode with Cilium as CNI, <code>cni.exclusive=false</code>, one named L7 enforcement owner per traffic path, SVIDs consumed by the sidecar over SDS, on the participant zones; ambient with Cilium parked. The demonstrator cluster on IONOS runs ambient on Calico without SPIRE, under its own record and the deviation below</td>
 <td>The SRS fixes the identity model but not the data-plane mode; the ambient baseline first chosen cannot take SPIRE-issued identities with community Istio (SRS § 5.1.2, ZT-24), so the pre-approved fallback applies</td>
 <td><a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> (supersedes <a href="../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">ADR-0001</a>)</td>
 </tr>
@@ -369,9 +373,9 @@ the decision.</p>
 </tr>
 <tr>
 <td>ZT-55 — management-plane components "accessible only via dedicated control channels" and not "reachable from the data plane network"; the separation "enforced at both the Kubernetes network policy layer and the service mesh layer"; compromise of the data plane granting "no access to management plane components"</td>
-<td>The <code>meshControlPlane</code> opening admits every pod of every plane namespace that carries the mesh label (<code>ztd-mgmt</code> among them by default) to istiod on port 15012 (xDS) and to no other port. The allow matrix does not yet dispose this path, and it meets none of the three clauses as written: it is not a dedicated control channel; it has no mesh layer, since an AuthorizationPolicy is enforced by the destination's proxy and istiod runs without one; and a compromised pod gains an xDS session (for its own identity, if istiod's default client authentication holds) and can obtain from istiod's CA, which answers on the same port and cannot be switched off, a certificate that every meshed peer refuses. That istiod serves only clients it has authenticated is Istio's default, neither pinned in <code>deployment/helm/values/istiod.yaml</code> nor proven by the evidence</td>
+<td>The <code>meshControlPlane</code> opening admits every pod of every plane namespace that carries the mesh label (<code>ztd-mgmt</code> among them by default) to istiod on port 15012 (xDS) and to no other port. On the demonstrator cluster in ambient mode (ADR-0018), from outside <code>istio-system</code> the opening admits only the ztunnel pods (<code>app: ztunnel</code> in <code>istio-system</code>), the one xDS client there, to istiod on 15012; the workload namespaces <code>ztd-mgmt</code> and <code>ztd-data</code> get no egress to istiod. Inside <code>istio-system</code> the intra-plane rule admits every pod of that namespace (<code>istio-cni</code> among them) to istiod on every port. On that cluster traffic from the node's network namespace bypasses the mesh: Istio SNATs it to 169.254.7.127, which ztunnel lets past without mTLS and the probe opening admits on every port, so a host-network pod, or one that can enter the node's network namespace, reaches every management-plane port in plaintext. In <code>ztd-mgmt</code> and <code>ztd-data</code> <code>zone-policy</code> refuses, on every write path of a pod, <code>hostNetwork</code>, <code>hostPort</code>, privileged containers, <code>hostPID</code>, <code>hostIPC</code>, <code>hostPath</code> volumes, the other controls of the Pod Security Standards <code>baseline</code> profile (an added capability outside <code>baseline</code>'s list, <code>NET_ADMIN</code>, <code>SYS_ADMIN</code>, <code>ALL</code>, <code>SYS_MODULE</code>, <code>DAC_READ_SEARCH</code> and <code>SYS_RAWIO</code> among them; seccomp or AppArmor <code>Unconfined</code>; <code>procMount</code>; <code>hostProcess</code>; SELinux; unsafe sysctls; a host in a probe or a lifecycle hook), and the mesh opt-outs, as long as the namespace carries <code>istio.io/dataplane-mode=ambient</code>; there, what <code>baseline</code> admits and only <code>restricted</code> would refuse (root containers, privilege escalation, <code>baseline</code>'s own capabilities), a <code>hostPath</code>-backed PersistentVolume and a kernel or runtime escape remain, and outside them a host-network or privileged pod in another namespace, a change to <code>istio-system</code> and access to the node are not held by the mesh, only by the cluster's access control (ADR-0018, Consequences). The allow matrix does not yet dispose this path, and it meets none of the three clauses as written: it is not a dedicated control channel; it has no mesh layer, since an AuthorizationPolicy is enforced by the destination's proxy and istiod runs without one; and a compromised pod gains an xDS session (for its own identity, if istiod's default client authentication holds) and can obtain from istiod's CA, which answers on the same port and cannot be switched off, a certificate that every meshed peer refuses. That istiod serves only clients it has authenticated is Istio's default, neither pinned in <code>deployment/helm/values/istiod.yaml</code> nor proven by the evidence</td>
 <td>The mesh's proxies receive their configuration, the matrix's AuthorizationPolicies included, over xDS; without the opening no proxy is configured and the mesh layer ZT-55 requires does not exist</td>
-<td><a href="../architecture/#declared-openings-of-the-network-baseline">Declared openings</a> · <strong>proposed</strong>, approval of the Technical Design Authority and the Project Leader pending; a follow-up adds the allow-matrix row, pins istiod's client authentication and proves it</td>
+<td><a href="../architecture/#declared-openings-of-the-network-baseline">Declared openings</a> · on the demonstrator cluster (IONOS): approved by the Project Leader on 2026-11-18 as part of the CNI derogation <code>calico-ambient</code> of <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>, with no separate approval of the Technical Design Authority required. On the participant zones: approved by the Project Leader on 2026-12-11, with no separate approval of the Technical Design Authority required. A follow-up adds the allow-matrix row, pins istiod's client authentication and proves it</td>
 </tr>
 <tr>
 <td>ZT-55 — the separation "MUST be enforced at both the Kubernetes network policy layer and the service mesh layer"</td>
@@ -417,9 +421,27 @@ the decision.</p>
 </tr>
 <tr>
 <td>ZT-01, ZT-23, ZT-24 — a service mesh that protects "communication between all services running for the Demonstrator" (ZT-01) and is used "within each Kubernetes cluster" (ZT-23), and "Each Kubernetes cluster MUST contain a deployment of SPIRE" (ZT-24)</td>
-<td>The mesh and SPIRE run on the local kind cluster and on the participant clusters of zone A and zone B. The IONOS cluster does not run them yet: SPIRE and the mesh there are in progress, in sidecar mode as on the zones, with the Istio CNI plugin chained behind the provider's Calico and the SPIRE datastore on a persistent volume, its trust domain decided with the final trust domains. Each requirement is stated per cluster in <a href="#the-mesh-and-spire-on-each-cluster">the mesh and SPIRE on each cluster</a>, met on a cluster only beside the run that shows it</td>
-<td>The IONOS cluster has no SPIRE yet, so a mesh with SPIRE identities cannot run there; adding both is separate work, and IONOS is not declared open against ZT-23</td>
-<td>agreed with the Project Leader on 2026-10-27 · <a href="../adr/0005-three-cluster-reading-of-the-target-environment/">ADR-0005</a> · <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a></td>
+<td>The mesh and SPIRE run on the local kind cluster and on the participant clusters of zone A and zone B. The demonstrator cluster on IONOS gets the mesh as Istio in ambient mode on the provider's Calico, <strong>without SPIRE</strong>: istiod's CA issues its identities in the interim trust domain <code>ionos.trust.invalid</code>. There, traffic from the node's network namespace (the kubelet's probes, and any host-network pod) reaches ambient pods past the mesh, SNAT-ed to 169.254.7.127; in the enrolled namespaces <code>ztd-mgmt</code> and <code>ztd-data</code> the mesh opt-outs and every pod shape that reaches the node's network or its own capture rules through the pod spec (host network, <code>hostPort</code>, and the other controls of the Pod Security Standards <code>baseline</code> profile: privileged, <code>hostPID</code>, <code>hostIPC</code>, <code>hostPath</code>, an added capability outside <code>baseline</code>'s list such as <code>NET_ADMIN</code>, <code>SYS_ADMIN</code>, <code>ALL</code>, <code>SYS_MODULE</code>, <code>DAC_READ_SEARCH</code> or <code>SYS_RAWIO</code>, seccomp or AppArmor <code>Unconfined</code>, <code>procMount</code>, <code>hostProcess</code>, SELinux, unsafe sysctls, a host in a probe or a lifecycle hook) are refused, while what <code>baseline</code> admits and only <code>restricted</code> would refuse (root containers, privilege escalation, <code>baseline</code>'s own capabilities), a <code>hostPath</code>-backed PersistentVolume, a kernel or runtime escape, host-network or privileged pods in other namespaces and access to the node remain with the cluster's access control (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>). Each requirement is stated per cluster in <a href="#the-mesh-and-spire-on-each-cluster">the mesh and SPIRE on each cluster</a>, met on a cluster only beside the run that shows it</td>
+<td>Upstream ambient mode does not support SPIRE; the cluster's CNI is managed by the provider and cannot be replaced; the cluster hosts tooling, not demonstration workloads, and needs no identity toward the participant zones</td>
+<td>Decided on 2026-11-14 and approved by the Project Leader on 2026-11-18 · <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a> · <a href="../adr/0005-three-cluster-reading-of-the-target-environment/">ADR-0005</a> · <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> for the zones</td>
+</tr>
+<tr>
+<td>ZT-24 (MUST), SRS § 5.1.2, ZT-60 — on the demonstrator cluster: "Each Kubernetes cluster MUST contain a deployment of SPIRE. The service mesh MUST use SPIRE deployment to provide service identities" (ZT-24); "The service mesh MUST be configured to fetch the certificate on behalf of each pod (e.g., using the SPIRE-delegated identities API)" (SRS § 5.1.2); a workload that does not attest against the SPIRE agent "cannot connect to any other service in the mesh" (ZT-60)</td>
+<td><strong>Declared not met on the demonstrator cluster (deviation).</strong> No SPIRE is deployed there; the mesh's identities come from istiod's CA, requested by ztunnel per node, and mesh-wide STRICT mTLS still refuses a workload without a mesh certificate. The participant zones are unchanged and meet them as stated in the table below</td>
+<td>Upstream Istio does not support SPIRE in ambient mode ("Ambient mode does not support SPIRE integration"); the cluster hosts the visualization and the observability tooling, not demonstration workloads, and holds no identity toward the participant zones</td>
+<td>Approved by the Project Leader on 2026-11-18 · <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>. No separate approval of the Technical Design Authority is required; the FACIS written agreement (F-05) is sought in the next F-05 update and not yet recorded</td>
+</tr>
+<tr>
+<td>ADR-0009 (Accepted) — the mesh in sidecar mode with Cilium as CNI</td>
+<td>On the demonstrator cluster: ambient mode on the provider's Calico, under the declared CNI derogation <code>cni.derogation: calico-ambient</code>, with the openings as Kubernetes NetworkPolicies (<a href="../umbrella-chart/">Umbrella chart</a>); ADR-0009's scope statement already excludes that cluster, and its text is unchanged</td>
+<td>As above; the CNI is managed by the provider and cannot be replaced</td>
+<td>Approved by the Project Leader on 2026-11-18 · <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>; F-05 as above</td>
+</tr>
+<tr>
+<td>ZT-25 (MUST) — "Interactions between services in the service mesh MUST be governed by network policies. These policies MUST prevent interactions between unaffiliated services. These policies MUST NOT use insecure and unstable identifiers like an IP address."</td>
+<td>Read as a rule on the policies that govern the interactions between the mesh's services: none of them names an address, at either layer, and CI fails on one (<code>scripts/ci/check-policy-addresses.sh</code>, every shipped zone rendered as the installer renders it). Three uses of an address remain, each an opening to an endpoint outside those interactions, each a Kubernetes NetworkPolicy <code>ipBlock</code> that the check accepts only as an exact entry read against the zone's facts (policy name, namespace, annotations, pod selector, direction, the rule's ports and cidr) and fails in every other form: <strong>(1)</strong> the API lane on the demonstrator cluster under its CNI derogation, <code>allow-kube-api-egress</code> in the management-plane namespaces, egress to the API server's endpoint addresses, each a <code>/32</code> of <code>networkPolicy.kubeApi.cidrs</code>; <strong>(2)</strong> the probe opening under the same derogation, <code>allow-ambient-hostprobes</code> in the meshed plane namespaces, ingress from <code>169.254.7.127/32</code>, the address Istio SNATs the node's connections to an ambient pod to, on every port (the kubelet's probes name any port); <strong>(3)</strong> the observability export, the declared ZT-26 bypass: on the demonstrator cluster <code>allow-telemetry-entry-ingress</code>, ingress to the entry's listeners from the zones' egress ranges (<code>observabilityBackends.entry.sourceRanges</code>, prefix <code>/16</code> to <code>/32</code>), and on a participant zone <code>allow-telemetry-export-egress</code>, egress to the entry's address as a <code>/32</code></td>
+<td>None of the three endpoints is a service of the mesh, and none has a workload identity or labels a policy could name: (1) the provider's managed API server, which on Calico, without Cilium's <code>kube-apiserver</code> entity, a NetworkPolicy can select by its address only; (2) the node's own network namespace, whose connections Istio rewrites to one fixed link-local address; (3) the other clusters' egress, reached over the public transit until the CUG. The interactions between the mesh's services stay governed by labels and SPIFFE identities, under the default deny</td>
+<td>(1) and (2): <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>, approved by the Project Leader on 2026-11-18, with the CNI derogation <code>calico-ambient</code>; (3): <a href="../adr/0017-central-observability-backends/">ADR-0017</a>, accepted by the Project Leader on 2026-11-30, and the ZT-26 row above. The reading itself: proposed on 2026-12-03 in the pull request that introduced the check's exact entries; its approval by the Project Leader is pending, to be given on that pull request</td>
 </tr>
 </tbody>
 </table>
@@ -431,17 +453,25 @@ record foresaw, was proposed after the package was submitted and accepted on 202
 carried into its next update. A reading found after that package was submitted is recorded here as soon as it is found and
 carried into the next update of the package. A reading that FACIS declines is handled as a plan change
 under the written-agreement rule, not absorbed into the implementation.</p>
-<p>Ten readings postdate that package and are not yet part of a submitted one: the CI workflow reading,
+<p>Eleven readings postdate that package and are not yet part of a submitted one: the CI workflow reading,
 added when the first Go module arrived; the reuse of the attestation component's own report format for
 the mock attestation; the channel binding the report actually carries; the placement of the expected
 launch digest in the trust list; the meshed namespaces' opening to istiod's xDS port under ZT-55,
-and the network-layer-only denial of the unmeshed management-plane destinations under the same
-requirement, both awaiting the approval of the Technical Design Authority and the Project Leader; the manual
+on the demonstrator cluster approved by the Project Leader on 2026-11-18 as part of the CNI derogation
+of ADR-0018, and on the participant zones approved by the Project Leader on 2026-12-11, in both cases
+with no separate approval of the Technical Design Authority required; the
+network-layer-only denial of the unmeshed management-plane destinations under the same
+requirement, which awaits the approval of the Technical Design Authority and the Project Leader; the manual
 unseal of OpenBao after a restart outside the lifecycle, read against the "zero manual intervention"
-rule; the IONOS cluster's mesh and SPIRE left to separate work, agreed with the Project Leader on
-2026-10-27; the contingency transport of the observability export until the CUG; and ZT-27's logs
-criterion read as the export of the logs to files. They are declared here so that they are not
-mistaken for omissions.</p>
+rule; the contingency transport of the observability export until the CUG; ZT-27's logs criterion
+read as the export of the logs to files; ZT-25's rule against addresses read as governing the
+policies between the mesh's services, with three declared openings by address outside those
+interactions (ADR-0017, ADR-0018), proposed on 2026-12-03, its approval by the Project Leader pending on the pull request; and the demonstrator cluster's mesh in ambient mode without
+SPIRE (ADR-0018), decided on 2026-11-14 and approved by the Project Leader on 2026-11-18, which
+declares ZT-24, SRS § 5.1.2 and ZT-60 not met on that cluster; no separate approval of the Technical
+Design Authority is required, and the FACIS written agreement (F-05) is not yet recorded. It
+replaces the earlier reading, agreed with the Project Leader on 2026-10-27, that left that cluster's
+mesh and SPIRE to separate work. They are declared here so that they are not mistaken for omissions.</p>
 <h2 id="the-mesh-and-spire-on-each-cluster">The mesh and SPIRE on each cluster<a class="headerlink" href="#the-mesh-and-spire-on-each-cluster" title="Permanent link">&para;</a></h2>
 <p>The three requirements, as the SRS states them:</p>
 <ul>
@@ -496,15 +526,15 @@ server; the demonstrator's own services do not run on any cluster yet.</p>
 <td>Shown for the services the proof runs, by the same run and with the same interim trust domain</td>
 </tr>
 <tr>
-<td>IONOS Cloud (<code>zones/ionos.yaml</code>)</td>
-<td>Not met: no mesh runs there yet</td>
-<td>Not met; in progress: Istio in sidecar mode as on the zones, the Istio CNI plugin chained behind the provider's Calico. No proof has been run</td>
-<td>Not met; in progress: SPIRE with its datastore on a persistent volume, its trust domain decided with the final trust domains. No proof has been run</td>
+<td>IONOS Cloud, the demonstrator cluster (<code>zones/ionos.yaml</code>)</td>
+<td>Not met: no service of the demonstrator runs there yet</td>
+<td>Shown for the services the proof runs: the ambient-mesh proof's (<code>scripts/verify-ambient-mesh/verify.sh</code>) runs of 2026-11-15 and 2026-11-23, every check passed, mesh kept (<a href="../evidences/ambient-mesh-demonstrator/2026-11-23/">evidence</a>). Istio in ambient mode (ztunnel per node, the Istio CNI agent chained behind the provider's Calico, istiod's CA) installed by <code>scripts/install-zone/install.sh</code> on its ambient path (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>). Run on the interim trust domain <code>ionos.trust.invalid</code>, so it becomes acceptance evidence once the cluster is re-installed under its final trust domain</td>
+<td>Not met, declared: no SPIRE on this cluster (the deviation above)</td>
 </tr>
 </tbody>
 </table>
-<p>A cell changes to met only with a run of the proof, or of its IONOS counterpart, that shows it on
-that cluster.</p>
+<p>A cell changes to met only with a run of the proof, or of its IONOS counterpart
+(<code>scripts/verify-ambient-mesh/</code>), that shows it on that cluster.</p>
               
             </div>
           </div><footer>

@@ -65,6 +65,10 @@
     <li class="toctree-l2"><a class="reference internal" href="#what-the-chart-lays-down">What the chart lays down</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#the-mesh-mode-is-one-label">The mesh mode is one label</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#the-declared-cni-derogation">The declared CNI derogation</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#admission-in-the-data-plane-is-an-opt-in-label">Admission in the data plane is an opt-in label</a>
     </li>
@@ -245,6 +249,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -277,6 +283,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -384,7 +392,10 @@ the DNS bypass, and each rendered only when the zone enables it:</p>
 </table>
 <p>The openings whose source is not a pod (the API server, the host-networked agents) are Cilium
 policies by entity, because a Kubernetes NetworkPolicy cannot name those sources; with a mesh and
-without Cilium the chart refuses to render and names the derogation another CNI needs. Each Cilium
+without Cilium the chart refuses to render and names the derogation another CNI needs. The one
+declared derogation is <code>cni.derogation: calico-ambient</code>
+(<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>), for the IONOS cluster's ambient
+mesh without SPIRE (below, "The declared CNI derogation"). Each Cilium
 rule adds its lane and leaves the deny to <code>default-deny</code> (<code>enableDefaultDeny</code> false). The reasoning
 and the proof are in <a href="../workload-identity/#openings-under-the-default-deny">Workload identity</a>.</p>
 <p><strong>The API lane under Cilium.</strong> Cilium does not select an API server that runs on a cluster node by its
@@ -471,8 +482,9 @@ sidecar) or <code>none</code>, required by the schema; the five shipped rows are
 value: under the mesh-wide STRICT mTLS Cilium sees only ciphertext on these paths, and the
 <code>zone-policy</code> release refuses, in plane namespaces, Cilium policies that send traffic to Cilium's L7 proxy and Cilium Envoy configurations (<code>l7-owner-is-the-mesh</code>). Both
 NetworkPolicies of a row and its mesh rule <code>allow-&lt;name&gt;</code> carry the owner as the annotation
-<code>ztd.facis.io/l7-owner</code>, written <code>none</code> when <code>mesh.mode</code> is <code>none</code> or the parked <code>ambient</code>, which has
-no per-pod proxy and deploys no waypoint (<a href="../architecture/#allow-matrix-data-plane-management-plane">Architecture</a>).</p>
+<code>ztd.facis.io/l7-owner</code>, written <code>none</code> when <code>mesh.mode</code> is <code>none</code> or <code>ambient</code> (the demonstrator
+cluster, ADR-0018), which has no per-pod proxy and deploys no waypoint: ztunnel decides on L4 only
+(<a href="../architecture/#allow-matrix-data-plane-management-plane">Architecture</a>).</p>
 <p>Every row is enforced at both layers (<code>enforcedBy</code> documents the layer the architecture holds
 responsible, not a choice between them). The network layer opens the L3/L4 lane here. The mesh
 layer is rendered by the <code>zone-policy</code> release, which installs after Istio's CRDs: a mesh-wide
@@ -484,28 +496,40 @@ refuses a zone whose mesh rules are not exactly one per row (<a href="../workloa
 identity</a>). Anything else from the data plane into the
 management plane is denied by both layers, which is the negative case the evidence script proves.</p>
 <p><strong>The demonstrator role.</strong> With <code>zone.role: demonstrator</code> (the IONOS cluster,
-<code>deployment/helm/ztd/zones/ionos.yaml</code>; on kind <code>ci/demonstrator-values.yaml</code>) the chart renders no
-plane namespace, no allow matrix and no control-plane opening: the demonstrator cluster sits outside
-both trust domains. It renders the backends' namespace (<code>observabilityBackends.namespace</code>,
-<code>ztd-observability</code>), labelled <code>ztd.facis.io/role: observability-backends</code> and without plane or mesh
-label, with <code>default-deny</code>, <code>allow-dns-egress</code>, <code>allow-between-backends</code> (the entry to Prometheus and
+<code>deployment/helm/ztd/zones/ionos.yaml</code>; on kind <code>ci/demonstrator-values.yaml</code>) the chart renders the
+backends' namespace, and the plane namespaces only when the cluster runs a mesh. Without a mesh
+(<code>mesh.mode: none</code>, the kind demonstrator) it renders no plane namespace, no allow matrix and no
+control-plane opening. In ambient mode (IONOS, <a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>)
+it renders the planes, the allow matrix and the derogation's openings of the ambient path as for a
+participant zone, and the backends' namespace beside them; the backends stay outside both
+participant trust domains and outside the mesh. The backends' namespace is
+<code>observabilityBackends.namespace</code> (<code>ztd-observability</code>), labelled <code>ztd.facis.io/role:
+observability-backends</code> and without plane or mesh label, with <code>default-deny</code>, <code>allow-dns-egress</code>, <code>allow-between-backends</code> (the entry to Prometheus and
 Jaeger, inside the namespace), and <code>allow-telemetry-entry-ingress</code>: the
 entry's pods, on the per-zone listener ports only, from the zones' egress addresses
 (<code>observabilityBackends.entry.sourceRanges</code>; on kind from the in-cluster sources). Prometheus
-and Jaeger get no opening from outside. The schema refuses a demonstrator with a mesh,
-and one without a zone listener; the installer refuses one with a LoadBalancer and no source ranges.
-The verification job checks the backends' namespace, its role label, no plane or mesh label, and its
-default deny. The release is named <code>ztd-demonstrator</code>, so on kind both roles share the cluster.</p>
+and Jaeger get no opening from outside. The schema refuses a demonstrator in sidecar mode (<code>none</code>
+and <code>ambient</code> are allowed) and one without a zone listener; the installer refuses one with a
+LoadBalancer and no source ranges. The verification job checks the backends' namespace, its role
+label, no plane or mesh label, and its default deny, after the plane namespaces in ambient mode.
+Without a mesh the release is named <code>ztd-demonstrator</code>, so on kind both roles share the cluster; in
+ambient mode it is the ambient path's umbrella <code>ztd</code>, the release the IONOS cluster holds.</p>
 <h2 id="the-mesh-mode-is-one-label">The mesh mode is one label<a class="headerlink" href="#the-mesh-mode-is-one-label" title="Permanent link">&para;</a></h2>
 <p><a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a> baselines Istio sidecar mode
 with Cilium as the CNI, superseding the ambient baseline of ADR-0001 through the fallback clause
 that record foresaw: the mesh cannot take SPIRE-issued identities under ambient with community
-Istio. Ambient is parked, not abandoned. Between the two modes the layout differs in one namespace
-label — <code>istio-injection=enabled</code> or <code>istio.io/dataplane-mode=ambient</code>, never both on the same
+Istio. With Cilium, ambient is parked, not abandoned; the IONOS cluster uses it without Cilium and
+without SPIRE under its own record
+(<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>). Between the two modes the layout
+differs in one namespace label — <code>istio-injection=enabled</code> or <code>istio.io/dataplane-mode=ambient</code>, never both on the same
 namespace — so <code>mesh.mode</code> in the zone file is the only thing that changes, and the chart is the
 same either way: the default is <code>sidecar</code>, the value <code>ambient</code> stays accepted, and the evidence
 script switches a live install from the sidecar baseline to ambient and back. Istio itself is
-installed by the mesh step after the umbrella; until then the label is inert.</p>
+installed by the mesh step after the umbrella; until then the label is inert. In ambient mode the
+allow-matrix lanes that name ports also name the HBONE port 15008: ztunnel carries a captured
+connection to the destination pod on that port, not on the application's, and delivers it inside
+the pod to any port. The lane's ports are then held at the mesh layer by <code>zone-policy</code>'s lane-port
+<code>AuthorizationPolicy</code>s, which ztunnel enforces (<code>deployment/helm/zone-policy/README.md</code>).</p>
 <p>One piece is mode-specific, and it belongs to the parked mode. Under Istio ambient with Cilium as
 the CNI, the kubelet's health probes reach ambient pods SNAT-ed to <code>169.254.7.127</code>, an address Cilium
 does not exempt from policy, so a default-deny NetworkPolicy would fail every probe. Istio's platform
@@ -513,6 +537,51 @@ prerequisites prescribe a cluster-wide Cilium policy admitting that address, and
 only when the mode is ambient and Cilium is enabled; in the sidecar baseline of ADR-0009 nothing of
 the kind is rendered, and the template stays so that returning to ambient costs a zone value, not a
 chart change.</p>
+<h3 id="the-declared-cni-derogation">The declared CNI derogation<a class="headerlink" href="#the-declared-cni-derogation" title="Permanent link">&para;</a></h3>
+<p>The IONOS cluster's CNI is the provider's Calico, which cannot be replaced, and its mesh runs in
+ambient mode without SPIRE (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>). Its
+zone file declares <code>cni.derogation: calico-ambient</code>. The schema allows the value only with
+<code>mesh.mode: ambient</code> and <code>cni.cilium.enabled: false</code>, and then requires the API endpoint addresses
+(<code>networkPolicy.kubeApi.cidrs</code>, each a single <code>/32</code>) and the webhook source pods
+(<code>networkPolicy.controlPlaneWebhooks.fromPods</code>); a sidecar zone without Cilium is refused even with
+it, and every other meshed zone without Cilium is still refused, naming the derogation. Under the
+derogation nothing Cilium-shaped is rendered, and the openings are Kubernetes NetworkPolicies under
+the default deny, each labelled and annotated <code>ztd.facis.io/declared-opening</code>
+(<code>templates/networkpolicy-ambient-calico.yaml</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Opening</th>
+<th>Rendered as</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>webhook source pods → istiod (<code>controlPlaneWebhooks</code>)</td>
+<td><code>allow-control-plane-webhooks-istiod</code> in <code>istio-system</code>, port 15017, from the <code>fromPods</code> pods (the IONOS cluster: <code>kube-system</code>, <code>k8s-app: konnectivity-agent</code>)</td>
+<td>the managed API server reaches the pods through the provider's agent pods; by selector, never by address</td>
+</tr>
+<tr>
+<td>ztunnel → istiod (<code>meshControlPlane</code>)</td>
+<td><code>allow-mesh-control-plane-ingress</code> in <code>istio-system</code>, port 15012, from <code>app: ztunnel</code></td>
+<td>in ambient mode ztunnel, not the workloads, is the xDS and CA client; the plane namespaces get no egress to istiod</td>
+</tr>
+<tr>
+<td>the node's network namespace (<code>ambientHostProbes</code>)</td>
+<td><code>allow-ambient-hostprobes</code> in each meshed plane namespace, from <code>169.254.7.127/32</code>, every port</td>
+<td>Istio SNATs every connection from the node's network namespace to an ambient pod to that address and ztunnel lets it past without mTLS: the kubelet's probes, which the default deny would drop, and any host-network pod, which therefore bypasses the mesh. <code>zone-policy</code>'s <code>no-sidecar-in-planes</code> refuses host-network pods, and pods that could reach the node, enter its network namespace or remove their own capture rules (the Pod Security Standards <code>baseline</code> controls: privileged, <code>hostPID</code>, <code>hostIPC</code>, <code>hostPath</code>, an added capability outside <code>baseline</code>'s list, seccomp or AppArmor <code>Unconfined</code>, <code>procMount</code>, <code>hostProcess</code>, SELinux, unsafe sysctls, a host in a probe or a hook), in the enrolled namespaces (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>); the Calico counterpart of the Cilium host-probe policy</td>
+</tr>
+<tr>
+<td>the API lane (<code>kubeApi</code>)</td>
+<td><code>allow-kube-api-egress</code> in each management-plane namespace, to <code>cidrs</code> on <code>ports</code> (15700)</td>
+<td>Calico enforces egress after kube-proxy's DNAT, so the endpoint port is opened, not 443</td>
+</tr>
+</tbody>
+</table>
+<p>The committed IONOS zone file keeps the API addresses out of the repository and does not render on
+its own; CI renders it with <code>ci/ionos.overlay.yaml</code> (documentation-range addresses), and the operator
+installs from a local copy that holds the real ones.</p>
 <h2 id="admission-in-the-data-plane-is-an-opt-in-label">Admission in the data plane is an opt-in label<a class="headerlink" href="#admission-in-the-data-plane-is-an-opt-in-label" title="Permanent link">&para;</a></h2>
 <p>The Gatekeeper image policy (<a href="../deployment/admission">deployment/admission</a>) applies only to
 namespaces labelled <code>facis.ztd/admission-proof=true</code>. The umbrella sets that label on one namespace,
@@ -527,7 +596,8 @@ proxy and <code>istio-validation</code> init container included. They run Istio'
 project does not sign; <a href="../deployment/helm/values/istiod.yaml">istiod.yaml</a> references it by digest
 only, and that exact reference must be on the admission digest allow-list
 (<code>admissionProvider.trust.allowedDigests</code> in the zone file for the admission release below, or
-<code>ALLOWED_DIGESTS</code> of <code>scripts/admission/install.sh</code>). Where Helm owns the policy (standalone, or
+<code>ALLOWED_DIGESTS</code> of <code>scripts/admission/install.sh</code>). The ambient path injects no proxy, so on the IONOS
+cluster there is no such image to list. Where Helm owns the policy (standalone, or
 <code>admission.policy.managedBy: helm</code>), that one list reaches both the provider's <code>trust.allowedDigests</code>
 and the <code>ztd-allowed-repositories</code> constraint. Where Argo CD keeps the policy (zone A and zone B,
 <code>managedBy: argocd</code>) the zone file reaches the provider only: the same digests must be added to the
@@ -656,7 +726,9 @@ the policy from outside the release; the run checks no policy object gets a Helm
    <code>gatekeeper.replicas</code>. If the zone enforces its data plane (<code>admission.enforceDataPlane</code>), run
    <code>scripts/admission/preflight-data-plane.sh &lt;data-plane namespace&gt;</code>; it must exit 0.</li>
 <li><strong>Build and render.</strong> <code>helm dependency build deployment/helm/ztd</code>; set <code>admission.install: true</code>
-   in the zone file; <code>ZONE_VALUES=&lt;zone file&gt; RENDER_DIR=&lt;dir&gt; scripts/install-zone/install.sh render gatekeeper</code>
+   in the zone file (on IONOS the operator's local copy, with the addresses the committed file leaves
+   empty: <a href="../environments/ionos/#7-the-service-mesh-ambient-no-spire">IONOS, stage 7</a>);
+   <code>ZONE_VALUES=&lt;zone file&gt; RENDER_DIR=&lt;dir&gt; scripts/install-zone/install.sh render gatekeeper</code>
    writes the manifest and the values it was rendered with.</li>
 <li><strong>Dry run against the cluster</strong> (read-only), with the rendered values of stage 4:
    <code>helm upgrade gatekeeper deployment/helm/ztd -n gatekeeper-system -f &lt;RENDER_DIR&gt;/gatekeeper.values.yaml
@@ -853,13 +925,15 @@ with the eight releases, are proven by <code>scripts/verify-mesh-identity/verify
 clusters — and the per-zone values the baseline records, including the API endpoint for the
 management-plane lane. The two OSC clusters are provided, and the mesh-identity proof has run on
 zone A and zone B (<a href="../environments/osc/#what-has-been-run">Open Sovereign Cloud — what has been run</a>).
-The IONOS cluster is provided too, and <code>zones/ionos.yaml</code> is recorded from it, but the chart is not
-installed there: that cluster holds no demonstration workload, its CNI is the provider-managed Calico
-rather than the Cilium of <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>, and
-SPIRE and the mesh there are in progress, with the Istio CNI plugin chained behind Calico (<a href="../specifications/#the-mesh-and-spire-on-each-cluster">the mesh
-and SPIRE on each cluster</a>). Until that work
-installs them the IONOS zone file is validated against that cluster's API with a server-side dry
-run, which persists nothing.</p>
+The IONOS cluster is provided too, and <code>zones/ionos.yaml</code> is recorded from it. That cluster holds no
+demonstration workload, and its CNI is the provider-managed Calico rather than the Cilium of
+<a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>: its zone file sets
+<code>mesh.mode: ambient</code> with the derogation <code>calico-ambient</code>
+(<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>), and the installer's ambient path
+installs the chart there with the mesh, without SPIRE. It was installed and proven on
+2026-11-15 (<a href="../environments/ionos/#7-the-service-mesh-ambient-no-spire">the IONOS
+guide</a>; <a href="../specifications/#the-mesh-and-spire-on-each-cluster">the mesh and SPIRE on each
+cluster</a>).</p>
               
             </div>
           </div><footer>

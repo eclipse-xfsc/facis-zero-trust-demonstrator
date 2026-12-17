@@ -293,6 +293,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -325,6 +327,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -492,7 +496,7 @@ and nobody hand-rolls their own:</p>
 </tr>
 <tr>
 <td><code>Chart lint and render</code></td>
-<td><code>scripts/ci/check-charts.sh</code>: <code>helm lint</code> and a <code>helm template</code> render of every chart under <code>deployment/helm/</code> and <code>features/fixtures/charts/</code>, dependencies built from <code>Chart.lock</code> and their archives checked against the sha256 committed in the chart's <code>dependencies.sha256</code>, and a dependency taken from this repository (<code>file://</code>, the umbrella's <code>admission</code> and <code>admission-pool</code>) against the chart directory it was packaged from, file by file (<code>scripts/ci/verify-chart-dependencies.sh</code>); then <code>scripts/ci/check-charts_test.sh</code>, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, <code>zone-policy</code> and <code>ztd-openbao</code> render with every shipped zone file and the CI zone file (render path <code>scripts/ci/render-zones.sh</code>), each with its test: <code>scripts/ci/check-policy-addresses.sh</code>, no IP address in a policy (ZT-25), and <code>scripts/ci/check-policy-l7-owner.sh</code>, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an <code>http</code>, <code>kafka</code>, <code>l7</code> or <code>l7proto</code> rule, <code>listener</code>, <code>serverNames</code>, <code>terminatingTLS</code>, <code>originatingTLS</code>), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying its single L7 owner <code>ztd.facis.io/l7-owner</code> (SRS 2.3.3, Table 4; ADR-0009)</td>
+<td><code>scripts/ci/check-charts.sh</code>: <code>helm lint</code> and a <code>helm template</code> render of every chart under <code>deployment/helm/</code> and <code>features/fixtures/charts/</code>, dependencies built from <code>Chart.lock</code> and their archives checked against the sha256 committed in the chart's <code>dependencies.sha256</code>, and a dependency taken from this repository (<code>file://</code>, the umbrella's <code>admission</code> and <code>admission-pool</code>) against the chart directory it was packaged from, file by file (<code>scripts/ci/verify-chart-dependencies.sh</code>); then <code>scripts/ci/check-charts_test.sh</code>, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, <code>zone-policy</code> and <code>ztd-openbao</code> render with every shipped zone file and the CI zone file (render path <code>scripts/ci/render-zones.sh</code>), each with its test: <code>scripts/ci/check-policy-addresses.sh</code>, no IP address in a policy (ZT-25) but the declared openings it reports as such, under the ZT-25 reading recorded in <a href="../specifications/">Specification changes</a> and each accepted only as an exact entry (policy name, namespace, annotations, pod selector, direction, the rule's ports and cidr) read against the zone's facts (the IONOS derogation's API lane and probe opening, ADR-0018; the observability export's bypass, ADR-0017), and <code>scripts/ci/check-policy-l7-owner.sh</code>, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an <code>http</code>, <code>kafka</code>, <code>l7</code> or <code>l7proto</code> rule, <code>listener</code>, <code>serverNames</code>, <code>terminatingTLS</code>, <code>originatingTLS</code>), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying the single L7 owner <code>ztd.facis.io/l7-owner</code> that the render's mesh mode allows for its row: <code>sidecar</code> in sidecar mode (<code>none</code> on a row that says none, such as the DNS bypass), <code>none</code> in ambient mode (SRS 2.3.3, Table 4; ADR-0009, ADR-0018)</td>
 <td>yes</td>
 </tr>
 <tr>

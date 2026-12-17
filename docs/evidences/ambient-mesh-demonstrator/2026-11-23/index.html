@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../../img/favicon.ico" />
+    <title>Ambient mesh, demonstrator cluster: 2026-11-23 - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../../css/theme.css" />
+    <link rel="stylesheet" href="../../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Ambient mesh, demonstrator cluster: 2026-11-23";
+        var mkdocs_page_input_path = "evidences/ambient-mesh-demonstrator/2026-11-23.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#1-control-plane">1. Control plane</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#2-stand-ins-and-their-probes">2. Stand-ins and their probes</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#3-enrolment-by-ztunnel">3. Enrolment by ztunnel</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#4-an-allowed-call-over-mtls-with-istiod-issued-identities">4. An allowed call, over mTLS with istiod-issued identities</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#5-strict-plaintext-is-refused">5. STRICT: plaintext is refused</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#6-a-lane-outside-the-allow-matrix">6. A lane outside the allow matrix</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#7-the-ports-of-a-lane-that-names-them">7. The ports of a lane that names them</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#8-istiods-validating-webhook">8. istiod's validating webhook</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#9-no-injected-proxy-in-the-planes">9. No injected proxy in the planes</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#10-a-pod-in-an-enrolled-namespace-stays-in-the-mesh">10. A pod in an enrolled namespace stays in the mesh</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#result">Result</a>
+    </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Evidence</li>
+      <li class="breadcrumb-item active">Ambient mesh, demonstrator cluster: 2026-11-23</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/ambient-mesh-demonstrator/2026-11-23.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="the-ambient-mesh-on-the-demonstrator-cluster-2026-11-23t155522z">The ambient mesh on the demonstrator cluster (2026-11-23T15:55:22Z)<a class="headerlink" href="#the-ambient-mesh-on-the-demonstrator-cluster-2026-11-23t155522z" title="Permanent link">&para;</a></h1>
+<p>Commit <code>268c7c6027f942a87ff443f564dfe8b1655dcef0</code>, tree dirty: false. The demonstrator cluster on IONOS, Kubernetes v1.35.6, 1 node(s).</p>
+<p>Zone <code>ionos</code>, zone file <code>deployment/helm/ztd/zones/ionos.yaml</code> (mesh.mode ambient, cni.derogation calico-ambient, trust domain <code>ionos.trust.invalid</code>). istiod image <code>docker.io/istio/pilot:1.31.4@sha256:4adbb158444f033f11d6814b9c85ff3d13a7f5714cf27cbc64461e4d7d876ddf</code>.</p>
+<p>Stand-in images <code>registry.k8s.io/e2e-test-images/agnhost:2.53@sha256:99c6b4bb4a1e1df3f0b3752168c89358794d02258ebebc26bf21c29399011a85</code> and <code>docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b</code>. Call results: an HTTP code, or failed(<curl exit>).</p>
+<h2 id="1-control-plane">1. Control plane<a class="headerlink" href="#1-control-plane" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: istiod is available
+  docker.io/istio/pilot:1.31.4@sha256:4adbb158444f033f11d6814b9c85ff3d13a7f5714cf27cbc64461e4d7d876ddf</li>
+<li>PASS: istio-cni-node ready on every node
+  desired/ready 1/1 of 1 node(s)</li>
+<li>PASS: ztunnel ready on every node
+  desired/ready 1/1 of 1 node(s)</li>
+</ul>
+<h2 id="2-stand-ins-and-their-probes">2. Stand-ins and their probes<a class="headerlink" href="#2-stand-ins-and-their-probes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: every stand-in is Ready: the HTTP readiness probes of the two servers pass under the default deny, and those of the collector stand-in
+  proof-otel-collector 2/2 Running;proof-tsa 1/1 Running;proof-data-plain 1/1 Running;proof-data-target 1/1 Running;proof-pdp-adapter 1/1 Running</li>
+</ul>
+<h2 id="3-enrolment-by-ztunnel">3. Enrolment by ztunnel<a class="headerlink" href="#3-enrolment-by-ztunnel" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: ztd-mgmt carries istio.io/dataplane-mode=ambient, the label that enrols it and that the admission refusals of section 10 hang on
+  ambient</li>
+<li>PASS: ztd-data carries istio.io/dataplane-mode=ambient, the label that enrols it and that the admission refusals of section 10 hang on
+  ambient</li>
+<li>PASS: ztd-mgmt/proof-tsa is enrolled: ztunnel lists it with protocol HBONE
+  HBONE</li>
+<li>PASS: ztd-mgmt/proof-otel-collector is enrolled: ztunnel lists it with protocol HBONE
+  HBONE</li>
+<li>PASS: ztd-data/proof-data-target is enrolled: ztunnel lists it with protocol HBONE
+  HBONE</li>
+<li>PASS: ztd-data/proof-pdp-adapter is enrolled: ztunnel lists it with protocol HBONE
+  HBONE</li>
+<li>PASS: ztd-data/proof-data-plain is enrolled: ztunnel lists it with protocol HBONE
+  HBONE</li>
+<li>PASS: ztd-proof-plain/proof-outsider is not enrolled (outside the mesh)
+  TCP</li>
+</ul>
+<h2 id="4-an-allowed-call-over-mtls-with-istiod-issued-identities">4. An allowed call, over mTLS with istiod-issued identities<a class="headerlink" href="#4-an-allowed-call-over-mtls-with-istiod-issued-identities" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: pdp-adapter -&gt; tsa-policy-engine (the allow-matrix lane pdp-adapter-to-tsa): allowed
+  -&gt; 200</li>
+<li>PASS: ztunnel's access log shows the call between spiffe://ionos.trust.invalid/ns/ztd-data/sa/proof-pdp-adapter and spiffe://ionos.trust.invalid/ns/ztd-mgmt/sa/proof-tsa (istiod's CA, the zone's trust domain)
+  2026-11-23T15:55:34.967341Z   info    access  connection complete src.addr=203.0.113.1:43612 src.workload="proof-pdp-adapter" src.namespace="ztd-data" src.identity="spiffe://ionos.trust.invalid/ns/ztd-data/sa/proof-pdp-adapter" src.cluster="Kubernetes" dst.addr=203.0.113.2:15008 dst.hbone_addr=203.0.113.2:8080 dst.service="proof-tsa.ztd-mgmt.svc.cluster.local" dst.workload="proof-tsa" dst.na</li>
+<li>PASS: ztunnel holds a certificate for each of the two identities
+  spiffe://ionos.trust.invalid/ns/ztd-data/sa/proof-data-plain spiffe://ionos.trust.invalid/ns/ztd-data/sa/proof-data-target spiffe://ionos.trust.invalid/ns/ztd-data/sa/proof-pdp-adapter spiffe://ionos.trust.invalid/ns/ztd-mgmt/sa/proof-otel-collector spiffe://ionos.trust.invalid/ns/ztd-mgmt/sa/proof-tsa</li>
+</ul>
+<h2 id="5-strict-plaintext-is-refused">5. STRICT: plaintext is refused<a class="headerlink" href="#5-strict-plaintext-is-refused" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: control: an enrolled data-plane pod -&gt; the data-plane target (intra-plane lane): allowed
+  -&gt; 200</li>
+<li>PASS: a pod of the throwaway namespace outside the mesh -&gt; the same target, in plaintext over a network lane the stand-in NetworkPolicy proof-plain-lane opens: refused by the target's ztunnel (a reset, not a timeout)
+  -&gt; failed(56)</li>
+</ul>
+<h2 id="6-a-lane-outside-the-allow-matrix">6. A lane outside the allow matrix<a class="headerlink" href="#6-a-lane-outside-the-allow-matrix" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: an unlabelled data-plane pod -&gt; tsa-policy-engine (management): refused
+  -&gt; failed(28)</li>
+</ul>
+<h2 id="7-the-ports-of-a-lane-that-names-them">7. The ports of a lane that names them<a class="headerlink" href="#7-the-ports-of-a-lane-that-names-them" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: a data-plane pod -&gt; the collector stand-in on 4317 (the lane workloads-to-otel-collector, ports 4317 and 4318): allowed
+  -&gt; 200</li>
+<li>PASS: the same pod -&gt; the same stand-in on 8080, a port it serves outside the lane, through the lane's HBONE opening 15008: refused by the destination's ztunnel (a reset, not a timeout)
+  -&gt; failed(56)</li>
+<li>PASS: ztunnel's log names the lane-port policy lane-ports-workloads-to-otel-collector (zone-policy) as the refusal
+  2026-11-23T15:55:42.763146Z   error   access  connection complete src.addr=203.0.113.3:49530 src.workload="proof-data-plain" src.namespace="ztd-data" src.identity="spiffe://ionos.trust.invalid/ns/ztd-data/sa/proof-data-plain" src.cluster="Kubernetes" dst.addr=203.0.113.4:15008 dst.hbone_addr=203.0.113.4:8080 dst.service="proof-otel-collector.ztd-mgmt.svc.cluster.local" dst.workload="proof-o</li>
+</ul>
+<h2 id="8-istiods-validating-webhook">8. istiod's validating webhook<a class="headerlink" href="#8-istiods-validating-webhook" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: a server-side dry run of an AuthorizationPolicy with an invalid port (valid for the CRD schema) is denied by istiod's webhook, which the API server reached through the 15017 opening
+  Error from server: error when creating "STDIN": admission webhook "validation.istio.io" denied the request: configuration is invalid: 1 error occurred:<ul>
+<li>invalid policy proof-invalid.ztd-data: bad port (not-a-port): strconv.ParseUint: parsing "not-a-port": invalid syntax</li>
+</ul>
+</li>
+</ul>
+<h2 id="9-no-injected-proxy-in-the-planes">9. No injected proxy in the planes<a class="headerlink" href="#9-no-injected-proxy-in-the-planes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: a server-side dry run of a data-plane pod that chooses its injection templates (grpc-simple) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a plane namespace of the ambient zone may not choose its injection templates (inject.istio.io/templates; ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod that asks for injection (sidecar.istio.io/inject: "true") is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a plane namespace of the ambient zone may not ask for an injected proxy (sidecar.istio.io/inject: true): the mesh there is ztunnel (ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod labelled istio.io/rev=default, which istiod's injector injects, is denied by the admission policy no-sidecar-in-planes for the injected proxy it would carry
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a plane namespace of the ambient zone may not carry an injected proxy (sidecar.istio.io/status, istio-init, istio-validation), whatever asked for it: the mesh there is ztunnel (ADR-0018)</li>
+<li>PASS: a server-side dry run of a plain data-plane pod is admitted (the policy refuses proxies, not pods)
+  pod/proof-no-sidecar created (server dry run)</li>
+<li>PASS: a server-side dry run of ztunnel's pod shape in istio-system (a container istio-proxy, istio.io/rev=default, sidecar.istio.io/inject=false) is admitted: the policy spares the mesh's own pods
+  pod/proof-no-sidecar created (server dry run)</li>
+</ul>
+<h2 id="10-a-pod-in-an-enrolled-namespace-stays-in-the-mesh">10. A pod in an enrolled namespace stays in the mesh<a class="headerlink" href="#10-a-pod-in-an-enrolled-namespace-stays-in-the-mesh" title="Permanent link">&para;</a></h2>
+<ul>
+<li>PASS: a server-side dry run of a data-plane pod opted out of the mesh (istio.io/dataplane-mode=none) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not opt out of it (istio.io/dataplane-mode other than ambient): a pod outside the mesh is reachable in plaintext (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod bypassing ztunnel's inbound capture (ambient.istio.io/bypass-inbound-capture) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not bypass ztunnel's inbound capture (ambient.istio.io/bypass-inbound-capture): plaintext would reach it past STRICT (ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod on the host network (hostNetwork: true) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not use the host network (hostNetwork, hostPort): traffic from the node's network namespace reaches ambient pods past the mesh (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod with a hostPort is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not use the host network (hostNetwork, hostPort): traffic from the node's network namespace reaches ambient pods past the mesh (ADR-0018)</li>
+<li>PASS: a server-side dry run of a pod in ztd-data with hostPID and a privileged container (it could nsenter the node's network namespace) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run a privileged container (also as an init or ephemeral container): it could reach the node's network and its capture rules (ADR-0018)</li>
+<li>PASS: a server-side dry run of a pod in ztd-mgmt with hostPID and a privileged container (it could nsenter the node's network namespace) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run a privileged container (also as an init or ephemeral container): it could reach the node's network and its capture rules (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod with hostPID alone is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not share the node's process or IPC namespace (hostPID, hostIPC): it could enter the node's network namespace (ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod with hostIPC is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not share the node's process or IPC namespace (hostPID, hostIPC): it could enter the node's network namespace (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod with only a hostPath volume (/) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not mount a hostPath volume: the node's files reach past the mesh (ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod adding NET_ADMIN (it could remove its own capture rules) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not add the capability outside the Pod Security Standards baseline (AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE</li>
+<li>PASS: a server-side dry run of a data-plane pod whose init container adds SYS_ADMIN is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not add the capability outside the Pod Security Standards baseline (AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE</li>
+<li>PASS: a server-side dry run of a data-plane pod adding the capability all, in lower case, is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not add the capability outside the Pod Security Standards baseline (AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE</li>
+<li>PASS: a server-side dry run of a management-plane pod with a privileged init container is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run a privileged container (also as an init or ephemeral container): it could reach the node's network and its capture rules (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod adding SYS_MODULE (outside the Pod Security Standards baseline: it could load a kernel module) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not add the capability outside the Pod Security Standards baseline (AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE</li>
+<li>PASS: a server-side dry run of a data-plane pod whose init container adds cap_dac_read_search (outside baseline, in lower case with the CAP_ prefix) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not add the capability outside the Pod Security Standards baseline (AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE</li>
+<li>PASS: a server-side dry run of a data-plane pod adding the baseline capabilities chown and CAP_NET_BIND_SERVICE, with seccomp RuntimeDefault, is admitted (the control)
+  pod/proof-no-sidecar created (server dry run)</li>
+<li>PASS: a server-side dry run of a data-plane pod with seccomp Unconfined is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run without a seccomp profile (seccompProfile Unconfined, for the pod or a container) (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod with AppArmor Unconfined is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run without an AppArmor profile (appArmorProfile Unconfined, or an annotation container.apparmor.security.beta.kubernetes.io/* other than runti</li>
+<li>PASS: a server-side dry run of a data-plane pod with procMount Unmasked is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not unmask /proc (procMount other than Default) (ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod with a Windows hostProcess container (which the API admits only with hostNetwork) is denied by the admission policy no-sidecar-in-planes for the host process
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run a Windows host process (windowsOptions.hostProcess) (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod with SELinux type spc_t is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not set an SELinux type outside container_t, container_init_t, container_kvm_t and container_engine_t, nor an SELinux user or role (ADR-0018)</li>
+<li>PASS: a server-side dry run of a data-plane pod setting the unsafe sysctl net.ipv4.ip_forward is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not set a sysctl outside the Pod Security Standards baseline's safe set (ADR-0018)</li>
+<li>PASS: a server-side dry run of a management-plane pod whose readiness probe names a host (the kubelet would call it from the node's network namespace) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): error when creating "STDIN": pods "proof-no-sidecar" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not name a host in a probe or lifecycle hook (httpGet.host, tcpSocket.host): the kubelet would call it from the node's network namespace, past the </li>
+<li>PASS: a server-side dry run of the opt-out label istio.io/dataplane-mode=none written to the running data-plane stand-in through pods/status is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): pods "proof-data-plain" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not opt out of it (istio.io/dataplane-mode other than ambient): a pod outside the mesh is reachable in plaintext (ADR-0018)</li>
+<li>PASS: a server-side dry run of the annotation ambient.istio.io/bypass-inbound-capture written to the same stand-in through pods/status is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): pods "proof-data-plain" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not bypass ztunnel's inbound capture (ambient.istio.io/bypass-inbound-capture): plaintext would reach it past STRICT (ADR-0018)</li>
+<li>PASS: a server-side dry run of a plain label written to the same stand-in through pods/status is admitted (the control)
+  pod/proof-data-plain patched</li>
+<li>PASS: a server-side dry run of a privileged ephemeral container added to the same stand-in (pods/ephemeralcontainers) is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): pods "proof-data-plain" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not run a privileged container (also as an init or ephemeral container): it could reach the node's network and its capture rules (ADR-0018)</li>
+<li>PASS: a server-side dry run of an ephemeral container adding SYS_PTRACE (kubectl debug --profile=general) added to the same stand-in is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): pods "proof-data-plain" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a namespace enrolled in the ambient mesh may not add the capability outside the Pod Security Standards baseline (AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE, SETFCAP, SETGID, SETPCAP, S</li>
+<li>PASS: a server-side dry run of an ephemeral container named istio-proxy added to the same stand-in is denied by the admission policy no-sidecar-in-planes
+  Error from server (Forbidden): pods "proof-data-plain" is forbidden: ValidatingAdmissionPolicy 'no-sidecar-in-planes' with binding 'no-sidecar-in-planes' denied request: a pod in a plane namespace of the ambient zone may not carry a proxy container (istio-proxy, also as an init or ephemeral container) outside the mesh root namespace: the mesh there is ztunnel (ADR-0018)</li>
+<li>PASS: a server-side dry run of a plain ephemeral container added to the same stand-in is admitted (the control)
+  pod/proof-data-plain patched</li>
+<li>PASS: a server-side dry run of a host-network pod in istio-system (not enrolled) is admitted
+  pod/proof-no-sidecar created (server dry run)</li>
+<li>PASS: a server-side dry run of a copy of deploy/istiod's live pod template in istio-system (not enrolled) is admitted
+  pod/proof-shape-istiod created (server dry run)</li>
+<li>PASS: a server-side dry run of a copy of ds/istio-cni-node's live pod template in istio-system (not enrolled) is admitted
+  Warning: metadata.annotations[container.apparmor.security.beta.kubernetes.io/install-cni]: deprecated since v1.30; use the "appArmorProfile" field instead
+pod/proof-shape-istio-cni-node created (server dry run)</li>
+<li>PASS: a server-side dry run of a copy of ds/ztunnel's live pod template in istio-system (not enrolled) is admitted
+  pod/proof-shape-ztunnel created (server dry run)</li>
+<li>PASS: a server-side dry run of a status update of the live ztunnel pod ztunnel-xxxxx is admitted (the policy also sees pods/status, and spares the mesh's own pods)
+  pod/ztunnel-xxxxx patched</li>
+</ul>
+<p>Stand-ins removed on exit (the pods, Services, ServiceAccounts and the NetworkPolicy labelled with this run's <code>ztd.facis.io/proof-run=r47c088f357b3</code>, and the namespace <code>ztd-proof-plain</code> when this run created it).</p>
+<h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<p>All checks passed.</p>
+<p>The cluster's addresses in this record are replaced by documentation addresses (RFC 5737, <code>203.0.113.0/24</code>), the same address always by the same one, and the live ztunnel pod's name by <code>ztunnel-xxxxx</code>; nothing else is changed.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../../cmc-atls-channel-binding/session-loss/reconnect-findings/" class="btn btn-neutral float-left" title="Attested channel binding: session-loss findings"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../../../adr/" class="btn btn-neutral float-right" title="Overview">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../../cmc-atls-channel-binding/session-loss/reconnect-findings/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../../../adr/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../../..";</script>
+    <script src="../../../js/theme_extra.js"></script>
+    <script src="../../../js/theme.js"></script>
+      <script src="../../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -255,6 +257,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -376,7 +380,7 @@ token-store <code>sha256:123343bb…08fab</code>, connector <code>sha256:da4e8d2
 <tbody>
 <tr>
 <td>1</td>
-<td>Guarded path before (<code>POST https://160.44.12.245/demo</code>)</td>
+<td>Guarded path before (<code>POST https://203.0.113.5/demo</code>)</td>
 <td>200 <code>RESOURCE_REPORT_RETURNED</code></td>
 </tr>
 <tr>
@@ -409,6 +413,8 @@ token-store <code>sha256:123343bb…08fab</code>, connector <code>sha256:da4e8d2
 <p>Rollback for either: <code>helm rollback</code> to the previous revision (token mode; the scoped token Secrets were
 kept). The scoped tokens expire about 28 November 17:26 UTC and are no longer used.</p>
 <p>Open: the connector's <code>issuer</code> schema is migrated by a hand-made Job, as on 27 Oct; no chart owns it.</p>
+<p>The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737,
+<code>203.0.113.0/24</code>), the same address always by the same one; nothing else is changed.</p>
               
             </div>
           </div><footer>

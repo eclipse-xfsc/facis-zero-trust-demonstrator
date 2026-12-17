@@ -1,8 +1,9 @@
 {
+  "addressNote": "The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.",
   "head": "c090d364c5ded3a2d4d9cc997b6bb307ddaffb32",
   "namespaceUID": "ef71dd81-5629-4f9e-9b10-6adeb3e8298a",
   "started": "2026-11-21T20:15:48.351791+00:00",
-  "url": "https://160.44.12.245",
+  "url": "https://203.0.113.5",
   "caSHA256": "a75983ba19d9e6f20282cc984bd3aaaf67e01b8b39ace3eae79ce1841e2fad47",
   "status": "PASS",
   "checks": {

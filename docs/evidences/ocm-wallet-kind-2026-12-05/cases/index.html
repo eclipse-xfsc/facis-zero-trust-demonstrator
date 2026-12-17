@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -255,6 +257,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -294,7 +298,7 @@ PASS  2c the Cassandra claim data-ocm-cassandra-0 is Bound to pvc-86bade05-28a1-
 == Test CA, certificates and in-cluster names for the two hosts (test infrastructure, not chart)
       certificates for wallet-a.ztd.test and wallet-b.ztd.test from a test CA; CoreDNS rewrites both names to the edges
 == 3 wallets: two tenants on one backbone
-PASS  3j with edge.serviceOnly the release holds the edge's Service (10.96.20.35) and its namespace's three policies, and nothing in ztd-mgmt: no certificate is needed yet
+PASS  3j with edge.serviceOnly the release holds the edge's Service (203.0.113.6) and its namespace's three policies, and nothing in ztd-mgmt: no certificate is needed yet
 PASS  3a ocm-wallet-a installed and ready; key: ocm/zone-a/keys/wallet-zone-a is ecdsa-p256, not exportable, latest version 1; publish: did:web:wallet-a.ztd.test: 1 key(s), each one of ocm/zone-a; first (did.json 605 bytes, jwks.json 174 bytes)
 PASS  3a ocm-wallet-b installed and ready; key: ocm/zone-b/keys/wallet-zone-b is ecdsa-p256, not exportable, latest version 1; publish: did:web:wallet-b.ztd.test: 1 key(s), each one of ocm/zone-b; first (did.json 605 bytes, jwks.json 174 bytes)
 PASS  3b wallet a: https://wallet-a.ztd.test/.well-known/did.json answers 200 over TLS with id did:web:wallet-a.ztd.test
@@ -333,6 +337,7 @@ PASS  7c the backbone's mesh variant renders its one allow rule, a native sideca
 PASS  7d the mesh variants carry no address in a policy and one L7 owner on each of their 6 allow rules
 PASS  7e the LIST translator's configuration is accepted by nginx in the pinned image (20 lines)</p>
 <h1 id="result-all-cases-passed">result: all cases passed<a class="headerlink" href="#result-all-cases-passed" title="Permanent link">&para;</a></h1>
+<h1 id="the-addresses-of-the-cluster-and-the-zone-in-this-record-are-replaced-by-documentation-addresses-rfc-5737-2030113024-the-same-address-always-by-the-same-one-nothing-else-is-changed">The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.<a class="headerlink" href="#the-addresses-of-the-cluster-and-the-zone-in-this-record-are-replaced-by-documentation-addresses-rfc-5737-2030113024-the-same-address-always-by-the-same-one-nothing-else-is-changed" title="Permanent link">&para;</a></h1>
               
             </div>
           </div><footer>

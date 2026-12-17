@@ -231,6 +231,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -263,6 +265,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -315,7 +319,7 @@ visualization environment. The reasoning for three rather than two is recorded i
 <td>IONOS Cloud</td>
 <td>1</td>
 <td>CI/CD and the visualization environment</td>
-<td><a href="ionos/">IONOS setup</a> — provided; ORCE and the BDD pool installed</td>
+<td><a href="ionos/">IONOS setup</a> — provided; ORCE and the BDD pool installed; the ambient mesh installed and proven (2026-11-15)</td>
 </tr>
 </tbody>
 </table>
@@ -326,13 +330,14 @@ Where a step cannot be executed yet it says so, rather than reading as though it
 <h2 id="what-is-common-to-all-three">What is common to all three<a class="headerlink" href="#what-is-common-to-all-three" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Kubernetes 1.29 or later.</strong> Older versions are not supported; the mesh and admission baselines
-  assume it. A cluster that runs the mesh needs <strong>1.33 or later</strong>, for the native sidecar containers
-  of <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>.</li>
-<li><strong>Cilium as CNI</strong> on the clusters that run the mesh, configured with <code>cni.exclusive=false</code> so the
-  Istio CNI plugin can chain behind it, and <strong>Istio in sidecar mode</strong> on top
-  (<a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>; ambient is the parked
-  alternative). The IONOS cluster keeps its provider-managed Calico and runs no mesh yet: SPIRE and
-  the mesh there are in progress, with the Istio CNI plugin chained behind Calico (<a href="../specifications/#the-mesh-and-spire-on-each-cluster">the mesh and
+  assume it. A cluster that runs the mesh in sidecar mode needs <strong>1.33 or later</strong>, for the native
+  sidecar containers of <a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>.</li>
+<li><strong>Cilium as CNI</strong> on the participant clusters, configured with <code>cni.exclusive=false</code> so the
+  Istio CNI plugin can chain behind it, and <strong>Istio in sidecar mode</strong> with SPIRE on top
+  (<a href="../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>; ambient with Cilium is the
+  parked alternative). The IONOS cluster keeps its provider-managed Calico and gets <strong>Istio in
+  ambient mode without SPIRE</strong>, the Istio CNI agent chained behind Calico, under a declared CNI
+  derogation (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>; <a href="../specifications/#the-mesh-and-spire-on-each-cluster">the mesh and
   SPIRE on each cluster</a>); see its guide.</li>
 <li><strong>The clusters are client-provided.</strong> Provisioning them is out of scope; these guides begin at the
   point where a kubeconfig is in hand.</li>
@@ -341,10 +346,14 @@ Where a step cannot be executed yet it says so, rather than reading as though it
 </ul>
 <h2 id="installing-a-zone">Installing a zone<a class="headerlink" href="#installing-a-zone" title="Permanent link">&para;</a></h2>
 <p>A zone is installed by one command from one zone file: <code>scripts/install-zone/install.sh install</code>,
-which runs eight Helm releases in order — the umbrella <code>ztd</code>, <code>spire-crds</code>, <code>spire</code>, <code>istio-base</code>,
-<code>istiod</code>, <code>istio-cni</code>, <code>zone-policy</code>, <code>ztd-openbao</code> (the secret store, last, so it is created with its
-mesh identity) — each through the deployment lifecycle step, and exits 0 only when every pod of the
-zone is Ready. The zone file records the cluster's facts (Kubernetes version, storage class, load
+which runs, on the sidecar path of the participant zones, eight Helm releases in order — the umbrella
+<code>ztd</code>, <code>spire-crds</code>, <code>spire</code>, <code>istio-base</code>, <code>istiod</code>, <code>istio-cni</code>, <code>zone-policy</code>, <code>ztd-openbao</code> (the
+secret store, last, so it is created with its mesh identity) — each through the deployment lifecycle
+step, and exits 0 only when every pod of the zone is Ready. A zone file with <code>mesh.mode: ambient</code>
+(the IONOS cluster) selects the ambient path instead: the umbrella, <code>istio-base</code>, <code>istiod</code>,
+<code>istio-cni</code>, <code>ztunnel</code> and <code>zone-policy</code>, with no SPIRE and no OpenBao, followed there by the
+observability backends' releases, as the cluster is also the demonstrator cluster (<a href="ionos/#7-the-service-mesh-ambient-no-spire">IONOS
+guide</a>). The zone file records the cluster's facts (Kubernetes version, storage class, load
 balancer) and, where the mesh runs, the zone's trust domain (a name under the DNS zone delegated to
 the trust framework, one per zone) and the API server's port; the releases after the umbrella read
 the facts they need from the umbrella's defaults with the zone file on top. The <a href="osc/#2-the-zone-layout">OSC guide</a>

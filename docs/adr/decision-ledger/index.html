@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul class="current">
@@ -261,6 +263,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -322,6 +326,13 @@ here before it counts as settled.</p>
 <td>Istio sidecar with Cilium — in pull request #20</td>
 <td>Proposed, supersedes 0001</td>
 <td>Mesh identity evidence in pull request #20</td>
+</tr>
+<tr>
+<td>Service mesh on the demonstrator cluster</td>
+<td>0018</td>
+<td><a href="../0018-service-mesh-on-the-demonstrator-cluster/">Istio ambient on Calico, without SPIRE</a></td>
+<td>Accepted by the Project Leader on 2026-11-18, with the deviation (ZT-24, SRS § 5.1.2, ZT-60 on that cluster) approved; no separate approval of the Technical Design Authority is required; the FACIS written agreement (F-05) is not yet recorded</td>
+<td><code>scripts/verify-ambient-mesh/verify.sh</code>, passed on 2026-11-15 and again on 2026-11-23 (<a href="../../evidences/ambient-mesh-demonstrator/2026-11-23/">record</a>)</td>
 </tr>
 <tr>
 <td>Admission: cosign verification provider</td>
@@ -462,6 +473,9 @@ here before it counts as settled.</p>
 <ul>
 <li><strong>Number conflict:</strong> pull request #19 files the OAuth2 library record as 0012, which planning
   allocated to the policy artefact chains. One of the two takes a new number before either merges.</li>
+<li><strong>ADR-0018 F-05 agreement:</strong> the Project Leader approved the deviation on 2026-11-18 and adds it to
+  the next F-05 update; the date and the reference of FACIS's written agreement are added when it is
+  recorded.</li>
 <li><strong>Records to write:</strong> 0008 (after the ext_authz spike), 0012 (with the client's answer on the policy
   split), 0013 (when the storage engine is chosen).</li>
 <li><strong>Deviations declared to the client (F-05):</strong> the package sent on 11 September 2026 has not been

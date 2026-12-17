@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -255,6 +257,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -296,7 +300,7 @@ changed: the guard path is the one deployed there since 27 Oct (chart <code>guar
 <tbody>
 <tr>
 <td>Guarded call first</td>
-<td><code>POST https://160.44.12.245/demo</code> through the public Participant, guard and resource: <code>success</code>; the resource's record of the same request id carries the client of the token store's substituted upstream token (<code>ztd-store</code>), which only the guard obtains</td>
+<td><code>POST https://203.0.113.5/demo</code> through the public Participant, guard and resource: <code>success</code>; the resource's record of the same request id carries the client of the token store's substituted upstream token (<code>ztd-store</code>), which only the guard obtains</td>
 <td><code>guarded.json</code>, <code>guarded-resource-record.jsonl</code></td>
 </tr>
 <tr>
@@ -324,6 +328,8 @@ changed: the guard path is the one deployed there since 27 Oct (chart <code>guar
 <p>The only opening was the probe's own pod label (<code>app.kubernetes.io/name=ztd-guard</code>), which the
 resource's network policy admits on port 8080, so that the packet reaches the receiver and the mesh
 decides; the probes were never Service endpoints (readiness never passes) and were deleted on exit.</p>
+<p>The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737,
+<code>203.0.113.0/24</code>), the same address always by the same one; nothing else is changed.</p>
               
             </div>
           </div><footer>

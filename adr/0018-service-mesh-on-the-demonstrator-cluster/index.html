@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>0018 Service mesh on the demonstrator cluster - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "0018 Service mesh on the demonstrator cluster";
+        var mkdocs_page_input_path = "adr/0018-service-mesh-on-the-demonstrator-cluster.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">0018 Service mesh on the demonstrator cluster</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#context">Context</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#decision">Decision</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#why-this-cluster-differs-from-adr-0009">Why this cluster differs from ADR-0009</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#consequences">Consequences</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#note-what-the-ambient-path-installs-since-the-mesh-authorization-was-merged-2026-12-03">Note — what the ambient path installs since the mesh authorization was merged (2026-12-03)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#references">References</a>
+    </li>
+    </ul>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Architecture decisions</li>
+      <li class="breadcrumb-item active">0018 Service mesh on the demonstrator cluster</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="adr-0018-service-mesh-on-the-demonstrator-cluster-istio-ambient-on-calico-without-spire">ADR-0018: Service mesh on the demonstrator cluster — Istio ambient on Calico, without SPIRE<a class="headerlink" href="#adr-0018-service-mesh-on-the-demonstrator-cluster-istio-ambient-on-calico-without-spire" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Status:</strong> Accepted on 2026-11-18 by the Project Leader</li>
+<li><strong>Date:</strong> 2026-11-14 (decided), 2026-11-18 (confirmed in writing and the deviation approved)</li>
+<li><strong>Decided by:</strong> the Project Leader</li>
+<li><strong>Approval of the deviation:</strong> the Project Leader, 2026-11-18. No separate approval
+  of the Technical Design Authority is required. The FACIS written agreement (F-05) is sought in the
+  next F-05 update; its date and reference are added when it is recorded.</li>
+<li><strong>Proposer:</strong> the delivery team</li>
+<li><strong>Refines:</strong> <a href="../0005-three-cluster-reading-of-the-target-environment/">ADR-0005</a>, the three-cluster
+  reading: how the mesh is installed on its IONOS cluster</li>
+<li><strong>Scope:</strong> the demonstrator cluster on IONOS Cloud (<code>deployment/helm/ztd/zones/ionos.yaml</code>) only.
+  The participant zones stay under
+  <a href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a>, whose text is not changed.</li>
+<li><strong>Requirement basis:</strong> ZT-23, ZT-01, ZT-15; declared not met on this cluster: ZT-24, SRS § 5.1.2,
+  ZT-60 (<a href="../../specifications/">Specification changes</a>)</li>
+<li><strong>Evidence:</strong> the dated record of <code>scripts/verify-ambient-mesh/verify.sh</code> under
+  <code>docs/evidences/ambient-mesh-demonstrator/</code>, written by a passing run on the cluster</li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
+<p>ADR-0005 places a third cluster on IONOS Cloud, beside the two participant clusters: the demonstrator
+cluster, which runs the CI/CD and the visualization of the demonstrator (ZT-15) and no demonstration
+workload. ZT-23 requires "a service mesh based on Istio or Cilium ... implemented in each Kubernetes
+cluster", and ZT-01 requires the mesh to "protect communication between all services running for the
+Demonstrator". The cluster is about to carry service-to-service traffic of its own: the receiving
+OpenTelemetry collector to Prometheus and Jaeger, and the visualization to both. Until now it ran no
+mesh, and its zone file set <code>mesh.mode: none</code>.</p>
+<p>ADR-0009 baselines the zones' mesh on Istio sidecar mode with SPIRE as the certificate source and
+Cilium as the CNI, and its scope statement leaves this cluster out ("The IONOS cluster is out of scope
+for this record: it runs Calico, holds no demonstration workload and no mesh"). Three facts of the
+cluster shape the decision (read-only, 2026-11-14):</p>
+<ul>
+<li>The CNI is Calico v3.30.7, managed by IONOS through its own deployment, and cannot be replaced: the
+  Cilium policies of the umbrella chart, which name the API server and the host-networked SPIRE agents
+  by entity, cannot be rendered there.</li>
+<li>The cluster has one node, the API server is managed outside the cluster and reaches the pods through
+  the provider's <code>konnectivity-agent</code> pods, and the provider's admission accepts the privileged
+  DaemonSets of the Istio CNI agent and ztunnel at <code>system-node-critical</code> (server-side dry runs).</li>
+<li>Upstream Istio does not support SPIRE in ambient mode ("Ambient mode does not support SPIRE
+  integration", checked by <code>scripts/mesh-mode/check-upstream-state.sh</code>).</li>
+</ul>
+<p>An earlier decision for this cluster, sidecar mode with SPIRE on a persistent volume, would have kept
+ZT-24, but needs SPIRE's host-networked agents and CSI driver on a cluster the provider manages, and a
+derogation for the SPIRE openings on Calico.</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
+<p>On the demonstrator cluster the mesh is <strong>Istio in ambient mode on the provider's Calico, without
+SPIRE</strong>:</p>
+<ol>
+<li>The zone file sets <code>mesh.mode: ambient</code>. <code>scripts/install-zone/install.sh</code> installs it on its
+   ambient path: the umbrella, <code>istio-base</code>, <code>istiod</code> (ambient profile, istiod's own CA as the only
+   certificate source), <code>istio-cni</code> (ambient on, chained behind Calico), <code>ztunnel</code> and <code>zone-policy</code>
+   with <code>spire.enabled: false</code>: the mesh-wide STRICT <code>PeerAuthentication</code>, the lane-port policies
+   (item 3) and an admission policy that keeps injected proxies out of the plane namespaces and,
+   in the namespaces enrolled in the mesh, refuses a pod that opts out of it, bypasses ztunnel's
+   inbound capture, uses the host network, or could reach the node's network or its own capture
+   rules another way (the other controls of the Pod Security Standards <code>baseline</code> profile:
+   privileged, <code>hostPID</code>, <code>hostIPC</code>, <code>hostPath</code>, an added capability outside <code>baseline</code>'s list,
+   seccomp or AppArmor <code>Unconfined</code>, <code>procMount</code>, <code>hostProcess</code>, SELinux, unsafe sysctls, a host in
+   a probe or a lifecycle hook). No <code>spire-crds</code>, <code>spire</code>,
+   SPIRE resource of <code>zone-policy</code> or <code>ztd-openbao</code> is installed.</li>
+<li>The ambient path pins its own Istio release, 1.31.4 or later, by archive sha256 and image
+   digests. 1.31.4, released on 6 November 2026, is the release of the security bulletin
+   <a href="https://istio.io/latest/news/security/istio-security-2026-009/">ISTIO-SECURITY-2026-009</a>, which
+   fixes among others an ambient-mode bypass of a port-level STRICT <code>PeerAuthentication</code>
+   (GHSA-rr2c-p22p-6r9r), an istiod crash on an <code>AuthorizationPolicy</code> with an empty <code>to</code> or <code>from</code>
+   entry in ambient mode (GHSA-8jw7-82jp-wr2c) and a ztunnel panic on a malformed <code>traceparent</code>
+   header (GHSA-77vw-rg85-wx5x). The zones' sidecar pin is unchanged.</li>
+<li>The umbrella chart renders the mesh without Cilium only under the declared CNI derogation
+   <code>cni.derogation: calico-ambient</code>, allowed with <code>mesh.mode: ambient</code> and Cilium disabled and
+   requiring the API endpoint addresses and the webhook source pods. Its openings are Kubernetes
+   NetworkPolicies under the default deny: the webhook source pods to istiod's webhook port (15017),
+   ztunnel to istiod's xDS port (15012), the node's network namespace (Istio SNATs every connection
+   from it to an ambient pod to 169.254.7.127: the kubelet's probes, and any host-network pod) on
+   every port into every meshed plane namespace, the API lane by address, and the HBONE port 15008 on every allow-matrix lane that
+   names ports. Through 15008 ztunnel delivers a connection to any port of the destination pod, so
+   the lane's ports are held at the mesh layer: <code>zone-policy</code> renders one DENY <code>AuthorizationPolicy</code>
+   per destination of those lanes, enforced by ztunnel, refusing every other port from the lane's
+   source namespace (ZT-55, ZT-26). Every other combination of a mesh without Cilium is still refused.</li>
+<li>The trust domain is the interim <code>ionos.trust.invalid</code>, istiod's <code>meshConfig.trustDomain</code>, not
+   federated with the zones' trust domains and without alias, replaced when the final trust domains
+   are decided.</li>
+<li>The API endpoint addresses stay out of the repository: the operator installs from a local copy of
+   the zone file, and CI renders it with documentation-range addresses.</li>
+</ol>
+<h3 id="why-this-cluster-differs-from-adr-0009">Why this cluster differs from ADR-0009<a class="headerlink" href="#why-this-cluster-differs-from-adr-0009" title="Permanent link">&para;</a></h3>
+<p>ADR-0009 rejects istiod-issued mesh identities on the participant zones, because there ZT-24 and
+ZT-60 require every mesh identity to come from SPIRE. That reason has no counterpart here, for three
+reasons recorded with the decision:</p>
+<ul>
+<li>No workload on this cluster presents an identity to the participant zones. The zones export
+  telemetry to it over mTLS with their own CA, not over the mesh, and its mesh is a trust domain of
+  its own with no federation. A SPIRE-issued identity here would have no consumer.</li>
+<li>Ambient mode is the client's recorded preference, which ADR-0009 keeps ("Ambient is parked, not
+  abandoned"), and upstream Istio cannot give it SPIRE identities.</li>
+<li>Ambient mode meshes the CI/CD and visualization workloads without injecting a proxy into their
+  pods.</li>
+</ul>
+<p>The cost is the deviation from ZT-24, SRS § 5.1.2 and ZT-60 on this cluster alone, declared in
+<a href="../../specifications/">Specification changes</a> and approved by the Project Leader.</p>
+<p>Of ADR-0009's scope statement, this record takes over the sentence on the IONOS cluster: that cluster
+now runs a mesh, in ambient mode on Calico, under this record. Everything else ADR-0009 decides stays
+its own and applies to the participant zones.</p>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Positive: ZT-23 can be met on the demonstrator cluster, and the in-cluster traffic of the
+  visualization and the observability stack runs under mesh-wide STRICT mTLS (ZT-01) with an identity
+  per service account. No proxy is injected into the tooling's pods.</li>
+<li>Positive: one installer and one umbrella chart serve both paths; the participant zones' render is
+  unchanged byte for byte.</li>
+<li>Negative: no SPIRE on this cluster. The mesh identities come from istiod's CA, so ZT-24, SRS § 5.1.2
+  and ZT-60 are not met here; this is declared as a deviation in
+  <a href="../../specifications/">Specification changes</a>. The cluster holds no identity toward the participant
+  zones, and there is no trust between its mesh and theirs.</li>
+<li>Negative: the trust domain is interim; moving to the final one reissues every workload certificate.</li>
+<li>Negative: the cluster has one node. When the provider's maintenance replaces it, the mesh is down
+  until istio-cni and ztunnel come back with the new node. Accepted for a tooling cluster.</li>
+<li>Negative: two facts were inferred, not observed, when this was decided: the webhook calls arrive
+  from the <code>konnectivity-agent</code> pods, and Calico applies the probe lane to the SNAT-ed probes. The
+  proof fails on either; the remedy is a corrected zone fact or opening, not a new decision. Its runs
+  of 2026-11-15 and 2026-11-23 passed with both openings in place
+  (<a href="../../evidences/ambient-mesh-demonstrator/2026-11-23/">evidence</a>, the record of the second).</li>
+<li>Negative: traffic from the node's network namespace bypasses the mesh. Istio SNATs every
+  connection from it to an ambient pod to 169.254.7.127, which ztunnel lets past without mTLS, and
+  the probe opening admits that address on every port, as the kubelet's probes need. A host-network
+  pod therefore reaches every port of every ambient pod in plaintext, past STRICT and the lane-port
+  policies, and so does any pod that can enter the node's network namespace (a privileged <code>hostPID</code>
+  pod, with <code>nsenter</code>). A pod with <code>NET_ADMIN</code> could also delete the capture rules istio-cni writes in
+  its own network namespace and leave the mesh.</li>
+<li>In the namespaces enrolled in the mesh (<code>ztd-mgmt</code>, <code>ztd-data</code>) <code>zone-policy</code>'s
+  <code>no-sidecar-in-planes</code> refuses, on every write path of a pod (create and update, <code>pods/status</code>,
+  <code>pods/ephemeralcontainers</code>): the opt-out (<code>istio.io/dataplane-mode</code> other than <code>ambient</code>, or
+  <code>ambient.istio.io/bypass-inbound-capture</code>), <code>hostNetwork</code>, a <code>hostPort</code>, a privileged container,
+  <code>hostPID</code>, <code>hostIPC</code>, a <code>hostPath</code> volume, and the other controls of the Pod Security Standards
+  <code>baseline</code> profile (Kubernetes 1.35): an added capability outside <code>baseline</code>'s list (<code>AUDIT_WRITE</code>,
+  <code>CHOWN</code>, <code>DAC_OVERRIDE</code>, <code>FOWNER</code>, <code>FSETID</code>, <code>KILL</code>, <code>MKNOD</code>, <code>NET_BIND_SERVICE</code>, <code>SETFCAP</code>,
+  <code>SETGID</code>, <code>SETPCAP</code>, <code>SETUID</code>, <code>SYS_CHROOT</code>; compared in any case, with or without <code>CAP_</code>, so
+  <code>NET_ADMIN</code>, <code>SYS_ADMIN</code>, <code>ALL</code>, <code>SYS_MODULE</code>, <code>DAC_READ_SEARCH</code>, <code>SYS_RAWIO</code>, <code>SYS_PTRACE</code> and
+  <code>NET_RAW</code> are refused), a seccomp or AppArmor profile <code>Unconfined</code> (the AppArmor field, or an
+  annotation <code>container.apparmor.security.beta.kubernetes.io/*</code> other than <code>runtime/default</code> or
+  <code>localhost/*</code>), a <code>procMount</code> other than <code>Default</code>, a Windows <code>hostProcess</code>, an SELinux type
+  other than <code>container_t</code>, <code>container_init_t</code>, <code>container_kvm_t</code> or <code>container_engine_t</code> or any
+  SELinux user or role, a sysctl outside <code>baseline</code>'s safe set, and a host in a probe or a
+  lifecycle hook (the kubelet would call it from the node's network namespace, past the mesh); each
+  in a container, an init container or an ephemeral container, and at pod level where the field
+  exists there. <code>kubectl debug --profile=general</code> (<code>SYS_PTRACE</code>) and <code>--profile=sysadmin</code>
+  (privileged) are therefore refused there. <code>istio-system</code> is not enrolled, so istiod, istio-cni
+  and ztunnel (the last two add <code>NET_ADMIN</code> and <code>SYS_ADMIN</code>, istio-cni also <code>SYS_PTRACE</code> with
+  AppArmor <code>Unconfined</code>, and mount <code>hostPath</code> volumes; neither is privileged nor host-network) are
+  untouched.</li>
+<li>The trust anchor of those refusals is the namespace label <code>istio.io/dataplane-mode=ambient</code>, which
+  the umbrella sets on both namespaces: removing it takes the namespace out of the mesh and out of
+  the refusals at once. That needs namespace-update rights, held by the cluster's administrators,
+  who could equally remove the policy; the proof checks that both namespaces still carry it.</li>
+<li>Negative, the residual the mesh does not hold, held only by the cluster's own access control: in
+  the enrolled namespaces, what <code>baseline</code> admits and only <code>restricted</code> would refuse (a container
+  running as root, privilege escalation, <code>baseline</code>'s own capabilities, volume types other than
+  <code>hostPath</code>), a <code>hostPath</code>-backed PersistentVolume (creating one is a cluster-scoped right), and an
+  escape through a kernel or container-runtime flaw; outside them, a host-network or privileged pod in any other namespace
+  (<code>kube-system</code>'s provider pods among them), whoever may change <code>istio-system</code>, and anyone with
+  access to the node. A pod admitted before a refusal existed and failing it would have its status
+  updates refused; both namespaces were empty when the refusals were added.</li>
+<li>The L7 owner rule of ADR-0009 is not exercised here: no waypoint is installed and the allow matrix
+  stays at L4.</li>
+</ul>
+<p><strong>Reopen</strong> when a community Istio release documents SPIRE as supported in ambient mode (the same
+upstream check as ADR-0009), or when the client refuses the deviation; the zone file then returns to
+<code>mesh.mode: none</code> and the derogation is removed until the next decision.</p>
+<h2 id="note-what-the-ambient-path-installs-since-the-mesh-authorization-was-merged-2026-12-03">Note — what the ambient path installs since the mesh authorization was merged (2026-12-03)<a class="headerlink" href="#note-what-the-ambient-path-installs-since-the-mesh-authorization-was-merged-2026-12-03" title="Permanent link">&para;</a></h2>
+<p>This note records decisions taken on 2026-12-03, when the ambient path was brought onto the main
+branch's mesh authorization, and stated in the pull request that applies them. It does not reopen the
+decision, and the accepted text above is unchanged; where it reads otherwise, this note holds.</p>
+<ul>
+<li><strong>The demonstrator cluster runs the mesh beside its backends.</strong> The zone file keeps <code>zone.role:
+  demonstrator</code> with <code>mesh.mode: ambient</code>; one installer run installs the six releases of the
+  ambient path, then the backends' four releases (ten in all), and the installer refuses sidecar
+  mode on that cluster.</li>
+<li><strong>The umbrella release stays <code>ztd</code>.</strong> On the ambient path the umbrella is installed as the release
+  <code>ztd</code> (in <code>ztd-system</code>), the release the cluster already holds, upgraded in place: it renders the
+  plane namespaces and the backends' namespace together.</li>
+<li><strong>The main branch's mesh authorization is adopted.</strong> Beside what item 1 lists, <code>zone-policy</code>
+  renders on this cluster the zones' mesh authorization: the mesh-wide <code>default-deny</code>
+  <code>AuthorizationPolicy</code> in <code>istio-system</code>, enforced by ztunnel; one <code>allow-&lt;name&gt;</code> per pair of the
+  allow matrix, by the principals istiod's CA issues in <code>ionos.trust.invalid</code> (the umbrella's
+  <code>intraPlanePairs</code> are empty, so no same-plane pair is admitted); the lane-port DENY policies of
+  item 3; and the <code>Telemetry</code> <code>mesh-default</code> with the <code>denial-log</code> provider, defined in
+  <code>istiod-ambient.yaml</code> under the same name. ztunnel's denials are read in ztunnel's own log; that
+  they reach that Envoy provider is not assumed, and the cluster proof requires a default-deny
+  refusal's line in ztunnel's log (<a href="../../workload-identity/#mesh-authorization">Workload identity</a>).</li>
+<li><strong>The L7 owner on this path is <code>none</code>.</strong> Every allow-matrix policy of the umbrella and every pair
+  and lane-port rule of <code>zone-policy</code> records <code>ztd.facis.io/l7-owner: none</code>: ztunnel decides on L4
+  only and no waypoint is installed. The Consequences line "The L7 owner rule of ADR-0009 is not
+  exercised here" is corrected accordingly: the rule applies, with one owner per path recorded as
+  <code>none</code>, and is checked offline by <code>scripts/ci/check-policy-l7-owner.sh</code> (which requires <code>none</code> on
+  the ambient render) and on the cluster by the admission policy <code>l7-owner-is-the-mesh</code>; the allow
+  matrix stays at L4.</li>
+<li><strong>The openings by address of item 3 are declared under a recorded reading of ZT-25</strong>
+  (<a href="../../specifications/">Specification changes</a>; the reading was proposed on 2026-12-03, and its
+  approval by the Project Leader is pending, on the pull request): <code>scripts/ci/check-policy-addresses.sh</code>
+  accepts the API lane (each address a <code>/32</code>, on the API ports) and the probe opening
+  (<code>169.254.7.127/32</code>, on every port) only as exact entries read against the zone's facts, and fails
+  every other address.</li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../0005-three-cluster-reading-of-the-target-environment/">ADR-0005</a>,
+  <a href="../0009-service-mesh-mode-istio-sidecar-with-cilium/">ADR-0009</a></li>
+<li><a href="../../environments/ionos/">The IONOS environment</a>, <a href="../../umbrella-chart/">Umbrella chart</a>,
+  <a href="../../workload-identity/">Workload identity</a></li>
+<li><code>scripts/install-zone/README.md</code>, <code>scripts/verify-ambient-mesh/README.md</code></li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../0017-central-observability-backends/" class="btn btn-neutral float-left" title="0017 Central observability backends"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../0017-central-observability-backends/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

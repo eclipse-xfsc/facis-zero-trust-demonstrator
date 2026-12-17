@@ -14,7 +14,7 @@ NAME                                   READY   STATUS    RESTARTS   AGE
 pod/ocm-wallet-edge-5b8cb99955-fqn6d   1/1     Running   0          5m9s
 
 NAME                      TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
-service/ocm-wallet-edge   ClusterIP   10.96.83.99   <none>        443/TCP   5m10s
+service/ocm-wallet-edge   ClusterIP   203.0.113.8   <none>        443/TCP   5m10s
 
 NAME                                  DATA   AGE
 configmap/istio-ca-crl                1      5m10s
@@ -78,3 +78,4 @@ spire-crds  	spire-system	3       	2026-12-05 21:04:14.094357 -0100 -0100	deploy
 zone-policy 	istio-system	3       	2026-12-05 21:04:28.558817 -0100 -0100	deployed	zone-policy-0.4.0 	0.1.0                                 
 ztd         	ztd-system  	3       	2026-12-05 21:04:08.96918 -0100 -0100 	deployed	ztd-0.4.0         	0.1.0                                 
 ztd-openbao 	ztd-mgmt    	4       	2026-12-05 21:04:41.207341 -0100 -0100	deployed	ztd-openbao-0.2.0 	2.5.4                                 
+# The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.

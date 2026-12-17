@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -255,6 +257,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -318,7 +322,7 @@ protected resource, every hop inside the SPIRE-backed mesh. The scenario runs
 </tr>
 </tbody>
 </table>
-<pre><code class="language-bash">KUBECONFIG=&lt;zone B&gt; KUBE_CONTEXT=zerotrust-b BDD_UPSTREAM_NAMESPACE=ztd-m3-b BDD_UPSTREAM_URL=https://160.44.12.245 \
+<pre><code class="language-bash">KUBECONFIG=&lt;zone B&gt; KUBE_CONTEXT=zerotrust-b BDD_UPSTREAM_NAMESPACE=ztd-m3-b BDD_UPSTREAM_URL=https://203.0.113.5 \
 BDD_UPSTREAM_CA=&lt;CA of the edge certificate&gt; BDD_PROBE_IMAGE=&lt;admitted image with bash&gt; \
 BDD_TARGET=zone-b BDD_RUN_ID=&lt;run&gt; BDD_MODE=cluster GODOG_CUCUMBER_OUT=bundles/bdd/zt73-cluster-report-&lt;run&gt;.json \
   go test ./internal/bdd -godog.tags=@ZT-73
@@ -411,6 +415,8 @@ invalid YAML when <code>--node</code> was omitted; that is fixed.</p>
 <li>The connector and token store on zone B run on OpenBao tokens that expire on 28 Nov; a rerun after that
   fails at the Participant's reset until they are reissued.</li>
 </ul>
+<p>The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737,
+<code>203.0.113.0/24</code>), the same address always by the same one; nothing else is changed.</p>
               
             </div>
           </div><footer>

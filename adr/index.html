@@ -223,6 +223,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul class="current">
@@ -266,6 +268,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="0017-central-observability-backends/">0017 Central observability backends</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
+                  </li>
               </ul>
       </div>
     </div>
@@ -304,7 +308,10 @@ numbers allocated but not yet written — is listed in the <a href="decision-led
 first one's fallback clause foresaw, under the number planning allocated to it: it was proposed by
 the delivery team on 2026-10-03 for the same deciders, who accepted it on 2026-10-23, and it replaces 0001 as the governing
 mesh-mode decision. A superseded record keeps
-its text and is read through the record that supersedes it.</p>
+its text and is read through the record that supersedes it.
+0018 was decided on 2026-11-14 for the demonstrator cluster alone and accepted by the Project Leader
+on 2026-11-18; it departs from SRS requirements there, so it is listed with the deviation's approval
+(<a href="../specifications/">Specification changes</a>).</p>
 <table>
 <thead>
 <tr>
@@ -341,8 +348,13 @@ its text and is read through the record that supersedes it.</p>
 </tr>
 <tr>
 <td><a href="0009-service-mesh-mode-istio-sidecar-with-cilium/">0009</a></td>
-<td>Service mesh mode — Istio sidecar with Cilium (supersedes 0001)</td>
+<td>Service mesh mode — Istio sidecar with Cilium (supersedes 0001); the demonstrator cluster's mesh is decided by <a href="0018-service-mesh-on-the-demonstrator-cluster/">0018</a></td>
 <td>Accepted</td>
+</tr>
+<tr>
+<td><a href="0018-service-mesh-on-the-demonstrator-cluster/">0018</a></td>
+<td>Service mesh on the demonstrator cluster — Istio ambient on Calico, without SPIRE (refines 0005; outside 0009's scope)</td>
+<td>Accepted by the Project Leader on 2026-11-18, deviation approved; the FACIS written agreement (F-05) is not yet recorded</td>
 </tr>
 </tbody>
 </table>
@@ -402,7 +414,7 @@ decision itself, and the consequences — including the trigger that would flip 
             </div>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
-        <a href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/" class="btn btn-neutral float-left" title="Attested channel binding: session-loss findings"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../evidences/ambient-mesh-demonstrator/2026-11-23/" class="btn btn-neutral float-left" title="Ambient mesh, demonstrator cluster: 2026-11-23"><span class="icon icon-circle-arrow-left"></span> Previous</a>
         <a href="decision-ledger/" class="btn btn-neutral float-right" title="Decision ledger">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
@@ -431,7 +443,7 @@ decision itself, and the consequences — including the trigger that would flip 
         </span>
     
     
-      <span><a href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/" style="color: #fcfcfc">&laquo; Previous</a></span>
+      <span><a href="../evidences/ambient-mesh-demonstrator/2026-11-23/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
       <span><a href="decision-ledger/" style="color: #fcfcfc">Next &raquo;</a></span>

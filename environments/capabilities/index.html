@@ -227,6 +227,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -259,6 +261,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -345,7 +349,7 @@ secret is set; until then it is <strong>unverified</strong>.</p>
 <h2 id="for-the-mesh-decision">For the mesh decision<a class="headerlink" href="#for-the-mesh-decision" title="Permanent link">&para;</a></h2>
 <p>What the sheets support for the service mesh mode (ADR-0001, and the proposed ADR-0009):</p>
 <ul>
-<li><strong>IONOS</strong> runs Calico with NetworkPolicy enforced, on a single node; it runs no mesh, so it says
+<li><strong>IONOS</strong> runs Calico with NetworkPolicy enforced, on a single node; it ran no mesh at measurement, so it says
   nothing about Cilium chaining or SPIRE under the mesh.</li>
 <li><strong>The local zone</strong> runs Cilium with <code>cni.exclusive=false</code> and enforces NetworkPolicy; it is where the
   mesh mode can be exercised before the zones exist, and is not target evidence.</li>

@@ -259,6 +259,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -292,6 +294,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../adr/0017-central-observability-backends/">0017 Central observability backends</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
+                  </li>
               </ul>
       </div>
     </div>
@@ -319,7 +323,10 @@
               
                 <h1 id="workload-identity">Workload identity<a class="headerlink" href="#workload-identity" title="Permanent link">&para;</a></h1>
 <p>Every workload of a zone proves who it is with an X.509 SVID that SPIRE issues, and the service
-mesh uses that SVID, and nothing else, for its mutual TLS. This page describes the identity path as
+mesh uses that SVID, and nothing else, for its mutual TLS. The zones are the participant clusters
+(and the local kind cluster); the IONOS demonstrator cluster runs no SPIRE, and its ambient mesh takes
+its identities from istiod's CA (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>,
+"Another CNI" below). This page describes the identity path as
 the repository installs it: where its parts live and why, how the zone's trust domain is named, how
 a workload is registered, which network openings the two control planes need under the default
 deny, the contract between the SPIRE agent and the mesh proxy, and how to check on a live cluster
@@ -391,14 +398,14 @@ trust domain itself is never resolved; only the trust framework's records are.</
 </tr>
 <tr>
 <td>IONOS</td>
-<td>none: <code>mesh.mode: none</code>, no identity path</td>
+<td><code>ionos.trust.invalid</code>, interim: istiod's mesh trust domain, without SPIRE (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>); not federated with the zones, replaced when the final trust domains are decided</td>
 </tr>
 </tbody>
 </table>
 <p><code>zone.trustDomain</code> is a zone fact with no default; the umbrella's schema requires it wherever
 <code>mesh.mode</code> is not <code>none</code>. The zone installer passes the same value to SPIRE
 (<code>global.spire.trustDomain</code>) and to the mesh (<code>meshConfig.trustDomain</code>), so the three cannot
-disagree; a mismatch would otherwise fail only at the first mTLS handshake. <strong>The name is fixed at
+disagree (on the IONOS cluster, which runs no SPIRE, to the mesh alone); a mismatch would otherwise fail only at the first mTLS handshake. <strong>The name is fixed at
 install:</strong> it is baked into the SPIRE server's root CA, so changing it means reinstalling SPIRE and
 reissuing every identity. That is why a zone installed on an interim name is re-installed (a new
 SPIRE CA, new SVIDs) when the final name is confirmed. The <code>spiffe://zone-a…</code> examples in the attested
@@ -633,8 +640,9 @@ arrived as that node, and one from the webhook pod's own node as the <code>vpn-s
 names that pod, so without an opening for it the webhook times out. Their zone files therefore add <code>networkPolicy.controlPlaneWebhooks.fromEndpoints</code>
 with that pod's namespace and labels (<code>app: vpn-shoot</code>, <code>type: tunnel</code>): the same two webhook
 ports, opened to that one pod by identity; no workload lane admits a pod by address, and the lanes
-are not widened to node addresses (the one address the chart admits is the kubelet probe address
-of the parked ambient mode, rendered only in that mode). Every Cilium rule sets
+are not widened to node addresses (on Cilium, the one address the chart admits is the kubelet probe
+address of the parked ambient mode, rendered only in that mode; under the IONOS cluster's derogation,
+below, the chart admits that probe address and the API server's addresses). Every Cilium rule sets
 <code>enableDefaultDeny</code> false: it adds its lane and leaves the deny to the baseline's <code>default-deny</code>.</p>
 <p><strong>Nothing else.</strong> The sidecar reaches its agent over the mounted socket and the agent reaches the
 kubelet over the host's loopback (the chart's <code>hostNetwork: auto</code> with <code>kubeletAddress.mode: auto</code>),
@@ -643,7 +651,16 @@ any port but istiod's xDS port.</p>
 <p><strong>Another CNI.</strong> With a mesh and without Cilium (<code>cni.cilium.enabled: false</code>) the umbrella refuses
 to render: the control planes cannot be opened under the default deny. A zone on another CNI needs
 a declared derogation of the preferred stack, written with the client before the zone is
-installed, with its own way of expressing these openings.</p>
+installed, with its own way of expressing these openings. The one declared is <code>cni.derogation:
+calico-ambient</code> (<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>): the IONOS
+cluster, on the provider's Calico, runs the mesh in ambient mode <strong>without SPIRE</strong>, so it has no
+identity control plane to open. Its mesh openings are Kubernetes NetworkPolicies by pod selector
+(the webhook source pods and ztunnel to istiod, the node's network namespace SNAT-ed to one address
+for the kubelet's probes, the API lane by address;
+<a href="../umbrella-chart/#the-declared-cni-derogation">Umbrella chart</a>), and its identities come from
+istiod's CA. That cluster is the exception to every statement on this page that a mesh's identities
+are SPIRE's; ZT-24, SRS § 5.1.2 and ZT-60 are declared not met there
+(<a href="../specifications/">Specification changes</a>).</p>
 <h2 id="the-sds-contract">The SDS contract<a class="headerlink" href="#the-sds-contract" title="Permanent link">&para;</a></h2>
 <p>Istio's proxy asks the agent's SDS endpoint for fixed resource names: <code>default</code> for its workload
 certificate and <code>ROOTCA</code> for its validation context. The agent's own defaults serve its own bundle
@@ -1011,6 +1028,23 @@ mesh layer:</p>
 <li>a denied destination with a proxy refuses a prober admitted only for the probe by a network
   opening that the verifier applies and removes.</li>
 </ul>
+<p><strong>On the ambient mesh.</strong> The IONOS demonstrator cluster
+(<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>) adopts the same authorization:
+the same <code>default-deny</code>, one <code>allow-&lt;name&gt;</code> per pair (by the principals istiod's CA issues in its
+trust domain) and the same <code>Telemetry</code>, with the <code>denial-log</code> provider defined in
+<code>deployment/helm/values/istiod-ambient.yaml</code> under the same name. ztunnel enforces them, on L4
+only: no proxy is injected and no waypoint is deployed, so every allow rule there records the L7
+owner <code>none</code>, as the umbrella's policies do under <code>mesh.mode: ambient</code>. A lane that names ports gets
+a ztunnel-enforced DENY policy on top (<code>lane-ports-&lt;lane&gt;</code>, also owner <code>none</code>; lanes from one
+namespace to the same destination with the same ports share one, named after the first), which holds its
+source namespace to those ports: the pair's ALLOW and that DENY together give the lane's ports and
+nothing else. A denial on this path is read in <strong>ztunnel's own log</strong> (<code>kubectl -n istio-system logs
+-l app=ztunnel</code>): ztunnel writes one access line per connection (<code>connection complete</code>), naming
+the source and destination workloads and identities (<code>src.workload=</code>, <code>src.identity=</code>,
+<code>dst.workload=</code>), at level <code>info</code> for a served connection and <code>error</code> for a refused one. The
+<code>denial-log</code> provider is an Envoy file access log, for proxies; that ztunnel's denials reach it is not
+assumed. The cluster proof (<code>scripts/verify-ambient-mesh/verify.sh</code>, check 6) requires a default-deny
+refusal's line in ztunnel's log, and check 7 a lane-port refusal's line naming its policy.</p>
 <h2 id="telemetry">Telemetry<a class="headerlink" href="#telemetry" title="Permanent link">&para;</a></h2>
 <p>The <code>spire</code> release switches on the Prometheus endpoint of the server and of the agents. The ports
 are the contract with the observability collectors of the zone

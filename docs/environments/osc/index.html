@@ -257,6 +257,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -289,6 +291,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
                   </li>
               </ul>
       </div>
@@ -747,8 +751,8 @@ them from istiod's node without resetting the store, and a proof run frees them 
 been made yet. The proof's own placement is in the proof alone, and the charts
 and the policies carry none of it.</p>
 <p>The lanes admit no workload by address and are not widened to node addresses, which would admit
-every pod on every node (the one address the chart admits is the kubelet probe address of the parked
-ambient mode, rendered only in that mode). They need the pod network to keep a pod's address between
+every pod on every node (on these zones, the one address the chart admits is the kubelet probe
+address of the parked ambient mode, rendered only in that mode). They need the pod network to keep a pod's address between
 nodes, as the tunnel does; should the provider's routing change to masquerade pod traffic between
 nodes, the proof's routing check fails and <a href="../../troubleshooting/">troubleshooting</a> gives the
 diagnosis. The re-install on the final trust-domain names is a run of its own.</p>
