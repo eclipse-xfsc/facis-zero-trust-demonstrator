@@ -199,6 +199,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-resolve/">TRAIN resolution at the handshake</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -1476,7 +1480,9 @@ scenario is written from, and the traceability sheet reports the row as uncovere
 <ul>
 <li><strong>Trust list / measurement.</strong> The window bounds the locally held copy from the moment the
   published list changes, not the time until it changes upstream: the trust list is not
-  provisioned by this project.</li>
+  provisioned by this project. The copy is the resolver's cache of
+  <a href="../train-resolve/">TRAIN resolution at the handshake</a>, one TTL for presence and absence alike,
+  a failure never cached; its proof on kind measures a removal against this window.</li>
 <li><strong>Connector issuer JWKS.</strong> The connector guard validates token signatures against the
   connector's own published key set, so that is the artefact this row bounds. No requirement
   governs that key set's freshness directly: the SRS names neither a key set nor its rotation. The

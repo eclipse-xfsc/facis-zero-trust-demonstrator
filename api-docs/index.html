@@ -209,6 +209,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-resolve/">TRAIN resolution at the handshake</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -969,6 +973,10 @@ is frozen and how the interface may change. Also fixed:</p>
 <li><strong>Rules:</strong> the evidence is bound to one TLS session, so a channel has a maximum lifetime and is
   replaced by a freshly attested one rather than refreshed. The gateway port speaks only the
   attested protocol; a plain TLS or plaintext client is refused (<code>CHAN-DOWNGRADE</code>).</li>
+<li><strong>TRAIN behind the verifier:</strong> after the peer's evidence verifies, the channel's peer verifier
+  asks TRAIN for the peer's expected measurement and compares
+  (<a href="../train-resolve/">TRAIN resolution at the handshake</a>); its refusals are the <code>CHAN-*</code> codes
+  <code>MEASUREMENT-MISMATCH</code>, <code>MEASUREMENT-UNPUBLISHED</code>, <code>ZONE-UNKNOWN</code> and <code>TRUST-UNREACHABLE</code>.</li>
 </ul>
 <h2 id="attestation-evidence">Attestation evidence<a class="headerlink" href="#attestation-evidence" title="Permanent link">&para;</a></h2>
 <p>The mock attestation document — what a Trusted Execution Environment would emit, produced in

@@ -185,6 +185,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-resolve/">TRAIN resolution at the handshake</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -463,8 +467,8 @@ attestation component triggers that, and the ADR leaves it as an item to raise w
 </tr>
 <tr>
 <td>The read side resolves the entry and compares</td>
-<td>—</td>
-<td>the attested-channel work (ZT-64, ZT-67): the TCR lookup and the comparison; the agreement on the carrier and the lookup-key string</td>
+<td><a href="../train-resolve/">TRAIN resolution at the handshake</a>: the gateway's resolver asks the TCR under the peer's identity, selects the <code>TEEM-sha256</code> values and compares them with the peer's verified measurements, on kind against the real list and name server through the resolver stand-in (<code>verify-train-resolve/evidence.md</code>)</td>
+<td>the resolver behind the attested channel's peer verifier (the gateway work); the agreement on the lookup-key string (the identity verbatim, proposed there); a real TCR</td>
 </tr>
 </tbody>
 </table>

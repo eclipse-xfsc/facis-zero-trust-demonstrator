@@ -189,6 +189,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-resolve/">TRAIN resolution at the handshake</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -429,10 +433,12 @@ publishing side can shorten it. The DNS side does not move for an issuer change:
 walks (PTR, URI, DID document) names the list, not its entries. For a zone change it does, with the
 TTLs the <a href="../train-dns/">TRAIN DNS zone</a> page records.</p>
 <p>What this side proves is that the list the TCR fetches no longer carries the issuer and that the
-VC's hash changed. That a verifier then refuses the issuer's credentials, and does so within the
-cache window, is the read side's proof (the handshake verification against TRAIN), to be run
-jointly once a TCR runs against this list; until then the window above is documented and the
-publishing half of it tested.</p>
+VC's hash changed. The read half, a verifier that stops trusting an entry within the cache window,
+is proven for the measurement entries by the <a href="../train-resolve/">TRAIN resolution at the handshake</a>:
+its proof on kind deletes an entry from this list while a verifier with the 300 s cache keeps
+verifying, and times the refusal. For the issuer entries the same resolver finds the entry and
+refuses it as carrying no measurement; that a credential verifier refuses an issuer's credentials
+is still the credential side's proof, once a TCR runs against this list.</p>
 <h2 id="the-audit-trail">The audit trail<a class="headerlink" href="#the-audit-trail" title="Permanent link">&para;</a></h2>
 <p>Three records, each answering a different question:</p>
 <table>
@@ -510,13 +516,13 @@ withdraw one; the DID record of the framework (<code>PUT /{fw}/did</code>) is no
 <tbody>
 <tr>
 <td>An update pull request takes effect within the documented TTL</td>
-<td>the TSPA side on kind: the list and the VC follow the file within a second of the write; the verifier side documented at 300 s from the staleness matrix</td>
-<td>a TCR reading this list, to measure the verifier side</td>
+<td>the TSPA side on kind: the list and the VC follow the file within a second of the write; the verifier side measured on kind by the <a href="../train-resolve/">TRAIN resolution</a> proof: a removal refused within the 300 s cache, through the resolver stand-in</td>
+<td>a real TCR reading this list</td>
 </tr>
 <tr>
 <td>Removing an entry causes dependent verification to fail</td>
-<td>the publishing half: the entry and its lookup key are gone from the list and the VC the TCR fetches</td>
-<td>the read half, jointly with the handshake verification work: the handshake refusing the issuer within the window</td>
+<td>the publishing half: the entry and its lookup key are gone from the list and the VC the TCR fetches; the read half for measurement entries: the gateway's resolver refuses the peer within the window (<code>verify-train-resolve/evidence.md</code>)</td>
+<td>the same refusal inside a real handshake (the gateway work); a credential verifier refusing an issuer's credentials</td>
 </tr>
 <tr>
 <td>The change history is auditable</td>
@@ -548,7 +554,7 @@ order it blocks:</p>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../train-publish/" class="btn btn-neutral float-left" title="TRAIN publication step"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../train-dns/" class="btn btn-neutral float-right" title="TRAIN DNS zone">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../train-resolve/" class="btn btn-neutral float-right" title="TRAIN resolution at the handshake">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -579,7 +585,7 @@ order it blocks:</p>
       <span><a href="../train-publish/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../train-dns/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../train-resolve/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>
