@@ -175,6 +175,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-trust-lists/">TRAIN trust lists</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -323,6 +327,10 @@ a deliberate, agreed act rather than a surprise to whoever consumes it.</p>
 <tr>
 <td><a href="measurement-record.v1.schema.json"><code>measurement-record.v1.schema.json</code></a></td>
 <td>The reference measurement record — one attested component's launch measurement, with the digest of the image it was taken for, as the pipeline hands it to the step that publishes it into TRAIN</td>
+</tr>
+<tr>
+<td><a href="train-trust-list.v1.schema.json"><code>train-trust-list.v1.schema.json</code></a></td>
+<td>The desired state of one trust framework's TRAIN trust list — the zones that claim the framework and the issuers it trusts — as the repository declares it and the reconciler applies it</td>
 </tr>
 </tbody>
 </table>

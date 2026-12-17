@@ -165,6 +165,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-trust-lists/">TRAIN trust lists</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -402,7 +406,7 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <tr>
 <td><code>.github/workflows/ci.yml</code></td>
 <td>every pull request, push to <code>main</code>, published release, manual</td>
-<td>Go lint and tests, image build with the Linux assertion and a Trivy scan, the TRAIN publication step's cases against a TSPA stand-in (<code>scripts/train-publish/publish_test.sh</code>), chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see <a href="#admission-reconciler">Admission reconciler</a>), the policy package against a local registry (see <a href="#policy-package">Policy package</a>); on a release published by hand, the chart gate once more and the chart packaging and publication (see <a href="#chart-release">Chart release</a>)</td>
+<td>Go lint and tests, image build with the Linux assertion and a Trivy scan, the TRAIN publication step's cases against a TSPA stand-in (<code>scripts/train-publish/publish_test.sh</code>), the trust-list reconciliation's cases against the same stand-in (<code>scripts/train-trust-list/reconcile_test.sh</code>), chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see <a href="#admission-reconciler">Admission reconciler</a>), the policy package against a local registry (see <a href="#policy-package">Policy package</a>); on a release published by hand, the chart gate once more and the chart packaging and publication (see <a href="#chart-release">Chart release</a>)</td>
 </tr>
 <tr>
 <td><code>.github/workflows/policy-publish.yml</code></td>
@@ -431,8 +435,8 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 </tr>
 <tr>
 <td><code>.github/workflows/train-publish.yml</code></td>
-<td>pull requests touching the publisher, its proofs, the TSPA kit, the lifecycle script, the measurement check or the pins; manual</td>
-<td>The lifecycle step's publication gate against stubs (<code>scripts/lifecycle_test.sh</code>) and the proof against upstream's real TSPA on kind (<code>scripts/verify-train-publish/verify.sh</code>), the TSPA image cached per verified upstream commit; evidence and records as an artefact, the matrix summary in the job summary (see <a href="../train-publish/">TRAIN publication step</a>)</td>
+<td>pull requests touching the publisher, the trust-list reconciler, their proofs, the TSPA kit, the lifecycle script, the measurement check or the pins; manual</td>
+<td>The lifecycle step's publication gate against stubs (<code>scripts/lifecycle_test.sh</code>) and the proofs against upstream's real TSPA on kind: the publication step (<code>scripts/verify-train-publish/verify.sh</code>) and the trust-list reconciliation (<code>scripts/verify-train-trust-list/verify.sh</code>), the TSPA image cached per verified upstream commit and shared by both; evidence and records as artefacts, the summaries in the job summary (see <a href="../train-publish/">TRAIN publication step</a> and <a href="../train-trust-lists/">TRAIN trust lists</a>)</td>
 </tr>
 <tr>
 <td><code>.github/workflows/token-store.yml</code></td>

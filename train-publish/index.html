@@ -181,6 +181,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-trust-lists/">TRAIN trust lists</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -349,7 +353,10 @@ pair per value in force; <code>{Type: image-digest, Value: sha256:…}</code> pa
 reader can tie the entry to the image a pod reports. <code>ServiceTypeIdentifier</code> carries the
 connector's identifier, the field the TCR matches. <code>publish</code> writes the union of the values already
 there and the record's; <code>prune</code> writes the record's alone; <code>verify</code> only reads back. Details,
-outcomes and configuration: <a href="../scripts/train-publish/README.md">scripts/train-publish</a>.</p>
+outcomes and configuration: <a href="../scripts/train-publish/README.md">scripts/train-publish</a>. The
+other entries of the same list, the issuers the framework trusts, are governed by a file in this
+repository and reconciled by another step, which never touches the publisher's entries
+(<a href="../train-trust-lists/">TRAIN trust lists</a>).</p>
 <h2 id="the-gate-in-the-lifecycle-step">The gate in the lifecycle step<a class="headerlink" href="#the-gate-in-the-lifecycle-step" title="Permanent link">&para;</a></h2>
 <p><code>scripts/lifecycle.sh</code> runs every release: server-side dry-run, then
 <code>helm upgrade --install --rollback-on-failure --wait</code>. With <code>LIFECYCLE_PUBLISH_RECORD</code> naming a
@@ -484,7 +491,7 @@ needed, in the order it blocks:</p>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../tspa-publish-api/" class="btn btn-neutral float-left" title="TRAIN trust-list publishing"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../train-dns/" class="btn btn-neutral float-right" title="TRAIN DNS zone">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../train-trust-lists/" class="btn btn-neutral float-right" title="TRAIN trust lists">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -515,7 +522,7 @@ needed, in the order it blocks:</p>
       <span><a href="../tspa-publish-api/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../train-dns/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../train-trust-lists/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "framework": "facis-ztd.local",
+  "operator": "FACIS Zero Trust Demonstrator",
+  "issuers": [
+    {
+      "id": "issuer-a",
+      "name": "   ",
+      "serviceTypeIdentifier": "did:web:issuer-a.facis-ztd.local",
+      "credentialTypes": [
+        "ParticipantCredential"
+      ],
+      "supplyPoint": "https://issuer-a.facis-ztd.local"
+    }
+  ]
+}

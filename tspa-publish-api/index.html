@@ -197,6 +197,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-trust-lists/">TRAIN trust lists</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -690,7 +694,9 @@ payload schema, error/idempotency semantics, and a working local round-trip. Clo
 publication step itself, <code>scripts/train-publish/publish.sh</code>, whose two steps are proven against this same
 TSPA on kind, and its gate in <code>scripts/lifecycle.sh</code>, held by <code>scripts/lifecycle_test.sh</code> against stubs
 (<a href="../train-publish/">TRAIN publication step</a>); the carrier is ADR-0011's <code>TEEM-sha256</code> pair in
-<code>TSPCertification</code>, with the image digest beside it.</p>
+<code>TSPCertification</code>, with the image digest beside it. Closed since (2026-11-18): the issuers and
+zones of a framework as a file in the repository, reconciled into the list with <code>PUT</code>, <code>PATCH</code> and
+<code>DELETE</code> and the same read-back rule (<a href="../train-trust-lists/">TRAIN trust lists</a>).</p>
 <p>Closed since: <strong>the carrier decision</strong> — <code>TEEM-sha256</code> in <code>TSPCertificationList</code> (candidate A, §1), recorded in
 ADR-0011 § 4.2 and confirmed by the client's technical team on 30 November 2026.</p>
 <p>Still external (needs the client's XFSC stack):
@@ -721,7 +727,7 @@ commit <code>ecd5fdc</code> (+ <code>train-shared</code> <code>6a0abe4</code>), 
 <td>3</td>
 <td>PUT trustframework (token)</td>
 <td>500</td>
-<td>needs Zone Manager (external)</td>
+<td>needs Zone Manager (external); with the kit's <code>TSPA_ZONE_MANAGER=1</code> it answers 201 and writes the PTR (<code>scripts/verify-train-trust-list/evidence.md</code>, 2026-11-19)</td>
 </tr>
 <tr>
 <td>4a</td>
