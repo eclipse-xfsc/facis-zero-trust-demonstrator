@@ -151,6 +151,8 @@
         <ul>
     <li class="toctree-l3"><a class="reference internal" href="#mock-attestation">Mock attestation</a>
     </li>
+    <li class="toctree-l3"><a class="reference internal" href="#reference-measurement-record">Reference measurement record</a>
+    </li>
         </ul>
     </li>
     </ul>
@@ -166,6 +168,10 @@
               </ul>
               <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-publish/">TRAIN publication step</a>
                 </li>
               </ul>
               <ul>
@@ -314,6 +320,10 @@ a deliberate, agreed act rather than a surprise to whoever consumes it.</p>
 <td><a href="mock-attestation.schema.json"><code>mock-attestation.schema.json</code></a></td>
 <td>The mock attestation document — the evidence a Trusted Execution Environment would emit, produced in software</td>
 </tr>
+<tr>
+<td><a href="measurement-record.v1.schema.json"><code>measurement-record.v1.schema.json</code></a></td>
+<td>The reference measurement record — one attested component's launch measurement, with the digest of the image it was taken for, as the pipeline hands it to the step that publishes it into TRAIN</td>
+</tr>
 </tbody>
 </table>
 <h3 id="mock-attestation">Mock attestation<a class="headerlink" href="#mock-attestation" title="Permanent link">&para;</a></h3>
@@ -329,6 +339,14 @@ it, is in <a href="../adr/0011-mock-tee-evidence-format-and-provisioning/">ADR 0
 <p>The same document serves both ends of the evidence path — the artefact attached to a release and
 checked at admission, and the report exchanged inside the attested channel — which is why one
 format is fixed here rather than one per consumer.</p>
+<h3 id="reference-measurement-record">Reference measurement record<a class="headerlink" href="#reference-measurement-record" title="Permanent link">&para;</a></h3>
+<p>ZT-35 makes publishing a component's launch measurement a pipeline duty. The measurement is the
+CMC template hash of the component as deployed (ADR-0011, 4.1), so the step that measures and the
+step that publishes are different programs, and this record is what passes between them: the
+component and its zone, the lookup string the verifying connector will ask the TCR for, the image by
+digest, the measurement with the two halves it was built from, and the revision of the code that
+measured. <code>scripts/train-publish/publish.sh</code> consumes it and refuses anything else; the value is
+published as a <code>TEEM-sha256</code> pair in the trust-list entry (ADR-0011, 4.2).</p>
               
             </div>
           </div><footer>

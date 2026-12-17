@@ -193,6 +193,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../train-publish/">TRAIN publication step</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../train-dns/">TRAIN DNS zone</a>
                 </li>
               </ul>
@@ -682,7 +686,11 @@ signed reference metadata</strong> the pipeline already produces for cmcd, not c
 of truth can disagree. The representation is decided: the CMC container measurement (template hash) of the
 component as deployed (<a href="../adr/0011-mock-tee-evidence-format-and-provisioning/#41-the-published-value-is-the-container-measurement-not-the-image-digest">ADR-0011 § 4.1</a>).</p>
 <p>Closed now (no client instance needed): endpoint list, HTTP methods, auth mechanism and required authority,
-payload schema, error/idempotency semantics, and a working local round-trip.</p>
+payload schema, error/idempotency semantics, and a working local round-trip. Closed since (2026-11-12): the
+publication step itself, <code>scripts/train-publish/publish.sh</code>, whose two steps are proven against this same
+TSPA on kind, and its gate in <code>scripts/lifecycle.sh</code>, held by <code>scripts/lifecycle_test.sh</code> against stubs
+(<a href="../train-publish/">TRAIN publication step</a>); the carrier is ADR-0011's <code>TEEM-sha256</code> pair in
+<code>TSPCertification</code>, with the image digest beside it.</p>
 <p>Closed since: <strong>the carrier decision</strong> — <code>TEEM-sha256</code> in <code>TSPCertificationList</code> (candidate A, §1), recorded in
 ADR-0011 § 4.2 and confirmed by the client's technical team on 30 November 2026.</p>
 <p>Still external (needs the client's XFSC stack):
@@ -850,7 +858,7 @@ service's tests use.</p>
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../attestation-provisioning/" class="btn btn-neutral float-left" title="Attestation evidence provisioning"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../train-dns/" class="btn btn-neutral float-right" title="TRAIN DNS zone">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../train-publish/" class="btn btn-neutral float-right" title="TRAIN publication step">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -881,7 +889,7 @@ service's tests use.</p>
       <span><a href="../attestation-provisioning/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../train-dns/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../train-publish/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>
