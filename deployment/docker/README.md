@@ -21,8 +21,12 @@ the five of the security bulletin that 1.31.5 answers, whose fixes reached the m
 release was cut. It matches only the exact upstream Go module pseudo-version for release 1.31.5, not
 all Istio versions or any image directory. The source revision matches the upstream release tag and
 `pilot-agent version`.
-Each statement links the upstream fixed-version advisory. CI displays suppressed findings; other
-HIGH/CRITICAL findings still fail. These are packaging-project statements, not upstream signatures.
+Each statement links the upstream fixed-version advisory. These are packaging-project statements, not
+upstream signatures. CI displays suppressed findings; other HIGH/CRITICAL findings still fail.
+Until 31 December 2026 that does not hold for `/usr/local/bin/pilot-agent`: the proxy's
+`scan-exception.json` leaves the whole file out of the scan, so a new finding in this binary does not
+fail it either, and the nine alerts above, all in the same file, are not displayed. Every other file
+of the image stays under the gate.
 
 `trace-echo/` builds the observability proof's instrumented echo (`tools/trace-echo`), which is never
 part of a zone; it is built, scanned and signed with the others.

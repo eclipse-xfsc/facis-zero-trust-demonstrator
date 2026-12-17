@@ -88,19 +88,21 @@ server_addr=
 
 rec() { echo "$work/records/$sc/$1.json"; }
 
-# start_server NAME: a server of zone a that takes handshakes until stopped and holds each
-# channel open.
+# start_server NAME: a server of zone a, on the address the scenario's first server had, that
+# takes handshakes until stopped and holds each channel open.
 start_server() {
 	spawn "$sc/$1" "$probe" server --listen "$server_addr" "${zone_a[@]}" --record "$(rec "$1")" \
 		--sessions 0 --hold 10m --interval 1s --accept-timeout 0
-	wait_listening "$(rec "$1")" 30 || die "$sc: the probe server did not start"
+	wait_listening "$(rec "$1")" 30 "$sc/$1" || die "$sc: the probe server did not start on $server_addr"
 }
 
 # establish: the channel every scenario starts from, with heartbeats flowing both ways.
 establish() {
 	mkdir -p "$work/records/$sc" "$work/logs/$sc"
-	server_addr=127.0.0.1:$(free_port)
-	start_server server
+	start_listening server_addr "$sc/server" "$(rec server)" \
+		"$probe" server --listen @addr@ "${zone_a[@]}" --record "$(rec server)" \
+		--sessions 0 --hold 10m --interval 1s --accept-timeout 0 ||
+		die "$sc: the probe server did not start"
 	spawn "$sc/client" "$probe" client --connect "$server_addr" "${zone_b[@]}" --record "$(rec client)" \
 		--hold 10m --interval 1s
 	local flowing='.outcome == "established" and .heartbeats.received >= 2 and (.ended // "") == ""'

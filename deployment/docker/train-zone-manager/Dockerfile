@@ -34,13 +34,14 @@ ARG UPSTREAM_COMMIT
 # No cron and no systemd: the deployment schedules the re-sign itself. The nsd package generates a
 # control key pair as it installs; it would ship baked into every copy of the image, and NSD takes
 # control over a local socket here (patch 0004), so the pair is removed in the same layer.
-# The slim base ships util-linux, glibc, linux-pam, zstd and zlib from before their Debian security
-# updates (CVE-2026-53613, CVE-2026-136270, CVE-2025-6020, CVE-2026-124851, CVE-2026-85091), so
-# they are upgraded in place first; --only-upgrade installs nothing the base does not already have.
+# The slim base ships util-linux, glibc, linux-pam, zstd, zlib and shadow (login, passwd) from before
+# their Debian security updates (CVE-2026-53613, CVE-2026-136270, CVE-2025-6020, CVE-2026-124851,
+# CVE-2026-85091, CVE-2026-150246), so they are upgraded in place first; --only-upgrade installs
+# nothing the base does not already have.
 RUN apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends --only-upgrade \
     bsdutils libblkid1 libc-bin libc6 libmount1 libpam-modules libpam-modules-bin libpam-runtime \
-    libpam0g libsmartcols1 libuuid1 libzstd1 mount util-linux util-linux-extra zlib1g >/dev/null \
+    libpam0g libsmartcols1 libuuid1 libzstd1 login mount passwd util-linux util-linux-extra zlib1g >/dev/null \
  && apt-get install -y -qq --no-install-recommends nsd python3-ldns ldnsutils >/dev/null \
  && rm -rf /var/lib/apt/lists/* \
  && rm -f /etc/nsd/nsd_control.key /etc/nsd/nsd_control.pem /etc/nsd/nsd_server.key /etc/nsd/nsd_server.pem

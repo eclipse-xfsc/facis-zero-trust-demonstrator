@@ -74,17 +74,17 @@ if [ -n "$verify_only" ]; then run_verify "$title"; fi
 setup
 start_cmcds
 
-listen=127.0.0.1:$(free_port)
-relay_addr=127.0.0.1:$(free_port)
-say "server (zone a) on $listen, relay on $relay_addr, client (zone b) dials the relay"
-spawn server "$probe" server --listen "$listen" "${zone_a[@]}" --record "$work/records/server.json" --accept-timeout 60s
-wait_listening "$work/records/server.json" 30 || die "the probe server did not start"
+start_listening listen server "$work/records/server.json" \
+	"$probe" server --listen @addr@ "${zone_a[@]}" --record "$work/records/server.json" --accept-timeout 60s ||
+	die "the probe server did not start"
 # To the client the relay shows zone a's gateway identity, to the server zone b's.
-spawn relay "$probe" relay --listen "$relay_addr" --upstream "$listen" \
+start_listening relay_addr relay "$work/records/relay.json" \
+	"$probe" relay --listen @addr@ --upstream "$listen" \
 	--cert "$fixtures/relay/as-zone-a.cert.pem" --key "$fixtures/relay/as-zone-a.key.pem" \
 	--upstream-cert "$fixtures/relay/as-zone-b.cert.pem" --upstream-key "$fixtures/relay/as-zone-b.key.pem" \
-	"${trust[@]}" --record "$work/records/relay.json" --accept-timeout 60s
-wait_listening "$work/records/relay.json" 30 || die "the relay did not start"
+	"${trust[@]}" --record "$work/records/relay.json" --accept-timeout 60s ||
+	die "the relay did not start"
+say "server (zone a) on $listen, relay on $relay_addr, client (zone b) dials the relay"
 spawn client "$probe" client --connect "$relay_addr" "${zone_b[@]}" --record "$work/records/client.json"
 reap client 60
 say "client exit status: $reaped (2 = no channel)"
@@ -96,11 +96,11 @@ say "relay exit status: $reaped (0 = forwarded)"
 # Control: the same relay showing the client a certificate of zone b's identity instead of the
 # expected zone a. The client refuses during the TLS handshake; nothing reaches the server.
 mkdir -p "$work/records/control-other-identity" "$work/logs/control-other-identity"
-control_addr=127.0.0.1:$(free_port)
-spawn control-other-identity/relay "$probe" relay --listen "$control_addr" --upstream "$listen" \
+start_listening control_addr control-other-identity/relay "$work/records/control-other-identity/relay.json" \
+	"$probe" relay --listen @addr@ --upstream "$listen" \
 	--cert "$fixtures/relay/as-zone-b.cert.pem" --key "$fixtures/relay/as-zone-b.key.pem" \
-	"${trust[@]}" --record "$work/records/control-other-identity/relay.json" --accept-timeout 60s
-wait_listening "$work/records/control-other-identity/relay.json" 30 || die "the control relay did not start"
+	"${trust[@]}" --record "$work/records/control-other-identity/relay.json" --accept-timeout 60s ||
+	die "the control relay did not start"
 spawn control-other-identity/client "$probe" client --connect "$control_addr" "${zone_b[@]}" \
 	--record "$work/records/control-other-identity/client.json"
 reap control-other-identity/client 60

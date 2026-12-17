@@ -52,7 +52,7 @@ host_reg=127.0.0.1:5002         # the same registry from this machine, for uploa
 policy_repo=ztd/policy/admission
 # The publish runs in a container on the kind network, so the signature names the registry as the
 # cluster does: the puller checks the signature's reference against the repository it verifies.
-toolbox=golang:1.27@sha256:f24164268fc1e741bbdc0066dbadcf1c8426c5a8489f0729c02c3905a53032fd
+toolbox=golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb
 cni="${CNI:-kind}"
 case "$cni" in kind | cilium) ;; *) echo "CNI is kind (the default) or cilium, not '$cni'" >&2; exit 2 ;; esac
 work="$(mktemp -d)"
