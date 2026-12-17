@@ -167,6 +167,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../atls-gateway/">Attested-channel gateway</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
                 </li>
               </ul>
@@ -430,10 +434,12 @@ store is empty. The software driver needs none; it creates its own key.</p>
 proof on every pull request that touches them, and uploads the run's records.</p>
 <h2 id="not-covered-here">Not covered here<a class="headerlink" href="#not-covered-here" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>The gateway.</strong> It does not exist yet. The proof runs its startup check as a process; the
-  gateway calls <code>provision.Check</code> the same way when it is built.</li>
-<li><strong>Deployment in the cluster.</strong> <code>estserver</code> and <code>cmcd</code> run as processes in the proof. The umbrella
-  chart reserves their network paths (<code>atls-gateway-to-cmcd</code>); their charts are not written.</li>
+<li><strong>The gateway's own check and its deployment</strong> are on their page,
+  <a href="../atls-gateway/">Attested-channel gateway</a>: the gateway calls <code>provision.Check</code> at startup with
+  the configuration file the zone installer takes from Git, and the attester runs in the management
+  plane from the pipeline-signed material handed to it as a Secret (<code>deployment/helm/cmcd</code>), reading
+  the signed metadata from files; the <code>estserver</code> stays a step of the pipeline and of this proof, not
+  a workload of the zone.</li>
 <li><strong>The pipeline's signing key.</strong> The proof and the workflow sign with a key created for the run.
   Where the pipeline's long-lived metadata signing key is held, and how the zones receive the
   metadata CA, is not decided here.</li>
@@ -446,7 +452,7 @@ proof on every pull request that touches them, and uploads the run's records.</p
           </div><footer>
     <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
         <a href="../attested-channel/" class="btn btn-neutral float-left" title="Attested channel control"><span class="icon icon-circle-arrow-left"></span> Previous</a>
-        <a href="../tspa-publish-api/" class="btn btn-neutral float-right" title="TRAIN trust-list publishing">Next <span class="icon icon-circle-arrow-right"></span></a>
+        <a href="../atls-gateway/" class="btn btn-neutral float-right" title="Attested-channel gateway">Next <span class="icon icon-circle-arrow-right"></span></a>
     </div>
 
   <hr/>
@@ -477,7 +483,7 @@ proof on every pull request that touches them, and uploads the run's records.</p
       <span><a href="../attested-channel/" style="color: #fcfcfc">&laquo; Previous</a></span>
     
     
-      <span><a href="../tspa-publish-api/" style="color: #fcfcfc">Next &raquo;</a></span>
+      <span><a href="../atls-gateway/" style="color: #fcfcfc">Next &raquo;</a></span>
     
   </span>
 </div>

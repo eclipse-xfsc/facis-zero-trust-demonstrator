@@ -157,6 +157,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../atls-gateway/">Attested-channel gateway</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
                 </li>
               </ul>
@@ -476,6 +480,11 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <td><code>.github/workflows/attestation-provision.yml</code></td>
 <td>pull requests touching the provisioning command, package, zone files or proof; manual</td>
 <td>Runs the provisioning package's unit tests and <code>scripts/attestation-provision/prove.sh</code>: every zone provisioned from Git through its own <code>estserver</code> and <code>cmcd</code>, a measurement change, and a refused signer. Uploads the run's records</td>
+</tr>
+<tr>
+<td><code>.github/workflows/atls-gateway.yml</code></td>
+<td>pull requests touching the gateway process, the attested channel, the two images, the two charts, the zone attestation files, the zone installer or the proof; manual</td>
+<td>Runs the gateway binary's tests over the test attesters, then <code>scripts/verify-atls-gateway/verify.sh --kind</code>: two kind zones installed through <code>scripts/install-zone</code> with the attester and the gateway built from the commit, a call each way over the mutually attested channel, a plain-TLS stranger refused, the attester away and back, the configuration tampered and restored. Uploads the run's records and writes the verdict to the job summary</td>
 </tr>
 <tr>
 <td><code>.github/workflows/atls-channel-binding.yml</code></td>
@@ -1117,9 +1126,11 @@ the image's Dockerfile may exclude named paths from the gate, or, with <code>ign
 findings a distribution base records no fix for (Trivy's <code>--ignore-unfixed</code>). It must carry an
 expiry date, the reason and the tracking of the upstream fix; the job prints it into the run summary
 and fails the build once it has expired. The ORCE image carries one for the upstream ORCE runtime and
-kubectl, expiring 31 December 2026; the Helm it builds from source is back under the gate. The TRAIN zone manager
-image carries one for the Debian packages of its base that Debian has no fix for, expiring
-31 December 2026.</p>
+kubectl, expiring 31 December 2026; the Helm it builds from source is back under the gate. The TSPA
+image carries one for the dependencies of the upstream TRAIN trust-framework manager inside its WAR,
+expiring 18 December 2026; the Tomcat it runs on and its operating system packages stay under the gate.
+The TRAIN zone manager image carries one for the Debian packages of its base that Debian has no fix
+for, expiring 31 December 2026.</p>
 <h2 id="repository-protection-and-least-privilege">Repository protection and least privilege<a class="headerlink" href="#repository-protection-and-least-privilege" title="Permanent link">&para;</a></h2>
 <p>The demonstrator applies its own zero-trust posture to the delivery machine (ZT-56): nothing reaches
 <code>main</code> unreviewed, and no pipeline holds a credential wider than the job in front of it needs.</p>

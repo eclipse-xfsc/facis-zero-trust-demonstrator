@@ -183,6 +183,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../atls-gateway/">Attested-channel gateway</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
                 </li>
               </ul>
@@ -442,15 +446,15 @@ contract with the component charts:</p>
 </tr>
 <tr>
 <td><code>atls-gateway-to-cmcd</code></td>
-<td><code>atls-gateway</code> (reserved: no chart runs the gateway yet, IF-07 v0)</td>
+<td><code>atls-gateway</code> (the attested-channel gateway, <a href="../deployment/helm/atls-gateway/README.md">deployment/helm/atls-gateway</a>; IF-07 v0)</td>
 <td><code>atls-gateway</code></td>
-<td><code>cmcd</code></td>
+<td><code>cmcd</code> (the attester, <a href="../deployment/helm/cmcd/README.md">deployment/helm/cmcd</a>)</td>
 </tr>
 <tr>
 <td><code>atls-gateway-to-tcr</code></td>
-<td><code>atls-gateway</code> (reserved, as above)</td>
+<td><code>atls-gateway</code> (as above)</td>
 <td><code>atls-gateway</code></td>
-<td><code>tcr</code></td>
+<td><code>tcr</code> (reserved: the TCR has no chart yet)</td>
 </tr>
 <tr>
 <td><code>workloads-to-otel-collector</code></td>

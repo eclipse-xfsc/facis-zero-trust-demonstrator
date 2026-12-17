@@ -157,6 +157,10 @@
                 </li>
               </ul>
               <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../atls-gateway/">Attested-channel gateway</a>
+                </li>
+              </ul>
+              <ul>
                 <li class="toctree-l1"><a class="reference internal" href="../tspa-publish-api/">TRAIN trust-list publishing</a>
                 </li>
               </ul>
@@ -416,7 +420,7 @@ the decision.</p>
 <tr>
 <td>ZT-26 — inter-zone application traffic through the Zero Trust Connector; ZT-25 — no IP address in the mesh's policies; ZT-31, ZT-35 — the zones joined by the attested channel</td>
 <td>Application traffic leaves zone A only through the Connector's zone gateway and enters zone B only through its entry (<code>deployment/helm/connector-gateway</code>). Between them it travels as TLS over public transit, authenticated by the entry's certificate under a demonstration CA, not over the attested channel; the gateway's egress lane names the peer entry's address</td>
-<td>The attested channel (aTLS gateway, cmcd) is not deployed on the zones, and the CUG interconnect is not usable; the peer entry is outside the cluster and holds no identity in either mesh, so a policy can name it only by address, as the telemetry export's does. The address is given to the release at install, never committed. When the attested channel lands, the gateway's peer becomes the peer's aTLS gateway and this row is closed</td>
+<td>The attested channel (aTLS gateway, cmcd) is not deployed on the zones (its releases and their proof between two zones on kind: <a href="../atls-gateway/">Attested-channel gateway</a>), and the CUG interconnect is not usable; the peer entry is outside the cluster and holds no identity in either mesh, so a policy can name it only by address, as the telemetry export's does. The address is given to the release at install, never committed. When the attested channel lands, the gateway's peer becomes the peer's aTLS gateway and this row is closed</td>
 <td><a href="../architecture/#zero-trust-connector-routing-zt-26">Zero Trust Connector routing</a> · declared here</td>
 </tr>
 <tr>
