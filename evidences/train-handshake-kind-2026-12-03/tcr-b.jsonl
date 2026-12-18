@@ -1,0 +1,16 @@
+{"ts": 1796295645.1612093, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295655.1624212, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295665.161456, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295675.1628613, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295685.1637003, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295695.1641164, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295705.163336, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295715.164081, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295725.1640909, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295735.1634605, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295745.1635013, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295755.163318, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295765.1625829, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295775.1629465, "method": "GET", "path": "/actuator/health", "status": 200, "body": null}
+{"ts": 1796295775.7129927, "method": "POST", "path": "/tcr/v1/resolve", "status": 200, "body": {"issuer": "spiffe://zone-a/gateway", "trustSchemePointers": ["zone-a"]}}
+{"ts": 1796295775.90223, "method": "POST", "path": "/tcr/v1/resolve", "status": 200, "body": {"issuer": "spiffe://zone-a/gateway", "trustSchemePointers": ["zone-a"]}}

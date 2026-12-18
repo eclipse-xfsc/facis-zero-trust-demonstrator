@@ -62,8 +62,6 @@
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#l7-owner-of-the-paths-outside-the-matrix">L7 owner of the paths outside the matrix</a>
     </li>
-    <li class="toctree-l3"><a class="reference internal" href="#management-plane-data-plane_1">Management plane → data plane</a>
-    </li>
     <li class="toctree-l3"><a class="reference internal" href="#supporting-services-outside-the-management-plane">Supporting services (outside the management plane)</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#pairs-and-the-interface-contracts">Pairs and the interface contracts</a>
@@ -73,6 +71,10 @@
     <li class="toctree-l3"><a class="reference internal" href="#observability-placement-zt-55-zt-26">Observability placement (ZT-55, ZT-26)</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#zero-trust-connector-routing-zt-26">Zero Trust Connector routing (ZT-26)</a>
+        <ul>
+    <li class="toctree-l4"><a class="reference internal" href="#through-the-attested-channel">Through the attested channel</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#staleness-matrix">Staleness matrix</a>
     </li>
@@ -270,6 +272,8 @@
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/connector-channel-kind-2026-11-30/">Connector gateway in the attested channel: kind, 30 Nov and 1 Dec</a>
                   </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
@@ -532,7 +536,7 @@ cluster mode of the harness and executes this matrix from every data-plane names
 <td>TRAIN (resolution)</td>
 <td>ALLOW (named pair)</td>
 <td>NetworkPolicy: ALLOW, L3/L4 only, the pod pair (<code>allow-atls-gateway-to-tcr-egress</code>, <code>allow-atls-gateway-to-tcr-ingress</code>); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per <code>mesh.mode</code>), mTLS, <code>allow-atls-gateway-to-tcr</code></td>
-<td><code>&lt;trust domain&gt;/ns/ztd-data/sa/atls-gateway</code></td>
+<td><code>&lt;trust domain&gt;/ns/&lt;atlsGateway.namespace, default ztd-data&gt;/sa/atls-gateway</code></td>
 <td><code>@ZT-55 @BDD-ZT-055</code></td>
 </tr>
 <tr>
@@ -540,7 +544,7 @@ cluster mode of the harness and executes this matrix from every data-plane names
 <td>Attestation (CMC)</td>
 <td>ALLOW (named pair)</td>
 <td>NetworkPolicy: ALLOW, L3/L4 only, the pod pair (<code>allow-atls-gateway-to-cmcd-egress</code>, <code>allow-atls-gateway-to-cmcd-ingress</code>); mesh: ALLOW, L7 owner (mesh proxy: sidecar or waypoint, per <code>mesh.mode</code>), mTLS, <code>allow-atls-gateway-to-cmcd</code></td>
-<td><code>&lt;trust domain&gt;/ns/ztd-data/sa/atls-gateway</code></td>
+<td><code>&lt;trust domain&gt;/ns/&lt;atlsGateway.namespace, default ztd-data&gt;/sa/atls-gateway</code></td>
 <td><code>@ZT-55 @BDD-ZT-055</code></td>
 </tr>
 <tr>
@@ -810,7 +814,10 @@ admits one, so each is denied by the default deny alone.</p>
   which selects the namespace's own pods. Every row of the allow matrix renders its egress rule in the
   caller's namespace and its ingress rule in the destination's, and no row has a data-plane
   destination. The egress of a management-plane namespace is limited to name resolution, its own
-  namespace, istiod's xDS port and the API server (<a href="#declared-openings-of-the-network-baseline">Declared openings</a>).</li>
+  namespace, istiod's xDS port and the API server (<a href="#declared-openings-of-the-network-baseline">Declared openings</a>),
+  and, for the zone gateway of the observability stack, the SPIRE server's metrics ports and the
+  telemetry entry outside the zone (<a href="#observability-placement-zt-55-zt-26">Observability placement</a>):
+  none of them reaches a data-plane namespace.</li>
 <li><strong>Mesh.</strong> The <code>default-deny</code> AuthorizationPolicy admits nothing. Every <code>allow-&lt;row&gt;</code> policy selects a
   destination in a management-plane namespace, and the one <code>intraPlanePairs</code> entry (<code>cmcd-to-estserver</code>) is inside the management plane, so a data-plane
   workload's proxy refuses every management-plane caller with <code>403 RBAC: access denied</code> and logs the
@@ -821,14 +828,27 @@ admits one, so each is denied by the default deny alone.</p>
   runs without a proxy: the admission policy's capture rule refuses a pod without one in an injected
   plane namespace, and the reachability scenario fails on a data-plane workload it finds without one.</li>
 <li><strong>Replies and collection.</strong> The reply of a permitted row travels on the connection its data-plane
-  caller opened, so it is not a path initiated from the management plane. No pulled collection, such
-  as metrics scraped by the observability interfaces, is deployed. One would be a new row of this
-  table with its own justification.</li>
+  caller opened, so it is not a path initiated from the management plane. No collection pulled from
+  the data plane is deployed: the observability collectors scrape only management-plane targets and
+  their own node, and the central Prometheus scrapes no target in a zone
+  (<a href="#observability-placement-zt-55-zt-26">Observability placement</a>). A pull from a data-plane workload
+  would be a new row of this table with its own justification.</li>
 </ul>
 <p>The reachability scenario <code>@ZT-55 @BDD-ZT-055</code> probes this row from every management-plane namespace
 toward every Service of every data-plane namespace, at both layers. Before probing, it checks the rule
 above against the rendered umbrella and against the policies the cluster holds, and it fails on a rule
 that admits this direction, naming it as an opening this section does not dispose.</p>
+<p><strong>On the demonstrator cluster.</strong> The verdict is the same on the IONOS cluster in ambient mode
+(<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>): its umbrella renders no rule that
+names the management plane as a source in the data plane, and the mesh's <code>default-deny</code> admits nothing.
+How the mesh refuses differs. No pod has a proxy of its own: the destination node's ztunnel decides at
+L4, so a refused caller reads a reset connection, never a <code>403</code>, and the refusal is a line of ztunnel's
+log (<a href="../workload-identity/#mesh-authorization">On the ambient mesh</a>). In place of the capture rule,
+<code>no-sidecar-in-planes</code> refuses a pod that opts out of the mesh. Traffic from the node's network namespace passes both layers there,
+as the ZT-55 reading in <a href="../specifications/">Specifications</a> declares. The reachability scenario does not
+run on that cluster: its verifier accepts a local kind cluster or a participant cluster only. The
+cluster's own proof, <code>scripts/verify-ambient-mesh/verify.sh</code>, calls from the data plane only and does
+not probe this direction.</p>
 <h3 id="l7-owner-of-the-paths-outside-the-matrix">L7 owner of the paths outside the matrix<a class="headerlink" href="#l7-owner-of-the-paths-outside-the-matrix" title="Permanent link">&para;</a></h3>
 <p>The zone's other paths have an owner too, so that no path is left to two decision points. Only the
 intra-plane lane is mesh traffic; the others reach a destination that runs without a mesh proxy, or
@@ -865,75 +885,6 @@ there as everywhere in the plane namespaces.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="management-plane-data-plane_1">Management plane → data plane<a class="headerlink" href="#management-plane-data-plane_1" title="Permanent link">&para;</a></h3>
-<p>The acceptance test of ZT-55 (Annex A, BDD-ZT-055) tests reachability from both planes. The allow
-matrix above disposes the paths a data-plane workload initiates toward the management plane; this
-table disposes the paths a management-plane workload initiates toward the data plane. A
-management-plane workload is any pod of a namespace labelled management plane, the SPIRE and Istio
-namespaces among them. No such path is permitted: the zone renders no rule at either layer that
-admits one, so each is denied by the default deny alone.</p>
-<table>
-<thead>
-<tr>
-<th>From management-plane workload → (row)</th>
-<th>Allowed?</th>
-<th>Enforcement (NetworkPolicy; mesh AuthorizationPolicy)</th>
-<th>Principal admitted</th>
-<th>Test</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>any management-plane workload → any data-plane workload (<code>management-to-data</code>)</td>
-<td><strong>DENY</strong></td>
-<td>NetworkPolicy: DENY; mesh: DENY</td>
-<td>none</td>
-<td><code>@ZT-55 @BDD-ZT-055</code></td>
-</tr>
-</tbody>
-</table>
-<p>The verdict is read from the zone's declared policy, not set here:</p>
-<ul>
-<li><strong>NetworkPolicy.</strong> The umbrella renders <code>default-deny</code>, for ingress and egress, in every plane
-  namespace. The only ingress it admits into a data-plane namespace from a pod is <code>allow-intra-plane</code>,
-  which selects the namespace's own pods. Every row of the allow matrix renders its egress rule in the
-  caller's namespace and its ingress rule in the destination's, and no row has a data-plane
-  destination. The egress of a management-plane namespace is limited to name resolution, its own
-  namespace, istiod's xDS port and the API server (<a href="#declared-openings-of-the-network-baseline">Declared openings</a>),
-  and, for the zone gateway of the observability stack, the SPIRE server's metrics ports and the
-  telemetry entry outside the zone (<a href="#observability-placement-zt-55-zt-26">Observability placement</a>):
-  none of them reaches a data-plane namespace.</li>
-<li><strong>Mesh.</strong> The <code>default-deny</code> AuthorizationPolicy admits nothing. Every <code>allow-&lt;row&gt;</code> policy selects a
-  destination in a management-plane namespace, and <code>intraPlanePairs</code> is empty, so a data-plane
-  workload's proxy refuses every management-plane caller with <code>403 RBAC: access denied</code> and logs the
-  refusal with both SPIFFE IDs. A caller without a proxy, such as a pod of the SPIRE or Istio
-  namespace, has no identity: the destination's proxy resets its plain-text connection under the
-  mesh-wide mutual TLS mode <code>STRICT</code> (<code>PeerAuthentication</code> <code>default</code> of <code>zone-policy</code>), and writes no
-  denial line, because the denial log records authorization refusals only. No data-plane destination
-  runs without a proxy: the admission policy's capture rule refuses a pod without one in an injected
-  plane namespace, and the reachability scenario fails on a data-plane workload it finds without one.</li>
-<li><strong>Replies and collection.</strong> The reply of a permitted row travels on the connection its data-plane
-  caller opened, so it is not a path initiated from the management plane. No collection pulled from
-  the data plane is deployed: the observability collectors scrape only management-plane targets and
-  their own node, and the central Prometheus scrapes no target in a zone
-  (<a href="#observability-placement-zt-55-zt-26">Observability placement</a>). A pull from a data-plane workload
-  would be a new row of this table with its own justification.</li>
-</ul>
-<p>The reachability scenario <code>@ZT-55 @BDD-ZT-055</code> probes this row from every management-plane namespace
-toward every Service of every data-plane namespace, at both layers. Before probing, it checks the rule
-above against the rendered umbrella and against the policies the cluster holds, and it fails on a rule
-that admits this direction, naming it as an opening this section does not dispose.</p>
-<p><strong>On the demonstrator cluster.</strong> The verdict is the same on the IONOS cluster in ambient mode
-(<a href="../adr/0018-service-mesh-on-the-demonstrator-cluster/">ADR-0018</a>): its umbrella renders no rule that
-names the management plane as a source in the data plane, and the mesh's <code>default-deny</code> admits nothing.
-How the mesh refuses differs. No pod has a proxy of its own: the destination node's ztunnel decides at
-L4, so a refused caller reads a reset connection, never a <code>403</code>, and the refusal is a line of ztunnel's
-log (<a href="../workload-identity/#mesh-authorization">On the ambient mesh</a>). In place of the capture rule,
-<code>no-sidecar-in-planes</code> refuses a pod that opts out of the mesh. Traffic from the node's network namespace passes both layers there,
-as the ZT-55 reading in <a href="../specifications/">Specifications</a> declares. The reachability scenario does not
-run on that cluster: its verifier accepts a local kind cluster or a participant cluster only. The
-cluster's own proof, <code>scripts/verify-ambient-mesh/verify.sh</code>, calls from the data plane only and does
-not probe this direction.</p>
 <h3 id="supporting-services-outside-the-management-plane">Supporting services (outside the management plane)<a class="headerlink" href="#supporting-services-outside-the-management-plane" title="Permanent link">&para;</a></h3>
 <p>The allow matrix covers destinations in the management plane, so a permitted destination outside
 it is recorded here; without a row, a reader would apply the catch-all denial to it. A destination
@@ -1262,8 +1213,8 @@ under the destination's AuthorizationPolicy, every hop is admitted by a NetworkP
 <td>entry → Participant backend</td>
 <td><code>spiffe://zone-b.trust.invalid/ns/ztd-m3-b/sa/ztd-edge</code></td>
 <td><code>ztd-participant.ztd-m3-b</code>, 8080</td>
-<td><code>ztd-participant-identities</code> (that principal)</td>
-<td><code>ztd-edge-upstream</code> egress, <code>ztd-participant</code> ingress from the entry's pods</td>
+<td>zone B's own <code>ztd-participant-identities</code> (that principal); released from <code>deployment/helm/application-service</code> with <code>connectorRoute</code>, the <code>-entry</code> AuthorizationPolicy (<code>ztd-participant-entry</code>, that principal, port 8080)</td>
+<td><code>ztd-edge-upstream</code> egress; zone B's own <code>ztd-participant</code> ingress from the entry's pods, or, from the chart, the <code>-entry</code> NetworkPolicy (<code>ztd-participant-entry</code>, ingress from the entry's pods on 8080)</td>
 </tr>
 <tr>
 <td>Participant backend → guard</td>
@@ -1298,6 +1249,103 @@ policies between workloads of the mesh); the address is a zone fact given to the
 never committed. The transport between the zones is TLS over public transit, authenticated by the
 entry's certificate under a demonstration CA: it is neither the attested channel (ZT-31, ZT-35) nor
 the CUG interconnect, declared in <a href="../specifications/">Specifications</a>.</p>
+<h4 id="through-the-attested-channel">Through the attested channel<a class="headerlink" href="#through-the-attested-channel" title="Permanent link">&para;</a></h4>
+<p>The composition of the zone gateway with the attested-channel gateway
+(<a href="../atls-gateway/#interface-for-the-routing">Attested-channel gateway</a>) is <strong>TLS inside aTLS</strong>: the zone
+gateway keeps its own TLS to zone B's entry, end to end, with its client certificate and its checks of
+the entry's name and CA, and the two attested gateways carry those bytes between the zones over a
+mutually attested TLS 1.3 channel (ZT-28) without terminating or reading them. Both charts render it
+as opt-in modes (<code>connector-gateway</code>: <code>egress.channel</code>, <code>ingress.behindChannel</code>); the direct modes
+above stay the default until the rollout on the zones. As above, zone A has no entry, zone B no
+egress: the A → B direction only, in six hops.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Hop (<code>connector-hop</code>)</th>
+<th>Source (identity)</th>
+<th>Destination, port</th>
+<th>Mesh rule</th>
+<th>Network lane</th>
+<th>L7 owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>zone A caller → zone gateway (<code>caller-to-gateway</code>)</td>
+<td><code>.../ns/ztd-data/sa/&lt;caller&gt;</code></td>
+<td><code>ztd-connector-gateway.ztd-data</code>, 8080 (<code>http</code>)</td>
+<td><code>ztd-connector-gateway-callers</code></td>
+<td><code>ztd-connector-gateway-callers</code> ingress</td>
+<td>sidecar</td>
+</tr>
+<tr>
+<td>2</td>
+<td>zone gateway → attested egress (<code>gateway-to-channel</code>; <code>caller-to-gateway</code> on the attested side)</td>
+<td><code>spiffe://zone-a.trust.invalid/ns/ztd-data/sa/ztd-connector-gateway</code>; inside, its own TLS: SNI and DNS SAN <code>ztd-edge.ztd-m3-b.svc.cluster.local</code>, its client certificate</td>
+<td><code>ztd-atls-gateway-egress.ztd-data</code>, 8080 (<code>tcp-egress</code>)</td>
+<td><code>ztd-atls-gateway-callers</code> (that principal)</td>
+<td><code>ztd-connector-gateway-channel</code> egress, <code>ztd-atls-gateway-callers</code> ingress; <code>ztd-connector-gateway-dns</code> to the resolver</td>
+<td>sidecar</td>
+</tr>
+<tr>
+<td>3</td>
+<td>attested egress → zone B's attested ingress (<code>gateway-to-peer</code>)</td>
+<td><code>spiffe://zone-a/gateway</code> (zone PKI certificate, mutual attestation through cmcd)</td>
+<td>zone B's attested ingress address, 443</td>
+<td>none: outside the mesh</td>
+<td><code>ztd-atls-gateway-peer</code> (CiliumNetworkPolicy): the account <code>atls-gateway</code> and the egress role to that address and port only</td>
+<td>none</td>
+</tr>
+<tr>
+<td>4</td>
+<td>outside → attested ingress (<code>outside-to-entry</code>)</td>
+<td>the peer's attested egress, checked for <code>spiffe://zone-a/gateway</code></td>
+<td><code>ztd-atls-gateway-ingress.ztd-m3-b</code>, 443 → 8443 (<code>tcp-atls</code>)</td>
+<td><code>ztd-atls-gateway-public</code> (mesh mutual TLS off on that port only, <code>ztd-atls-gateway-tls</code>)</td>
+<td><code>ztd-atls-gateway-entry</code> from <code>sourceRanges</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>5</td>
+<td>attested ingress → zone B entry (<code>entry-to-upstream</code> on the attested side, <code>channel-to-entry</code> on the entry's)</td>
+<td><code>spiffe://zone-b.trust.invalid/ns/ztd-m3-b/sa/atls-gateway</code>; the bytes, intact, are the zone gateway's TLS</td>
+<td><code>ztd-edge.ztd-m3-b</code>, 8443 (<code>https</code>, ClusterIP), mesh mutual TLS STRICT</td>
+<td><code>ztd-edge-channel</code> (that principal, no HTTP field)</td>
+<td><code>ztd-atls-gateway-upstream</code> egress, <code>ztd-edge-entry</code> ingress from the attested ingress's pods</td>
+<td>sidecar</td>
+</tr>
+<tr>
+<td>6</td>
+<td>entry → Participant backend (<code>entry-to-upstream</code>)</td>
+<td><code>.../ns/ztd-m3-b/sa/ztd-edge</code></td>
+<td><code>ztd-participant.ztd-m3-b</code>, 8080</td>
+<td><code>ztd-participant-identities</code> (zone B's own, unchanged); from the chart, <code>ztd-participant-entry</code> AuthorizationPolicy</td>
+<td><code>ztd-edge-upstream</code> egress; from the chart, <code>ztd-participant-entry</code> NetworkPolicy ingress. The hop is carried by <code>ztd-edge-upstream</code> and, when the Participant is released from <code>deployment/helm/application-service</code> with <code>connectorRoute</code>, by its <code>&lt;name&gt;-entry</code> NetworkPolicy and AuthorizationPolicy</td>
+<td>sidecar</td>
+</tr>
+</tbody>
+</table>
+<p>The entry decides on the zone gateway's client certificate as without the channel, the TRAIN allow
+list (ZT-18) included (<a href="../connector/#train-allow-list-of-the-zone-entry-zt-18">TRAIN allow list</a>);
+the attested gateways' checks come on top. Zone A's zone gateway has no lane out of the cluster: its
+one lane is to the attested egress pods, and the attested egress's lane out selects its role, so the
+ingress pods of the same account get none. Zone B's public address is the attested ingress's;
+<code>ztd-edge</code> has none. Hops 2, 5 and 6 are each opened by two releases, and both name the same owner:
+<code>scripts/ci/check-policy-l7-owner.sh</code> renders the releases of each zone together
+(<code>deployment/helm/ztd/ci/composition/</code>; zone B's includes the Participant from
+<code>deployment/helm/application-service</code>) and fails a path with two owners or a channel mode that
+renders a hop out of the mesh. Two rules are one path when namespace and port are equal and, at each
+end, one plain label selector contains the other, as the Participant's <code>-entry</code> (name and instance) and
+<code>ztd-edge-upstream</code> (name) do; other selectors only when equal. Only the repository's chart carries
+hop 6 on the Participant's side: zone B's own Participant policies (<code>ztd-participant-identities</code> and
+its <code>ztd-participant</code> lane) are deployed by the zone, not rendered from this repository, and not
+checked; the composition's Participant is a CI stand-in. <code>scripts/ci/check-policy-addresses.sh</code> excuses no address in a channel
+mode. Each gateway leaves one record per request: the zone gateway's access record (<code>peer</code>, the
+entry's server name), the two attested gateways' channel decisions, and the entry's record. The proof
+on two kind zones is <code>scripts/verify-connector-channel/</code> (its README; record
+<a href="../evidences/connector-channel-kind-2026-11-30/">connector-channel-kind-2026-11-30</a>).</p>
 <p><strong>L7 owner of the Connector paths</strong> (extending <a href="#l7-owner-of-the-paths-outside-the-matrix">the paths outside the matrix</a>):</p>
 <table>
 <thead>
@@ -1322,6 +1370,16 @@ the CUG interconnect, declared in <a href="../specifications/">Specifications</a
 <td>outside → zone entry</td>
 <td><code>none</code></td>
 <td>mutual TLS is off on the entry's port; its sidecar admits the port, and the entry's Envoy routes every path to its upstream</td>
+</tr>
+<tr>
+<td>zone gateway → attested egress (channel mode)</td>
+<td><code>sidecar</code></td>
+<td>mesh traffic under STRICT mTLS; the attested egress's sidecar decides on the gateway's identity (<code>ztd-atls-gateway-callers</code>); the port is TCP, so it routes nothing by HTTP</td>
+</tr>
+<tr>
+<td>attested ingress → zone entry (behind the channel)</td>
+<td><code>sidecar</code></td>
+<td>mesh traffic under STRICT mTLS; the entry's sidecar admits the attested ingress's identity (<code>ztd-edge-channel</code>); the port carries TLS, so no HTTP field applies</td>
 </tr>
 <tr>
 <td>entry → Participant backend, backend → guard, guard → resource</td>
@@ -1358,7 +1416,7 @@ zone is left unrestricted.</p>
 <td>Name resolution</td>
 <td>outside → the TRAIN zone manager's authoritative DNS (<code>ztd-train/train-zone-manager-dns</code>, a <code>LoadBalancer</code> on 53)</td>
 <td>publishes the trust framework's DNS zone (TRAIN, ZT-35); not application traffic; authoritative only (a query outside its zone is refused)</td>
-<td><code>train-zone-manager-dns-ingress</code> (NetworkPolicy and CiliumNetworkPolicy, zone B only); held to its scope by the routing proof</td>
+<td><code>train-zone-manager-dns-ingress</code> (a CiliumNetworkPolicy by entity under Cilium, a NetworkPolicy <code>ipBlock</code> elsewhere; zone B only); held to its scope by the routing proof</td>
 </tr>
 <tr>
 <td>Public ingress (TRAIN publication)</td>

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Connector gateway in the attested channel: kind, 30 Nov and 1 Dec - FACIS Zero Trust Demonstrator</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Connector gateway in the attested channel: kind, 30 Nov and 1 Dec";
+        var mkdocs_page_input_path = "evidences/connector-channel-kind-2026-11-30/README.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> FACIS Zero Trust Demonstrator
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../features/">Features and journeys</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../architecture/">Architecture</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../usage/">Using the demonstrator</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../deployment/">Deployment</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../umbrella-chart/">Umbrella chart</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ocm-wallet/">OCM wallet</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../workload-identity/">Workload identity</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Environments</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/osc/">T-Systems OSC</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/ionos/">IONOS Cloud</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/application-workloads/">Application workloads</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../environments/capabilities/">Capability sheets</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../packaging/">Packaging and containers</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services/">Application services</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../application-services-verification/">Application service verification</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../flows/">Orchestrated flows</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../scenarios/">Scenario decisions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../keycloak/">Keycloak integration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../demonstrator-handoff/">Demonstrator UI and identity</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../identity-model/">Identity model</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../oauth2-provider/">Connector OAuth2 provider</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../connector/">Connector service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../token-store/">Token store</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../policy-hook/">Guard policy hook</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tsa-policy/">TSA policy evaluation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../verification-service/">Verification service</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../api-docs/">API documentation</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../contracts/">Interface contracts</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attested-channel/">Attested channel control</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../attestation-provisioning/">Attestation evidence provisioning</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../atls-gateway/">Attested-channel gateway</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../tspa-publish-api/">TRAIN trust-list publishing</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-publish/">TRAIN publication step</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-trust-lists/">TRAIN trust lists</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-resolve/">TRAIN resolution at the handshake</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../train-dns/">TRAIN DNS zone</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">BDD acceptance</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd/">Harness and pack</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../bdd-catalogue/">Catalogue</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../evidence-m3/">M3 evidence</a>
+                  </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../ci-cd/">CI/CD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../secrets/">Secrets</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../crypto-baseline/">Cryptographic baseline</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../fail-closed/">Fail-closed behaviour</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../privileged-access/">Privileged access</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../troubleshooting/">Troubleshooting</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../dependencies/">OSS dependencies</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../licenses/">Licenses</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../../specifications/">Specification changes</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Evidence</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/">Mesh mode, upstream state: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../mesh-mode-upstream-state/upstream-state/">Mesh mode, upstream state: record</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/zone-a-2026-11-21/">Admission pack: zone A, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../admission/ionos-2026-11-21/">Admission pack: IONOS, 21 Nov</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/">Attested channel binding: about</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../cmc-atls-channel-binding/session-loss/reconnect-findings/">Attested channel binding: session-loss findings</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Connector gateway in the attested channel: kind, 30 Nov and 1 Dec</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#what-the-run-set-up">What the run set up</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#result">Result</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#findings">Findings</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#limits">Limits</a>
+    </li>
+    </ul>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Architecture decisions</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/decision-ledger/">Decision ledger</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/tdr-decisions/">TDR decisions ADR 001–006</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0001-service-mesh-mode-istio-ambient-with-cilium/">0001 Service mesh mode (superseded by 0009)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0002-gatekeeper-external-data-provider-for-cosign-verification/">0002 Gatekeeper external data provider</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0003-oauth2-authorisation-surface-in-the-go-connector/">0003 OAuth2 surface in the Go connector</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0004-openbao-as-x509-key-value-store/">0004 OpenBao as X.509 key-value store</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0005-three-cluster-reading-of-the-target-environment/">0005 Three-cluster target environment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0009-service-mesh-mode-istio-sidecar-with-cilium/">0009 Service mesh mode (sidecar, supersedes 0001)</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0008-envoy-ext-authz-as-the-guard-policy-hook/">0008 Guard policy hook</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0010-session-attestation-through-cmcd/">0010 Session attestation through cmcd</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0011-mock-tee-evidence-format-and-provisioning/">0011 Mock TEE evidence</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0014-ocm-wstack-packaged-by-the-demonstrator/">0014 OCM W-Stack packaged by the demonstrator</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0016-oauth2-library-behind-the-connector-provider-contract/">0016 OAuth2 library</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0017-central-observability-backends/">0017 Central observability backends</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../adr/0018-service-mesh-on-the-demonstrator-cluster/">0018 Service mesh on the demonstrator cluster</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">FACIS Zero Trust Demonstrator</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Evidence</li>
+      <li class="breadcrumb-item active">Connector gateway in the attested channel: kind, 30 Nov and 1 Dec</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/edit/main/docs/evidences/connector-channel-kind-2026-11-30/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="the-connectors-zone-gateway-inside-the-attested-channel-on-kind">The Connector's zone gateway inside the attested channel, on kind<a class="headerlink" href="#the-connectors-zone-gateway-inside-the-attested-channel-on-kind" title="Permanent link">&para;</a></h1>
+<p>Run of 2026-12-01, 23:36 to 23:51 UTC, on a workstation: two kind clusters (<code>kindest/node</code> v1.35.8,
+one control-plane and one worker each, Cilium 1.20.2 with <code>cni.exclusive=false</code>), set up by
+<code>scripts/verify-connector-channel/kind.sh</code> on top of the two zones of <code>scripts/verify-atls-gateway/</code>
+(participant zones through <code>scripts/install-zone</code>: umbrella, SPIRE, Istio sidecar mode, zone-policy,
+<code>ztd-openbao</code>, <code>otel-node</code>, <code>otel-gateway</code>, <code>ztd-cmcd</code> and <code>ztd-atls-gateway</code>); CMC v0.9.15, Envoy v1.36.10, Helm 4.3.0, kind v0.33.0; images built
+from the working tree for <code>linux/amd64</code>, the platform of these nodes. Commit <code>a156ad49</code> (tree clean),
+this record's parent: the composition's charts and this proof, with the fixes the earlier runs and the
+reviews found (see Findings). Fifteen minutes from two empty clusters to the verdict: the two-zone proof
+of the attested gateway, whose own seventeen checks passed first (23:36 to 23:45 UTC), and the
+composition's releases took most of them; the composition's six checks took under four (23:47:57 to
+23:51:30 UTC, <code>environment.json</code>).</p>
+<p>Reproduce:</p>
+<pre><code>ZTD_EVIDENCE_DIR=&lt;an empty directory outside the repository&gt; scripts/verify-connector-channel/kind.sh
+</code></pre>
+<h2 id="what-the-run-set-up">What the run set up<a class="headerlink" href="#what-the-run-set-up" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Zone</th>
+<th>Namespace</th>
+<th>Releases and fixtures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>ztd-data</code></td>
+<td>the attested gateway reduced to its egress, admitting the two zone gateways; <code>ztd-connector-gateway</code> and <code>ztd-unlisted-gateway</code> (<code>deployment/helm/connector-gateway</code>, channel mode, <code>peer.serverName</code> the entry's name, a client certificate each under the same CA, <code>egress.channel.maxConnections</code> 60 each, below the attested egress's 128); the caller</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>ztd-m3-b</code></td>
+<td>the attested gateway moved there, ingress only, <code>ingress.upstream</code> the entry on 8443 (<code>protocol: tls</code>); <code>ztd-edge</code> (<code>ingress.behindChannel</code>, <code>ingress.peerAllowList</code> on, <code>ClusterIP</code>); the stand-in Participant</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>ztd-train</code></td>
+<td>Keycloak's test realm, the TSPA image built from the working tree, the issuer's DID document over HTTPS under a CA of the run; the trust list published there names one counter-connector, <code>did:web:connector-a.facis-ztd.local</code> (the certificate of <code>ztd-connector-gateway</code>), not <code>did:web:connector-x.facis-ztd.local</code> (<code>ztd-unlisted-gateway</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>request-through-channel</code>: zone A's caller → <code>ztd-connector-gateway</code> → attested egress → channel → attested ingress → <code>ztd-edge</code> → Participant</td>
+<td>PASS: 200, body <code>through-channel-208ed61e7c7c</code> echoed</td>
+</tr>
+<tr>
+<td><code>records-per-hop</code></td>
+<td>PASS: the zone gateway recorded <code>peer</code> <code>ztd-edge.ztd-m3-b.svc.cluster.local</code>, role <code>egress:zone-b</code>, <code>upstream</code> the address of the attested egress Service on 8080 (the check compares it with that Service's address); both attested gateways recorded one channel, <code>mutual_attestation</code>, TLS 1.3 (772), binding <code>41752ea3c69efd3c…</code> at both ends; the allow list recorded <code>allowed</code> for <code>did:web:connector-a.facis-ztd.local</code>; the entry recorded the request, 200, <code>upstream</code> the Participant's Service (<code>records-through-channel.jsonl</code>, one line per hop)</td>
+</tr>
+<tr>
+<td><code>allow-list-refuses</code></td>
+<td>PASS: through <code>ztd-unlisted-gateway</code>, 403 <code>CHAN-ZONE-UNKNOWN</code> (<code>{"error":"peer_not_listed"}</code>); the allow list recorded <code>denied</code> for <code>did:web:connector-x.facis-ztd.local</code>, the entry a 403 with flag <code>UAEX</code> and no upstream (<code>records-allow-list.jsonl</code>)</td>
+</tr>
+<tr>
+<td><code>entry-not-reachable</code></td>
+<td>PASS: <code>ztd-edge</code> is <code>ClusterIP</code> with no node port, the one exposed Service of <code>ztd-m3-b</code> is <code>ztd-atls-gateway-ingress</code>; a probe pod of <code>ztd-m3-b</code> with its mesh proxy running (<code>istio-proxy</code>), a lane to the entry at both ends and the client certificate of <code>ztd-connector-gateway</code> (which the entry accepts through the channel) got no answer (the connection reset in the TLS handshake, status <code>000</code>), and the entry recorded no request from it</td>
+</tr>
+<tr>
+<td><code>no-lane-out</code></td>
+<td>PASS: no policy of the zone gateways names an address or selects their accounts; a pod with the account and labels of <code>ztd-connector-gateway</code> got no answer from zone B's attested ingress (status <code>000</code>), which recorded no new handshake</td>
+</tr>
+<tr>
+<td><code>channel-recovers</code></td>
+<td>PASS: the attested egress pod replaced, the next request was answered 200, body <code>after-cut-0de8eaa52e84</code>, without a caller error, over a new channel: binding <code>77a57b7373e70d4e…</code>, other than the first, <code>mutual_attestation</code> at both attested gateways (<code>records-channel-recovers.jsonl</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>verdict.txt</code>: <code>verdict: all checks passed</code>, six checks.</p>
+<p><strong>Control of <code>entry-not-reachable</code>, by hand on the zones of the 30 Nov run that first had the stricter
+check</strong> (on the branch before its rebase; the check as in <code>73e5138a</code>, unchanged since). The same probe (same
+pod, lane and certificate) at the entry: refused with the entry's mesh rule as rendered (only the
+attested ingress's identity), answered <strong>200</strong> with that rule widened to the namespace <code>ztd-m3-b</code> (and
+recorded by the entry), refused again with the rule restored. The refusal the check sees is the mesh's
+rule for the entry, not the entry's own TLS.</p>
+<p>The records here: <code>verdict.txt</code>, <code>environment.json</code> (commit, dirty flag, versions, image digests),
+<code>calls.txt</code> (each call's status and body), <code>records-through-channel.jsonl</code>, <code>records-allow-list.jsonl</code>
+and <code>records-channel-recovers.jsonl</code> (the hops of the decisive requests), <code>records-&lt;release&gt;.jsonl</code>
+(every access record of the two zone gateways and the entry, read after the last request's records
+were written), <code>decisions-a-egress.jsonl</code> (zone A's attested egress pod at the end of the run, the one
+that replaced the first), <code>decisions-b-ingress.jsonl</code> (zone B's attested ingress: the first channel,
+the one <code>ztd-unlisted-gateway</code>'s request opened, and the new one) and <code>decisions-allow-list.jsonl</code>. The
+first egress pod's decisions went with the pod; its side of the first channel is in
+<code>records-through-channel.jsonl</code>. Cluster addresses are written as the Service they belong to
+(<code>&lt;ztd-atls-gateway-egress&gt;</code>, <code>&lt;ztd-participant&gt;</code>). The installer logs, the zone files and release
+values of the run and the two-zone proof's own run directory stay in the run directory.</p>
+<h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
+<p>The first runs of the composition on this workstation found three defects, each fixed in its own
+commit:</p>
+<ul>
+<li><code>27f37b81</code>: zone A's attested gateway is upgraded in place on the kept zones, and the two-zone
+  proof's tamper step had patched (and restored) its attestation ConfigMap with <code>kubectl patch</code>,
+  which then owned the data: Helm's server-side apply refused the upgrade with a field conflict.
+  <code>kind.sh</code> removes the ConfigMap before the upgrade, and the release recreates it.</li>
+<li><code>1a551e1a</code>: in the channel mode the zone gateway's one retry was rendered on the Envoy route, which
+  has no such field; Envoy refused the configuration and the zone gateway never started. The retry
+  policy is now the route action's. Only the chart's channel render changed; the other CI renders
+  are byte-identical.</li>
+<li><code>46397f47</code>: <code>verify.sh</code> read the hops' access records after a fixed three seconds, while Envoy
+  flushes its access log on an interval; the entry's record could be missing when read. The proof
+  now waits up to thirty seconds for each record.</li>
+</ul>
+<p><strong>Earlier runs.</strong> This record was first written on 30 Nov and rewritten after each review. Every
+earlier run but the one at <code>eca32903</code> ran at a commit that is no longer on the branch: the runs before
+it on the branch as it was before its rebase onto the attested gateway's branch with main's M3
+close-out, and the two after it at commits replaced, with the same trees, when commits that only added
+and removed review tooling were dropped from the history. Each is named below by the commit on the branch that
+carries the change it was run for, not by the commit it ran on. All passed the six checks.</p>
+<ul>
+<li>30 Nov, the first record, with the three fixes above (<code>46397f47</code>). Its review made three checks
+  stricter and the records complete, in <code>e03f1ef6</code> and <code>73e5138a</code>:</li>
+<li><code>entry-not-reachable</code> probed the entry without a client certificate, so the entry's own TLS
+    refused it whatever the mesh said. The probe now presents a certificate the entry accepts, has a
+    lane at both ends (the namespace denies by default) and must run its mesh proxy; the control
+    above shows that only the mesh's rule refuses it.</li>
+<li><code>channel-recovers</code> asserted only the answer; it now asserts a new channel, recorded at both ends.</li>
+<li><code>records-per-hop</code> compares the zone gateway's <code>upstream</code> with the attested egress Service's
+    address.</li>
+<li>The per-release records are read after the last request's records are written, and cluster
+    addresses are written as their Service.</li>
+<li>30 Nov, the stricter checks (<code>73e5138a</code>).</li>
+<li>1 Dec, the two corrections agreed with the attested gateway's owner after his tests with Envoy
+  1.36.10 and the real gateways (<code>42d8e313</code>, <code>e46d16e5</code>; the run's last change is now <code>754279e3</code>): the
+  zone gateway's one retry is <code>connect-failure,reset-before-request</code> instead of
+  <code>connect-failure,reset</code> (a channel cut with a <code>POST</code> in flight had the entry receive it twice), and
+  the <code>peer</code> cluster closes its connections after <code>egress.peer.maxConnectionDuration</code>, 14 minutes in
+  the channel mode (<code>840s</code> in the rendered configuration).</li>
+<li>1 Dec, the security review's changes (<code>d0b00839</code> and the three commits before it): the attested
+  ingress's chart refuses a source range wider than /16 and an address that is not IPv4, renders
+  <code>ingress.sourceRanges</code> as a LoadBalancer Service's <code>loadBalancerSourceRanges</code>, and the zone
+  gateway's chart bounds the connection duration's digits; <code>scripts/ci/check-channel-route.sh</code> guards
+  the retry and the duration in CI.</li>
+<li>1 Dec, <code>ingress.perNode</code> in the attested gateway's chart (<code>737b6b1e</code>): with it set, the ingress runs
+  as a DaemonSet, one pod on every node, for zone B's <code>externalTrafficPolicy: Local</code> (the choice of
+  the attested gateway's owner on 1 Dec). Off by default.</li>
+<li>1 Dec, the first run on the rebased branch, at <code>eca32903</code>, which is on the branch: the chart's
+  refusals of <code>ingress.perNode</code> with a non-empty <code>nodeSelector</code> and of a <code>perNode</code> that is not a
+  boolean.</li>
+</ul>
+<p>From the security review's run on, the attested gateway's releases this proof installs render
+byte-identically from one run to the next (NodePort, <code>externalTrafficPolicy: Local</code>, kind's /16 network
+as <code>sourceRanges</code>, one Deployment per role).</p>
+<ul>
+<li>
+<p>1 Dec, the fix round after the reviews, at the commit <code>ac065af1</code> replaced (same tree): <code>scripts/ci/check-channel-route.sh</code> also
+holds the route's <code>num_retries</code> (set, at most 1), and <code>scripts/ci/check-per-node-ingress.sh</code> the per-node
+DaemonSet and its update; the attested gateway's chart refuses more than 8 source ranges, a range with host
+bits set, a range or gateway address in <code>0.0.0.0/8</code>, loopback, link-local, multicast or <code>240.0.0.0/4</code>, and
+<code>externalTrafficPolicy: Cluster</code> for the ingress; the CI composition's zone B sets <code>ingress.perNode</code>.</p>
+</li>
+<li>
+<p>1 Dec, at the commit <code>6e381913</code> replaced (same tree), the zone gateway's connection cap in the channel mode: the <code>peer</code>
+cluster's circuit breaker (<code>max_connections</code>) from <code>egress.channel.maxConnections</code>, which the chart refuses
+at 0 or 128 or more and <code>scripts/ci/check-channel-route.sh</code> requires from 1 to 127. The two zone gateways
+here send into one attested egress, so each is installed at 60 (with Envoy's overshoot of one connection
+per worker, at most 124 of the egress's 128). The attested gateway's releases render byte-identically, as
+before; the zone gateways' configuration gains the threshold only. The cap itself is configured, not
+loaded: no check opens more than a few connections.</p>
+</li>
+</ul>
+<p><strong>This run</strong>, at <code>a156ad49</code>, this record's parent, repeats that run on the branch's final history. The
+four commits since the cap's run, <code>8f91c280</code>, <code>1effd979</code>, <code>9fee3a55</code> and <code>a156ad49</code>, change docs,
+READMEs and comments only. The attested gateway's seventeen checks and the six checks here passed as
+before.</p>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>B → A and an entry for zone A are not part of the composition.</li>
+<li>Two zones on one workstation, over kind's Docker network: the peer is zone B's worker address and
+  the attested ingress's node port; on the zones the peer is the zone's load-balancer address and the
+  interconnect is the CUG.</li>
+<li>The zones' evidence is the two-zone proof's: mock evidence (CMC's software driver over a
+  measurement log rendered from Git).</li>
+<li>The trust list is the run's own, published by the TSPA image and signed by a key of the run, not
+  zone B's; the entry's server name is its cluster-local name, a zone fact on the zones.</li>
+<li>Kind's <code>ztd-m3-b</code> sets no <code>mesh.namespaceProxyImages</code>: the pods there take the default proxy image,
+  so the coupling to zone B's own proxy runtime for that namespace is not tested here.</li>
+<li>The zone gateway's one retry (on a connect failure or a reset before the request was sent) is
+  configured, not observed: its access record does not count attempts, and the check sends the request
+  after the cut once the new egress pod has started. That a request in flight at a cut is not repeated
+  is the owner's test, not this run's.</li>
+<li>The 14-minute connection duration is configured, not observed: the composition's checks last under
+  four minutes.</li>
+<li><code>channel-recovers</code> cuts the channel by replacing zone A's attested egress pod, not by letting the
+  peer's evidence end. That the attested gateway closes a channel at the end of the peer's evidence is
+  tested in Go (<code>TestChannelExpires</code>, <code>internal/connectorgateway</code>); the zone gateway's next request is
+  observed here after the pod's cut only, not after a cut at the end of the evidence.</li>
+<li><code>ingress.perNode</code> is not exercised: each kind zone has one worker, and the proof installs the ingress
+  as the one-replica Deployment. One pod on every node and its rolling update are rendered and checked in
+  CI (<code>scripts/ci/check-per-node-ingress.sh</code> on <code>ci/per-node-values.yaml</code>), not run here.</li>
+<li>The composition is not installed on the zones: that is the rollout's.</li>
+<li>The images were built for <code>linux/amd64</code>, as the release pipeline builds them.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../ambient-mesh-demonstrator/2026-11-23/" class="btn btn-neutral float-left" title="Ambient mesh, demonstrator cluster: 2026-11-23"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../../adr/" class="btn btn-neutral float-right" title="Overview">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Apache-2.0</p>
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="../ambient-mesh-demonstrator/2026-11-23/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../../adr/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

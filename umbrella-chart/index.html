@@ -267,6 +267,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/connector-channel-kind-2026-11-30/">Connector gateway in the attested channel: kind, 30 Nov and 1 Dec</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -454,7 +456,7 @@ contract with the component charts:</p>
 <td><code>atls-gateway-to-tcr</code></td>
 <td><code>atls-gateway</code> (as above)</td>
 <td><code>atls-gateway</code></td>
-<td><code>tcr</code> (reserved: the TCR has no chart yet)</td>
+<td><code>tcr</code> (the gateway's <code>train</code> check reaches the Trust Content Resolver here; the TCR has no chart yet)</td>
 </tr>
 <tr>
 <td><code>workloads-to-otel-collector</code></td>
@@ -482,6 +484,9 @@ contract with the component charts:</p>
 </tr>
 </tbody>
 </table>
+<p>The two <code>atls-gateway</code> lanes start in the gateway's namespace (<code>namespaceOf: atlsGateway</code>): the data
+plane, or the namespace the zone file gives in <code>atlsGateway.namespace</code> (zone B: <code>ztd-m3-b</code>, beside its
+entry); the umbrella, the installer's copy to zone-policy and its pairs check resolve it the same way.</p>
 <p><code>intraPlanePairs</code> takes entries of the same shape for a pair inside one plane namespace between
 components of different releases. The chart renders nothing for them, as <code>allow-intra-plane</code> already
 opens the namespace at L3/L4, and refuses one whose endpoints are not in one namespace. The list is

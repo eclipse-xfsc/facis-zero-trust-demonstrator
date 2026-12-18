@@ -259,6 +259,8 @@
                   </li>
                   <li class="toctree-l1"><a class="reference internal" href="../evidences/ambient-mesh-demonstrator/2026-11-23/">Ambient mesh, demonstrator cluster: 2026-11-23</a>
                   </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../evidences/connector-channel-kind-2026-11-30/">Connector gateway in the attested channel: kind, 30 Nov and 1 Dec</a>
+                  </li>
               </ul>
               <p class="caption"><span class="caption-text">Architecture decisions</span></p>
               <ul>
@@ -346,6 +348,10 @@ cfg.PeerVerifier = atls.PeerVerifierFunc(func(ctx context.Context, p atls.PeerAt
     return v.Verify(ctx, peer)
 })
 </code></pre>
+<p>The gateway's adapter is <code>internal/connectorgateway/train.go</code>, configured by the <code>train</code> block of
+its configuration and chart (<a href="../atls-gateway/">Attested-channel gateway, TRAIN check</a>): it keeps
+the outcome of an accepted check for the channel's <code>established</code> record and lets a refusal reach the
+gateway's decision record with its reason code, its cause and the peer.</p>
 <h2 id="the-lookup-key-and-pointer">The lookup: key and pointer<a class="headerlink" href="#the-lookup-key-and-pointer" title="Permanent link">&para;</a></h2>
 <p>The TCR selects a trust-list entry by exact equality between the resolve request's <code>issuer</code> and the
 entry's <code>ServiceTypeIdentifier</code> (ADR-0011, decision 4.3). What string the verifying gateway presents
@@ -485,9 +491,19 @@ bounded (1024 entries); both are safety bounds, a zone talks to a handful of pee
 <td>the key derivation; the digest grammar and the algorithm spellings; every refusal in order with no network where none is due; the resolver's answer interpreted case by case (set semantics, other pairs ignored, zero values, absence, an unverified credential, pointer errors, an entry naming another key, values outside the grammar, two entries, every status, an oversized body, a redirect not followed, the request's exact body); the cache: served within the TTL, refetched at it, a change seen in both directions, a failure never cached, fifty concurrent verifications sharing one resolution, a caller's deadline refused while the resolution completes, a hanging resolver bounded, the bounds; the probe's exit codes, records and the transition it times</td>
 </tr>
 <tr>
+<td><code>go test ./internal/connectorgateway ./cmd/connector-gateway</code></td>
+<td>the <code>gateway</code> job of <code>atls-gateway.yml</code></td>
+<td>the gateway's adapter and <code>train</code> block: every refusal with its code and the outcome kept for the record, a block the gateway cannot honour refused before anything is recorded, and the order inside a real handshake: the test attesters present no container measurement, so the peer is refused as a mismatch after the attestation verdict and before TRAIN is asked, with the code, the cause and the peer in the ingress's record and nothing at the upstream</td>
+</tr>
+<tr>
 <td><code>scripts/train-resolve/resolve_test.sh</code></td>
 <td>the <code>TRAIN resolution at the handshake</code> job of the CI workflow, every pull request; seconds</td>
 <td>the publisher's real entries in the TSPA stand-in, read through the resolver stand-in: accepted, from the cache, mismatch, no measurement, unknown zone, not published, zero values, a rolling update accepted on both versions and pruned, a removal refused within a short TTL and never before the deletion, an unverified credential, a resolver failing or down; no secret in any output</td>
+</tr>
+<tr>
+<td><code>scripts/verify-atls-gateway/verify.sh</code></td>
+<td>the <code>Two zones on kind</code> job of <code>atls-gateway.yml</code></td>
+<td>the check inside real handshakes between two zones: both gateways ask their zone's resolver (the stand-in, as a pod under the lane) for the measurement the attester verified; both ends of every accepted channel record the entry that vouched for the peer; mismatch, no entry, no trust list behind the pointer and the resolver away refused with their codes at zone B's ingress (A → B) and egress (B → A), with the caller unanswered and nothing at the upstream; a removal served from the cache inside a 20 s window and refused after it; the committed run is <a href="../evidences/train-handshake-kind-2026-12-03/">train-handshake-kind-2026-12-03</a> (45 checks, all passed)</td>
 </tr>
 <tr>
 <td><code>scripts/verify-train-resolve/verify.sh</code></td>
@@ -497,9 +513,9 @@ bounded (1024 entries); both are safety bounds, a zone talks to a handful of pee
 </tbody>
 </table>
 <p>What the proofs do not show: the real Trust Content Resolver (no TCR runs in this repository; the
-stand-in copies its API over the real list and DNS, see <code>scripts/train-resolve/README.md</code>), and the
-handshake itself: the probe hands the verifier the peer's identity and measurement as the channel
-would, it does not extract them from an attester's result.</p>
+stand-in copies its API over the real list and DNS, see <code>scripts/train-resolve/README.md</code>). The probe
+hands the verifier the peer's identity and measurement as the channel would; the two-zone proof takes
+them from the attester's result, over a stand-in list.</p>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -513,12 +529,12 @@ would, it does not extract them from an attester's result.</p>
 <tr>
 <td>The handshake succeeds only when TRAIN vouches for the peer's anchor and measurement</td>
 <td>the measurement: the verifier accepts only a presented digest equal to a published <code>TEEM-sha256</code> value, on kind against the real list through the resolver stand-in</td>
-<td>the verifier behind the channel's <code>PeerVerifier</code> in the gateway (the gateway work); the peer's anchor, for which the trust list has no agreed carrier yet; a real TCR</td>
+<td>the verifier is the gateway's <code>PeerVerifier</code> (<code>internal/connectorgateway/train.go</code>, the <code>train</code> block), held by its unit tests and, between two zones on kind with the resolver stand-in, by <code>scripts/verify-atls-gateway/verify.sh</code>; still needed: the peer's anchor, for which the trust list has no agreed carrier yet, and a real TCR</td>
 </tr>
 <tr>
 <td>A peer presenting a measurement absent from TRAIN is rejected with a specific error</td>
-<td><code>CHAN-MEASUREMENT-UNPUBLISHED</code> (no entry, or none with a value) and <code>CHAN-MEASUREMENT-MISMATCH</code> (a value that differs), each with a reason naming what was compared</td>
-<td>the same refusals observed inside a real handshake</td>
+<td><code>CHAN-MEASUREMENT-UNPUBLISHED</code> (no entry, or none with a value) and <code>CHAN-MEASUREMENT-MISMATCH</code> (a value that differs), each with a reason naming what was compared; inside real handshakes between two zones on kind, both refusals recorded by the gateway with their codes, and the mismatch of a peer without a measurement in the unit tests</td>
+<td>nothing on this side</td>
 </tr>
 <tr>
 <td>A trust-list change takes effect within the cache window (tested)</td>
@@ -532,8 +548,8 @@ would, it does not extract them from an attester's result.</p>
 </tr>
 </tbody>
 </table>
-<p>After the merge the ticket stays blocked, not done: the joint proof inside a handshake, the
-client's TSPA and the partner's trust content are not here.</p>
+<p>After the merge the ticket stays blocked, not done: a real resolver, the client's TSPA and the
+partner's trust content are not here.</p>
 <h2 id="for-the-client">For the client<a class="headerlink" href="#for-the-client" title="Permanent link">&para;</a></h2>
 <p>Nothing here is specific to kind: the resolver's origin, its trust anchors and whether to require
 the DID configuration are configuration. To resolve against the client's TRAIN, the following is
