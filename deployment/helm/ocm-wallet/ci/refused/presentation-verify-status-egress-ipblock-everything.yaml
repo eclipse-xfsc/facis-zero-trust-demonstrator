@@ -1,0 +1,7 @@
+# An ipBlock of /0 is every address.
+# expect: ipBlock must name the status list's own range
+presentationVerify:
+  enabled: true
+  statusListEgress:
+    - to: [{ipBlock: {cidr: 0.0.0.0/0}}]
+      ports: [{port: 443}]

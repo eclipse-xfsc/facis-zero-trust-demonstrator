@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -45,6 +46,8 @@ type Config struct {
 	// GRPCMethods are the gRPC methods guarded besides the REST route, as full method paths
 	// ("/package.Service/Method"). Empty means the guard serves the REST route only.
 	GRPCMethods []string `json:"grpc_methods,omitempty"`
+	// SVIDFreshness, when set, refuses a request once the caller's or this pod's SVID has expired.
+	SVIDFreshness *SVIDFreshness `json:"svid_freshness,omitempty"`
 }
 
 // grpcMethod is a full gRPC method path: the service, with its package, and the method.
@@ -79,6 +82,8 @@ type Runtime struct {
 		Verify(*http.Request) (tokenverify.Identity, error)
 	}
 	callers *meshcaller.XFCC
+	own     *ownSVID // nil without SVIDFreshness
+	now     func() time.Time
 	clients *Clients
 	events  hook.EventSink
 	// Refused counts every refusal, once, by its reason code.
@@ -122,7 +127,27 @@ func New(cfg Config, events hook.EventSink) (*Runtime, error) {
 	if err != nil {
 		return nil, errors.New("guard verifier configuration invalid")
 	}
-	return &Runtime{cfg: cfg, verifier: verifier, callers: callers, clients: clients, events: events}, nil
+	rt := &Runtime{cfg: cfg, verifier: verifier, callers: callers, clients: clients, events: events, now: time.Now}
+	if f := cfg.SVIDFreshness; f != nil {
+		u, err := url.Parse(f.OwnCertsURL)
+		if err != nil || u.Scheme != "http" || !isLoopback(u.Hostname()) || u.Path != "/certs" || u.RawQuery != "" || u.User != nil {
+			return nil, errors.New("guard svid_freshness.own_certs_url must be the sidecar's admin http://<loopback>:<port>/certs")
+		}
+		rt.own = newOwnSVID(f.OwnCertsURL)
+	}
+	return rt, nil
+}
+
+func isLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// RunSVID keeps this pod's own SVID expiry current until ctx ends; without SVIDFreshness it returns.
+func (r *Runtime) RunSVID(ctx context.Context) {
+	if r.own != nil {
+		r.own.Run(ctx)
+	}
 }
 
 // resource is the v2 event's resource: the method and the configured target, never the caller's
@@ -154,6 +179,8 @@ var registry = map[string]struct {
 	"route_denied":         {hook.ReasonRuleDeny, http.StatusForbidden},
 	"host_denied":          {hook.ReasonRuleDeny, http.StatusForbidden},
 	"mesh_caller_denied":   {"MESH-PAIR-DENIED", http.StatusForbidden},
+	"caller_svid_expired":  {"MESH-SVID-EXPIRED", http.StatusServiceUnavailable},
+	"own_svid_expired":     {"MESH-SVID-EXPIRED", http.StatusServiceUnavailable},
 	"token_absent":         {"TOK-MISSING", http.StatusUnauthorized},
 	"token_malformed":      {"TOK-INVALID", http.StatusUnauthorized},
 	"signature_invalid":    {"TOK-INVALID", http.StatusUnauthorized},
@@ -187,7 +214,11 @@ func (r *Runtime) refuse(runtimeCode string, seen hook.EventPayload) hook.Outcom
 		refusal.RuleID = guardRule
 	}
 	if r.events != nil {
-		seen.State, seen.ReasonCode, seen.RuleID, seen.Detail = "denied", entry.code, refusal.RuleID, runtimeCode
+		detail := runtimeCode
+		if seen.Detail != "" {
+			detail += " " + seen.Detail
+		}
+		seen.State, seen.ReasonCode, seen.RuleID, seen.Detail = "denied", entry.code, refusal.RuleID, detail
 		r.events.Emit(id, seen)
 	}
 	body, _ := json.Marshal(refusal)
@@ -231,6 +262,24 @@ func (r *Runtime) evaluate(ctx context.Context, in hook.Request) hook.Outcome {
 		return r.refuse("mesh_caller_denied", seen)
 	}
 	seen.CallerSPIFFEID = peer.SPIFFEID
+	if r.own != nil {
+		cert, err := meshcaller.ForwardedCertificate(req, peer.SPIFFEID)
+		if err != nil {
+			return r.refuse("mesh_caller_denied", seen)
+		}
+		now := r.now()
+		ownUntil, ownFresh := r.own.state(now)
+		// The decision event names both expiries, so a refusal shows which credential lapsed.
+		svids := "caller_not_after=" + cert.NotAfter.UTC().Format(time.RFC3339) + " own_not_after=" + ownUntil.UTC().Format(time.RFC3339)
+		if now.Before(cert.NotBefore) || !now.Before(cert.NotAfter) {
+			seen.Detail = svids
+			return r.refuse("caller_svid_expired", seen)
+		}
+		if !ownFresh {
+			seen.Detail = svids
+			return r.refuse("own_svid_expired", seen)
+		}
+	}
 	id, err := r.verifier.Verify(req)
 	if err != nil {
 		return r.refuse(tokenverify.ReasonCode(err), seen)

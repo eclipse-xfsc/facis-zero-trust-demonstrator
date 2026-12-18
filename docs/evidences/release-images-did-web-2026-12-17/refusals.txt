@@ -1,0 +1,16 @@
+# run at 2026-12-17T11:51:11Z, after verdict.txt
+
+# another DID of the same host: TSPA's own
+PASS  resolve: did:web:tspa.facis.cloud resolves at https://tspa.facis.cloud/.well-known/did.json (616 bytes, sha256 4918d31f0350aa4af834bff7fba1f3a47a9d044309e5530f097b733a416ed9fc)
+FAIL  key: the document's key is not the EC P-256 an image signature is verified with
+exit status 1
+
+# a DID with no document behind it
+FAIL  resolve: https://tspa.facis.cloud/ztd/no-such-keys/did.json answers 404
+exit status 1
+
+# the manifest with one space added at its end
+PASS  resolve: did:web:tspa.facis.cloud:ztd:release-keys resolves at https://tspa.facis.cloud/ztd/release-keys/did.json (721 bytes, sha256 6bebb58e45e62d2e9c1f71ef14cd1a3095106c9974c412227efad0ccd131e41b)
+PASS  key: 1 EC P-256 assertion key read from the document; cmd/didweb writes the same document back, byte for byte
+FAIL  manifest: its signature does not verify under the resolved key
+exit status 1

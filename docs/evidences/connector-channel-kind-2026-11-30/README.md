@@ -137,7 +137,9 @@ before.
 
 ## Limits
 
-- B → A and an entry for zone A are not part of the composition.
+- B → A is not part of this run. It ran on 3 Dec as its own run, `DIRECTION=b-a`, with an entry for
+  zone A on kind: [connector-channel-b2a-kind-2026-12-04](../connector-channel-b2a-kind-2026-12-04/README.md),
+  the same six checks, all passed.
 - Two zones on one workstation, over kind's Docker network: the peer is zone B's worker address and
   the attested ingress's node port; on the zones the peer is the zone's load-balancer address and the
   interconnect is the CUG.

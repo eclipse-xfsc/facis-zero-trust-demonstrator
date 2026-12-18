@@ -36,10 +36,34 @@ trustRoot: |
 policy: {repository: policies, group: facis, name: guard, version: "1.0"}
 
 # Who may evaluate: the IF-05 adapters (the guard chart's ztd-policy-evaluator), by namespace and
-# service account; the service account name is also the pods' app.kubernetes.io/name.
+# service account; the service account name is also the pods' app.kubernetes.io/name. With
+# gatekeeper.enabled it may stay empty.
 trustDomain: zone-b.trust.invalid
 callers: []
 # - {namespace: ztd-guard, name: ztd-policy-evaluator}
+
+# Gatekeeper: the loader that has OPA Gatekeeper enforce this release's policy at admission
+# (docs/tsa-policy.md). For a policy written for it (policies/tsa/facis/admission), as a release of its
+# own beside the guard's; one per cluster and policy, since what it writes is cluster-wide.
+gatekeeper:
+  enabled: false
+  # How many Gatekeeper webhook pods must report that they enforce a revision before the loader is
+  # ready: the replicas of gatekeeper-controller-manager (the Gatekeeper chart's default is 3).
+  webhooks: 3
+  pollSeconds: 10
+  # The constraint's spec: what a refusal does and which objects the policy decides.
+  constraint:
+    enforcementAction: deny
+    match:
+      kinds:
+        - {apiGroups: [""], kinds: [Pod]}
+        - {apiGroups: [apps], kinds: [Deployment, ReplicaSet, StatefulSet, DaemonSet]}
+        - {apiGroups: [batch], kinds: [Job]}
+      namespaceSelector:
+        matchLabels: {facis.ztd/admission-proof: "true"}
+  # Egress to the Kubernetes API: with cilium, to its kube-apiserver entity on these ports; without,
+  # the rules of egress.
+  kubeApi: {cilium: false, ports: ["443", "6443"], egress: []}
 
 networkPolicy:
   istiod: {enabled: false, namespace: istio-system}

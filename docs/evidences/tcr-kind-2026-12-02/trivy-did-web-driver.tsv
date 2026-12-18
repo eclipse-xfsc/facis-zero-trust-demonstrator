@@ -1,0 +1,35 @@
+severity	id	package	installed	fixed	target
+CRITICAL	CVE-2026-91403	ca-certificates-bundle	20260413-r0	20260909-r3	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-111497	libbrotlicommon1	1.2.0-r3	1.2.0-r7	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-111497	libbrotlidec1	1.2.0-r3	1.2.0-r7	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-111497	libbrotlienc1	1.2.0-r3	1.2.0-r7	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-109383	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-109829	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-84961	node-gyp	13.0.1-r0	13.0.2-r1	docker.io/uport/uni-resolver-driver-did-uport
+CRITICAL	CVE-2026-90711	proxy-addr	2.0.7	2.0.8	uport-did-driver/node_modules/.pnpm/proxy-addr@2.0.7/node_modules/proxy-addr/package.json
+HIGH	CVE-2026-111181	body-parser	2.2.2	2.4.0, 1.20.9	uport-did-driver/node_modules/.pnpm/body-parser@2.2.2/node_modules/body-parser/package.json
+HIGH	CVE-2026-38754	busybox	1.37.0-r61	1.38.0-r0	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-111943	ca-certificates-bundle	20260413-r0	20260909-r3	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-14456	libcrypto3	3.6.3-r3	3.6.3-r5	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-54876	libcrypto3	3.6.3-r3	3.6.3-r4	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-14456	libssl3	3.6.3-r3	3.6.3-r5	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-54876	libssl3	3.6.3-r3	3.6.3-r4	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-109841	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-109869	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-109924	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-109932	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-73566	node-gyp	13.0.1-r0	13.0.1-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-84933	node-gyp	13.0.1-r0	13.0.2-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-85014	node-gyp	13.0.1-r0	13.0.2-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-87018	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-87029	node-gyp	13.0.1-r0	13.1.0-r1	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-105482	nodejs-26	26.5.0-r0	26.12.1-r0	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-105483	nodejs-26	26.5.0-r0	26.12.1-r0	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-106069	nodejs-26	26.5.0-r0	26.12.1-r0	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-123863	nodejs-26	26.5.0-r0	26.13.1-r0	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-14257	npm	12.0.1-r1	12.0.1-r2	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-73566	npm	12.0.1-r1	12.0.1-r2	docker.io/uport/uni-resolver-driver-did-uport
+HIGH	CVE-2026-140009	ws	8.18.0	5.2.8, 6.2.7, 7.5.14, 8.23.0	uport-did-driver/node_modules/.pnpm/ws@8.18.0/node_modules/ws/package.json
+HIGH	CVE-2026-140009	ws	8.21.0	5.2.8, 6.2.7, 7.5.14, 8.23.0	uport-did-driver/node_modules/.pnpm/ws@8.21.0/node_modules/ws/package.json
+HIGH	CVE-2026-48779	ws	8.18.0	5.2.5, 6.2.4, 7.5.11, 8.21.0	uport-did-driver/node_modules/.pnpm/ws@8.18.0/node_modules/ws/package.json
+HIGH	CVE-2026-85091	zlib	1.3.2-r3	1.3.2.1_rc20260601-r0	docker.io/uport/uni-resolver-driver-did-uport

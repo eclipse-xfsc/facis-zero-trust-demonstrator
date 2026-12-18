@@ -1,0 +1,27 @@
+{
+  "commit": "add8b7f43071de469ea2fbc2283cf21cb17a8d8d",
+  "tree": "clean",
+  "kubernetes": "v1.35.8",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "trustDomain": "kind.facis-ztd.local",
+  "docker": "28.5.1 linux/arm64",
+  "docker_memory_bytes": 8322543616,
+  "wallet_lane": "full",
+  "wstack": true,
+  "wstack_images": {
+    "log-redact": "sha256:4b7e5bd0c90f2f944251359fa66815862e054153a5da34e9af356a7f22f38999",
+    "sd-jwt-service": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/common-services/sd-jwt-service:1.2.14@sha256:8db60ee54c4052678854ecbdf8a0a9f3ca4d524428a88dd8faa7d0ee3c40d3d7"
+  },
+  "served_id": "9ae4dc7c9fa6ab87346b96a26dae5160",
+  "outcome_id": "34061c5a-7846-4dd3-b5a7-8df838ec99f4",
+  "route_client": "lkENhY5xWSmXkWVuhDzA5HmGIWqMFmIyDqjjeNZDhdAxtPit93EBmIOxNpogYSTL",
+  "verifier_issuer": "https://verification.zone-a.invalid",
+  "credential_jti": "urn:uuid:0f6c888d-8a8a-4a89-97cf-4555b3724b6a",
+  "other_credential_jti": "urn:uuid:2654e382-aa9f-46c9-a512-fe4a19ef4d8c",
+  "wallet_key_thumbprint": "ocL8jNi98hEcFLD1LgdI1I6V4rwONm-CJDT5GcIDBYE",
+  "images": {
+    "verification-service": "sha256:52cfdfe45b431ecb07eafe6237a7ae788341f7ddff3f352e42e8c520d7b672dc",
+    "status-list": "sha256:6f87cee7330c84e4927afc748d773d307660e83d391883a381c1881d198bcc9c"
+  },
+  "slice_images": "install-token-path/environment.json"
+}

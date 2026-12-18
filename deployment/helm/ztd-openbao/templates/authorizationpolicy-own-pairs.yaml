@@ -4,8 +4,9 @@ default (an empty ALLOW policy in the mesh root namespace), so the release admit
 its own pods itself, following the rule that each release brings the allow rules it needs: the
 bootstrap Job and the verification hook reach the server on its API port (8200, the upstream
 chart's listener), each by its own SPIFFE identity
-(<trust domain>/ns/<management namespace>/sa/<service account>), and no other identity reaches the
-server. Rendered only under a mesh (mesh.mode not none) and with the bundled server: without a mesh
+(<trust domain>/ns/<management namespace>/sa/<service account>), and this release admits no other
+identity to the server (other callers are admitted by zone-policy from the umbrella's rows, or by
+the caller's own chart, as the OCM wallet's). Rendered only under a mesh (mesh.mode not none) and with the bundled server: without a mesh
 there is no AuthorizationPolicy CRD (the secrets baseline on kind's own CNI), and an external
 OpenBao is not in the zone's mesh. Identities only: no path, method, host or address. Each rule
 carries the path's L7 owner (ztd.facis.io/l7-owner): the server's sidecar under mesh.mode sidecar,

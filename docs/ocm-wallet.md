@@ -40,6 +40,15 @@ reference deployment. Per zone, in `ztd-mgmt`:
   identity headers the W-Stack's gateway would set, checks them against the public keys of the
   tenant's transit engine, and writes both into the edge's ConfigMap in one update
   ([The public documents](#the-public-documents)).
+- With `presentationVerify.enabled`, the W-Stack's **sd-jwt-service** (`<release>-sdjwt`), which
+  the signer's `POST /v1/presentation/verify` hands a `dc+sd-jwt` presentation to. The
+  demonstrator's verification service calls that endpoint as a second check after its own policy
+  ([W-Stack second check](verification-service.md#w-stack-second-check)). The signer prints every
+  presentation it verifies, so with this on it runs under the demonstrator's log redactor
+  (`cmd/log-redact`), which passes only the records of its log, with a fixed set of fields
+  written anew and no part of a credential in them. What
+  sd-jwt-service checks and what it does not is in the chart README's
+  [Presentation verification](../deployment/helm/ocm-wallet/README.md#presentation-verification).
 
 ## Identity: one engine, one DID
 
@@ -246,6 +255,13 @@ edge's move is recorded: [record of 7 December 2026](evidences/ocm-wallet-kind-2
   DID ([Token store: presentation hook](token-store.md#presentation-hook)). Accepted for the
   verified presentation; it goes with a holder key of the store's own or with presentations signed
   by the W-Stack itself.
+- **Presentation verification.** The sd-jwt-service 1.2.14 does not check the key-binding JWT's
+  signature, its `sd_hash` or the requested claims, and trusts the key the credential's header
+  carries; the demonstrator's policy keeps those checks, and the W-Stack's answer only adds to it. A
+  caller of the signer's port reaches signing as well, since neither the network policy nor the
+  mesh narrows it by path (the port is plain TCP to the mesh, `appProtocol: tcp`). Run on kind
+  behind the token path ([the W-Stack record](evidences/wallet-presentation-wstack-kind-2026-12-15/README.md));
+  not on a zone yet.
 - **Images.** Pulled from the client's Harbor by digest, unsigned; the management plane is not
   under admission today. When it is, mirror and sign them into the project's registry.
 - **Names and certificates.** Zone B's wallet has its public name under the zone's trust domain and

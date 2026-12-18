@@ -1,0 +1,71 @@
+{
+  "read": "2026-12-16T20:33:11Z",
+  "rulesets": [
+    {
+      "name": "main protection",
+      "target": "branch",
+      "enforcement": "active",
+      "created_at": "2026-12-15T14:32:32.902-01:00",
+      "updated_at": "2026-12-15T14:32:32.933-01:00",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 1,
+            "dismiss_stale_reviews_on_push": false,
+            "required_reviewers": [],
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": false,
+            "require_extra_approval_for_unattributed_changes": true,
+            "allowed_merge_methods": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "can_admins_bypass": true,
+      "created_at": "2026-12-03T09:36:58Z",
+      "name": "ionos",
+      "protection_rules": [
+        "branch_policy"
+      ],
+      "updated_at": "2026-12-03T09:36:58Z"
+    },
+    {
+      "can_admins_bypass": true,
+      "created_at": "2026-09-24T20:32:46Z",
+      "name": "release",
+      "protection_rules": [
+        "branch_policy"
+      ],
+      "updated_at": "2026-09-24T20:32:46Z"
+    }
+  ],
+  "releaseEnvironmentAdmits": [
+    "branch candidate/*",
+    "branch fixtures/*",
+    "branch main",
+    "tag v*"
+  ]
+}

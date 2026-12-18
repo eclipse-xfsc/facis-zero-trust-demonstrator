@@ -36,4 +36,8 @@ spec:
             forward_client_cert_details: SANITIZE_SET
             set_current_client_cert_details:
               uri: true
+              # The verified client certificate itself (URL-encoded PEM): the guard checks its NotAfter on
+              # every request (ZT-52), as a reused or resumed connection carries a certificate checked
+              # only when it was set up.
+              cert: true
 {{- end }}

@@ -30,3 +30,28 @@ spec:
       mode: ISTIO_MUTUAL
       subjectAltNames:
         - {{ include "verification-service.spiffeID" . }}
+---
+# Inbound, at the mesh: the API port admits the callers' identities only, the same list the service
+# checks itself (VERIFICATION_SERVICE_CALLERS); the mesh default deny refuses every other.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "verification-service.name" . }}-callers
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "verification-service.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "verification-service.selector" . | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              {{- range .Values.callers }}
+              - {{ trimPrefix "spiffe://" . | quote }}
+              {{- end }}
+      to:
+        - operation:
+            ports: ["8080"]

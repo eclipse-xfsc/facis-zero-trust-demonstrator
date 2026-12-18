@@ -1,0 +1,5 @@
+# Label values are strings; anything else would only be refused by the API server.
+# expect: presentationVerify.callers[0].podLabels.verifier must be a string
+presentationVerify:
+  enabled: true
+  callers: [{namespace: ztd-mgmt, serviceAccount: verification-service, podLabels: {verifier: true}}]

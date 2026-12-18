@@ -342,14 +342,26 @@ itself, as the verification service does ([Verification service](verification-se
 - And JSON-LD drops the subject's `trustlisttype`, `trustlistURI` and `hash` from the signed data:
   no context defines them, so the proof does not cover which list the VC vouches for.
 
+The other document the TSPA signs has the date defect too. The did-configuration
+(`/.well-known/did-configuration.json`: the credential that links the TSPA's DID to its origin,
+read by a resolver's DID check) is built once, when the application starts:
+`WellKnownConfiguration` sets `issuanceDate` to that moment and leaves `expirationDate` as the
+template `well-knownVC.json` has it, 2025-12-04, and the JWT beside the credential takes the same
+date as `exp`. So the image served a credential that had expired before it was issued: on
+8 Dec 2026 zone B's public entry served one issued on 2 Dec 2026 and expiring on 4 Dec 2025. The TCR
+does not notice: `DIDResolver.resolveDidConfig` (at `61392c46`) requires the member to be present
+and verifies the proof, and never compares the date with the clock, so `didVerified` stayed true. A
+reader that checks the window refuses the document.
+
 `deployment/docker/tspa` builds upstream `ecd5fdc` with `train-shared` `6a0abe4` (both by checksum,
-base images by digest) and three patches, kept as files so they can be offered upstream:
+base images by digest) and four patches, kept as files so they can be offered upstream:
 
 | Patch | Change | Configuration |
 |---|---|---|
 | `0001-trust-list-vc-validity.patch` | `expirationDate` = issuance + a configured period; without the period no VC is issued | `trustlist.vc.validity`, an ISO-8601 duration (`P30D`) |
 | `0002-signing-key-file.patch` | the signing key is read from a file, the classpath key never; without the file nothing is signed | `tspa.signing-key-file` (a mounted Secret) |
 | `0003-sign-trust-list-subject.patch` | the VC template defines the subject's terms (under `https://tspa.facis.cloud/ns/trustlist#`) | — |
+| `0004-did-configuration-validity.patch` | the did-configuration's `expirationDate`, and its JWT's `exp`, = issuance + a configured period; a read finds it issued again once half of the period has passed; without the period none is issued and the stored one is removed | `well-known.validity`, an ISO-8601 duration (`P30D`) |
 
 The verification method is `<trustlist.vc.issuer>#<trustlist.vc.signer.key>`; the issuer's DID
 document must list that key's public half under `assertionMethod`.
@@ -361,7 +373,37 @@ framework's entry unchanged, so a missed run leaves three weeks of margin: the c
 `deployment/helm/tspa-republish`, deployed on zone B (`ztd-train`) since 24 Nov 2026 with our image
 ([record](evidences/trust-list-zone-b-2026-11-24/README.md)).
 
+**The did-configuration renews itself.** Upstream issues it at start only and no request issues it
+again, so a window counted from the issuance would end while the TSPA runs. With 0004 a read (`GET`
+or `HEAD`) first has the document issued again when half of `well-known.validity` has passed since
+its issuance: unless a renewal fails, the one served has at least half of the period left, with no
+job and no restart. With `P30D` that is fifteen days. The new document is written beside the stored one and
+moved over it, so a read never meets half a file, and a write that fails is an error (upstream's
+`vcStore` does not report one).
+
+**When it cannot be issued.** At start, without a usable period (none, or one that is not a
+duration of days, hours, minutes or seconds, such as `P1M`) or without the key file, none is
+served: the stored one is removed and the request answers 500. On a zone the store is a volume, and
+what an earlier image left there would otherwise still be served. A renewal that fails (the store's
+volume full, for instance) leaves the stored document served while its window is open; once the
+window has ended it is removed. In both cases, with a usable period, a read tries again a twentieth
+of the period after the attempt that failed (36 hours with `P30D`), so the document comes back with
+no restart once the cause is gone. Without a usable period nothing is tried again: the setting
+cannot change while the TSPA runs.
+
+**Setting before image.** `well-known.validity` has to be in the TSPA's configuration when an image
+with 0004 starts. Without it there is no did-configuration, the resolver's DID check fails, and a
+gateway that requires that check (`requireDidVerified`, set in both zone files) refuses its peer.
+An image without 0004 ignores the setting, so the setting goes in first.
+
 `scripts/verify-tspa-vc/run.sh` runs the image on Docker with a fresh key and Keycloak's test realm,
 creates and publishes a list, checks the window and its renewal, checks that the private key reaches
 no stored file and no log, and writes the VC, the list and the DID document that the verification
-service's tests use.
+service's tests use. It also writes the did-configuration and has `scripts/verify-tspa-vc/didconfig`
+verify it, with JSON-LD canonicalisation and Ed25519 that share no code with the TSPA: the window is
+the period from the issuance, the proof and the JWT verify against the DID document's key, and the
+proof does not verify once the date is changed. A second TSPA with a period of 60 seconds shows the
+document issued again after half of it; with its store filled, that the stored document stays
+served while its window is open and is removed once the window has ended; and that each time the
+store has room again the next attempt issues one. Two more show that none is served without a
+usable period.

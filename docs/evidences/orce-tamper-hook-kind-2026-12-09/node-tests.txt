@@ -1,0 +1,170 @@
+TAP version 13
+# Subtest: an invalid command is refused with errors.fields and nothing runs
+ok 1 - an invalid command is refused with errors.fields and nothing runs
+  ---
+  duration_ms: 1.772875
+  ...
+# Subtest: values of the wrong type are refused by the node
+ok 2 - values of the wrong type are refused by the node
+  ---
+  duration_ms: 0.5845
+  ...
+# Subtest: a valid command is acknowledged, then its final result lands in context
+ok 3 - a valid command is acknowledged, then its final result lands in context
+  ---
+  duration_ms: 12.897625
+  ...
+# Subtest: a script failure becomes errors.action with its reason code
+ok 4 - a script failure becomes errors.action with its reason code
+  ---
+  duration_ms: 11.131542
+  ...
+# Subtest: a script error naming a parameter becomes errors.fields
+ok 5 - a script error naming a parameter becomes errors.fields
+  ---
+  duration_ms: 11.0085
+  ...
+# Subtest: the TRAIN publication evidence travels in data.publication, on success and on failure
+ok 6 - the TRAIN publication evidence travels in data.publication, on success and on failure
+  ---
+  duration_ms: 37.0935
+  ...
+# Subtest: a script that prints no result is a systemError, never a silent success
+ok 7 - a script that prints no result is a systemError, never a silent success
+  ---
+  duration_ms: 12.8225
+  ...
+# Subtest: a secret never reaches the log or the context
+ok 8 - a secret never reaches the log or the context
+  ---
+  duration_ms: 12.035042
+  ...
+# Subtest: a finished requestId is not run again
+ok 9 - a finished requestId is not run again
+  ---
+  duration_ms: 11.845916
+  ...
+# Subtest: a script path that does not exist ends in exactly one systemError
+ok 10 - a script path that does not exist ends in exactly one systemError
+  ---
+  duration_ms: 213.1105
+  ...
+# Subtest: the node masks credentials, quoted or not
+ok 11 - the node masks credentials, quoted or not
+  ---
+  duration_ms: 0.164542
+  ...
+# Subtest: the lifecycle script masks the same credentials
+ok 12 - the lifecycle script masks the same credentials
+  ---
+  duration_ms: 4.745625
+  ...
+# Subtest: a requestId still running is not started twice
+ok 13 - a requestId still running is not started twice
+  ---
+  duration_ms: 1018.145
+  ...
+# Subtest: the node enforces every field the schema requires
+ok 14 - the node enforces every field the schema requires
+  ---
+  duration_ms: 0.380292
+  ...
+# Subtest: viewer: an operator and an observer token give their role, name and subject
+ok 15 - viewer: an operator and an observer token give their role, name and subject
+  ---
+  duration_ms: 2.822583
+  ...
+# Subtest: viewer: neither role, or both, is no role
+ok 16 - viewer: neither role, or both, is no role
+  ---
+  duration_ms: 0.398458
+  ...
+# Subtest: viewer: a token the realm did not sign, or not for this audience, issuer or time, is refused
+ok 17 - viewer: a token the realm did not sign, or not for this audience, issuer or time, is refused
+  ---
+  duration_ms: 3.53975
+  ...
+# Subtest: viewer: an unknown key id reads the keys once more; unreadable keys are their own failure
+ok 18 - viewer: an unknown key id reads the keys once more; unreadable keys are their own failure
+  ---
+  duration_ms: 1.096125
+  ...
+# Subtest: viewer: the keys can be a mounted file
+ok 19 - viewer: the keys can be a mounted file
+  ---
+  duration_ms: 3.230667
+  ...
+# Subtest: validate: the body of a tamper and of a restore
+ok 20 - validate: the body of a tamper and of a restore
+  ---
+  duration_ms: 0.167583
+  ...
+# Subtest: node: an operator's tamper is answered 202 at the accepted baseline and its result lands in the context
+ok 21 - node: an operator's tamper is answered 202 at the accepted baseline and its result lands in the context
+  ---
+  duration_ms: 14.938291
+  ...
+# Subtest: node: an observer is answered 403 and nothing runs
+ok 22 - node: an observer is answered 403 and nothing runs
+  ---
+  duration_ms: 5.580541
+  ...
+# Subtest: node: no token, a forged token and a viewer with no role run nothing
+ok 23 - node: no token, a forged token and a viewer with no role run nothing
+  ---
+  duration_ms: 1.041834
+  ...
+# Subtest: node: a malformed body is 400 before the token is looked at
+ok 24 - node: a malformed body is 400 before the token is looked at
+  ---
+  duration_ms: 0.246375
+  ...
+# Subtest: node: a refusal of the script before the accepted baseline is the answer, with its status
+ok 25 - node: a refusal of the script before the accepted baseline is the answer, with its status
+  ---
+  duration_ms: 2.652334
+  ...
+# Subtest: node: a script that ends without a result is a failure, never a success
+ok 26 - node: a script that ends without a result is a failure, never a success
+  ---
+  duration_ms: 2.454084
+  ...
+# Subtest: node: a requestId names one execution
+ok 27 - node: a requestId names one execution
+  ---
+  duration_ms: 13.298625
+  ...
+# Subtest: node: a restore with nothing recorded is answered 200 by the script's result
+ok 28 - node: a restore with nothing recorded is answered 200 by the script's result
+  ---
+  duration_ms: 2.9455
+  ...
+# Subtest: node: status is readable by an observer and returns the lock with the named job
+ok 29 - node: status is readable by an observer and returns the lock with the named job
+  ---
+  duration_ms: 15.851791
+  ...
+# Subtest: node: without a configured realm nothing is accepted
+ok 30 - node: without a configured realm nothing is accepted
+  ---
+  duration_ms: 0.926958
+  ...
+# Subtest: node: a requestId that is a property every object has is a requestId like any other
+ok 31 - node: a requestId that is a property every object has is a requestId like any other
+  ---
+  duration_ms: 19.402459
+  ...
+# Subtest: node: the jobs kept are the newest by the order they started in, whatever their requestId
+ok 32 - node: the jobs kept are the newest by the order they started in, whatever their requestId
+  ---
+  duration_ms: 132.972459
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1395.894958

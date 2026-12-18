@@ -1,0 +1,7 @@
+NAME: ztd-participant
+LAST DEPLOYED: Wed Dec  9 10:46:00 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

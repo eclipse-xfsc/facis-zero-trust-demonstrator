@@ -6,7 +6,7 @@ description: >-
   it is given (ADR-0011, class 3), and verifies the peer zone's evidence for the attested-channel
   gateway, which reaches it over the umbrella's lane atls-gateway-to-cmcd.
 type: application
-version: 0.1.0
+version: 0.1.1
 appVersion: "0.9.15"
 keywords:
   - facis

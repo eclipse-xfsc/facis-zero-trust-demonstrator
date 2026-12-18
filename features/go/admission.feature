@@ -20,7 +20,7 @@ Feature: Admission control
     When the GitHub Actions policy workflow runs
     Then the policy artefact is built and pushed to Harbor via OCI and Gatekeeper loads the published policy AND an unavailable or invalid policy package is not treated as an approved admission policy.
 
-  @ZT-36 @BDD-ZT-036 @pending
+  @ZT-36 @BDD-ZT-036 @cluster
   Scenario: OPA Gatekeeper
     Given OPA Gatekeeper deployed together with the XFSC TSA Policy Service and a published Rego policy package
     When a workload subject to that policy is submitted for admission

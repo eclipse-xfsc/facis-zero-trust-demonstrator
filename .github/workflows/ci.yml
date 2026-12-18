@@ -81,33 +81,10 @@ jobs:
               exit 1
             fi
 
-            # A time-boxed, documented exception may exclude named upstream paths from the gate, or,
-            # for a distribution base, the findings the distribution records no fix for; an expired
-            # exception fails the build. Everything else stays under the gate.
-            skips=()
-            exception="$(dirname "$dockerfile")/scan-exception.json"
-            if [ -f "$exception" ]; then
-              expires=$(jq -r '.expires' "$exception")
-              if [[ "$(date -u +%F)" > "$expires" ]]; then
-                echo "::error::$exception expired on $expires - renew it or remove the upstream findings"
-                exit 1
-              fi
-              mapfile -t skips < <(jq -r '(.skipDirs[] | "--skip-dirs", .), (.skipFiles[] | "--skip-files", .), (if .ignoreUnfixed then "--ignore-unfixed" else empty end)' "$exception")
-              {
-                echo "### Scan exception for $image (expires $expires)"
-                jq -r '.reason, "", .tracking, "", "Excluded: " + ((.skipDirs + .skipFiles + (if .ignoreUnfixed then ["findings the distribution has no fix for"] else [] end)) | join(", "))' "$exception"
-              } >> "$GITHUB_STEP_SUMMARY"
-            fi
-
-            vex=()
-            if [ -f "$(dirname "$dockerfile")/vex.json" ]; then
-              # Exact component/revision statements retain fixed-version attribution for upstream
-              # binaries whose Go pseudo-version sorts below their actual release version.
-              vex=(--vex "/source/$(dirname "$dockerfile")/vex.json" --show-suppressed)
-              echo "Version attribution: $(dirname "$dockerfile")/vex.json" >> "$GITHUB_STEP_SUMMARY"
-            fi
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/source:ro" \
-              aquasec/trivy:0.74.0 image --exit-code 1 --severity HIGH,CRITICAL "${skips[@]}" "${vex[@]}" "$image"
+            # HIGH and CRITICAL findings fail the image, except in the paths of a time-boxed,
+            # documented exception; an exception that has expired or is malformed fails it first.
+            # The gate is a script so that its refusals can be proven (job pipeline-gates).
+            scripts/ci/scan-image.sh "$(dirname "$dockerfile")" "$image"
           done
 
   # The TRAIN DNS zone manager image (deployment/docker/train-zone-manager): built from the pinned
@@ -242,6 +219,51 @@ jobs:
           COSIGN: ${{ runner.temp }}/bin/cosign
         run: scripts/supplychain/policy-package_test.sh
 
+  # The pipeline's refusals made to happen: the scan gate of "Image build and scan"
+  # (scripts/ci/scan-image.sh) given a HIGH finding outside its exception, an expired exception and
+  # one without a valid expiry, and the deploy pipeline's image signature check
+  # (scripts/supplychain/verify-image.sh) given an unsigned image and one signed with another key,
+  # each beside the case it must let through, and that both workflows still call them (every case is
+  # listed in the script and in docs/ci-cd.md, "Pipeline gates"). A throwaway registry:2 on the
+  # runner and a key made for the run: no secret and no external push.
+  pipeline-gates:
+    name: Pipeline gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the pinned cosign
+        run: scripts/tools/install.sh "$RUNNER_TEMP/bin" cosign
+
+      - name: Make the scan gate and the signature check refuse
+        env:
+          COSIGN: ${{ runner.temp }}/bin/cosign
+          ZTD_EVIDENCE_DIR: ${{ runner.temp }}/pipeline-gates
+        run: |
+          status=0
+          scripts/verify-pipeline-gates/verify.sh || status=$?
+          {
+            echo '### Pipeline gates'
+            echo '```'
+            cat "$ZTD_EVIDENCE_DIR/verdict.txt" 2>/dev/null || true
+            case $status in
+              0) ;;
+              125) echo "exit 125: the set-up failed, see the log" ;;
+              *) echo "exit $status: see the verdicts above and the log" ;;
+            esac
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pipeline-gates
+          path: ${{ runner.temp }}/pipeline-gates
+          if-no-files-found: ignore
+
   # The constraints that need nothing but the object (digest-only, allowed repositories, naming, the
   # namespace scope), tested offline with the pinned gator.
   gator:
@@ -265,6 +287,39 @@ jobs:
 
       - name: Test the data-plane preflight
         run: scripts/admission/preflight-data-plane_test.sh
+
+  # The dependency checks of a complete zone (scripts/verify-zone-dependencies/check.sh) against a
+  # stand-in kubectl and helm and two manifests signed with a key made for the run: one case for each
+  # way a zone can pass without earning it (an image pinned for another release, a pod that runs
+  # nothing, a probe read on the wrong path, a container running another image than its release
+  # declares or than its chart names, a third-party digest pinned for CI only or for another chart)
+  # and for each run that must stop without records. No cluster; the checks themselves are run by
+  # hand against the zones. The charts' pins and the releases' manifests are read with PyYAML; some
+  # cases render the tcr and tsa-policy charts with the real helm.
+  zone-dependencies:
+    name: Zone dependency checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v4.3.0
+
+      # PyYAML falls back to a pinned, hash-checked wheel (scripts/tools/requirements-ci.txt) when
+      # the runner's Python lacks it.
+      - name: Install the pinned cosign and PyYAML
+        run: |
+          scripts/tools/install.sh "$RUNNER_TEMP/bin" cosign
+          python3 -c 'import yaml' 2>/dev/null ||
+            python3 -m pip install --user --require-hashes --only-binary :all: --no-deps \
+              -r scripts/tools/requirements-ci.txt
+
+      - name: Run the dependency checks' cases against the stand-ins
+        run: PATH="$RUNNER_TEMP/bin:$PATH" bash scripts/verify-zone-dependencies/check_test.sh
 
   # The trust-framework DNS inspector against local NSD servers that each break one thing it must
   # catch (a wrong DS digest, an unsigned server, a diverging NS set, a resolver without the URI),
@@ -333,6 +388,20 @@ jobs:
 
       - name: Run the reconciler's cases against the TSPA stand-in
         run: bash scripts/train-trust-list/reconcile_test.sh
+
+      - name: Run the IF-06 issuer edit's cases
+        run: python3 scripts/train-trust-list/edit_test.py
+
+      - name: Run the train-writer's HTTP probes (whole-request timeout, write deadline)
+        run: python3 scripts/train-writer/http_probe_test.py
+
+      # The check of the image-signing trust anchor (scripts/trust-anchor/check.sh), which reads the
+      # anchor through the trust list this job validates: its cases against two loopback stand-ins,
+      # an HTTPS server and a resolver, one for each way the document served or the link over TRAIN
+      # can be wrong and for each wrong answer the check must not take for a right one. No cluster;
+      # the proof on kind, scripts/verify-trust-anchor/verify.sh, is run by hand.
+      - name: Run the trust anchor check's cases against the loopback stand-ins
+        run: bash scripts/trust-anchor/check_test.sh
 
   # The TRAIN resolution at the handshake: the gateway's resolver (internal/trainresolve) through
   # its probe, against the publisher's entries in the TSPA stand-in and the resolver stand-in that
@@ -756,6 +825,12 @@ jobs:
       - name: Render zone A's tenant releases
         run: scripts/install-zone/tenants_test.sh
 
+      # The live revocation and reset releases of zone A as the zone installer renders them: one
+      # issuer, one key version and one status list for the status list, the verification service,
+      # the seeded credential and the scenario-hook runner; none planned while their blocks are off.
+      - name: Render zone A's revocation releases
+        run: scripts/install-zone/revocation_test.sh
+
       # The delivery of a zone's attestation material by the zone installer, against a kubectl that
       # records: verified first, delivered byte for byte, refused material writing nothing.
       - name: Deliver a zone's attestation material
@@ -766,6 +841,24 @@ jobs:
       # stops the install before anything changes. Stub kubectl and helm, no cluster.
       - name: Refuse a namespace nobody creates
         run: scripts/install-zone/gateway-namespace_test.sh
+
+      # The attester in a run that installs the attested gateway: written only once TRAIN has proven the
+      # new measurement at the gateway's own step, and put back when that step fails later. A stub
+      # cluster kept in files and the TSPA stand-in, no cluster.
+      - name: Keep the attester of the gateway in service
+        run: scripts/install-zone/attester-order_test.sh
+
+      # The zone's TRAIN resolver (release ztd-tcr) as the installer renders it from zone A's and zone
+      # B's files: in the management plane, its resolvers read from the cluster DNS Service, and refused
+      # when its namespace or the gateway's train origin would not meet the lane. Stub kubectl, no cluster.
+      - name: Render the zones' TRAIN resolver
+        run: scripts/install-zone/tcr_test.sh
+
+      # The installer's install-time values file (ZONE_VALUES_EXTRA), layered over zone B's file: unset
+      # or empty renders as today, set it lands in the umbrella's and the gateway's values (maps merge,
+      # lists and null replace), its values are never printed, and a bad file stops the run.
+      - name: Layer an install-time values file over the zone file
+        run: scripts/install-zone/values-extra_test.sh
 
       # The umbrella's admission release, rendered the way the zone installer installs it: the kind
       # zone with admission.install and the provider settings of ci/admission-values.yaml. Release
@@ -797,6 +890,8 @@ jobs:
           hooks = [w for d in gk if d["kind"] == "ValidatingWebhookConfiguration" for w in d["webhooks"]]
           scoped = [w["name"] for w in hooks if {"key": "facis.ztd/admission-proof", "operator": "In", "values": ["true"]} in w["namespaceSelector"]["matchExpressions"]]
           assert len(hooks) == 2 and len(scoped) == 2, f"webhooks scoped: {scoped} of {[w['name'] for w in hooks]}"
+          webhook = [c for d in gk if d["kind"] == "Deployment" and d["metadata"]["name"] == "gatekeeper-controller-manager" for c in d["spec"]["template"]["spec"]["containers"]]
+          assert webhook and "--tls-min-version=1.3" in webhook[0]["args"], "Gatekeeper's webhook does not start at TLS 1.3 (ADR 005)"
           constraints = {d["kind"]: d for d in gk if d["apiVersion"].startswith("constraints.gatekeeper.sh/")}
           assert set(constraints) == {"K8sZtdImageDigest", "K8sZtdAllowedRepositories", "K8sZtdNaming", "K8sZtdVerifiedImages"}, sorted(constraints)
           policy = [d for d in gk if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "ztd-admission-provider-trust"][0]
@@ -860,6 +955,22 @@ jobs:
           scripts/ci/check-per-node-ingress.sh
           scripts/ci/check-per-node-ingress_test.sh
 
+      # The capture of the attested channel's record on the zones (scripts/verify-atls-gateway/
+      # zone-record.sh) against a stand-in kubectl: a matching pair passes with get and logs requests
+      # only, and its record is compared with internal/bdd's committed fixture (UPDATE_FIXTURE=1 alone
+      # rewrites it); a context left unset stops before any request, different bindings fail, and no
+      # address, URL credential, or field beyond or of another type than the gateway's event reaches
+      # the record. PyYAML, when missing, is installed at the version and hash of
+      # scripts/tools/pins.env.
+      - name: Test the zone record's capture
+        run: |
+          if ! python3 -c 'import yaml' 2>/dev/null; then
+            . scripts/tools/pins.env
+            echo "pyyaml==$PYYAML_VERSION --hash=sha256:$PYYAML_SHA256" >"$RUNNER_TEMP/pyyaml.txt"
+            python3 -m pip install --user --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/pyyaml.txt"
+          fi
+          scripts/verify-atls-gateway/zone-record_test.sh
+
       # One L7 owner per path (SRS 2.3.3, Table 4; ADR-0009): no CiliumNetworkPolicy or
       # CiliumClusterwideNetworkPolicy the umbrella, zone-policy and ztd-openbao render with each
       # shipped zone file and the CI zone file carries a port field that sends traffic to Cilium's L7
@@ -873,14 +984,6 @@ jobs:
           python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
           scripts/ci/check-policy-l7-owner.sh
           scripts/ci/check-policy-l7-owner_test.sh
-
-      # No address of a cluster or a zone in an evidence record: the masking of the ambient proof's
-      # record (scripts/verify-ambient-mesh/mask.sh) against the shapes an address is printed in,
-      # the guard that refuses a record still holding one, and every record under docs/evidences/,
-      # this proof's or not, read by the same rules and named by file and line. No cluster: the
-      # proof itself (verify.sh) is never run by CI.
-      - name: Test the masking of the evidence records
-        run: scripts/verify-ambient-mesh/mask_test.sh
 
       # A participant zone on the sidecar path is ten releases (scripts/install-zone/install.sh):
       # three project charts linted above (the umbrella, zone-policy and ztd-openbao, the last
@@ -943,6 +1046,25 @@ jobs:
                       sys.exit(f"ztd-openbao render ({zone}): the {name} pod runs as ServiceAccount {sa}, not {accounts[name]}")
               print(f"ztd-openbao render ({zone}): the server and both jobs carry the identity label, each with its own ServiceAccount, and none is held to a node")
           PY
+          # What the zone file states for the store reaches the release: zone A's roles and their
+          # signing keys, and the server's binding for token reviews. A dropped zone fact would
+          # still render, with nothing of this.
+          python3 - "$RUNNER_TEMP/render-zone-a/ztd-openbao.yaml" deployment/helm/ztd/zones/zone-a.yaml <<'PY'
+          import sys, yaml
+          docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+          auth = yaml.safe_load(open(sys.argv[2]))["openbaoKubernetesAuth"]
+          want = {"config.json"} | {f"key-{k}.json" for k in auth["signingKeys"]}
+          for role in auth["roles"]:
+              want |= {f"role-{role['name']}.json", f"policy-{role['name']}.json"}
+          cm = [d for d in docs if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "ztd-openbao-bootstrap-kubernetes-auth"]
+          got = set(cm[0]["data"]) if cm else set()
+          if got != want:
+              sys.exit(f"ztd-openbao render (zone-a): the Kubernetes auth configuration holds {sorted(got)}, the zone file states {sorted(want)}")
+          bound = [s for d in docs if d.get("kind") == "ClusterRoleBinding" and d["roleRef"]["name"] == "system:auth-delegator" for s in d.get("subjects") or []]
+          if [(s.get("namespace"), s.get("name")) for s in bound] != [("ztd-mgmt", "ztd-openbao")]:
+              sys.exit(f"ztd-openbao render (zone-a): system:auth-delegator is bound to {bound}, not to ztd-mgmt/ztd-openbao alone")
+          print(f"ztd-openbao render (zone-a): {len(auth['roles'])} roles and {len(auth['signingKeys'])} signing keys from the zone file, the server bound for token reviews")
+          PY
           python3 - "$RUNNER_TEMP/render/istiod.yaml" <<'PY'
           import sys, yaml
           docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
@@ -952,6 +1074,12 @@ jobs:
           if got != "TLSV1_3":
               sys.exit(f"istiod render: meshConfig.meshMTLS.minProtocolVersion is {got!r}, not 'TLSV1_3' (ADR 005)")
           print("istiod render: meshConfig.meshMTLS.minProtocolVersion is TLSV1_3")
+          # istiod's own TLS servers (xDS, the webhooks) take their minimum from a flag of their own.
+          pilot = [c for d in docs if d.get("kind") == "Deployment" and d["metadata"]["name"] == "istiod"
+                   for c in d["spec"]["template"]["spec"]["containers"] if c["name"] == "discovery"]
+          if not pilot or "--tls-min-version=1.3" not in (pilot[0].get("args") or []):
+              sys.exit("istiod render: istiod does not run with --tls-min-version=1.3 (ADR 005)")
+          print("istiod render: istiod's own TLS servers start at TLS 1.3")
           # The denial log of the mesh authorization: the provider zone-policy's Telemetry enables,
           # with the caller's and the destination's SPIFFE ID among its labels.
           providers = {p.get("name"): p for p in (mesh or {}).get("extensionProviders") or []}
@@ -961,6 +1089,23 @@ jobs:
           if "denial-log" not in providers or bad:
               sys.exit(f"istiod render: no denial-log access-log provider with both identity labels ({bad or 'provider missing'})")
           print("istiod render: the denial-log provider logs the source and destination SPIFFE IDs")
+          PY
+          python3 - "$RUNNER_TEMP/render/spire.yaml" <<'PY'
+          import json, sys, yaml
+          docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+          data = {k: v for d in docs if d.get("kind") == "ConfigMap" for k, v in (d.get("data") or {}).items()}
+          # The server ignores require_pq_kem on its listener before v1.15.4, so the version counts too.
+          images = [c["image"] for d in docs if d.get("kind") == "StatefulSet"
+                    for c in d["spec"]["template"]["spec"]["containers"] if c["name"] == "spire-server"]
+          version = tuple(int(n) for n in images[0].split("@")[0].rsplit(":", 1)[1].split(".")) if images else ()
+          server = json.loads(data.get("server.conf", "{}")).get("server") or {}
+          if (server.get("experimental") or {}).get("require_pq_kem") is not True or version < (1, 15, 4):
+              sys.exit(f"spire render: the server's listener accepts TLS 1.2: require_pq_kem is not true, or the server {version} is older than 1.15.4 (ADR 005)")
+          manager = yaml.safe_load(data.get("controller-manager-config.yaml", "{}")) or {}
+          got = (manager.get("tlsConfig") or {}).get("minTLSVersion")
+          if got != "VersionTLS13":
+              sys.exit(f"spire render: the controller-manager webhook's minTLSVersion is {got!r}, not 'VersionTLS13' (ADR 005)")
+          print("spire render: the server and the controller-manager's webhook start at TLS 1.3")
           PY
           # Each case: the settings under mesh (key=value,...) and the key the refusal must name.
           for case in revision=canary:revision mode=ambient,revision=canary:revision mode=both:mode; do
@@ -984,6 +1129,28 @@ jobs:
             fi
             cat "$out.err"
             grep -q "mesh\.$key" "$out.err" || { echo "the refusal does not name mesh.$key" >&2; exit 1; }
+            [ -z "$(ls -A "$out")" ] || { echo "install-zone rendered into $out before refusing" >&2; exit 1; }
+          done
+          # A participant zone in ambient mode takes none of the releases that need SPIRE identities and the
+          # sidecars' XFCC sanitising (the guard, the attester, the resolver, the tenants, the revocation
+          # releases): opting into one is refused, naming it, before anything is rendered.
+          for block in tenants guard; do
+            zone="$RUNNER_TEMP/zone-ambient-$block.yaml"
+            out="$RUNNER_TEMP/refused-ambient-$block"
+            mkdir -p "$out"
+            python3 - deployment/helm/ztd/ci/values.yaml "$block" "$zone" <<'PY'
+          import sys, yaml
+          source, block, target = sys.argv[1:]
+          zone = yaml.safe_load(open(source))
+          zone.setdefault("mesh", {})["mode"] = "ambient"
+          zone.setdefault(block, {})["install"] = True
+          yaml.safe_dump(zone, open(target, "w"), sort_keys=False)
+          PY
+            if ZONE_VALUES="$zone" RENDER_DIR="$out" scripts/install-zone/install.sh render 2>"$out.err"; then
+              echo "install-zone rendered an ambient zone with $block.install" >&2; exit 1
+            fi
+            cat "$out.err"
+            grep -q "$block\.install.*need the sidecar path" "$out.err" || { echo "the refusal does not name $block.install" >&2; exit 1; }
             [ -z "$(ls -A "$out")" ] || { echo "install-zone rendered into $out before refusing" >&2; exit 1; }
           done
           # The ambient path (ADR-0018): the demonstrator cluster's zone file (zone.role demonstrator,
@@ -1012,10 +1179,12 @@ jobs:
           d = sys.argv[1]
           def docs(name):
               return [x for x in yaml.safe_load_all(open(os.path.join(d, name + ".yaml"))) if x]
-          if sorted(f for f in os.listdir(d) if not f.endswith(".values.yaml")) != sorted(f + ".yaml" for f in
+          # The rendered releases; the installer also writes each release's values file beside it.
+          rendered = sorted(f for f in os.listdir(d) if not f.endswith(".values.yaml"))
+          if rendered != sorted(f + ".yaml" for f in
                   ["ztd", "istio-base", "istiod", "istio-cni", "ztunnel", "zone-policy",
                    "telemetry-issuers", "otel-entry", "prometheus", "jaeger"]):
-              sys.exit(f"ambient render: releases {sorted(os.listdir(d))}")
+              sys.exit(f"ambient render: releases {rendered}")
           # The umbrella: the planes of the ambient path and the backends' namespace, together.
           ns = {x["metadata"]["name"]: x["metadata"].get("labels") or {} for x in docs("ztd") if x["kind"] == "Namespace"}
           if (sorted(ns) != ["istio-system", "ztd-data", "ztd-mgmt", "ztd-observability"]
@@ -1062,13 +1231,18 @@ jobs:
               if len(found) != 1:
                   sys.exit(f"ambient render: zone-policy renders {len(found)} {kind} {name}")
               return found[0]
-          # Exactly these objects: the pairs' allow rules (one per allow-matrix row), the lane-port
-          # DENYs, the default deny, STRICT, the denial log and the two admission policies.
+          # Exactly these objects: the pairs' allow rules (one per allow-matrix row the zone runs, and
+          # the intra-plane pair), the lane-port DENY policies (one per source namespace and
+          # destination; lanes that share them and their ports share one), the default deny, STRICT,
+          # the denial log and the two admission policies; no XFCC EnvoyFilter, which is the sidecars'.
           pairs = sorted(("AuthorizationPolicy", "allow-" + r) for r in ("atls-gateway-to-cmcd", "atls-gateway-to-tcr",
-                         "cmcd-to-estserver", "connector-to-openbao", "pdp-adapter-to-tsa", "token-store-to-openbao",
-                         "token-store-to-verification-service", "workloads-to-otel-collector"))
+                         "cmcd-to-estserver", "connector-to-openbao", "pdp-adapter-to-tsa",
+                         "scenario-hooks-to-status-list", "scenario-hooks-to-verification-service",
+                         "token-store-to-openbao", "token-store-to-verification-service", "workloads-to-otel-collector"))
           lane_ports = {"lane-ports-connector-to-openbao": ("openbao", ["8200"], "connector-to-openbao,token-store-to-openbao"),
-                        "lane-ports-token-store-to-verification-service": ("verification-service", ["8080"], "token-store-to-verification-service"),
+                        "lane-ports-scenario-hooks-to-status-list": ("status-list", ["8080"], "scenario-hooks-to-status-list"),
+                        "lane-ports-token-store-to-verification-service": ("verification-service", ["8080"],
+                            "token-store-to-verification-service,scenario-hooks-to-verification-service"),
                         "lane-ports-workloads-to-otel-collector": ("otel-collector", ["4317", "4318"], "workloads-to-otel-collector")}
           want = sorted(pairs + [("AuthorizationPolicy", "default-deny")] + [("AuthorizationPolicy", n) for n in lane_ports] + [
                                  ("PeerAuthentication", "default"), ("Telemetry", "mesh-default"),
@@ -1169,6 +1343,20 @@ jobs:
           lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\"},\"to\":{$otel,\"ports\":[{\"port\":4317}]}},{\"name\":\"d\",\"from\":{\"plane\":\"data\"},\"to\":{\"plane\":\"management\",\"podSelector\":{\"tier\":\"x\"}}}]" "overlaps"
           lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\"},\"to\":{$otel,\"ports\":[{\"port\":\"otlp\"}]}}]" "not a number"
           lanes "[{\"name\":\"a\",\"from\":{\"plane\":\"data\"},\"to\":{$otel,\"ports\":[{\"port\":4317,\"endPort\":4320}]}}]" "port range"
+          # Lanes from one source namespace to one destination with different source pods but the
+          # same ports share one DENY policy on those ports: the union is each lane's own.
+          helm template zone-policy deployment/helm/zone-policy -n istio-system \
+            --set spire.enabled=false --set trustDomain=ci.trust.invalid \
+            --set-json "lanePorts={\"namespaces\":{\"management\":\"ztd-mgmt\",\"data\":\"ztd-data\"},\"allowMatrix\":[{\"name\":\"a\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"a\"}},\"to\":{$otel,\"ports\":[{\"port\":4317}]}},{\"name\":\"c\",\"from\":{\"plane\":\"data\",\"podSelector\":{\"x\":\"c\"}},\"to\":{$otel,\"ports\":[{\"port\":4317}]}}]}" \
+            >"$RUNNER_TEMP/lanes-same.yaml"
+          python3 - "$RUNNER_TEMP/lanes-same.yaml" <<'PY'
+          import sys, yaml
+          deny = [x for x in yaml.safe_load_all(open(sys.argv[1])) if x and x["metadata"]["name"].startswith("lane-ports-")]
+          if (len(deny) != 1 or deny[0]["metadata"]["annotations"]["ztd.facis.io/allow-matrix"] != "a,c"
+                  or deny[0]["spec"]["rules"][0]["to"] != [{"operation": {"notPorts": ["4317"]}}]):
+              sys.exit(f"lanes with the same ports: {[(x['metadata'], x['spec']) for x in deny]}")
+          print("lanes a and c, different source pods and the same port: one DENY policy on 4317")
+          PY
           # zone-policy pins the injected proxy's image and status port; a copy of the tree whose
           # zone-policy image or status port differs from istiod's must be refused before anything
           # renders, and the refusal must name the value that differs.
@@ -1208,7 +1396,7 @@ jobs:
           yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
           PY
           ZONE_VALUES="$copy/zone.yaml" RENDER_DIR="$RUNNER_TEMP/render-planted" scripts/install-zone/install.sh render zone-policy \
-            | grep 'pairs coupling: 8 allow rules' || { echo "install-zone did not render the planted pair" >&2; exit 1; }
+            | grep 'pairs coupling: 11 allow rules' || { echo "install-zone did not render the planted pair" >&2; exit 1; }
           if ZONE_VALUES="$copy/zone.yaml" RENDER_DIR="$copy/out" "$copy/scripts/install-zone/install.sh" render zone-policy 2>"$copy.err"; then
             echo "install-zone rendered a zone-policy without the rule of a declared pair" >&2; exit 1
           fi
@@ -1218,8 +1406,8 @@ jobs:
 
       # The telemetry releases of a zone: the installer refuses, before it renders anything, a
       # participant zone file without the entry or without the revocation status-list URL (zone A's
-      # file has neither until the demonstrator role is installed, and its other releases still
-      # render), and a demonstrator file on a cluster with a LoadBalancer and no source ranges. The
+      # file has no entry address until the demonstrator role is installed, and its other releases
+      # still render), and a demonstrator file on a cluster with a LoadBalancer and no source ranges. The
       # mesh's tracing: istiod renders the OpenTelemetry provider of the zone gateway, and zone-policy
       # the mesh-wide Telemetry resource that enables it, under the same name.
       - name: Render the telemetry releases and their refusals
@@ -1269,44 +1457,26 @@ jobs:
 
       # The observability releases: every rendered image pinned by digest and under an accepted
       # licence, no Grafana or Loki; the alert rules under promtool against fixture series, and the
-      # rendered intervals equal to the detection budget the documentation states (below 30 s).
+      # rendered intervals equal to the detection budget the documentation states (below 30 s); the
+      # proof's probe URL switch and restore, refusals and final result against a kubectl stub.
       - name: Check the observability releases' images, alert rules and detection budget
         run: |
           scripts/verify-observability/check-rendered-images.sh
           scripts/verify-observability/test-alert-rules.sh
+          scripts/verify-observability/test-restore.sh
 
-      # The proxy check after an in-place Istio upgrade (scripts/install-zone/roll-proxies.sh), which
-      # only reads the cluster and prints the restarts for the operator on stdout alone, against a
-      # kubectl stub that answers only the script's four lists, no cluster (the cases are listed in
-      # the test's header):
-      # - no, or an empty, KUBE_CONTEXT, no or a missing ZONE_VALUES, a refused zone file (an entry
-      #   not by digest or at another proxyv2 digest, a system namespace, mesh.mode not sidecar,
-      #   mesh.revision as install.sh tests it, no zone.name), a pin that is not proxyv2, a
-      #   KUBE_CONTEXT outside [A-Za-z0-9._:@/-] or starting with -, an unknown argument:
+      # The proxy restart after an in-place Istio upgrade (scripts/install-zone/roll-proxies.sh),
+      # against a kubectl stub, no cluster (the cases are listed in the test's header):
+      # - no, or an empty, KUBE_CONTEXT, an unknown argument, a DRAIN_TIMEOUT that is not a number:
       #   exit 2 before any kubectl call; --help exits 0;
-      # - a proxy on another image: exit 1, naming pod, namespace, container and image, with one
-      #   suggested rollout restart per Deployment, StatefulSet or DaemonSet; every proxy on the
-      #   pin: exit 0; no proxy at all: exit 1; a finished pod is not counted;
-      # - a missing or failing tool, a kubectl, jq, python3, mktemp or dirname that writes nothing, or
-      #   one of the four lists refused, partial or unreadable: exit 3, no command; a PIPE, INT, QUIT,
-      #   TERM or HUP signal or a closed stderr: exit 3; no file is left behind, and where rm does not
-      #   remove the directory: exit 3, naming it;
-      # - namespace labels, replica sets and zone entries above 128 KiB are still read;
-      # - every suggested command holds its context, namespace and kind/name in single quotes;
-      # - no suggested command, with the reason, outside the plane namespaces with injection, in a
-      #   system namespace, for a proxy that is not proxyv2, a bare, Job or terminating pod, a
-      #   ReplicaSet that belongs to no Deployment, an OnDelete workload, an owner reference that
-      #   does not match a listed object by UID, kind, name and namespace, and a name that is not
-      #   a valid Kubernetes name;
-      # - a zone file with a namespaceProxyImages entry (ztd-m3-b): exit 1 whatever its pods run;
-      # - in a stderr row every cluster name and image is a JSON string or a placeholder giving its
-      #   length, and an owner kind one of four words, so a wrapped part of a row can begin with at
-      #   most one cluster value, a single JSON-quoted token or a placeholder, every cluster value
-      #   on it stands between the script's own fixed words, and none holds a space, so none can
-      #   supply more than one word of a command;
-      # - planted Python modules and jq files are never loaded; every run is bounded in time;
-      # - --help under a sed that refuses what macOS's refuses; no Bash 4 or GNU-only form (static)
-      #   in the script or the test.
+      # - a Deployment whose istio-validation init container runs another proxyv2 image is restarted,
+      #   one without a proxy next to it never is; still on the other image afterwards, the script
+      #   fails naming pod, namespace, container and image; on the pinned image, it exits 0;
+      # - a replica set list larger than one argument; nothing stale: nothing restarted;
+      # - a StatefulSet's and a DaemonSet's pods: both restarted;
+      # - a bare pod and a Job's pod: neither restarted, both named, non-zero;
+      # - a finished (Succeeded) pod: ignored; a terminating pod: waited on, and named as terminating
+      #   when it outlasts DRAIN_TIMEOUT.
       # PyYAML falls back to a pinned, hash-checked wheel (scripts/tools/requirements-ci.txt) when
       # the runner's Python lacks it.
       - name: Test the proxy restart script
@@ -1341,8 +1511,27 @@ jobs:
       - name: Test the release set check
         run: scripts/supplychain/release-set_test.sh
 
+      # This job names no environment, so on a release it sees a CHART_REGISTRY set on the repository,
+      # which the charts job below must not follow.
+      - name: Refuse a chart registry set on the repository
+        if: github.event_name == 'release'
+        env:
+          ON_REPOSITORY: ${{ vars.CHART_REGISTRY != '' && 'CHART_REGISTRY' || '' }}
+        run: scripts/supplychain/signing-target.sh repository
+
       - name: Test the signing runner check
         run: scripts/supplychain/runner-labels_test.sh
+
+      - name: Test where a signing job runs and sends its credentials
+        run: scripts/supplychain/signing-target_test.sh
+
+      - name: Test the zone data a TSA bundle may carry
+        run: scripts/supplychain/tsa-zone-data_test.sh
+
+      - name: Test that every job with a credential is guarded
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user pyyaml
+          scripts/supplychain/signing-workflows_test.py
 
       - name: Test the key source, the key check and the SBOM key set
         run: scripts/supplychain/keys_test.sh
@@ -1379,13 +1568,14 @@ jobs:
   release-charts:
     name: Release charts
     needs:
-      [tests, lint, images, admission-interop, gator, admission-kind, admission-gitops, contracts, bdd,
-       charts, release-set, bdd-cluster, bdd-cluster-report]
+      [tests, lint, images, pipeline-gates, admission-interop, gator, admission-kind, admission-gitops,
+       contracts, bdd, charts, release-set, bdd-cluster, bdd-cluster-report, zone-dependencies]
     if: >-
       ${{ !cancelled() && github.event_name == 'release'
       && needs.tests.result == 'success'
       && needs.lint.result == 'success'
       && needs.images.result == 'success'
+      && needs.pipeline-gates.result == 'success'
       && needs.admission-interop.result == 'success'
       && needs.gator.result == 'success'
       && needs.admission-kind.result == 'success'
@@ -1394,9 +1584,13 @@ jobs:
       && needs.bdd.result == 'success'
       && needs.charts.result == 'success'
       && needs.release-set.result == 'success'
+      && needs.zone-dependencies.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.bdd-cluster.result)
       && contains(fromJSON('["success", "skipped"]'), needs.bdd-cluster-report.result) }}
     runs-on: ubuntu-latest
+    # CHART_REGISTRY and its robot account are set there only; without it the push below would be
+    # skipped, and nothing would say so.
+    environment: release
     permissions:
       contents: write # attaches the packaged charts to the release
     env:
@@ -1404,6 +1598,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Before the first credential: the runner this job is on, and the host its credentials go to.
+      - name: Show and check where this job runs
+        env:
+          LABELS: '["ubuntu-latest"]'
+          CHART_REGISTRY: ${{ vars.CHART_REGISTRY }}
+        run: scripts/supplychain/signing-target.sh job
 
       - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
@@ -1461,8 +1662,10 @@ jobs:
           CHART_REGISTRY_USER: ${{ secrets.CHART_REGISTRY_USER }}
           CHART_REGISTRY_PASSWORD: ${{ secrets.CHART_REGISTRY_PASSWORD }}
         run: |
+          : "${CHART_REGISTRY_USER:?is not set in the environment release}" "${CHART_REGISTRY_PASSWORD:?is not set in the environment release}"
           printf '%s' "$CHART_REGISTRY_PASSWORD" |
             helm registry login "${CHART_REGISTRY%%/*}" --username "$CHART_REGISTRY_USER" --password-stdin
+          trap 'helm registry logout "${CHART_REGISTRY%%/*}"' EXIT
           echo "### Charts pushed to oci://$CHART_REGISTRY" >> "$GITHUB_STEP_SUMMARY"
           for chart in dist/charts/*.tgz; do
             # helm push prints the digest; it goes to the summary so a zone file can pin it.

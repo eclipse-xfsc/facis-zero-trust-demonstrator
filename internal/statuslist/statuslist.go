@@ -99,7 +99,7 @@ func Parse(token string, trusted if03.Issuers, issuer, uri string, now time.Time
 	if issuer == "" || uri == "" {
 		return List{}, fmt.Errorf("%w: issuer and uri are required", ErrUnavailable)
 	}
-	_, payload, err := jose.Verify(token, jose.HeaderPolicy{Typ: Typ, KidNeeded: true}, func(h jose.Header) (*ecdsa.PublicKey, error) {
+	_, payload, err := jose.Verify(token, jose.HeaderPolicy{Typ: Typ, KidNeeded: true, JWKWithKid: true}, func(h jose.Header) (*ecdsa.PublicKey, error) {
 		owner, key, ok := trusted.Key(h.Kid)
 		if !ok || owner != issuer {
 			return nil, errors.New("kid not held by the issuer")

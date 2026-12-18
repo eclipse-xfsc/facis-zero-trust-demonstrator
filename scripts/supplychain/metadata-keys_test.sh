@@ -53,6 +53,14 @@ cp "$work/interim/interim-metadata-ca.crt" "$work/ca-before"
 refused "nor the certificates once the key has been removed" "refusing to replace" "$here/metadata-key-ceremony.sh" --out "$work/interim"
 check "the certificates are the first run's" cmp -s "$work/ca-before" "$work/interim/interim-metadata-ca.crt"
 check "the ceremony creates a client source too" "$here/metadata-key-ceremony.sh" --out "$work/client" --source client
+asks_runner() { # source, yes|no  -> whether the ceremony says that the runner comes before the key
+  local said asks=no
+  said="$("$here/metadata-key-ceremony.sh" --out "$work/runner-$1" --source "$1")" || return 1
+  if grep -q 'SIGNING_RUNNER' <<<"$said"; then asks=yes; fi
+  [ "$asks" = "$2" ]
+}
+check "the client's ceremony says that the runner comes before the key" asks_runner client yes
+check "the interim ceremony asks for no runner" asks_runner interim no
 check "under the client names" test -s "$work/client/client-metadata-signer.crt" -a -s "$work/client/client-metadata-ca.crt"
 refused "an unknown source is refused" "must be interim or client" "$here/metadata-key-ceremony.sh" --out "$work/x" --source vault
 refused "a lifetime that is not a number of days is refused" "must be a number of days" "$here/metadata-key-ceremony.sh" --out "$work/x" --days 99999999999

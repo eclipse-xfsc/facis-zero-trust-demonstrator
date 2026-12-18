@@ -29,7 +29,31 @@ rename the cluster, the registry container and its host port; the script keeps i
 | wrong mesh caller | 403 `RBAC: access denied` from the guard's sidecar | none: refused before the hook |
 | policy engine down | 503 `POL-PDP-UNAVAILABLE` | guard |
 | token store down | 503 `TOK-STORE-UNAVAILABLE` | guard |
+| connector's key set down, guard holding no keys | 503 `TOK-KEYSET-UNAVAILABLE` | guard |
 | expired token | 401 `TOK-EXPIRED` | guard |
+
+The three outage cases are the guard's part of fail-secure behaviour (ZT-52), for its own
+dependencies (`docs/fail-closed.md`; TRAIN, SPIRE and OCM are not on the guard's path). Each scales
+the dependency's Deployment to zero (the policy evaluator, the token store, the connector) and sends
+the request as soon as its pods are gone, before the kubelet takes the guard, which then reports
+itself not ready, out of its Service. Beyond the answer and the guard's event, each checks:
+
+- nothing reached the resource: its log, read whole as the allowed case reads it, holds as many
+  request records after the request as just before it, and not the id the caller received; both
+  reads must hold the allowed request's id, so a log that cannot be read fails the check;
+- the guard's `/readyz` on its ops port (9090), read inside its pod, answers 503 `ready: false` with
+  the dependency in `down` (`policy_engine`, `token_store`, `key_set`);
+- once the Deployment is back, the same guard pod answers `/readyz` 200 with nothing down, is Ready,
+  serves the allowed request again (200), and has the same UID and container restarts as before the
+  outage: it recovered without a restart.
+
+The key-set case is the cold one. Its guard pod is replaced first, while the connector is up, so it
+is ready but its verifier, which fetches the key set only for a request, has none; the connector is
+then scaled to zero. A guard that already holds the keys keeps verifying with them for up to five
+minutes (`MaxStale`): `TestGuardFailsClosedPerDependency` covers that warm case, this run does not.
+A guard started while the key set is unreachable never becomes ready, so no request through its
+Service would reach it. After the connector returns, the guard refuses for the key set until its
+verifier fetches again, at most every 30 seconds (`MinRefresh`).
 
 A token for the wrong audience cannot be obtained by a participant at all (the connector refuses it
 the challenge); `TestGuardWithRealConnectorStorePolicyPostgresAndOpenBao` covers that case and the
@@ -67,11 +91,22 @@ It runs the guarding cases instead of the catalogue, the feed and the latency, e
 | unauthorized (a token whose scope the policy has no rule for) | 403 `POL-RULE-DENY` | `grpc-status: 7`, `x-facis-reason-code: POL-RULE-DENY` | guard and policy `denied`, rule `m3-default-deny`; the id is not in the resource's record |
 | presentation required | 401 `POL-PRESENTATION-REQUIRED`, the OID4VP link in the body and in `x-facis-oid4vp-link` | `grpc-status: 16`, the link in `x-facis-oid4vp-link` | guard and policy `denied`, rule `m3-presentation-required`; not in the resource's record |
 
+Then the TSA itself is taken away (`tsa-down`, REST): its Deployment scaled to zero, the request is
+refused 503 `POL-PDP-UNAVAILABLE`, with the guard's denied event and the evaluator's, which records
+the engine's absence as its own denial under the same id; nothing reaches the resource, the guard's
+`/readyz` names `policy_engine` down, and once the TSA is back with the bundle verified and active
+the same guard pod is ready and serves again, as for the catalogue's outages.
+
 The record is `cases.jsonl` (one line per case: the answer, the correlation id, both events,
 whether the resource's log holds the id, the verdict), each answer (`<case>.http`), the events, the
 resource's log, the bundle sidecar's log (`bundle activated`), the bundle's data
-(`bundle-data.json`), the namespace's objects as installed and `environment.json`. The row ZT-20
-of the BDD pack runs this and decides from `cases.jsonl`.
+(`bundle-data.json`), the namespace's objects as installed (`guard-namespace.yaml`, the run's OpenBao
+dev root token written `<redacted>`) and `environment.json`; for `tsa-down`
+also the guard's `/readyz` during and after the outage (`tsa-down-readyz.json`,
+`tsa-down-recovered-readyz.json`), the resource's log read after the request (`tsa-down-resource.log`)
+and the allowed request served again (`tsa-down-recovered.http`). The row ZT-20 of the BDD pack runs
+this and decides from `cases.jsonl`, and it also fails when any other check of the run failed: a
+`tsa-down` check that failed, the recovery included, fails ZT-20 too.
 
 ## The participant-backend mock: `--participant`
 
@@ -116,5 +151,10 @@ proofs on the zones are archived under `docs/evidences/`.
 
 `verdict.txt`, `catalogue.tsv` (one row per case: status, reason code, rule, correlation id, the
 guard's and the policy's event, the verdict), each response (`<case>.http`), the guard's and the
-policy's event lines, the resource's record of the allowed request, the feed bridge's snapshot and
+policy's event lines, the resource's record of the allowed request, for each outage case the
+guard's `/readyz` during the outage (`<case>-readyz.json`), after it (`<case>-recovered-readyz.json`),
+the allowed request served again after it (`<case>-recovered.http`) and, for the key-set case, of the replaced pod before it (`keyset-cold-start-readyz.json`),
+and the resource's log read after the request (`<case>-resource.log`), the feed bridge's snapshot and
 stream per run, `latency.tsv` and `environment.json`. Exit status: the number of failed checks.
+`catalogue.tsv`'s verdict is the answer and the events only: an outage case's `/readyz`, resource,
+recovery and restart checks are judged in `verdict.txt` and counted in the exit status.

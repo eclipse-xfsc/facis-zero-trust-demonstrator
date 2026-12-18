@@ -1,0 +1,12 @@
+{
+  "fixture": "made-up values written by scripts/verify-atls-gateway/zone-record_test.sh, not a run on the zones",
+  "proof": "attested-channel-zones",
+  "started": "2026-12-08T12:47:52Z",
+  "ended": "2026-12-08T12:47:52Z",
+  "cmc_version": "v0.9.15",
+  "images": {
+    "zone-a": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "zone-b": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "failures": 0
+}

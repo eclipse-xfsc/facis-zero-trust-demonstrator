@@ -7,13 +7,13 @@ test('installer reproduces all supplied UI assets byte for byte including Vue li
  const flow=JSON.parse(fs.readFileSync(path.join(root,'flows/demonstrator/ui-install.json')));
  const messages=[];
  const installer = new Function('msg','node','env','nodeFS',flow.find(n=>n.id==='facis-native-ui-files').func);
- // Model the Linux runtime path while reading the real assets on any test host.
- const stagedRoot = '/release/ui/demonstrator/src';
- installer({}, {send:m=>messages.push(m), status() {}, error:message=>assert.fail(message)},
-  {get:()=>stagedRoot}, {readFileSync:name=>{
-   assert.ok(name.startsWith(stagedRoot + '/'));
-   return fs.readFileSync(path.join(root,'ui/demonstrator/src',name.slice(stagedRoot.length + 1)));
-  }});
+ // The deployed file node uses POSIX paths even when the suite runs on Windows.
+ const stage = '/stage/facis-demo/src';
+ const source = {readFileSync(file) {
+  assert.ok(file.startsWith(stage+'/'));
+  return fs.readFileSync(path.join(root,'ui/demonstrator/src',file.slice(stage.length+1)));
+ }};
+ installer({}, {send:m=>messages.push(m),status(){},error:assert.fail}, {get:()=>stage}, source);
  const names=['index.html','index.css','index.js','vendor/vue.global.js','vendor/LICENSE.vue','assets/Facis-logo.svg','assets/favicon-32x32.png','assets/favicon-192x192.png','assets/apple-touch-icon-180x180.png'];
  assert.equal(messages.length,names.length);
  for(const [i,m] of messages.entries()){

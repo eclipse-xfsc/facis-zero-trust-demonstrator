@@ -78,7 +78,9 @@ Admission refusals, one code per cause: `ADM-UNSIGNED`, `ADM-NO-ATTESTATION`,
 `ADM-ARCH-UNSUPPORTED` (only `linux/amd64` is admitted), `ADM-INDEX-UNSUPPORTED` (only
 single-platform manifests are admitted), `ADM-NOT-DIGEST`,
 `ADM-REGISTRY-DENIED`, `ADM-NAME-INVALID`, and `ADM-PROVIDER-DOWN` when verification cannot run —
-admission then fails closed.
+admission then fails closed. The admission policy Gatekeeper loads from the TSA policy service
+([TSA policy service](tsa-policy.md)) refuses with five more: `ADM-PRIVILEGED`, `ADM-HOST-NAMESPACE`,
+`ADM-HOST-PATH`, `ADM-RUN-AS-ROOT` and `ADM-KIND`.
 
 ### Mapping of existing vocabularies
 
@@ -390,7 +392,7 @@ is frozen and how the interface may change. Also fixed:
 The mock attestation document — what a Trusted Execution Environment would emit, produced in
 software because the demonstrator has no TEE hardware — is described by
 [`contracts/mock-attestation.schema.json`](contracts/mock-attestation.schema.json), with one sample
-per vendor profile in [`contracts/samples/`](contracts/samples/).
+per vendor profile in `contracts/samples/`.
 
 The two sides of the evidence path, the artefact attached to a release and verified at admission
 and the report exchanged inside the attested channel, share CMC's `attestationreport` evidence and

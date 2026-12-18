@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Where the signing key comes from, chosen by the repository variable SIGNING_KEY_SOURCE, and the one
-# public key that verifies it. Prints NAME=value lines for $GITHUB_ENV - references and paths, never
+# Where the signing key comes from, chosen by the variable SIGNING_KEY_SOURCE of the environment, and the
+# one public key that verifies it. Prints NAME=value lines for $GITHUB_ENV - references and paths, never
 # key material:
 #
 #   COSIGN_KEY          what cosign signs with

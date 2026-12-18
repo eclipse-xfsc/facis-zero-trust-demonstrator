@@ -1,0 +1,21 @@
+{
+  "proof": "trust-zone-read",
+  "run": "20261209T124621Z-2377a39c",
+  "startedAt": "2026-12-09T12:46:21Z",
+  "finishedAt": "2026-12-09T12:46:44Z",
+  "commit": "2377a39c318221ffd596c83213d3d32591e5ffc3",
+  "uncommittedFiles": 0,
+  "failures": 0,
+  "zones": {
+    "a": {
+      "context": "zerotrust-a",
+      "clusterUID": "3fbf9fda-5cd2-459a-87f0-769126697d9a",
+      "record": "zone-a"
+    },
+    "b": {
+      "context": "zerotrust-b",
+      "clusterUID": "a39ae8ea-ac02-4aec-9c13-cda127b17e2d",
+      "record": "zone-b"
+    }
+  }
+}

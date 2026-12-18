@@ -1,0 +1,4 @@
+# A null URL, which Helm drops: it would turn off a URL a lower values file set, unseen.
+# expect: wstack.url must be set
+wstack:
+  url: null

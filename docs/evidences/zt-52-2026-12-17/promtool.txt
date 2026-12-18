@@ -1,0 +1,4 @@
+trusted signals: the rules read httpcheck_error, httpcheck_status, k8s_daemonset_desired_scheduled_nodes, k8s_deployment_available, k8s_node_condition_ready, otelcol_process_uptime, up, ztd:spire_agents_expected:count, ztd:spire_agents_reporting:count, ztd_guard_dependency_up with ztd_source="collector" only; OTLP is stamped workload and drops ALERTS, ALERTS_FOR_STATE, httpcheck_error, httpcheck_status, k8s_daemonset_desired_scheduled_nodes, k8s_deployment_available, k8s_node_condition_ready, otelcol_process_uptime, up, ztd:spire_agents_expected:count, ztd:spire_agents_reporting:count, ztd_guard_dependency_up in every spelling
+detection budget: rendered intervals match; worst cases missing target 23 s, silent zone 25 s, vanished agent 25 s, revocation probe 25 s, guard dependency 26 s
+  SUCCESS
+

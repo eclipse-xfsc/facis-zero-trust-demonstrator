@@ -1,0 +1,125 @@
+{{- include "scenario-hooks.validate" . -}}
+# The runner. Readiness is 200 only while PostgreSQL answers. Its outbound calls go through the
+# zone's mesh with its own identity; its public listener (8443) carries ORCE's TLS 1.3 through the
+# sidecar untouched (mesh.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "scenario-hooks.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "scenario-hooks.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "scenario-hooks.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "scenario-hooks.labels" . | nindent 8 }}
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        sidecar.istio.io/nativeSidecar: "true"
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name | quote }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runner
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          args: [serve]
+          env:
+            - name: SCENARIO_HOOKS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.existingSecret | quote }}
+                  key: {{ .Values.database.secretKey | quote }}
+            - {name: SCENARIO_HOOKS_BEARER_FILE, value: {{ printf "/var/run/scenario-hooks/bearer/%s" .Values.bearer.secretKey | quote }}}
+            - {name: SCENARIO_HOOKS_TLS_CERT_FILE, value: /var/run/scenario-hooks/tls/tls.crt}
+            - {name: SCENARIO_HOOKS_TLS_KEY_FILE, value: /var/run/scenario-hooks/tls/tls.key}
+            - {name: SCENARIO_HOOKS_PARTICIPANT_URL, value: {{ .Values.participantURL | quote }}}
+            - {name: SCENARIO_HOOKS_RESOURCE_URL, value: {{ .Values.resourceURL | quote }}}
+            - {name: SCENARIO_HOOKS_STATUS_LIST_SECONDS, value: {{ .Values.statusListSeconds | quote }}}
+            - {name: SCENARIO_HOOKS_BOOTSTRAP_TIMEOUT, value: {{ .Values.bootstrapTimeout | quote }}}
+            {{- if include "scenario-hooks.revocation" . }}
+            {{- $r := .Values.revocation }}
+            - {name: SCENARIO_HOOKS_PROFILE, value: {{ $r.profile | quote }}}
+            - {name: SCENARIO_HOOKS_ROUTE, value: {{ $r.route | quote }}}
+            - {name: SCENARIO_HOOKS_STATUS_LIST_URL, value: {{ $r.statusListURL | quote }}}
+            - {name: SCENARIO_HOOKS_STATUS_LIST_NAME, value: {{ $r.statusListName | quote }}}
+            - {name: SCENARIO_HOOKS_STATUS_LIST_INDEX, value: {{ $r.statusListIndex | quote }}}
+            - {name: SCENARIO_HOOKS_ISSUER, value: {{ $r.issuer | quote }}}
+            - {name: SCENARIO_HOOKS_VERIFICATION_URL, value: {{ $r.verificationURL | quote }}}
+            - {name: SCENARIO_HOOKS_TOKEN_STORE_URL, value: {{ $r.tokenStoreURL | quote }}}
+            - {name: SCENARIO_HOOKS_PROBE_AUDIENCE, value: {{ $r.probeAudience | quote }}}
+            - {name: SCENARIO_HOOKS_ISSUER_KEYS_FILE, value: {{ printf "/var/run/scenario-hooks/trust/%s" $r.issuerKeysKey | quote }}}
+            - {name: SCENARIO_HOOKS_OUTCOME_KEYS_FILE, value: {{ printf "/var/run/scenario-hooks/trust/%s" $r.outcomeKeysKey | quote }}}
+            - {name: SCENARIO_HOOKS_HOLDER_CREDENTIAL_FILE, value: {{ printf "/var/run/scenario-hooks/holder/%s" $r.credentialKey | quote }}}
+            - {name: SCENARIO_HOOKS_HOLDER_KEY_FILE, value: {{ printf "/var/run/scenario-hooks/holder/%s" $r.holderKeyKey | quote }}}
+            {{- end }}
+          volumeMounts:
+            - {name: bearer, mountPath: /var/run/scenario-hooks/bearer, readOnly: true}
+            - {name: tls, mountPath: /var/run/scenario-hooks/tls, readOnly: true}
+            {{- if include "scenario-hooks.revocation" . }}
+            - {name: trust, mountPath: /var/run/scenario-hooks/trust, readOnly: true}
+            - {name: holder, mountPath: /var/run/scenario-hooks/holder, readOnly: true}
+            {{- end }}
+          ports:
+            - name: tcp-hooks
+              containerPort: 8443
+            - name: ops
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: ops
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: ops
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: bearer
+          secret:
+            secretName: {{ .Values.bearer.existingSecret | quote }}
+            defaultMode: 0440
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret | quote }}
+            defaultMode: 0440
+        {{- if include "scenario-hooks.revocation" . }}
+        - name: trust
+          configMap:
+            name: {{ .Values.revocation.trustConfigMap | quote }}
+        - name: holder
+          secret:
+            secretName: {{ .Values.revocation.holderSecret | quote }}
+            defaultMode: 0440
+        {{- end }}

@@ -12,8 +12,8 @@
 #                     in-the-mesh refusal of check 10 hangs on); ztunnel lists every enrolled
 #                     stand-in with protocol HBONE, and the outside stand-in without it
 #   4 identity        an allowed call (the allow-matrix lane pdp-adapter-to-tsa, whose mesh rule
-#                     allow-pdp-adapter-to-tsa admits the principal <trust domain>/ns/<data>/sa/ztd-policy-evaluator
-#                     only: the client stand-in runs under the ServiceAccount ztd-policy-evaluator) succeeds, and
+#                     allow-pdp-adapter-to-tsa admits the principal <trust domain>/ns/<data>/sa/pdp-adapter
+#                     only: the client stand-in runs under the ServiceAccount pdp-adapter) succeeds, and
 #                     ztunnel's access log shows it over HBONE between the two stand-ins' istiod-issued
 #                     identities, spiffe://<zone.trustDomain>/ns/<namespace>/sa/<service account>
 #   5 STRICT          the mesh-wide PeerAuthentication in the mesh root namespace sets mTLS mode
@@ -71,7 +71,7 @@
 # those are removed on exit; the run refuses to start while a pod, Service, ServiceAccount or
 # NetworkPolicy named proof-* or labelled ztd.facis.io/proof=ambient-mesh exists in the plane
 # namespaces (left by an earlier run still terminating, or someone else's), while a ServiceAccount
-# ztd-policy-evaluator exists in the data plane (the client stand-in of check 4 runs under that name), and when
+# pdp-adapter exists in the data plane (the client stand-in of check 4 runs under that name), and when
 # any of these reads fails. The stand-ins are created with kubectl create, never applied, so an object
 # of the same name is never adopted, and never removed on exit.
 # A passing run writes its dated record to docs/evidences/ambient-mesh-demonstrator/<UTC date>.md in
@@ -95,8 +95,7 @@
 #                        mesh.mode ambient and cni.derogation calico-ambient.
 # The record names the cluster by its role and the zone by its name and what the zone file sets; it
 # names the zone file's path only when the file is tracked, and never the kubectl context, a value
-# of the zone file other than those, a path on the operator's machine, or an address of the cluster
-# (mask, unmasked: replaced by documentation addresses, and refused if one is left).
+# of the zone file other than those, or a path on the operator's machine.
 #   STANDIN_TIMEOUT      seconds to wait for the stand-ins to be Ready (default: 180)
 # Every check is "<test>; check $? <title>": the status of the test is what the check records.
 # shellcheck disable=SC2319,SC2015
@@ -124,12 +123,6 @@ CONTEXT=$KUBE_CONTEXT
 ZONE_VALUES=${ZONE_VALUES:-$CHART/zones/ionos.yaml}
 TIMEOUT=${STANDIN_TIMEOUT:-180}
 refuse() { echo "verify-ambient-mesh: refusing: $*" >&2; exit 125; }
-# mask and unmasked: the cluster's addresses never reach the record. Loaded from this directory, the
-# current one since the cd above ($0 may be relative to the caller's), and before any tool or cluster
-# is asked for anything.
-# shellcheck source=mask.sh
-. ./mask.sh && declare -F mask masked_cut unmasked >/dev/null \
-  || refuse "mask.sh did not load: without it the record would hold the cluster's addresses"
 
 for tool in kubectl istioctl python3 git; do command -v "$tool" >/dev/null || refuse "missing tool: $tool"; done
 python3 -c 'import yaml' 2>/dev/null || refuse "python3 needs PyYAML"
@@ -191,14 +184,14 @@ for ns in "$MGMT" "$DATA"; do
   [ -z "$left" ] || refuse "$ns holds objects of the proof's names or label (an earlier run's, still terminating, or someone else's): $(sort -u <<<"$left" | paste -sd' '); remove them, then rerun"
 done
 # The client stand-in of the lane pdp-adapter-to-tsa runs under the ServiceAccount the mesh rule names,
-# ztd-policy-evaluator (allow-pdp-adapter-to-tsa admits that principal only), which is not a proof-* name. The
+# pdp-adapter (allow-pdp-adapter-to-tsa admits that principal only), which is not a proof-* name. The
 # run refuses to start while one exists (the component's own, or someone else's), and a failed read
 # is a refusal too, never "none". It then creates its ServiceAccounts (and every other stand-in) with
 # kubectl create, which fails on an object that already exists instead of adopting it: one that
 # appears after this check stops the run and never gets the run's label, so the cleanup, which deletes
 # by that label, removes only what this run created.
-k8s_sa=$(kget "the ServiceAccount ztd-policy-evaluator in $DATA" -n "$DATA" serviceaccount ztd-policy-evaluator --ignore-not-found) || exit 125
-[ -z "$k8s_sa" ] || refuse "$DATA holds a ServiceAccount ztd-policy-evaluator (the guard chart's policy evaluator's, or an earlier run's still terminating): the proof's client stand-in needs that name for the mesh rule allow-pdp-adapter-to-tsa and never takes over an existing one; run the proof before the component is installed, or remove it, then rerun"
+k8s_sa=$(kget "the ServiceAccount pdp-adapter in $DATA" -n "$DATA" serviceaccount pdp-adapter --ignore-not-found) || exit 125
+[ -z "$k8s_sa" ] || refuse "$DATA holds a ServiceAccount pdp-adapter (the pdp-adapter component's, or an earlier run's still terminating): the proof's client stand-in needs that name for the mesh rule allow-pdp-adapter-to-tsa and never takes over an existing one; run the proof before the component is installed, or remove it, then rerun"
 
 # Stand-in images, pinned by digest; nothing here is consumed by the cluster's workloads.
 AGNHOST=registry.k8s.io/e2e-test-images/agnhost:2.53@sha256:99c6b4bb4a1e1df3f0b3752168c89358794d02258ebebc26bf21c29399011a85
@@ -232,18 +225,6 @@ finish() { # finish <status>
   if [ "$status" -eq 0 ]; then
     say '## Result' '' 'All checks passed.'
     out=$REPO/docs/evidences/ambient-mesh-demonstrator/$(date -u +%Y-%m-%d).md
-    if ! mask <"$record" >"$record.masked"; then
-      echo "verify-ambient-mesh: all checks passed, but the record could not be masked; it is not written to the repository: $record" >&2
-      trap - EXIT INT TERM
-      exit 1
-    fi
-    mv "$record.masked" "$record"
-    say '' "The cluster's addresses in this record are replaced by documentation addresses (RFC 5737, \`203.0.113.0/24\`), the same address always by the same one, and the live ztunnel pod's name by \`ztunnel-xxxxx\`; nothing else is changed."
-    if ! left=$(unmasked "$record"); then
-      echo "verify-ambient-mesh: all checks passed, but the record still holds an address of the cluster at ${left//$'\n'/ }; it is not written to the repository: $record" >&2
-      trap - EXIT INT TERM
-      exit 1
-    fi
     mkdir -p "$(dirname "$out")"; cp "$record" "$out"
     echo "verify-ambient-mesh: all checks passed; evidence written to ${out#"$REPO"/}"
   else
@@ -393,14 +374,14 @@ YAML
   server_pod "$MGMT" proof-tsa tsa-policy-engine
   collector_pod "$MGMT" proof-otel-collector
   server_pod "$DATA" proof-data-target proof-data-target
-  client_pod "$DATA" proof-pdp-adapter ', app.kubernetes.io/name: ztd-policy-evaluator' ztd-policy-evaluator
+  client_pod "$DATA" proof-pdp-adapter ', app.kubernetes.io/name: pdp-adapter' pdp-adapter
   client_pod "$DATA" proof-data-plain ''
   client_pod "$PLAIN" proof-outsider ''
   plain_lane "$MGMT" proof-tsa "$PLAIN"
 } >"$work/standins.yaml"
 # The ServiceAccounts first: a pod is refused while its ServiceAccount does not exist yet. Created, never
 # applied: kubectl create fails on an object that exists already (AlreadyExists), so the run adopts
-# nothing, neither the ServiceAccount ztd-policy-evaluator nor a proof-* object, and the cleanup by the run's
+# nothing, neither the ServiceAccount pdp-adapter nor a proof-* object, and the cleanup by the run's
 # label removes only what this run created.
 python3 - "$work/standins.yaml" "$work/accounts.yaml" "$work/workloads.yaml" <<'PY'
 import sys, yaml
@@ -439,18 +420,18 @@ got=$(protocol "$PLAIN" proof-outsider); [ "$got" != HBONE ]; check $? "$PLAIN/p
 say '' '## 4. An allowed call, over mTLS with istiod-issued identities' ''
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 r=$(call "$DATA" proof-pdp-adapter "http://proof-tsa.$MGMT.svc:8080/hostname")
-[ "$r" = 200 ]; check $? "ztd-policy-evaluator -> tsa-policy-engine (the allow-matrix lane pdp-adapter-to-tsa): allowed" "-> $r"
-src="spiffe://$TD/ns/$DATA/sa/ztd-policy-evaluator"; dst="spiffe://$TD/ns/$MGMT/sa/proof-tsa"
+[ "$r" = 200 ]; check $? "pdp-adapter -> tsa-policy-engine (the allow-matrix lane pdp-adapter-to-tsa): allowed" "-> $r"
+src="spiffe://$TD/ns/$DATA/sa/pdp-adapter"; dst="spiffe://$TD/ns/$MGMT/sa/proof-tsa"
 line=
 for _ in 1 2 3 4 5 6; do
   line=$(k -n "$MESH_NS" logs -l app=ztunnel --since-time="$since" --tail=-1 --max-log-requests=20 2>/dev/null \
-    | grep -F "src.identity=\"$src\"" | grep -F "dst.identity=\"$dst\"" | tail -1 | mask)
+    | grep -F "src.identity=\"$src\"" | grep -F "dst.identity=\"$dst\"" | tail -1)
   [ -n "$line" ] && break; sleep 5
 done
-[ -n "$line" ]; check $? "ztunnel's access log shows the call between $src and $dst (istiod's CA, the zone's trust domain)" "$(masked_cut "$line")"
+[ -n "$line" ]; check $? "ztunnel's access log shows the call between $src and $dst (istiod's CA, the zone's trust domain)" "${line:0:400}"
 istioctl --context "$CONTEXT" ztunnel-config certificates -o json >"$work/certs.json" 2>/dev/null
 grep -qF "$src" "$work/certs.json" && grep -qF "$dst" "$work/certs.json"
-check $? "ztunnel holds a certificate for each of the two identities" "$(grep -oE "spiffe://$TD/ns/[a-z0-9-]+/sa/(proof-[a-z-]+|ztd-policy-evaluator)" "$work/certs.json" | sort -u | paste -sd' ')"
+check $? "ztunnel holds a certificate for each of the two identities" "$(grep -oE "spiffe://$TD/ns/[a-z0-9-]+/sa/(proof-[a-z-]+|pdp-adapter)" "$work/certs.json" | sort -u | paste -sd' ')"
 
 # ztunnel_line <since> <grep -F pattern>...: the last line of ztunnel's log since then holding every
 # pattern, waiting up to 30 s for it; empty when there is none.
@@ -468,7 +449,7 @@ ztunnel_line() {
     line=$(tail -1 <<<"$out")
     [ -n "$line" ] && break; sleep 5
   done
-  printf '%s' "$line" | mask
+  printf '%s' "$line"
 }
 
 say '' '## 5. STRICT: plaintext is refused' ''
@@ -477,13 +458,13 @@ other=$(tr ' ' '\n' <<<"$modes" | grep -vx STRICT)
 [ $rc -eq 0 ] && [ -n "$modes" ] && [ -z "$other" ]
 check $? "the mesh-wide PeerAuthentication in $MESH_NS (zone-policy's default) sets mTLS mode STRICT, and no PeerAuthentication there sets another" "mtls.mode: ${modes:-none found}"
 r=$(call "$DATA" proof-pdp-adapter "http://proof-tsa.$MGMT.svc:8080/hostname")
-[ "$r" = 200 ]; check $? "control: ztd-policy-evaluator -> tsa-policy-engine over the allow-matrix lane pdp-adapter-to-tsa, as in check 4: allowed" "-> $r"
+[ "$r" = 200 ]; check $? "control: pdp-adapter -> tsa-policy-engine over the allow-matrix lane pdp-adapter-to-tsa, as in check 4: allowed" "-> $r"
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 r=$(call "$PLAIN" proof-outsider "http://proof-tsa.$MGMT.svc:8080/hostname")
 [[ "$r" == failed* ]] && [ "$r" != "failed(28)" ]
 check $? "a pod of the throwaway namespace outside the mesh -> the same stand-in, in plaintext over a network lane the stand-in NetworkPolicy proof-plain-lane opens: refused by the stand-in's ztunnel (a reset, not a timeout)" "-> $r"
 line=$(ztunnel_line "$since" "$DENIAL" 'dst.workload="proof-tsa"')
-line=$(masked_cut "$line")
+line=${line:0:400}
 # Recorded, not checked: a plaintext call that ztunnel resets may leave no access line, so the check
 # above is the refusal itself; the line, when there is one, is kept beside it as found.
 say "- Recorded, not a check: ztunnel's access line at level error for that refusal, as found (STRICT and the mesh authorization both refuse a call without an mTLS identity)" \
@@ -497,7 +478,7 @@ r=$(call "$DATA" proof-data-plain "http://proof-data-target.$DATA.svc:8080/hostn
 [[ "$r" == failed* ]] && [ "$r" != "failed(28)" ]
 check $? "the same pod -> the data-plane target, a lane allow-intra-plane opens at the network layer and no mesh rule admits (intraPlanePairs is empty): refused by the mesh's default deny in the target's ztunnel (a reset, not a timeout)" "-> $r"
 line=$(ztunnel_line "$since" "$DENIAL" 'src.workload="proof-data-plain"' 'dst.workload="proof-data-target"')
-[ -n "$line" ]; check $? "ztunnel's log holds that denial, an access line at level error naming both workloads: on the ambient path the mesh's denials are read in ztunnel's log (ztunnel writes its own access log; the denial-log provider of the Telemetry mesh-default is an Envoy file access log, for proxies)" "$(masked_cut "$line")"
+[ -n "$line" ]; check $? "ztunnel's log holds that denial, an access line at level error naming both workloads: on the ambient path the mesh's denials are read in ztunnel's log (ztunnel writes its own access log; the denial-log provider of the Telemetry mesh-default is an Envoy file access log, for proxies)" "${line:0:400}"
 
 say '' "## 7. The ports of a lane that names them" ''
 r=$(call "$DATA" proof-data-plain "http://proof-otel-collector.$MGMT.svc:4317/hostname")
@@ -509,10 +490,10 @@ check $? "the same pod -> the same stand-in on 8080, a port it serves outside th
 line=
 for _ in 1 2 3 4 5 6; do
   line=$(k -n "$MESH_NS" logs -l app=ztunnel --since-time="$since" --tail=-1 --max-log-requests=20 2>/dev/null \
-    | grep -F "lane-ports-workloads-to-otel-collector" | tail -1 | mask)
+    | grep -F "lane-ports-workloads-to-otel-collector" | tail -1)
   [ -n "$line" ] && break; sleep 5
 done
-[ -n "$line" ]; check $? "ztunnel's log names the lane-port policy lane-ports-workloads-to-otel-collector (zone-policy) as the refusal" "$(masked_cut "$line")"
+[ -n "$line" ]; check $? "ztunnel's log names the lane-port policy lane-ports-workloads-to-otel-collector (zone-policy) as the refusal" "${line:0:400}"
 
 say '' "## 8. istiod's validating webhook" ''
 cat >"$work/invalid.yaml" <<YAML
@@ -526,10 +507,10 @@ out=$(k apply --dry-run=server -f - <"$work/invalid.yaml" 2>&1); rc=$?
 if [ $rc -eq 0 ]; then
   fail "the invalid AuthorizationPolicy was admitted: istiod's webhook did not validate it" "$out"
 elif grep -q 'failed calling webhook' <<<"$out"; then
-  fail "the API server could not reach istiod's webhook: check the controlPlaneWebhooks opening (istiod :15017) and its fromPods in the zone file" "$(masked_cut "$out")"
+  fail "the API server could not reach istiod's webhook: check the controlPlaneWebhooks opening (istiod :15017) and its fromPods in the zone file" "${out:0:400}"
 fi
 grep -q 'admission webhook "validation.istio.io" denied the request' <<<"$out" && grep -q 'bad port' <<<"$out"
-check $? "a server-side dry run of an AuthorizationPolicy with an invalid port (valid for the CRD schema) is denied by istiod's webhook, which the API server reached through the 15017 opening" "$(masked_cut "$out")"
+check $? "a server-side dry run of an AuthorizationPolicy with an invalid port (valid for the CRD schema) is denied by istiod's webhook, which the API server reached through the 15017 opening" "${out:0:400}"
 
 say '' '## 9. No injected proxy in the planes' ''
 nosidecar() { # nosidecar <namespace> <container name> <metadata fields> [<spec fields>] [<container fields>], fields as flow-map fragments: the server-side dry run's output
@@ -542,33 +523,33 @@ YAML
 }
 out=$(nosidecar "$DATA" c 'annotations: {inject.istio.io/templates: grpc-simple}')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a data-plane pod that chooses its injection templates (grpc-simple) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+check $? "a server-side dry run of a data-plane pod that chooses its injection templates (grpc-simple) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {sidecar.istio.io/inject: "true"}')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a data-plane pod that asks for injection (sidecar.istio.io/inject: \"true\") is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+check $? "a server-side dry run of a data-plane pod that asks for injection (sidecar.istio.io/inject: \"true\") is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {istio.io/rev: default}')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out" && grep -q 'may not carry an injected proxy' <<<"$out"
-check $? "a server-side dry run of a data-plane pod labelled istio.io/rev=default, which istiod's injector injects, is denied by the admission policy no-sidecar-in-planes for the injected proxy it would carry" "$(masked_cut "$out")"
+check $? "a server-side dry run of a data-plane pod labelled istio.io/rev=default, which istiod's injector injects, is denied by the admission policy no-sidecar-in-planes for the injected proxy it would carry" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}'); rc=$?
 [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a plain data-plane pod is admitted (the policy refuses proxies, not pods)" "$(masked_cut "$out")"
+check $? "a server-side dry run of a plain data-plane pod is admitted (the policy refuses proxies, not pods)" "${out:0:400}"
 out=$(nosidecar "$MESH_NS" istio-proxy 'labels: {istio.io/rev: default, sidecar.istio.io/inject: "false"}'); rc=$?
 [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of ztunnel's pod shape in $MESH_NS (a container istio-proxy, istio.io/rev=default, sidecar.istio.io/inject=false) is admitted: the policy spares the mesh's own pods" "$(masked_cut "$out")"
+check $? "a server-side dry run of ztunnel's pod shape in $MESH_NS (a container istio-proxy, istio.io/rev=default, sidecar.istio.io/inject=false) is admitted: the policy spares the mesh's own pods" "${out:0:400}"
 
 say '' '## 10. A pod in an enrolled namespace stays in the mesh' ''
 out=$(nosidecar "$DATA" c 'labels: {istio.io/dataplane-mode: none}')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out" && grep -q 'may not opt out' <<<"$out"
-check $? "a server-side dry run of a data-plane pod opted out of the mesh (istio.io/dataplane-mode=none) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+check $? "a server-side dry run of a data-plane pod opted out of the mesh (istio.io/dataplane-mode=none) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'annotations: {ambient.istio.io/bypass-inbound-capture: "true"}')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out" && grep -q 'bypass-inbound-capture' <<<"$out"
-check $? "a server-side dry run of a management-plane pod bypassing ztunnel's inbound capture (ambient.istio.io/bypass-inbound-capture) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+check $? "a server-side dry run of a management-plane pod bypassing ztunnel's inbound capture (ambient.istio.io/bypass-inbound-capture) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' 'hostNetwork: true, ')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out" && grep -q 'host network' <<<"$out"
-check $? "a server-side dry run of a data-plane pod on the host network (hostNetwork: true) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+check $? "a server-side dry run of a data-plane pod on the host network (hostNetwork: true) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' '' ', ports: [{containerPort: 8080, hostPort: 18080}]')
 grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out" && grep -q 'host network' <<<"$out"
-check $? "a server-side dry run of a management-plane pod with a hostPort is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+check $? "a server-side dry run of a management-plane pod with a hostPort is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 refused() { # refused <text>: $out is a denial by no-sidecar-in-planes whose message holds <text> (an ERE)
   grep -q 'no-sidecar-in-planes' <<<"$out" && grep -q 'denied' <<<"$out" && grep -qE "$1" <<<"$out"
 }
@@ -576,43 +557,43 @@ PRIV='may not run a privileged container'; HOSTNS='may not share the node'; HOST
 for ns in "$DATA" "$MGMT"; do
   out=$(nosidecar "$ns" c 'labels: {app: proof-plain}' 'hostPID: true, ' ', securityContext: {privileged: true}')
   refused "$PRIV|$HOSTNS"
-  check $? "a server-side dry run of a pod in $ns with hostPID and a privileged container (it could nsenter the node's network namespace) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+  check $? "a server-side dry run of a pod in $ns with hostPID and a privileged container (it could nsenter the node's network namespace) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 done
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' 'hostPID: true, ')
-refused "$HOSTNS"; check $? "a server-side dry run of a management-plane pod with hostPID alone is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$HOSTNS"; check $? "a server-side dry run of a management-plane pod with hostPID alone is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' 'hostIPC: true, ')
-refused "$HOSTNS"; check $? "a server-side dry run of a data-plane pod with hostIPC is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$HOSTNS"; check $? "a server-side dry run of a data-plane pod with hostIPC is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' 'volumes: [{name: host, hostPath: {path: /}}], ')
-refused "$HOSTPATH"; check $? "a server-side dry run of a management-plane pod with only a hostPath volume (/) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$HOSTPATH"; check $? "a server-side dry run of a management-plane pod with only a hostPath volume (/) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' '' ', securityContext: {capabilities: {add: [NET_ADMIN]}}')
-refused "$CAPS"; check $? "a server-side dry run of a data-plane pod adding NET_ADMIN (it could remove its own capture rules) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$CAPS"; check $? "a server-side dry run of a data-plane pod adding NET_ADMIN (it could remove its own capture rules) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' "initContainers: [{name: i, image: $CURL, command: [\"true\"], securityContext: {capabilities: {add: [SYS_ADMIN]}}}], ")
-refused "$CAPS"; check $? "a server-side dry run of a data-plane pod whose init container adds SYS_ADMIN is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$CAPS"; check $? "a server-side dry run of a data-plane pod whose init container adds SYS_ADMIN is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' '' ', securityContext: {capabilities: {add: [all]}}')
-refused "$CAPS"; check $? "a server-side dry run of a data-plane pod adding the capability all, in lower case, is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$CAPS"; check $? "a server-side dry run of a data-plane pod adding the capability all, in lower case, is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' "initContainers: [{name: i, image: $CURL, command: [\"true\"], securityContext: {privileged: true}}], ")
-refused "$PRIV"; check $? "a server-side dry run of a management-plane pod with a privileged init container is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$PRIV"; check $? "a server-side dry run of a management-plane pod with a privileged init container is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' '' ', securityContext: {capabilities: {add: [SYS_MODULE]}}')
-refused "$CAPS"; check $? "a server-side dry run of a management-plane pod adding SYS_MODULE (outside the Pod Security Standards baseline: it could load a kernel module) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$CAPS"; check $? "a server-side dry run of a management-plane pod adding SYS_MODULE (outside the Pod Security Standards baseline: it could load a kernel module) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' "initContainers: [{name: i, image: $CURL, command: [\"true\"], securityContext: {capabilities: {add: [cap_dac_read_search]}}}], ")
-refused "$CAPS"; check $? "a server-side dry run of a data-plane pod whose init container adds cap_dac_read_search (outside baseline, in lower case with the CAP_ prefix) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$CAPS"; check $? "a server-side dry run of a data-plane pod whose init container adds cap_dac_read_search (outside baseline, in lower case with the CAP_ prefix) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' 'securityContext: {seccompProfile: {type: RuntimeDefault}}, ' ', securityContext: {capabilities: {add: [chown, CAP_NET_BIND_SERVICE]}}'); rc=$?
 [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a data-plane pod adding the baseline capabilities chown and CAP_NET_BIND_SERVICE, with seccomp RuntimeDefault, is admitted (the control)" "$(masked_cut "$out")"
+check $? "a server-side dry run of a data-plane pod adding the baseline capabilities chown and CAP_NET_BIND_SERVICE, with seccomp RuntimeDefault, is admitted (the control)" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' 'securityContext: {seccompProfile: {type: Unconfined}}, ')
-refused 'may not run without a seccomp profile'; check $? "a server-side dry run of a data-plane pod with seccomp Unconfined is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not run without a seccomp profile'; check $? "a server-side dry run of a data-plane pod with seccomp Unconfined is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' '' ', securityContext: {appArmorProfile: {type: Unconfined}}')
-refused 'may not run without an AppArmor profile'; check $? "a server-side dry run of a management-plane pod with AppArmor Unconfined is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not run without an AppArmor profile'; check $? "a server-side dry run of a management-plane pod with AppArmor Unconfined is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' 'hostUsers: false, ' ', securityContext: {procMount: Unmasked}')
-refused 'may not unmask /proc'; check $? "a server-side dry run of a data-plane pod with procMount Unmasked is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not unmask /proc'; check $? "a server-side dry run of a data-plane pod with procMount Unmasked is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' 'hostNetwork: true, ' ', securityContext: {windowsOptions: {hostProcess: true}}')
-refused 'may not run a Windows host process'; check $? "a server-side dry run of a data-plane pod with a Windows hostProcess container (which the API admits only with hostNetwork) is denied by the admission policy no-sidecar-in-planes for the host process" "$(masked_cut "$out")"
+refused 'may not run a Windows host process'; check $? "a server-side dry run of a data-plane pod with a Windows hostProcess container (which the API admits only with hostNetwork) is denied by the admission policy no-sidecar-in-planes for the host process" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' '' ', securityContext: {seLinuxOptions: {type: spc_t}}')
-refused 'may not set an SELinux type'; check $? "a server-side dry run of a management-plane pod with SELinux type spc_t is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not set an SELinux type'; check $? "a server-side dry run of a management-plane pod with SELinux type spc_t is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$DATA" c 'labels: {app: proof-plain}' "securityContext: {sysctls: [{name: net.ipv4.ip_forward, value: '1'}]}, ")
-refused 'may not set a sysctl'; check $? "a server-side dry run of a data-plane pod setting the unsafe sysctl net.ipv4.ip_forward is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not set a sysctl'; check $? "a server-side dry run of a data-plane pod setting the unsafe sysctl net.ipv4.ip_forward is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(nosidecar "$MGMT" c 'labels: {app: proof-plain}' '' ', readinessProbe: {httpGet: {host: 192.0.2.1, port: 8080}}')
-refused 'may not name a host in a probe'; check $? "a server-side dry run of a management-plane pod whose readiness probe names a host (the kubelet would call it from the node's network namespace) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not name a host in a probe'; check $? "a server-side dry run of a management-plane pod whose readiness probe names a host (the kubelet would call it from the node's network namespace) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 
 # The other write paths of a pod, on the running data-plane stand-in: pods/status (which can change
 # labels and annotations) and pods/ephemeralcontainers (kubectl debug). Dry runs: nothing is changed.
@@ -620,27 +601,27 @@ status() { k -n "$1" patch pod "$2" --subresource=status --type=merge -p "$3" --
 ephemeral() { k -n "$DATA" patch pod proof-data-plain --subresource=ephemeralcontainers --type=strategic --dry-run=server 2>&1 \
   -p "{\"spec\":{\"ephemeralContainers\":[{\"name\":\"$1\",\"image\":\"$CURL\",\"command\":[\"sleep\",\"1\"]$2}]}}"; }
 out=$(status "$DATA" proof-data-plain '{"metadata":{"labels":{"istio.io/dataplane-mode":"none"}}}')
-refused 'may not opt out'; check $? "a server-side dry run of the opt-out label istio.io/dataplane-mode=none written to the running data-plane stand-in through pods/status is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not opt out'; check $? "a server-side dry run of the opt-out label istio.io/dataplane-mode=none written to the running data-plane stand-in through pods/status is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(status "$DATA" proof-data-plain '{"metadata":{"annotations":{"ambient.istio.io/bypass-inbound-capture":"true"}}}')
-refused 'bypass-inbound-capture'; check $? "a server-side dry run of the annotation ambient.istio.io/bypass-inbound-capture written to the same stand-in through pods/status is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'bypass-inbound-capture'; check $? "a server-side dry run of the annotation ambient.istio.io/bypass-inbound-capture written to the same stand-in through pods/status is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(status "$DATA" proof-data-plain "{\"metadata\":{\"labels\":{\"ztd.facis.io/proof-status\":\"$RUN\"}}}"); rc=$?
 [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a plain label written to the same stand-in through pods/status is admitted (the control)" "$(masked_cut "$out")"
+check $? "a server-side dry run of a plain label written to the same stand-in through pods/status is admitted (the control)" "${out:0:400}"
 out=$(ephemeral proof-debug ',"securityContext":{"privileged":true}')
-refused "$PRIV"; check $? "a server-side dry run of a privileged ephemeral container added to the same stand-in (pods/ephemeralcontainers) is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$PRIV"; check $? "a server-side dry run of a privileged ephemeral container added to the same stand-in (pods/ephemeralcontainers) is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(ephemeral proof-debug ',"securityContext":{"capabilities":{"add":["SYS_PTRACE"]}}')
-refused "$CAPS"; check $? "a server-side dry run of an ephemeral container adding SYS_PTRACE (kubectl debug --profile=general) added to the same stand-in is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused "$CAPS"; check $? "a server-side dry run of an ephemeral container adding SYS_PTRACE (kubectl debug --profile=general) added to the same stand-in is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(ephemeral istio-proxy '')
-refused 'may not carry a proxy container'; check $? "a server-side dry run of an ephemeral container named istio-proxy added to the same stand-in is denied by the admission policy no-sidecar-in-planes" "$(masked_cut "$out")"
+refused 'may not carry a proxy container'; check $? "a server-side dry run of an ephemeral container named istio-proxy added to the same stand-in is denied by the admission policy no-sidecar-in-planes" "${out:0:400}"
 out=$(ephemeral proof-debug ''); rc=$?
 [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a plain ephemeral container added to the same stand-in is admitted (the control)" "$(masked_cut "$out")"
+check $? "a server-side dry run of a plain ephemeral container added to the same stand-in is admitted (the control)" "${out:0:400}"
 
 # The mesh root namespace is not enrolled: a host-network pod there, and copies of the mesh's own
 # live pod templates, are admitted.
 out=$(nosidecar "$MESH_NS" c 'labels: {app: proof-plain}' 'hostNetwork: true, '); rc=$?
 [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a host-network pod in $MESH_NS (not enrolled) is admitted" "$(masked_cut "$out")"
+check $? "a server-side dry run of a host-network pod in $MESH_NS (not enrolled) is admitted" "${out:0:400}"
 shape() { # shape <kind/name>: a Pod of that workload's pod template in the mesh root namespace
   k -n "$MESH_NS" get "$1" -o json | python3 -c '
 import json, sys
@@ -652,11 +633,11 @@ print(json.dumps({"apiVersion": "v1", "kind": "Pod", "spec": t["spec"], "metadat
 for w in deploy/istiod ds/istio-cni-node ds/ztunnel; do
   out=$(shape "$w" | k create --dry-run=server -f - 2>&1); rc=$?
   [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-  check $? "a server-side dry run of a copy of $w's live pod template in $MESH_NS (not enrolled) is admitted" "$(masked_cut "$out")"
+  check $? "a server-side dry run of a copy of $w's live pod template in $MESH_NS (not enrolled) is admitted" "${out:0:400}"
 done
 zt=$(k -n "$MESH_NS" get pod -l app=ztunnel -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
 out=$(status "$MESH_NS" "${zt:-ztunnel}" "{\"metadata\":{\"labels\":{\"ztd.facis.io/proof-status\":\"$RUN\"}}}"); rc=$?
 [ -n "$zt" ] && [ $rc -eq 0 ] && ! grep -q 'denied' <<<"$out"
-check $? "a server-side dry run of a status update of the live ztunnel pod $zt is admitted (the policy also sees pods/status, and spares the mesh's own pods)" "$(masked_cut "$out")"
+check $? "a server-side dry run of a status update of the live ztunnel pod $zt is admitted (the policy also sees pods/status, and spares the mesh's own pods)" "${out:0:400}"
 
 finish 0

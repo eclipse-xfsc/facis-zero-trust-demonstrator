@@ -1,0 +1,40 @@
+# Zone A: ztd-participant (deployment/helm/application-service): the Participant in token mode,
+# configured with the connector's and the guard's addresses and nothing else. Before the install,
+# written by scripts/install-token-path/install.sh: the Secret ztd-participant-client
+# (credentials.json: the client registered for the guard's audience; outcome-key.pem: the fixture
+# outcome signer's key). Image: participant of release v0.1.0-rc.2, by digest.
+name: ztd-participant
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant, digest: "sha256:7480fc44520072e2c8f24a1254e4469e5efd84a9938b91b68099e7d16e3b4b62"}
+port: 8085
+serviceAccount: {create: true, name: ztd-participant}
+identity: {spireManagedIdentity: true}
+eventSource: participant-a
+ingress: {enabled: false}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+trustDomain: zone-a.trust.facis.cloud
+callers:
+  # Who asks the Participant for a request: the install script's pod for `prove` (ServiceAccount
+  # operator, created and removed by it). The zone has no entry (ztd-edge) in front of it yet.
+  - {namespace: ztd-data, name: operator}
+env:
+  PARTICIPANT_ADAPTER_MODE: token
+  PARTICIPANT_CONNECTOR_URL: http://ztd-connector:8080
+  PARTICIPANT_RESOURCE_URL: http://ztd-guard:8080
+  PARTICIPANT_AUDIENCE: https://guard.facis.invalid
+  PARTICIPANT_CREDENTIALS_FILE: /var/run/client/credentials.json
+  PARTICIPANT_OUTCOME_ISSUER: https://fixture.facis.invalid
+  PARTICIPANT_OUTCOME_KID: fixture-1
+  PARTICIPANT_OUTCOME_KEY_FILE: /var/run/client/outcome-key.pem
+  PARTICIPANT_OUTCOME_ROLE: report-reader
+secretMounts:
+  - {name: client, secretName: ztd-participant-client, mountPath: /var/run/client}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: operator}}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

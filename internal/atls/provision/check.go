@@ -25,7 +25,7 @@ type Evidence struct {
 	// Aggregate is the measurement value the sw driver signed into the evidence: it differs
 	// whenever the measured values differ.
 	Aggregate []byte
-	// Verified are the template hashes of the verified components, by name.
+	// Verified are the template hashes of the verified components, by name: each measured once.
 	Verified map[string][]byte
 }
 
@@ -50,10 +50,27 @@ func Check(ctx context.Context, cmcdAddr string, metadataCAs []*x509.Certificate
 	if result.Summary.Status != ar.StatusSuccess {
 		return nil, fmt.Errorf("the report verified as %q (error codes %v)", result.Summary.Status, result.Summary.ErrorCodes)
 	}
+	verified, err := verifiedComponents(result.Measurements, want)
+	if err != nil {
+		return nil, err
+	}
+	aggregate, err := signedAggregate(report)
+	if err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(aggregate, Aggregate(want)) {
+		return nil, fmt.Errorf("the evidence signs %x, the configuration gives %x", aggregate, Aggregate(want))
+	}
+	return &Evidence{Aggregate: aggregate, Verified: verified}, nil
+}
+
+// verifiedComponents are the verified template hashes, by component: each component of the configuration
+// once, with the hash the configuration gives, and no other.
+func verifiedComponents(results []ar.MeasurementResult, want []Measurement) (map[string][]byte, error) {
 	// Every verified event counts: an event measured twice is two results, and refused.
 	verified := map[string][]byte{}
 	count := 0
-	for _, m := range result.Measurements {
+	for _, m := range results {
 		for _, a := range m.Artifacts {
 			if a.Type == "Verified" && a.Success {
 				count++
@@ -69,15 +86,7 @@ func Check(ctx context.Context, cmcdAddr string, metadataCAs []*x509.Certificate
 			return nil, fmt.Errorf("component %s: verified %x, configured %x", m.Name, verified[m.Name], m.TemplateHash)
 		}
 	}
-
-	aggregate, err := signedAggregate(report)
-	if err != nil {
-		return nil, err
-	}
-	if !bytes.Equal(aggregate, Aggregate(want)) {
-		return nil, fmt.Errorf("the evidence signs %x, the configuration gives %x", aggregate, Aggregate(want))
-	}
-	return &Evidence{Aggregate: aggregate, Verified: verified}, nil
+	return verified, nil
 }
 
 // attest obtains a report over a fresh nonce from the cmcd at addr.

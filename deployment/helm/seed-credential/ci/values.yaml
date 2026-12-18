@@ -1,0 +1,11 @@
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+openbao:
+  existingSecret: seed-credential-openbao
+issuer: https://issuer.zone-a.trust.invalid
+credential:
+  jti: urn:uuid:00000000-0000-4000-8000-0000000000a1
+  statusURI: http://status-list.ztd-mgmt.svc.cluster.local:8080/lists/participant.jwt
+mesh:
+  enabled: true
+  trustDomain: zone-a.trust.invalid

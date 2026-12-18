@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -46,6 +47,7 @@ type harness struct {
 	srv    *httptest.Server
 	db     *pgxpool.Pool
 	key    *ecdsa.PrivateKey
+	s      *server
 	logs   *strings.Builder
 	logsMu *sync.Mutex
 	// refresh rebuilds the policy, as the service's ticker does; its status-list cache starts empty.
@@ -77,6 +79,7 @@ func newHarness(t *testing.T) *harness {
 	s := &server{store: store{db: db}, callers: callers, issuer: issuer, kid: "outcome-1", publicURL: "https://verification.zone-a.test",
 		log: slog.New(slog.NewJSONHandler(lockedWriter{h.logsMu, h.logs}, nil)), now: time.Now,
 		sign: func(_ context.Context, in []byte) ([]byte, error) { return sdjwtfixture.SignES256(h.key, in) }}
+	h.s = s
 	if err := s.store.migrate(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -184,6 +187,160 @@ func TestAVerifiedPresentationYieldsASignedVerifiedOutcome(t *testing.T) {
 	}
 	if s, r, d := h.row(id); s != if03.StatusVerified || r != "" || d != "" {
 		t.Errorf("recorded %s/%s/%s", s, r, d)
+	}
+}
+
+// With the W-Stack configured, a presentation the policy verifies is verified only when the W-Stack
+// accepts it too: it is sent there with the request's challenge and audience; a refusal and an
+// answer that is not one are both a failed CRED-INVALID outcome, told apart in the record; one the
+// policy refuses is never sent.
+func TestTheWStackMustAcceptWhatThePolicyVerifies(t *testing.T) {
+	h := newHarness(t)
+	f := &fakeSigner{}
+	signer := httptest.NewServer(f)
+	t.Cleanup(signer.Close)
+	h.s.wstack, _ = newWStack(signer.URL, signer.Client())
+	credential := h.kit.Credential(t, "participant-operator", "write", verificationtest.CredentialOptions{})
+
+	f.status, f.body = 200, `{"valid":true}`
+	id, code, out := h.present(credential, h.kit.HolderKey)
+	if code != http.StatusOK || out["status"] != if03.StatusVerified {
+		t.Fatalf("accepted: %d %v", code, out)
+	}
+	if s, r, d := h.row(id); s != if03.StatusVerified || r != "" || d != "" {
+		t.Errorf("accepted: recorded %s/%s/%s", s, r, d)
+	}
+	o := h.outcome(out)
+	if f.got.calls != 1 || f.got.nonce != o.Challenge || f.got.aud != audience || !strings.HasPrefix(string(f.got.presentation), strings.TrimSuffix(credential, "~")) {
+		t.Fatalf("the W-Stack was asked %+v, want the presentation for challenge %s and audience %s", f.got, o.Challenge, audience)
+	}
+
+	for name, c := range map[string]struct {
+		status int
+		body   string
+		detail string
+	}{
+		"refused":     {500, goaRefusal("Status is not valid"), "wstack-refused"},
+		"valid false": {200, `{"valid":false}`, "wstack-refused"},
+		"unavailable": {502, "upstream connect error", "wstack-unavailable"},
+	} {
+		f.status, f.body = c.status, c.body
+		id, code, out := h.present(credential, h.kit.HolderKey)
+		if code != http.StatusOK || out["status"] != if03.StatusFailed || out["reason_code"] != if03.CodeInvalid {
+			t.Fatalf("%s: %d %v", name, code, out)
+		}
+		if s, r, d := h.row(id); s != if03.StatusFailed || r != if03.CodeInvalid || d != c.detail {
+			t.Errorf("%s: recorded %s/%s/%s", name, s, r, d)
+		}
+	}
+
+	calls := f.got.calls
+	stranger, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	f.status, f.body = 200, `{"valid":true}`
+	if _, code, out := h.present(credential, stranger); code != http.StatusOK || out["status"] != if03.StatusFailed {
+		t.Fatalf("another holder key: %d %v", code, out)
+	}
+	if f.got.calls != calls {
+		t.Fatal("a presentation the policy refused was sent to the W-Stack")
+	}
+	h.logsMu.Lock()
+	logs := h.logs.String()
+	h.logsMu.Unlock()
+	if strings.Contains(logs, strings.Split(credential, "~")[0]) {
+		t.Fatal("the credential is in the logs")
+	}
+	// Each outcome's record names the W-Stack's answer, and a refusal its reason, never its text.
+	for _, want := range []string{
+		`"msg":"outcome signed"`, `"wstack":"accepted"`, `"wstack":"refused"`, `"wstack":"unavailable"`,
+		`"msg":"the W-Stack did not accept a presentation the policy verified"`,
+		`"wstack_reason":"Status is not valid"`, `"wstack_reason":"valid false"`, `"wstack_reason":"status 502"`,
+	} {
+		if !strings.Contains(logs, want) {
+			t.Errorf("the logs have no %s", want)
+		}
+	}
+}
+
+// The trust withdrawn while the W-Stack answers: the outcome is decided under the policy of the time
+// it is dated, which trusts no issuer, so nothing is verified.
+func TestTrustWithdrawnWhileTheWStackAnswersVerifiesNothing(t *testing.T) {
+	h := newHarness(t)
+	f := &fakeSigner{status: 200, body: `{"valid":true}`, onCall: func() { h.s.trust.Store(nil) }}
+	signer := httptest.NewServer(f)
+	t.Cleanup(signer.Close)
+	h.s.wstack, _ = newWStack(signer.URL, signer.Client())
+	id, code, out := h.present(h.kit.Credential(t, "r", "e", verificationtest.CredentialOptions{}), h.kit.HolderKey)
+	if code != http.StatusServiceUnavailable || out["status"] == if03.StatusVerified {
+		t.Fatalf("answered %d %v with no issuer trusted", code, out)
+	}
+	if s, _, detail := h.row(id); s == if03.StatusVerified || detail != "no-trusted-issuer" {
+		t.Errorf("recorded %s/%s", s, detail)
+	}
+}
+
+// A caller that leaves while the W-Stack answers gets no outcome, and none is signed; the request
+// is consumed and its record says why.
+func TestACallerThatLeavesWhileTheWStackAnswersIsRecorded(t *testing.T) {
+	h := newHarness(t)
+	f := &fakeSigner{status: 200, body: `{"valid":true}`, delay: 400 * time.Millisecond}
+	signer := httptest.NewServer(f)
+	t.Cleanup(signer.Close)
+	h.s.wstack, _ = newWStack(signer.URL, newWStackClient(2*time.Second))
+	ch := challenge()
+	_, req := h.open(storeID, ch)
+	id := req["request_id"].(string)
+	vp, _ := sdjwtfixture.Present(context.Background(), h.kit.Credential(t, "r", "e", verificationtest.CredentialOptions{}), h.kit.HolderKey, ch, audience, time.Now())
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	r, _ := http.NewRequestWithContext(ctx, http.MethodPost, h.srv.URL+"/v1/responses/"+id, strings.NewReader(url.Values{"vp_token": {vp}}.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Header.Set("X-Forwarded-Client-Cert", xfcc(storeID))
+	if resp, err := http.DefaultClient.Do(r); err == nil {
+		_ = resp.Body.Close()
+		t.Fatal("the caller was answered before it left")
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if _, _, detail := h.row(id); detail == "wstack-caller-gone" {
+			break
+		}
+		if time.Now().After(deadline) {
+			s, rc, d := h.row(id)
+			t.Fatalf("recorded %q/%q/%q", s, rc, d)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	h.logsMu.Lock()
+	logs := h.logs.String()
+	h.logsMu.Unlock()
+	for _, l := range strings.Split(logs, "\n") {
+		if strings.Contains(l, id) && strings.Contains(l, `"msg":"outcome signed"`) {
+			t.Fatalf("an outcome was signed for a caller that left: %s", l)
+		}
+	}
+}
+
+// The W-Stack's answer takes time: a request that expires meanwhile is refused as expired, not
+// answered with an outcome decided before it expired.
+func TestARequestThatExpiresWhileTheWStackAnswersIsNotAnswered(t *testing.T) {
+	h := newHarness(t)
+	var late atomic.Bool
+	h.s.now = func() time.Time {
+		if late.Load() {
+			return time.Now().Add(time.Hour)
+		}
+		return time.Now()
+	}
+	f := &fakeSigner{status: 200, body: `{"valid":true}`, onCall: func() { late.Store(true) }}
+	signer := httptest.NewServer(f)
+	t.Cleanup(signer.Close)
+	h.s.wstack, _ = newWStack(signer.URL, signer.Client())
+	id, code, out := h.present(h.kit.Credential(t, "r", "e", verificationtest.CredentialOptions{}), h.kit.HolderKey)
+	if code != http.StatusNotFound || out["reason_code"] != codeRequestUnknown {
+		t.Fatalf("answered %d %v after the request expired", code, out)
+	}
+	if _, reason, detail := h.row(id); reason != codeRequestUnknown || detail != "expired" {
+		t.Errorf("recorded %s/%s", reason, detail)
 	}
 }
 

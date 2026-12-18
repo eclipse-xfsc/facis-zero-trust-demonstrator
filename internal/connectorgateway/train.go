@@ -3,12 +3,14 @@ package connectorgateway
 import (
 	"context"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
 	"net/url"
 	"os"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -98,6 +100,13 @@ func (t *Train) Validate() error {
 	return nil
 }
 
+// Check validates the block and the CA file it names, so that a configuration this gateway cannot honour is
+// refused before anything is asked or recorded.
+func (t *Train) Check() error {
+	_, err := t.verifier()
+	return err
+}
+
 // verifier validates the block, loads the CA and builds the verifier over the resolver.
 func (t *Train) verifier() (*trainresolve.Verifier, error) {
 	if err := t.Validate(); err != nil {
@@ -130,6 +139,51 @@ func (t *Train) verifier() (*trainresolve.Verifier, error) {
 		v.ResolveTimeout = time.Duration(t.ResolveTimeoutSeconds) * time.Second
 	}
 	return v, nil
+}
+
+// CheckOwn asks TRAIN about this gateway what its peers will ask: whether its own measurement, the one its
+// verified evidence carries for component (measured holds each component's template hash, by name), is
+// published under the identity they know it by, the URI its certificate carries, in the list its own trust domain points to,
+// where a peer looks unless it sets pointers of its own (this gateway's are for its peers). A certificate without a URI is looked up by
+// its DNS names at the configured pointers, as a peer does with such an identity. Every identity of the certificate
+// must be published, since any of them may be the one a peer expects. Another component's measurement never
+// counts: evidence without component's is refused, whatever else it measures. It returns the identities and the
+// record of the last one's check; a refusal is the verifier's, with its reason code.
+func (t *Train) CheckOwn(ctx context.Context, leaf *x509.Certificate, component string, measured map[string][]byte) (string, TrainRecord, error) {
+	var identities []string
+	for _, u := range leaf.URIs {
+		identities = append(identities, u.String())
+	}
+	if len(identities) == 0 {
+		identities = leaf.DNSNames
+	}
+	if len(identities) == 0 {
+		return "", TrainRecord{}, errors.New("train: the gateway's certificate carries no identity a peer could look up")
+	}
+	own := *t
+	if len(leaf.URIs) > 0 {
+		own.Pointers = nil
+	}
+	v, err := own.verifier()
+	if err != nil {
+		return "", TrainRecord{}, fmt.Errorf("train: %w", err)
+	}
+	names := strings.Join(identities, " ")
+	digest, ok := measured[component]
+	if !ok {
+		return names, TrainRecord{}, &trainresolve.Error{Kind: trainresolve.ErrMismatch, Code: trainresolve.CodeMeasurementMismatch,
+			Reason: fmt.Sprintf("the gateway's verified evidence holds no measurement of its own component %q", component)}
+	}
+	digests := []trainresolve.Digest{{Hex: hex.EncodeToString(digest), HashAlg: "SHA-256"}}
+	var record TrainRecord
+	for _, id := range identities {
+		out, err := v.Check(ctx, trainresolve.Peer{Identity: id, Digests: digests})
+		if err != nil {
+			return names, TrainRecord{}, err
+		}
+		record = TrainRecord{EntryUUID: out.Expected.EntryUUID, TrustList: out.Expected.TrustList, ExpectedCount: len(out.Expected.Values), FromCache: out.FromCache}
+	}
+	return names, record, nil
 }
 
 // trainAdapter is the channel's PeerVerifier over the TRAIN verifier. It hands the verifier the

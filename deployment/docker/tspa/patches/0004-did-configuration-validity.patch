@@ -1,0 +1,168 @@
+Subject: [PATCH] Compute the did-configuration's expirationDate from
+ well-known.validity and renew it while served
+
+---
+ .../tspa/controller/WellKnownController.java  |  4 +
+ .../WellKnownConfiguration.java               | 81 ++++++++++++++++++-
+ 2 files changed, 83 insertions(+), 2 deletions(-)
+
+diff --git a/src/main/java/eu/xfsc/train/tspa/controller/WellKnownController.java b/src/main/java/eu/xfsc/train/tspa/controller/WellKnownController.java
+index 1e9cfad..05b1d82 100644
+--- a/src/main/java/eu/xfsc/train/tspa/controller/WellKnownController.java
++++ b/src/main/java/eu/xfsc/train/tspa/controller/WellKnownController.java
+@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
+ import eu.xfsc.train.tspa.exceptions.FileEmptyException;
+ import eu.xfsc.train.tspa.exceptions.PropertiesAccessException;
+ import eu.xfsc.train.tspa.interfaces.IVCService;
++import eu.xfsc.train.tspa.well_known_configuration.WellKnownConfiguration;
+ 
+ @RestController
+ public class WellKnownController {
+@@ -25,6 +26,8 @@ public class WellKnownController {
+ 
+ 	@Autowired
+ 	public IVCService mVCHandler;
++	@Autowired
++	private WellKnownConfiguration wellKnownConfiguration;
+ 	
+ 	/**
+ 	 *--> Get request for fetching Well-known. 
+@@ -37,6 +40,7 @@ public class WellKnownController {
+ 		String wellKnownVC = null;
+ 
+ 		try {
++			wellKnownConfiguration.renewIfDue();
+ 			wellKnownVC = mVCHandler.getWellKnown();
+ 			return new ResponseEntity<>(wellKnownVC, HttpStatus.OK);
+ 		} catch (FileEmptyException | IOException e) {
+diff --git a/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java b/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java
+index b62b5a6..08254f7 100644
+--- a/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java
++++ b/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java
+@@ -57,20 +57,66 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+ 	private String well_known_signer_type;
+ 	@Value("${well-known.signer.key}")
+ 	private String well_known_signer_key;
++	// ISO-8601 duration (for example P30D): expirationDate = issuanceDate + this period. Required: a
++	// did-configuration without a real validity window is never issued, and none stays in the store.
++	@Value("${well-known.validity:}")
++	private String wkValidity;
++	// When the stored document expires. Null while the store holds none.
++	private java.time.Instant expiresAt;
++	// When the next attempt to issue is due: half-way through the stored document's window, so the
++	// one served has at least half of the period left, or, after an attempt that failed, a twentieth
++	// of the period later. Null while the period is not usable: nothing is attempted then.
++	private java.time.Instant renewAt;
+ 
+ 	/**
+ 	 *
+ 	 */
+ 	@Override
+ 	public void onApplicationEvent(ContextRefreshedEvent event) {
++		issue();
++	}
++
++	/**
++	 * Issues the document again when an attempt is due or the stored one has expired; called before
++	 * every read. The document is otherwise issued at start only, so without this it would expire
++	 * while served.
++	 */
++	public synchronized void renewIfDue() {
++		java.time.Instant now = java.time.Instant.now();
++		if (renewAt != null && (!now.isBefore(renewAt) || (expiresAt != null && !now.isBefore(expiresAt)))) {
++			issue();
++		}
++	}
++
++	private java.time.Duration validity() {
++		if (wkValidity == null || wkValidity.isBlank()) {
++			throw new PropertiesAccessException("well-known.validity is not set; no did-configuration is issued without a validity window");
++		}
++		java.time.Duration validity;
++		try {
++			validity = java.time.Duration.parse(wkValidity.trim());
++		} catch (java.time.format.DateTimeParseException e) {
++			throw new PropertiesAccessException("well-known.validity is not an ISO-8601 duration");
++		}
++		if (validity.isNegative() || validity.isZero()) {
++			throw new PropertiesAccessException("well-known.validity must be a positive duration");
++		}
++		return validity;
++	}
++
++	private synchronized void issue() {
+ 		String prettyJsonString = null;
+ 		String vcWithProofString = null;
++		boolean issued = false;
++		java.time.Duration retry = null;
+ 		// Read the tamplate of well-known VC.
+ 
+ 		log.info("---------------------------------- Well-Known VC is genrating ----------------------------");
+ 
+ 		try {
+ 
++			java.time.Duration validity = validity();
++			retry = validity.dividedBy(20);
+ 			JsonObject wellKnowJsonObject = VCUtil.resource_to_JsonObject(wellKnownResource);
+ 			JsonArray vcJsonarrArray = wellKnowJsonObject.getAsJsonArray("linked_dids");
+ 			JsonObject vcJsonObject = (JsonObject) vcJsonarrArray.get(0);
+@@ -84,7 +130,10 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+ 			SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
+ 			TimeZone timeZone = TimeZone.getTimeZone("CET");
+ 			dateFormat.setTimeZone(timeZone);
+-			issuancedateString = dateFormat.format(new Date());
++			// Whole seconds, as the document prints them: the window kept here is the one it states.
++			java.time.Instant issuedAt = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
++			java.time.Instant expires = issuedAt.plus(validity).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
++			issuancedateString = dateFormat.format(Date.from(issuedAt));
+ 
+ 			log.info("Issuer : {}", wkIssuer);
+ 			log.info("Credential subject ID : {} ", wellKnownCredentialSubjectID);
+@@ -93,6 +142,7 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+ 
+ 			vcJsonObject.addProperty("issuer", wkIssuer);
+ 			vcJsonObject.addProperty("issuanceDate", issuancedateString);
++			vcJsonObject.addProperty("expirationDate", dateFormat.format(Date.from(expires)));
+ 			JsonObject credentialSubjectJsonObject = vcJsonObject.getAsJsonObject("credentialSubject");
+ 
+ 			credentialSubjectJsonObject.addProperty("id", wellKnownCredentialSubjectID);
+@@ -130,11 +180,38 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+ 
+ 			// System.out.println(prettyJsonString);
+ 
+-			VCUtil.vcStore(wkPath, prettyJsonString, "did-configuration");
++			// Written beside the stored document and moved over it, so a read never meets half a file.
++			// A write that fails (a full volume) is an error here; upstream's vcStore would not report it.
++			java.nio.file.Path stored = java.nio.file.Path.of(wkPath, "did-configuration.json");
++			java.nio.file.Path fresh = java.nio.file.Path.of(wkPath, "did-configuration.json.new");
++			java.nio.file.Files.createDirectories(stored.getParent());
++			java.nio.file.Files.writeString(fresh, prettyJsonString);
++			java.nio.file.Files.move(fresh, stored, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
++					java.nio.file.StandardCopyOption.ATOMIC_MOVE);
++			expiresAt = expires;
++			renewAt = issuedAt.plus(validity.dividedBy(2));
++			issued = true;
+ 
+ 		} catch (PropertiesAccessException | IOException | DecoderException | GeneralSecurityException
+ 				| JsonLDException e) {
+ 			e.printStackTrace();
++		} finally {
++			if (!issued) {
++				java.time.Instant now = java.time.Instant.now();
++				new java.io.File(wkPath, "did-configuration.json.new").delete();
++				// With a usable period a later read tries again; without one nothing does.
++				renewAt = retry == null ? null : now.plus(retry);
++				if (expiresAt != null && now.isBefore(expiresAt)) {
++					// The stored one was issued by this start and its window is open: it stays served.
++					log.error("The did-configuration could not be issued again: the stored one is served until {}", expiresAt);
++				} else {
++					// Nothing is served rather than an expired document, or one of an earlier start or
++					// an earlier image.
++					expiresAt = null;
++					new java.io.File(wkPath, "did-configuration.json").delete();
++					log.error("No did-configuration is served: issuing it failed");
++				}
++			}
+ 		}
+ 	}
+ }

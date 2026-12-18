@@ -47,7 +47,7 @@ token-store `sha256:123343bb…08fab`, connector `sha256:da4e8d2e…e2ff5`.
 
 | # | Step | Result |
 |---|---|---|
-| 1 | Guarded path before (`POST https://203.0.113.5/demo`) | 200 `RESOURCE_REPORT_RETURNED` |
+| 1 | Guarded path before (`POST https://160.44.12.245/demo`) | 200 `RESOURCE_REPORT_RETURNED` |
 | 2 | `ztd-token-store`: server-side dry run, then `helm upgrade --reset-then-reuse-values` with the new digest, `openbao.auth.method=kubernetes`, role `ztd-m3-token-store`, `runtime.credentialKeys={fixture.pem,store-client-secret}`; two rollouts refused with `ADM-PROVIDER-DOWN` (cold cache), the third admitted | revision 7, ready; pod mounts a projected token (audience `openbao`, 600 s), not the scoped token; signing key resolved through transit |
 | 3 | `ztd-connector`: the chart now requires `zone` (`zone=b` added); same switch with role `ztd-m3-connector` | the new pod reported `openbao: ok` but `postgres: schema_behind`: the connector's `issuer` database was at migration 4, the image expects 5 |
 | 4 | Migration 5 on `issuer` (no `signing_key` rows, so only the index is created): one-off Job `ztd-connector-schema-v5`, a copy of the 27 Oct `ztd-connector-schema` Job with the new token-store image | `migration applied version 5`, `schema is current` |
@@ -59,5 +59,3 @@ kept). The scoped tokens expire about 28 November 17:26 UTC and are no longer us
 
 Open: the connector's `issuer` schema is migrated by a hand-made Job, as on 27 Oct; no chart owns it.
 
-The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737,
-`203.0.113.0/24`), the same address always by the same one; nothing else is changed.

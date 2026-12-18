@@ -15,6 +15,7 @@
 {{- if lt (int $v.attestation.timeoutSeconds) 1 -}}{{ fail "attestation.timeoutSeconds must be at least 1" }}{{- end -}}
 {{- end -}}
 {{- if $v.train.enabled -}}
+{{- if not $v.attestation.enabled -}}{{ fail "train.enabled needs attestation.enabled: the gateway asks TRAIN for its own measurement, from the evidence its startup check verifies, before it serves" }}{{- end -}}
 {{- $tcr := toString $v.train.tcr -}}
 {{- if not (regexMatch "^https?://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$" $tcr) -}}{{ fail "train.tcr must be the resolver's origin by name, scheme and host only, e.g. http://tcr.ztd-mgmt.svc.cluster.local:8080" }}{{- end -}}
 {{- if regexMatch "^https?://[0-9.]+(:[0-9]+)?$" $tcr -}}{{ fail "train.tcr must name the resolver by Service name, never an address" }}{{- end -}}

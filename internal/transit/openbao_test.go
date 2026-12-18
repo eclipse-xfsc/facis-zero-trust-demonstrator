@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/http"
 	"os"
@@ -159,6 +160,22 @@ func TestOpenBaoSecrets(t *testing.T) {
 	// All versions are gone, so the path can be created afresh.
 	if err := c.Create(ctx, a, []byte("three")); err != nil {
 		t.Fatalf("create after delete: %v", err)
+	}
+	// More keys than one list page: all of them come back, across pages. This does not reach the
+	// 1 MiB answer an unpaginated list failed on (about 27,000 ids); a page of listPage ids is about
+	// 40 KB whatever the prefix holds, which TestListPages pins on the request side. The 30,694-id
+	// failure itself was reproduced by hand against OpenBao 2.5.4 (a 1,197,234-byte answer).
+	many := dir + "/many"
+	for i := range listPage + 1 {
+		if err := c.Create(ctx, fmt.Sprintf("%s/%05d", many, i), []byte("v")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if keys, err := c.List(ctx, many); err != nil || len(keys) != listPage+1 || keys[listPage] != fmt.Sprintf("%05d", listPage) {
+		t.Fatalf("list past one page: %d keys, %v", len(keys), err)
+	}
+	for i := range listPage + 1 {
+		_ = c.Delete(ctx, fmt.Sprintf("%s/%05d", many, i))
 	}
 	if keys, err := c.List(ctx, unique("p3-none-")); err != nil || len(keys) != 0 {
 		t.Fatalf("list empty: %v %v", keys, err)

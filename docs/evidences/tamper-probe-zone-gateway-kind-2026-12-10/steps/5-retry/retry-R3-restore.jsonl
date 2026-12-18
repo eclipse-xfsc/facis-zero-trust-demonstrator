@@ -1,0 +1,4 @@
+{"ts":"2026-12-10T13:18:32.897Z","try":1,"elapsedSeconds":12,"probeExit":0,"decision":null}
+{"ts":"2026-12-10T13:18:44.773Z","try":2,"elapsedSeconds":24,"probeExit":0,"decision":null}
+{"ts":"2026-12-10T13:18:56.665Z","try":3,"elapsedSeconds":36,"probeExit":0,"decision":null}
+{"ts":"2026-12-10T13:19:08.816Z","try":4,"elapsedSeconds":40,"probeExit":0,"decision":"established"}

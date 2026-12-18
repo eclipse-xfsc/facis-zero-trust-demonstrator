@@ -1,0 +1,33 @@
+# Render-only: the ingress role behind the attested channel with the TRAIN allow list (ZT-18) and the end
+# of the trust-list tunnel (zone B's entry: a CONNECT for the public entry's authority, from a listed peer,
+# ended at TRAIN's public read-only entry), layered on ci/values.yaml.
+name: ztd-edge
+egress: {enabled: false}
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  service: {type: ClusterIP}
+  upstream: {name: ztd-participant, port: 8080}
+  behindChannel: {enabled: true}
+  peerAllowList:
+    enabled: true
+    image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    zone: b
+    tspaUrl: https://tspa.example/tspa-service/tspa/v1
+    framework: facis-ztd.example
+    issuerDid: did:web:tspa.example
+    clientCaCert: |
+      -----BEGIN CERTIFICATE-----
+      MIIBfake
+      -----END CERTIFICATE-----
+    egress:
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-train}}
+            podSelector: {matchLabels: {app.kubernetes.io/name: tspa-public}}
+        ports: [{protocol: TCP, port: 8443}]
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    service: tspa-public
+    namespace: ztd-train
+    port: 443

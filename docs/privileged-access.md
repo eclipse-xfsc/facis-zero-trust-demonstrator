@@ -82,9 +82,10 @@ These keep privileges outside the runner, and are not time-bound by it:
 
 A user disabled through the runner can be enabled again by the realm import when that user is one of
 the imported personas, since the import sets `enabled`. Nothing stops the runner acting on a persona;
-that the runner's targets are the users created at run time is a convention of operation. The bound holds on synchronised clocks. The Annex row for least privilege stays pending: it
-also asks that identities in general receive only the minimum access, which this covers for the
-privileged operations only.
+that the runner's targets are the users created at run time is a convention of operation. The bound holds on synchronised clocks. The Annex row for least privilege (ZT-48)
+takes the proof below for the privileged operations only: it also asks that identities in general
+receive only the minimum access, which the row decides for the participants from the Resource's and
+the guard's own proofs. The viewer's roles at the UI are decided by TDR-BDD-05, not by that row.
 
 ## Proof
 

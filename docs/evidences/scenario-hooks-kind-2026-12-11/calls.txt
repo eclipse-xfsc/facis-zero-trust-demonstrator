@@ -1,0 +1,34 @@
+read-status r1 gen=1 value= -> 200 {"requestId":"r1","step":"read-status","value":0}
+publish-status r2 gen=1 value=1 -> 200 {"requestId":"r2","step":"publish-status","value":1}
+read-status r3 gen=1 value= -> 200 {"requestId":"r3","step":"read-status","value":1}
+cache-expiry r4 gen=1 value={"statusListSeconds":60} -> 200 {"requestId":"r4","step":"cache-expiry","value":true}
+retire-fixture-token r5 gen=1 value="participant-reader" -> 200 {"requestId":"r5","step":"retire-fixture-token","value":true}
+verify-revocation r6 gen=1 value= -> 200 {"requestId":"r6","step":"verify-revocation","value":"revoked"}
+acquire-route r7 gen=1 value= -> 200 {"requestId":"r7","step":"acquire-route","value":{"cause":"CRED-REVOKED","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}}
+publish-status s1 gen=2 value=0 -> 200 {"requestId":"s1","step":"publish-status","value":0}
+read-status s2 gen=2 value= -> 200 {"requestId":"s2","step":"read-status","value":0}
+cache-expiry s3 gen=2 value={"statusListSeconds":60} -> 200 {"requestId":"s3","step":"cache-expiry","value":true}
+reset-resource s4 gen=2 value= -> 200 {"requestId":"s4","step":"reset-resource","value":{"seedVersion":"v1","status":"reset"}}
+reset-participant s5 gen=2 value= -> 200 {"requestId":"s5","step":"reset-participant","value":{"history":[{"state":"idle","reason":"reset"}],"state":"idle"}}
+observe-bootstrap s6 gen=2 value= -> 200 {"requestId":"s6","step":"observe-bootstrap","value":"ready"}
+acquire-route s7 gen=2 value= -> 200 {"requestId":"s7","step":"acquire-route","value":{"outcome":"activated"}}
+read-status x1 gen=3 value= -> 401 {"step":"read-status","error":{"code":"HOOK-UNAUTHENTICATED","detail":"a valid bearer token is required"}}
+read-status x2 gen=3 value= -> 401 {"step":"read-status","error":{"code":"HOOK-UNAUTHENTICATED","detail":"a valid bearer token is required"}}
+reset-resource x3 gen=3 value= -> 200 {"requestId":"x3","step":"reset-resource","value":{"seedVersion":"v1","status":"reset"}}
+reset-resource x3 gen=3 value= -> 200 {"step": "reset-resource", "value": {"status": "reset", "seedVersion": "v1"}, "requestId": "x3"}
+read-status x4 gen=1 value= -> 409 {"requestId":"x4","step":"read-status","error":{"code":"HOOK-STALE-GENERATION","detail":"generation older than the newest seen"}}
+retire-fixture-token z0 gen=4 value="participant-reader" -> 200 {"requestId":"z0","step":"retire-fixture-token","value":true}
+acquire-route z1 gen=4 value= -> 200 {"requestId":"z1","step":"acquire-route","value":{"cause":"CRED-STATUS-UNAVAILABLE","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}}
+read-status z2 gen=4 value= -> 502 {"requestId":"z2","step":"read-status","error":{"code":"HOOK-STEP-FAILED","detail":"the status list does not verify: statuslist: list unavailable: signature not verified with a key of the issuer"}}
+retire-fixture-token z3 gen=4 value="participant-reader" -> 200 {"requestId":"z3","step":"retire-fixture-token","value":true}
+acquire-route z4 gen=4 value= -> 200 {"requestId":"z4","step":"acquire-route","value":{"cause":"CRED-STATUS-UNAVAILABLE","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}}
+read-status z5 gen=4 value= -> 200 {"requestId":"z5","step":"read-status","value":0}
+retire-fixture-token v0 gen=5 value="participant-reader" -> 200 {"requestId":"v0","step":"retire-fixture-token","value":true}
+acquire-route v1 gen=5 value= -> 502 {"requestId":"v1","step":"acquire-route","error":{"code":"HOOK-STEP-FAILED","detail":"token store acquisition answered 503"}}
+acquire-route v2 gen=5 value= -> 200 {"requestId":"v2","step":"acquire-route","value":{"outcome":"activated"}}
+retire-fixture-token v3 gen=5 value="participant-reader" -> 200 {"requestId":"v3","step":"retire-fixture-token","value":true}
+acquire-route v4 gen=5 value= -> 502 {"requestId":"v4","step":"acquire-route","error":{"code":"HOOK-STEP-FAILED","detail":"token store acquisition answered 503"}}
+acquire-route v5 gen=5 value= -> 200 {"requestId":"v5","step":"acquire-route","value":{"outcome":"activated"}}
+retire-fixture-token v6 gen=5 value="participant-reader" -> 200 {"requestId":"v6","step":"retire-fixture-token","value":true}
+acquire-route v7 gen=5 value= -> 502 {"requestId":"v7","step":"acquire-route","error":{"code":"HOOK-STEP-FAILED","detail":"token store acquisition answered 503"}}
+acquire-route v8 gen=5 value= -> 200 {"requestId":"v8","step":"acquire-route","value":{"outcome":"activated"}}

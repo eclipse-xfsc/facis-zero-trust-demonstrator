@@ -9,7 +9,7 @@ async function server(t,role,options={}) {
   calls.push({url:req.url,requestId:req.headers['x-request-id'],correlationId:req.headers['x-correlation-id']});
   const send=(status,data)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(data));};
   if(req.url==='/interface')return send(200,{contract:options.badInterface?'unknown/v1':mod.replacementContracts[role],role,mode:'sample',method:'POST',path:'/execute'});
-  if(options.delay)await new Promise(r=>setTimeout(r,70));
+  if(options.stallExecution)return; // Only /execute stalls. The client must abort the request.
   if(res.destroyed)return;
   if(options.redirect){res.writeHead(302,{location:'/unexpected'});return res.end();}
   if(options.malformed){res.writeHead(200);return res.end('not json');}
@@ -69,8 +69,15 @@ test('participant refusal stops before resource and never invokes mock fallback'
  const f=await config(t,'sample-http','sample-http',{refuseParticipant:true});const journey=await f.mod.createReplacementJourney(f.config);const r=await journey.run(request);
  assert.equal(r.reasonCode,'REPLACEMENT_PARTICIPANT_REFUSED');assert.equal(f.r.calls.filter(c=>c.url==='/execute').length,0);
 });
-test('sample timeout fails closed',async t=>{
- const f=await config(t,'mock','sample-http',{}, {delay:true});const journey=await f.mod.createReplacementJourney({...f.config,timeoutMs:30});const result=await journey.run(request);assert.equal(result.reasonCode,'REPLACEMENT_TIMEOUT');assert.deepEqual(result.safeData,{});
+test('sample timeout fails closed',{timeout:10000},async t=>{
+ const f=await config(t,'mock','sample-http',{}, {stallExecution:true});
+ // Both calls use the same deadline. Allow interface discovery to finish
+ // even on busy test hosts, then verify the execution itself timed out.
+ const journey=await f.mod.createReplacementJourney({...f.config,timeoutMs:2000});
+ const result=await journey.run(request);
+ assert.deepEqual(f.r.calls.map(c=>c.url),['/interface','/execute']);
+ assert.equal(result.reasonCode,'REPLACEMENT_TIMEOUT');
+ assert.deepEqual(result.safeData,{});
 });
 test('unavailable selected sample service fails instead of silently choosing a mock',async t=>{
  const f=await config(t,'mock','sample-http');const journey=await f.mod.createReplacementJourney(f.config);

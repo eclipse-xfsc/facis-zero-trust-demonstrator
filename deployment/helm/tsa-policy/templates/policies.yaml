@@ -19,6 +19,17 @@ spec:
     matchLabels: {app.kubernetes.io/name: tsa-policy-engine}
   action: ALLOW
   rules:
+    {{- if .Values.gatekeeper.enabled }}
+    - from:
+        - source:
+            principals: [{{ printf "%s/ns/%s/sa/tsa-policy-gatekeeper" .Values.trustDomain .Release.Namespace | quote }}]
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: ["GET"]
+            paths: [{{ include "tsa.sourcePath" . | quote }}]
+    {{- end }}
+    {{- if .Values.callers }}
     - from:
         - source:
             principals:
@@ -30,6 +41,7 @@ spec:
             ports: ["8080"]
             methods: ["POST"]
             paths: [{{ include "tsa.evaluationPath" . | quote }}]
+    {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -42,6 +54,10 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
+        {{- if .Values.gatekeeper.enabled }}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: tsa-policy-gatekeeper}
+        {{- end }}
         {{- range .Values.callers }}
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: {{ .namespace }}}

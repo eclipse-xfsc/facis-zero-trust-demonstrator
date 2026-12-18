@@ -1,0 +1,18 @@
+{
+  "proof": "verify-atls-gateway",
+  "started": "2026-12-09T22:16:52Z",
+  "ended": "2026-12-09T22:41:06Z",
+  "commit": "b3a841f534f5141e9e6c03a164572a987e41b311",
+  "dirty": false,
+  "cmc_version": "v0.9.15",
+  "kubernetes": "v1.35.8",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "go": "go1.27.0",
+  "platform": "linux/arm64",
+  "images": {
+    "atls-gateway": "sha256:01b5d08987997f3e349b5809524c7afbf50ab7ac96783290bceb2206b843db6a",
+    "cmcd": "sha256:f7a9f73fc6b8c8e87ab2f5b7e59bbe08c5c4bc8715ff22f589e7e204e263ff59",
+    "estserver": "sha256:d82b1e1e55fcc84381923d44b084c21b712452651b8ce049ae5e5a2a4bef0c41"
+  },
+  "failures": 0
+}

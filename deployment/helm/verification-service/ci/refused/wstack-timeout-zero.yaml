@@ -1,0 +1,5 @@
+# Below the range the service takes: it would refuse to start.
+# expect: wstack.timeout must be a duration from 100ms to 8s
+wstack:
+  url: http://ocm-wallet-signer.ztd-mgmt.svc:8080
+  timeout: 0s

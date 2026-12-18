@@ -1,0 +1,47 @@
+PASS  a file audit device, declared in the server's configuration, records every request
+PASS  the transit engine is enabled at transit/ (HTTP 204)
+PASS  the signing key is created ecdsa-p256, not exportable, no plaintext backup (HTTP 200)
+PASS  a second key, which the signer must not reach (HTTP 200)
+PASS  a KV engine with a secret, which the signer must not read (HTTP 204)
+PASS  the secret is written (HTTP 200)
+PASS  the key reads back ecdsa-p256, not exportable, no plaintext backup, not deletable, version 1
+PASS  the policy release-signer is written (HTTP 204)
+PASS  the signing token holds the policy release-signer alone (no default policy), not renewable, an orphan, at most 1 h
+PASS  key-source.sh selects hashivault://release-signing and names the committed public key of the source
+PASS  the public key cosign reads through OpenBao is the transit key's version 1 public key
+PASS  check-key.sh: the key in OpenBao is the private half of the public key the release would commit
+PASS  check-key.sh refuses the key in OpenBao against another public key (the interim key's)
+PASS  check-key.sh refuses to go on without VAULT_TOKEN, before anything is built
+PASS  sign-verify.sh signs and attests (SBOM, mock attestation) through OpenBao; cmd/imageverify and cosign verify the image
+PASS  the admission provider's code refuses the unsigned image under the OpenBao key (ADM-UNSIGNED)
+PASS  the other key's image carries its signature (cosign verifies it under the other key)
+PASS  the admission provider's code refuses an image signed and attested by another key (ADM-UNSIGNED)
+PASS  the image signed in OpenBao does not verify under another key (the interim key: no matching signatures)
+PASS  the token signs with its key (HTTP 200)
+PASS  the token may not export the key (HTTP 403)
+PASS  the token may not take a backup of the key (HTTP 403)
+PASS  the token may not make the key exportable (HTTP 403)
+PASS  the token may not rotate the key (HTTP 403)
+PASS  the token may not delete the key (HTTP 403)
+PASS  the token may not create a key (HTTP 403)
+PASS  the token may not import a key (HTTP 403)
+PASS  the token may not sign with another key (HTTP 403)
+PASS  the token may not read a secret (HTTP 403)
+PASS  the token may not change its own policy (HTTP 403)
+PASS  the token may not create a token (HTTP 403)
+PASS  the token may not look itself up (no default policy) (HTTP 403)
+PASS  the token may not read the audit configuration (HTTP 403)
+PASS  a policy with the sign path alone, no glob, is written (HTTP 204)
+PASS  without <mount>/sign/<key>/* a token cannot sign where cosign signs (sign/release-signing/sha2-256) (HTTP 403)
+PASS  the root token cannot export the key: it is not exportable (HTTP 400: private key material is not exportable)
+PASS  the root token cannot take a backup: plaintext backup is not allowed (HTTP 500: 1 error occurred: * exporting is disallowed on the policy)
+PASS  the root token cannot delete the key: deletion is not allowed (HTTP 400: error deleting policy release-signing: deletion is not allowed for this key)
+PASS  after the run the key is unchanged: not exportable, no plaintext backup, not deletable, version 1
+PASS  the audit log holds 4 signatures with the key, each by a token of the policy release-signer alone, the token itself only as an HMAC
+PASS  every attempt to export or back up the key is in the audit log, each refused, none answered with key material
+PASS  no private key in the record or the signed artefacts: the signing step only held the address, a token and hashivault://release-signing
+PASS  no private key in the signing log or OpenBao's audit log
+PASS  neither the root token, the unseal key nor the signing token is in the record
+PASS  did:web:tspa.facis.cloud:ztd:release-keys carries the transit key's public half, and nothing private
+
+verdict: PASS (45 checks)

@@ -1,0 +1,40 @@
+context kind-ztd-revocation-route: kube-system UID 4bc55e98-f3bc-4375-a507-6d1f7d31065f
+== preflight (switch)
+ready      release ztd-postgres is deployed
+ready      release ztd-connector is deployed
+ready      release ztd-token-store is deployed
+ready      release ztd-resource is deployed
+ready      release ztd-participant is deployed
+ready      release ztd-guard is deployed
+ready      secret/ztd-connector-credentials exists, created by this script
+ready      configmap/ztd-connector-verification exists, created by this script
+ready      secret/ztd-token-path-fixture exists, created by this script
+ready      configmap/ztd-token-store-acquisition exists, created by this script
+ready      secret/ztd-token-store-credentials exists, created by this script
+ready      configmap/ztd-token-path-clients exists, created by this script
+ready      no pre-switch copies yet: they are made from the current ConfigMaps and releases
+ready      release ztd-status-list is deployed in ztd-mgmt
+ready      release ztd-verification-service is deployed in ztd-mgmt
+ready      release ztd-seed-credential is deployed in ztd-mgmt
+ready      release ztd-scenario-hooks is deployed in ztd-data
+ready      Secret seeded-credential holds credential.sdjwt and holder-key.pem (the seed Job's; values not read)
+ready      ConfigMap scenario-hooks-trust names one public P-256 outcome key of https://verification.zone-a.trust.facis.cloud, kid verification-service-outcome-v1 (only that issuer is taken)
+ready      the lane authorizationpolicy ztd-mgmt/allow-token-store-to-verification-service exists
+ready      the lane networkpolicy ztd-mgmt/allow-token-store-to-verification-service-ingress exists
+ready      the lane networkpolicy ztd-data/allow-token-store-to-verification-service-egress exists
+ready      chart deployment/helm/token-store renders ztd-token-store with the overlay
+ready      chart deployment/helm/application-service renders ztd-resource with the overlay
+ready      chart deployment/helm/application-service renders ztd-participant with the overlay
+planned    the store trusts https://verification.zone-a.trust.facis.cloud (kid verification-service-outcome-v1) and gains the route participant-reader; the connector trusts it and maps {"role":"participant","entitlement":"read","scopes":["report:summary"]}
+== 1 the pre-switch state
+== 2 the route's client
+registered client store-route-participant-reader: YoKm9nLi41OCX4EfWWKXXv0tK013VZxQCeKxKSxnFFJ5NIPu18PcKqAznoa5LrJf (scope report:summary, audience https://resource.facis.invalid)
+== 3 the store's acquisition and the connector's trust
+== 4 the three releases with the overlay
+upgrading release ztd-token-store ... (log: <scratch>/revroute-kind/run2/route/revocation-route-ztd-token-store-20261213T000254Z.log)
+upgraded   release ztd-token-store
+upgrading release ztd-resource ... (log: <scratch>/revroute-kind/run2/route/revocation-route-ztd-resource-20261213T000254Z.log)
+upgraded   release ztd-resource
+upgrading release ztd-participant ... (log: <scratch>/revroute-kind/run2/route/revocation-route-ztd-participant-20261213T000254Z.log)
+upgraded   release ztd-participant
+switched: route participant-reader presents through http://verification-service.ztd-mgmt.svc.cluster.local:8080; next: prove (the fixture routes), then the runner's revoke and reset

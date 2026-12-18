@@ -1,0 +1,26 @@
+# Zone B's zone gateway ztd-connector-gateway (deployment/helm/connector-gateway, egress role) in its channel
+# mode, in zone B's ztd-m3-b beside the attested egress (deployment/helm/ztd/zones/zone-b.yaml,
+# atlsGateway), for B -> A; installed after that egress, never before (docs/environments/osc.md, "B -> A on
+# the zones"). It presents the client certificate of egress.peer.clientTlsSecret (subject alternative name
+# did:web:connector-b.trust.facis.cloud), which zone A's entry looks up in the TRAIN allow list. Given at
+# install, never committed: peer.caCert, the CA of zone A's entry certificate (--set-file
+# egress.peer.caCert=<file>), and the Secret ztd-connector-gateway-client-tls (kubernetes.io/tls), minted
+# outside the repository and applied beside the release.
+#
+#   helm -n ztd-m3-b upgrade --install ztd-connector-gateway deployment/helm/connector-gateway \
+#     -f deployment/helm/connector-gateway/zones/zone-b.ztd-connector-gateway.yaml --set-file egress.peer.caCert=<file>
+name: ztd-connector-gateway
+# zone.trustDomain of deployment/helm/ztd/zones/zone-b.yaml.
+trustDomain: zone-b.trust.facis.cloud
+# ztd-m3-b admits signed images of the project's registry only: the Envoy runtime ztd-edge and the guard
+# run there.
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime, digest: "sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51"}
+egress:
+  enabled: true
+  callers:
+    - {serviceAccount: ztd-backend, podSelector: {app.kubernetes.io/name: ztd-backend}}
+  channel: {enabled: true}
+  peer:
+    name: zone-a
+    serverName: ztd-edge.ztd-data.svc.cluster.local
+    clientTlsSecret: ztd-connector-gateway-client-tls

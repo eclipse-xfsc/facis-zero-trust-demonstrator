@@ -248,7 +248,7 @@ ccurl() {
   kubectl -n "$ns" exec client -- curl -sS -m 15 -i "$@" > "$out_file" 2>/dev/null || true
   sed -n '1s/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p' "$out_file" | tr -d '\r'
 }
-body_of() { sed -e '1,/^\r\?$/d' "$1"; }
+body_of() { sed -e '1,/^\r\{0,1\}$/d' "$1"; }
 header_of() { grep -i "^$2:" "$1" | head -1 | sed 's/^[^:]*: *//' | tr -d '\r'; }
 # dpop_call PEM METHOD URL ATH OUT ARGS...: the call with a fresh proof, once more with the server's
 # nonce when it asks for one (the connector challenges every client with a nonce). Prints the code.

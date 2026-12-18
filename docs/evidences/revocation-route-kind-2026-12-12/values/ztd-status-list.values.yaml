@@ -1,0 +1,18 @@
+image:
+  repository: kind-registry-revocation-route:5000/status-list
+  digest: sha256:0213f34d37c79cbbaafeed3ca7740f18af2325725ab70826f69adc7c679172e3
+openbao:
+  existingSecret: status-list-openbao
+  signingKey: demonstrator-issuer
+  keyVersion: 1
+writers:
+- spiffe://kind.facis-ztd.local/ns/ztd-data/sa/scenario-hooks
+readers:
+- spiffe://kind.facis-ztd.local/ns/ztd-mgmt/sa/verification-service
+- spiffe://kind.facis-ztd.local/ns/ztd-data/sa/scenario-hooks
+issuer: https://issuer.zone-a.trust.facis.cloud
+lists:
+- name: participant
+  size: 1024
+mesh:
+  trustDomain: kind.facis-ztd.local

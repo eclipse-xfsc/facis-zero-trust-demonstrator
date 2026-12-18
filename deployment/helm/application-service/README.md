@@ -15,7 +15,9 @@ route. It creates no cluster-scoped objects.
 | `resources` | Defaults fit the OSC shared namespace's LimitRange |
 | `networkPolicy.ingressFrom` | Peers allowed to reach `port`; empty denies all inbound traffic |
 | `networkPolicy.egress` | Egress rules besides DNS; empty denies all other egress |
-| `trustDomain`, `callers` | Mesh callers admitted on `port` by the AuthorizationPolicy `<name>-callers`, each `{namespace, name}` of a service account; empty renders none |
+| `egressHttps.hosts` | HTTPS (443) to these external DNS names only, for a docked real-world API; empty renders nothing. A CiliumNetworkPolicy opens the names (`toFQDNs`, with DNS through Cilium's proxy on `egressHttps.dns.ports`, the cluster DNS pod port where it differs from 53), and an Istio ServiceEntry with a `REGISTRY_ONLY` Sidecar holds the TLS server name to the same list. Wildcards and an endpoint without a podSelector are refused |
+| `trustDomain`, `callers` | Mesh callers admitted on `port` by the AuthorizationPolicy `<name>-callers`, each `{namespace, name}` of a service account, on every path except `/reset`; empty renders none |
+| `resetCallers` | The only callers of `POST /reset`, by the AuthorizationPolicy `<name>-reset` (method and path; its second rule admits them to `GET /state` too, to observe the bootstrap after a reset), each `{namespace, name}` of a service account, which is also its pods' `app.kubernetes.io/name` for the NetworkPolicy peer: the scenario-hook runner ([Scenario hooks](../../../docs/scenario-hooks.md)). `<name>-callers` and `<name>-entry` exclude `/reset`, so with `resetCallers` empty no mesh caller reaches it. Wildcards are refused, in the names and in `trustDomain` |
 | `connectorRoute` | The Connector route hop the service is the upstream of; off while `hop` is empty ([Connector route hop](#connector-route-hop)) |
 | `ingress.enabled`, `ingress.host`, `ingress.className` | Route through the ingress controller |
 | `ingress.tlsSecret` | `kubernetes.io/tls` Secret for the host; empty serves the controller's default certificate |

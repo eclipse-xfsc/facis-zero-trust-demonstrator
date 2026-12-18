@@ -1,0 +1,1 @@
+PASS  role-rows: zone A's rows atls-gateway-to-cmcd and atls-gateway-to-tcr, shared by both attested roles, refuse their impostors under another account (mesh) and their unlabelled callers under atls-gateway (network); they do not separate the roles

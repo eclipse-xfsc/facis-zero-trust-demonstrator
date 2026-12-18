@@ -17,16 +17,18 @@ import (
 
 const (
 	cloudMode = "cloud-api"
-	// The provider's documented base URL and its read-only list operation (GET /datacenters).
-	defaultCloudAPIURL = "https://api.ionos.com/cloudapi/v6"
-	cloudListPath      = "/datacenters?depth=0&limit=100"
+	// The provider's documented base URL and its read-only list operation: GitHub's REST API listing the
+	// open pull requests of the public upstream repository (GET /repos/{owner}/{repo}/pulls).
+	defaultCloudAPIURL = "https://api.github.com"
+	cloudListPath      = "/repos/eclipse-xfsc/facis-zero-trust-demonstrator/pulls?state=open&per_page=100"
+	cloudAPIVersion    = "2022-11-28"
 
 	// ReasonInterfaceRejected is the configuration-time refusal of an API that does not answer as the
 	// documented interface; the log record carries the request-time reason as its cause.
 	ReasonInterfaceRejected = "CLOUD_INTERFACE_REJECTED"
 )
 
-// CloudAdapter answers the Resource's read contract from a bounded, read-only cloud inventory page.
+// CloudAdapter answers the Resource's read contract from a bounded, read-only page of a real API.
 // Its one upstream call is fixed; only the API's base URL is configuration.
 type CloudAdapter struct {
 	tokenFile string
@@ -96,10 +98,10 @@ func readCloudToken(path string) (string, error) {
 }
 
 func cloudFailure(outcome Outcome, reason string) ResourceResult {
-	return ResourceResult{Outcome: outcome, ReasonCode: reason, Explanation: "Cloud inventory request did not succeed.", SafeData: emptySafeData()}
+	return ResourceResult{Outcome: outcome, ReasonCode: reason, Explanation: "Real API request did not succeed.", SafeData: emptySafeData()}
 }
 
-// list reads the first inventory page and counts its data centers. A failure is a fixed outcome and
+// list reads the first page of open pull requests and counts them. A failure is a fixed outcome and
 // reason; nothing the provider sent leaves this function.
 func (a *CloudAdapter) list(ctx context.Context) (int, Outcome, string) {
 	token, err := readCloudToken(a.tokenFile)
@@ -111,7 +113,9 @@ func (a *CloudAdapter) list(ctx context.Context) (int, Outcome, string) {
 		return 0, OutcomeUnavailable, "CLOUD_REQUEST_FAILED"
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", cloudAPIVersion)
+	req.Header.Set("User-Agent", "facis-ztd-protected-resource")
 	resp, err := a.client.Do(req)
 	if err != nil {
 		return 0, OutcomeUnavailable, "CLOUD_REQUEST_FAILED"
@@ -124,21 +128,42 @@ func (a *CloudAdapter) list(ctx context.Context) (int, Outcome, string) {
 		return 0, OutcomeUnavailable, "CLOUD_UPSTREAM_UNAVAILABLE"
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1048577))
-	var collection struct {
-		Type  string `json:"type"`
-		Items []struct {
-			Type string `json:"type"`
-		} `json:"items"`
+	// The documented answer is a JSON array of at most 100 pull requests. Each is open, has a positive
+	// number, an html_url naming that pull request, and head and base commits by 40-hex SHA; anything
+	// else is another interface. This checks the interface, not the provider: TLS and the base URL do.
+	var pulls []struct {
+		Number  int64  `json:"number"`
+		State   string `json:"state"`
+		HTMLURL string `json:"html_url"`
+		Head    struct {
+			SHA string `json:"sha"`
+		} `json:"head"`
+		Base struct {
+			SHA string `json:"sha"`
+		} `json:"base"`
 	}
-	if err != nil || len(body) > 1048576 || json.Unmarshal(body, &collection) != nil || collection.Type != "collection" || collection.Items == nil {
+	if err != nil || len(body) > 1048576 || json.Unmarshal(body, &pulls) != nil || pulls == nil || len(pulls) > 100 {
 		return 0, OutcomeUnavailable, "CLOUD_RESPONSE_INVALID"
 	}
-	for _, item := range collection.Items {
-		if item.Type != "datacenter" {
+	for _, pull := range pulls {
+		if pull.Number <= 0 || pull.State != "open" || !strings.HasPrefix(pull.HTMLURL, "https://") ||
+			!strings.HasSuffix(pull.HTMLURL, fmt.Sprintf("/pull/%d", pull.Number)) || !isCommitSHA(pull.Head.SHA) || !isCommitSHA(pull.Base.SHA) {
 			return 0, OutcomeUnavailable, "CLOUD_RESPONSE_INVALID"
 		}
 	}
-	return len(collection.Items), OutcomeSuccess, ""
+	return len(pulls), OutcomeSuccess, ""
+}
+
+func isCommitSHA(s string) bool {
+	if len(s) != 40 {
+		return false
+	}
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 func (a *CloudAdapter) Request(ctx context.Context, input ResourceRequest) (ResourceResult, error) {
@@ -155,10 +180,10 @@ func (a *CloudAdapter) Request(ctx context.Context, input ResourceRequest) (Reso
 	// The documented success shape, so the caller's contract check is unchanged. Only the count is the
 	// provider's: no provider-controlled string, identifier or metadata leaves this boundary.
 	return ResourceResult{Outcome: OutcomeSuccess, ReasonCode: a.success,
-		Explanation: "Read-only cloud inventory page returned (maximum 100 data centers).",
+		Explanation: "Read-only page of open pull requests returned (maximum 100).",
 		SafeData: map[string]any{"resource": "sample-report", "action": "read", "report": map[string]any{
-			"id": "CLOUD-DATACENTERS", "title": "Cloud data centers",
-			"content": fmt.Sprintf("%d data centers on the first inventory page of at most 100.", count),
+			"id": "CLOUD-PULL-REQUESTS", "title": "Open pull requests",
+			"content": fmt.Sprintf("%d open pull requests on the first page of at most 100.", count),
 		}}}, nil
 }
 

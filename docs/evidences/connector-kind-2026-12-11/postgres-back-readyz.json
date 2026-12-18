@@ -1,0 +1,1 @@
+{"ready":true,"checks":{"audience_isolation":"ok","conflicting_client_count":0,"postgres":"ok","openbao":"ok","signing_key":"ok","registrar":"ok"}}

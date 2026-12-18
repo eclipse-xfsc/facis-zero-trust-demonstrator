@@ -94,6 +94,38 @@ spec:
           protocol: TCP
         {{- end }}
 ---
+# The zone gateway -> the guard's metrics port (9090) in the data plane: its dependency report, the
+# policy engine's alert (ZT-52). The guard chart renders the matching ingress and mesh rule for the
+# gateway's identity alone (metrics.scraper). The zone's guard lives in the data plane namespace
+# (guard.namespace in the zone files): a zone that puts it elsewhere needs its own opening; one
+# without a guard keeps this unused opening to pods that do not exist.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-observability-scrape-guard-egress
+  namespace: {{ $mgmt }}
+  labels:
+    {{- include "ztd.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/declared-opening: observabilityScrape
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml $gw | nindent 6 }}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.planes.data.namespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ztd-guard
+      ports:
+        - port: 9090
+          protocol: TCP
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

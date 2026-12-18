@@ -1,0 +1,20 @@
+Zone file: /tmp/tmp.NdlZtWCooS/zone-a.yaml   role: participant   context: kind-ztd-atls-a
+Mesh path: sidecar (Istio 1.31.5, SPIRE; ADR-0009)
+  1/14  ztd               into ztd-system        chart deployment/helm/ztd values the zone file
+  2/14  spire-crds        into spire-system      chart spire-crds 0.6.1 values deployment/helm/values/spire-crds.yaml
+  3/14  spire             into spire-system      chart spire 0.30.4 values deployment/helm/values/spire.yaml + zone facts global.spire.trustDomain=zone.trustDomain global.spire.clusterName=zone.name global.spire.persistence.storageClass=zone.storageClass global.spire.caSubject.commonName=zone.trustDomain
+  4/14  istio-base        into istio-system      chart base 1.31.5  values deployment/helm/values/istio-base.yaml
+  5/14  istiod            into istio-system      chart istiod 1.31.5 values deployment/helm/values/istiod.yaml + zone facts meshConfig.trustDomain=zone.trustDomain
+  6/14  istio-cni         into istio-system      chart cni 1.31.5   values deployment/helm/values/istio-cni.yaml
+  7/14  zone-policy       into istio-system      chart deployment/helm/zone-policy values chart defaults + zone facts trustDomain=zone.trustDomain planes.management.namespace=planes.management.namespace planes.data.namespace=planes.data.namespace pairs=allowMatrix+intraPlanePairs proxySocketPolicy.namespaceProxyImages=mesh.namespaceProxyImages (wait-for-jobs)
+  8/14  ztd-openbao       into ztd-mgmt          chart deployment/helm/ztd-openbao values chart defaults + zone facts managementNamespace=planes.management.namespace openbao.global.namespace=planes.management.namespace openbao.server.dataStorage.storageClass=zone.storageClass cilium.enabled=cni.cilium.enabled cilium.kubeApi.ports=networkPolicy.kubeApi.ports trustDomain=zone.trustDomain mesh.mode=mesh.mode bootstrap.serviceTokens=openbaoServiceTokens kubernetesAuth=openbaoKubernetesAuth openbao.server.authDelegator.enabled=openbaoKubernetesAuth.enabled (wait-for-jobs)
+  9/14  otel-node         into ztd-otel-node     chart opentelemetry-collector 0.176.1 values deployment/helm/values/otel-node.yaml
+  10/14  otel-gateway      into ztd-mgmt          chart opentelemetry-collector 0.176.1 values deployment/helm/values/otel-gateway.yaml
+  11/14  ztd-guard         into ztd-data          chart deployment/helm/guard values guard + zone facts trustDomain=zone.trustDomain
+  12/14  ztd-estserver     into ztd-mgmt          chart deployment/helm/estserver values estserver
+  13/14  ztd-cmcd          into ztd-mgmt          chart deployment/helm/cmcd values cmcd
+  14/14  ztd-atls-gateway  into ztd-data          chart deployment/helm/atls-gateway values atls-gateway + zone facts trustDomain=zone.trustDomain
+  before ztd-estserver attestation-material: not run (ATTESTATION_MATERIAL is empty); the material already in the zone is used, not verified again
+step 8/14: ztd-openbao into ztd-mgmt ...
+step 8/14: ztd-openbao deployed, revision 1
+installed: ztd-openbao

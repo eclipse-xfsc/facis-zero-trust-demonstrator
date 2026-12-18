@@ -43,5 +43,8 @@ case "$ref" in
   *) echo "publish-tsa-bundle: upload printed no digest reference" >&2; exit 1 ;;
 esac
 [ -z "${OUT:-}" ] || cp "$work/bundle.zip" "$OUT"
-"$cosign" sign --yes --key "$COSIGN_KEY" --tlog-upload=false --new-bundle-format=false ${http[@]+"${http[@]}"} "$ref" >/dev/null 2>&1
+"$cosign" sign --yes --key "$COSIGN_KEY" --tlog-upload=false --new-bundle-format=false ${http[@]+"${http[@]}"} "$ref" >/dev/null || {
+  echo "publish-tsa-bundle: $ref is in the registry WITHOUT its signature and revision $revision is taken; publish under a new revision" >&2
+  exit 1
+}
 echo "$ref"

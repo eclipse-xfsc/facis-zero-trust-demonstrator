@@ -8,7 +8,7 @@ Feature: Policy decision
     When both request the same protected resource
     Then the authorized request is permitted according to credential/policy evaluation AND the request without matching attributes/authorization is denied and evidenced.
 
-  @ZT-41 @BDD-ZT-041 @pending
+  @ZT-41 @BDD-ZT-041 @cluster
   Scenario: Protected Resource Mockup
     Given the protected-resource mock configured with role-differentiated responses
     When it is called with access tokens carrying different roles

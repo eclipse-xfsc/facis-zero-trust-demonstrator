@@ -1,0 +1,7 @@
+{
+  "peer_zone": "zone-b",
+  "audience": "https://resource-b.verify.invalid",
+  "method": "GET",
+  "target_uri": "https://resource-b.verify.invalid/api/readings",
+  "correlation_id": "catalogue-stale-claim-f4ad0f3d"
+}

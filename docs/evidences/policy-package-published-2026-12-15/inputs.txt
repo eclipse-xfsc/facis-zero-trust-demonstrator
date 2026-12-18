@@ -1,0 +1,9 @@
+commit:       fdb424203b027a2a883b2225326a1554cefb7b7d (main of the project lead's fork; parents 3b3f03df and upstream main ce1af3c8)
+package:      <registry>/zt/policy/admission@sha256:a140097fcb80a1a1169d69f4d7a82972cc7f29aecd4e3e74d2b835db622b1dd3
+layer:        sha256:5eb3e0fafc6c1bebc319917fa980a058d0a2c3b9db4d1b19b6ff5646d603bcab (3524 bytes)
+tags read:    main and 0.0.0-fdb424203b02, both at that digest, 2026-12-15T16:01:18Z
+verified:     2026-12-15T16:03:42Z
+host:         ubuntu:24.04 for linux/amd64, emulated on an arm64 workstation (Docker 29.10.1)
+cosign:       v2.6.2, sha256 d437b8f0d30f5dec169337607fcfa0238de1348503e175f1bb5b94330b1ee409 (pins.env of the commit)
+public key:   docs/contracts/keys/interim-cosign.pub, of the commit
+credentials:  none, for the registry reads and for the verification

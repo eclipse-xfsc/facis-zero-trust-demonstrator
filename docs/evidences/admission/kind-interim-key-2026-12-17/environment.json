@@ -1,0 +1,18 @@
+{
+  "commit": "3d71b7f240a449a42065d4e4ef0e5e0196818f71",
+  "cleanTree": true,
+  "startedAt": "2026-12-17T16:43:27Z",
+  "workstation": "Darwin arm64",
+  "kubernetes": "v1.35.8",
+  "nodeArchitecture": "arm64",
+  "nodes": 1,
+  "registryCredentials": false,
+  "finishedAt": "2026-12-17T16:55:26Z",
+  "images": {
+    "release": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "control": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "unsigned": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+  },
+  "checks": 211,
+  "failures": 0
+}

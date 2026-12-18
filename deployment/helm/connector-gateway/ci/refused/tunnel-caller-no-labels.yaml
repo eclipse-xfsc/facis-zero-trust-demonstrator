@@ -1,0 +1,11 @@
+# The tunnel's caller is selected by labels: without one the rule would select every pod of the namespace.
+# expect: egress.tunnel.caller needs serviceAccount and podSelector
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    caller: {podSelector: {app.kubernetes.io/name: null}}

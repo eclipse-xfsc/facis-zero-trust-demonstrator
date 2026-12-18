@@ -1,0 +1,2 @@
+registration.accepted | vJR2kLM5uLhULD8ijxq5AfyAGlBoIzxPMBFZlnYfohuPiJtOTOF8x3KSZpG68Ozw | - | verify-ok-c1a94cb8 | {"scopes": ["resource.read"], "audience": ["https://resource.verify.invalid"], "registrar": "ztd-registrar", "dpop_bound": true, "client_name": "verify-participant", "grant_types": ["client_credentials"]}
+registration.refused | ztd-registrar | TOK-REGISTRATION-REJECTED | verify-refused-f762f5eb | {"rule": "dcr.dpop_bound", "reason": "registration_rejected", "status": 400, "client_name": "verify-refused"}

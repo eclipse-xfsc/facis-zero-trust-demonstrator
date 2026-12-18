@@ -1,0 +1,5 @@
+# A caller is one service account by its exact name: `*` in a mesh principal is every identity.
+# expect: egress.callers: serviceAccount must be one service account's exact name
+egress:
+  callers:
+    - {serviceAccount: "*", podSelector: {app.kubernetes.io/name: backend}}

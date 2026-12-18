@@ -6,7 +6,7 @@
 # controller-manager and the mesh both run with this one.
 trustDomain: ""
 
-# Where the SPIRE release (`spire`, chart spire 0.30.2) put its pieces. These follow from the
+# Where the SPIRE release (`spire`, chart spire 0.30.4) put its pieces. These follow from the
 # release name and namespace the installer uses; change them only together with the installer.
 # `enabled: false` is the zone without SPIRE (the demonstrator cluster in ambient mode, ADR-0018):
 # the chart then renders the mesh-wide STRICT PeerAuthentication, the no-sidecar admission policy
@@ -127,7 +127,9 @@ checks:
 # Filled by scripts/install-zone: the umbrella's allowMatrix rows followed by its intraPlanePairs,
 # both written once in the zone values (deployment/helm/ztd/values.yaml); the installer refuses a
 # zone whose rendered rules are not exactly one per row and pair (pairs_coupling). A release that
-# needs pairs between its own pods declares them in its own chart (ztd-openbao), not here.
+# needs pairs between its own pods declares them in its own chart (ztd-openbao), not here; so does
+# a release whose service accounts carry its release name, for the pairs from its pods to another
+# release's pods in the same plane (ocm-wallet: to the OpenBao server, NATS and Cassandra).
 #   - name: pdp-adapter-to-tsa                          # the rule is allow-<name>
 #     from: { plane: data, serviceAccount: ztd-policy-evaluator }  # or namespace: <ns>; or wholePlane: true
 #     to:

@@ -1,0 +1,23 @@
+zone: b
+trustDomain: cluster.local
+resourcePort: 8080
+images:
+  guard: {repository: kind-registry-guard-catalogue:5000/guard, digest: "sha256:64d1ecd1f0260c8b59ed5940119c699825de6c1cffbfae971ad5cd6a69fd1640"}
+  policy: {repository: kind-registry-guard-catalogue:5000/policy-evaluator, digest: "sha256:056be7b1bd81dc78c5d6f04cdf63db6b249b0ca8bbb8b299e85ff6bd2bf1cd01"}
+  envoy: {repository: docker.io/envoyproxy/envoy, digest: "sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"}
+config:
+  issuer: https://connector.verify.invalid
+  jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+  inbound_audience: https://guard.facis.invalid
+  upstream_audience: https://resource.facis.invalid
+  published_base_url: http://ztd-guard:8080
+  peer_zone: zone-b
+policyRevision: kind-catalogue-1
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+tsa: {evaluationURL: "http://tsa-policy-engine.ztd-tsa:8080/policy/policies/facis/guard/1.0/evaluation"}
+grpc: {methods: ["/grpc.health.v1.Health/Check"], resourcePort: 9090}
+networkPolicy:
+  istiod: {enabled: true}
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-tsa}}, podSelector: {matchLabels: {app.kubernetes.io/name: tsa-policy-engine}}}]
+      ports: [{protocol: TCP, port: 8080}]

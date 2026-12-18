@@ -1,0 +1,15 @@
+2026-12-10T13:18:01Z prepare: start
+2026-12-10T13:19:53Z prepare: exit 0
+2026-12-10T13:19:55Z journey: start
+2026-12-10T13:19:57Z 0 capabilities: exit 0
+2026-12-10T13:19:57Z 0 unknown token: exit 2
+2026-12-10T13:20:03Z 1 preflight: exit 0
+2026-12-10T13:20:11Z 2 probe: exit 0
+2026-12-10T13:20:30Z 3 tamper: exit 0
+2026-12-10T13:20:34Z 4 probe: exit 0
+2026-12-10T13:20:34Z 5 call: exit 56
+2026-12-10T13:20:54Z 6 restore: exit 0
+2026-12-10T13:20:57Z 7 probe: exit 0
+2026-12-10T13:20:58Z 8 call: exit 0
+2026-12-10T13:20:58Z journey: end
+2026-12-10T13:20:58Z 9 audit: exit 0

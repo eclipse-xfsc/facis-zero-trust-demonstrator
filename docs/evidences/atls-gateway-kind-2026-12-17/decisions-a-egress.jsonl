@@ -1,0 +1,11 @@
+{"role":"egress","decision":"started","reason":"evidence_verified"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"e5424755084b72d9422a44b3af0e4c11fe9564ce0334f0b591aef7c155303c18","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"egress","decision":"refused","reason":"atls: local attester unavailable"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"203bb994d5f34f472cbe860dc828af7b249df9f5e6567c50ce17268f6bcddb8e","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"egress","decision":"refused","reason":"atls: local attester unavailable"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"c4340d81c3b5c1d9c7ff9ca9dded8b8bf9bbb659ce8747016beb4523d53f38ec","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"8c0314f0775e307d44ca814d878f0116e306c597530333173b2fae394e211c92","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}

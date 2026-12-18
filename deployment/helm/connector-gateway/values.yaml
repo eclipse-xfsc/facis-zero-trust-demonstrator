@@ -65,6 +65,24 @@ egress:
     # endpoint and connection pool: one endpoint, two workers; not measured here), must stay
     # at or below 128 (one gateway at the default: 102; kind's proof runs two at 60).
     maxConnections: 100
+  # The trust-list tunnel (docs/connector.md, "The proxy"), channel mode only: a port of its own, opaque to
+  # the sidecars (tcp-tunnel), on which the gateway proxies an HTTP CONNECT for one authority, TRAIN's
+  # public entry's name and port, to the attested egress unchanged (no authority rewrite, the tunnel not
+  # ended here): the reader's own TLS runs inside it, and the peer zone's entry ends the tunnel at that
+  # public entry (ingress.tunnel there). Any other authority, or a request that is not a CONNECT, finds no
+  # route. Its one caller is the zone's entry: its pods' labels (network) and service account (mesh). The
+  # mesh refuses every other identity; at the network layer a CiliumNetworkPolicy (<name>-tunnel-others)
+  # denies the port to every other pod of the namespace, since a plane namespace's allow-intra-plane admits
+  # them all. The account is one exact name and the labels name the workload (app.kubernetes.io/name): the
+  # chart refuses a wildcard, an empty selector or value, and a selector without that label.
+  tunnel:
+    enabled: false
+    port: 8081
+    authority: ""          # host:port, exactly one, e.g. tspa.facis.cloud:443
+    caller: {serviceAccount: ztd-edge, podSelector: {app.kubernetes.io/name: ztd-edge}}
+    # How long one tunnel may last, in m and s (at most four digits each); below the channel's 15 minutes
+    # minus 30 s, as maxConnectionDuration: the chart refuses 14m30s or more. A read takes seconds.
+    maxStreamDuration: 5m
 
 # Ingress role: the zone's entry. TLS terminated with `tlsSecret`, every request routed to one
 # upstream Service of the namespace (whose own policies must admit this gateway).
@@ -85,6 +103,21 @@ ingress:
     enabled: false
     serviceAccount: atls-gateway
   upstream: {name: "", port: 8080}
+  # The end of the trust-list tunnel (the peer zone gateway's egress.tunnel): a CONNECT for `authority`,
+  # from a peer the allow list admitted, ended here at one fixed destination, the Service tspa-public of the
+  # namespace ztd-train on `port` (TRAIN's public read-only entry), whatever the client asked for. Rendered
+  # only with peerAllowList and behindChannel. The end is fixed: `service` and `namespace` state it, and the
+  # chart refuses any other value, as it refuses the TSPA's API port 16003. The entry's lane to that
+  # Service is peerAllowList.egress; with the tunnel every destination of it has the shape of a lane to the
+  # public entry's pods (the namespace ztd-train by its name, a podSelector of matchLabels, single TCP ports,
+  # never 16003). The chart holds that shape, not which pods the labels select: that is the operator's read
+  # on the zone (docs/environments/osc.md, prerequisite 5 of the trust-list read).
+  tunnel:
+    enabled: false
+    authority: ""          # host:port, exactly one, as the peer's reader asks for it
+    service: ""            # tspa-public, nothing else
+    namespace: ""          # ztd-train, nothing else
+    port: 443              # its Service port
   # The TRAIN allow list (ZT-18), off by default. Enabled, the entry demands a client certificate
   # issued by clientCaCert and asks `connector admit-peers` (a container of this pod, the connector
   # image) before forwarding each request: the peer is admitted only when a URI or DNS subject
@@ -96,12 +129,18 @@ ingress:
     enabled: false
     image: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/connector, digest: ""}
     zone: ""           # a | b: the source of the decision events (connector-<zone>)
-    tspaUrl: ""        # the TSPA's REST base, http(s)://host[:port]/tspa-service/tspa/v1
+    tspaUrl: ""        # the TSPA's REST base, https://host[:port]/tspa-service/tspa/v1 (the reader fetches https only)
     framework: ""      # the trust framework whose list names the counter-connectors
     issuerDid: ""      # did:web of the trust list's issuer; its DID document is fetched over HTTPS
     caCert: ""         # PEM CA for those HTTPS fetches; empty: the image's public roots
     clientCaCert: ""   # PEM of the CA that issued the counter-connectors' client certificates
     refresh: 5m        # how long a verified list is kept, never past its VC's expiry
-    # NetworkPolicy egress rules of the lane to the TSPA and the DID document's host (selectors, no
-    # addresses: ZT-25).
+    # The proxy every fetch of the list goes through as a CONNECT tunnel (--trust-proxy), never directly:
+    # http://<zone gateway>:<its egress.tunnel.port>, so the read goes through the attested channel. Empty:
+    # no proxy (the entry reads the public entry inside its own cluster).
+    proxy: ""
+    # NetworkPolicy egress rules of the lane to the trust list: selectors only (ZT-25), to the public
+    # entry's pods inside the cluster, or with `proxy` to the zone gateway's pods on its tunnel port. The
+    # render refuses a rule without destinations or ports, and any address (ipBlock): the entry has no lane
+    # out of the cluster.
     egress: []

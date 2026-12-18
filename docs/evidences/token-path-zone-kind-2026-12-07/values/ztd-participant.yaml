@@ -1,0 +1,37 @@
+# ztd-participant (deployment/helm/application-service): the Participant in token mode, configured
+# with the connector's and the guard's addresses and nothing else. Before the install: the Secret
+# ztd-participant-client (credentials.json: the client registered for the guard's audience;
+# outcome-key.pem: the outcome signer's key).
+name: ztd-participant
+image: {repository: kind-registry-token-path:5000/participant, digest: "sha256:836e1003dcfb45e6daa84f2ae3ce4a0079fd1c415c0a818fdc2688eb1bcdb8dc"}
+port: 8085
+serviceAccount: {create: true, name: ztd-participant}
+identity: {spireManagedIdentity: true}
+eventSource: participant-a
+ingress: {enabled: false}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+trustDomain: kind.facis-ztd.local
+callers:
+  - {namespace: ztd-data, name: operator}          # who asks the Participant for a request
+env:
+  PARTICIPANT_ADAPTER_MODE: token
+  PARTICIPANT_CONNECTOR_URL: http://ztd-connector:8080
+  PARTICIPANT_RESOURCE_URL: http://ztd-guard:8080
+  PARTICIPANT_AUDIENCE: https://guard.facis.invalid
+  PARTICIPANT_CREDENTIALS_FILE: /var/run/client/credentials.json
+  PARTICIPANT_OUTCOME_ISSUER: https://verifier.zone-a.invalid
+  PARTICIPANT_OUTCOME_KID: fixture-1
+  PARTICIPANT_OUTCOME_KEY_FILE: /var/run/client/outcome-key.pem
+  PARTICIPANT_OUTCOME_ROLE: viewer
+secretMounts:
+  - {name: client, secretName: ztd-participant-client, mountPath: /var/run/client}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: operator}}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

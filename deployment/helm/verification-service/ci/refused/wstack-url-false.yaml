@@ -1,0 +1,4 @@
+# A value that is not a URL, which the template would read as unset.
+# expect: wstack.url must be
+wstack:
+  url: false

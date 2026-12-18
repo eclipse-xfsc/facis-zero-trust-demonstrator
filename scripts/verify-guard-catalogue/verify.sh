@@ -9,6 +9,10 @@
 # grant and signs every proof itself. Each case records the caller's status and reason code, the
 # guard's and, when policy decided, the policy's IF-01 v2 decision event under the correlation id the
 # caller received; the allowed request is followed to the resource's log and through the feed bridge.
+# Each dependency of the guard is then taken away in turn (the policy engine, the token store, and
+# the connector's key set from a guard that holds no keys): the request is refused with its code,
+# nothing of it reaches the resource, the guard's /readyz names the dependency, and once it is back
+# the same guard pod is ready and serves again.
 #
 #   scripts/verify-guard-catalogue/verify.sh [--out DIR]   default .dev/guard-catalogue (git-ignored)
 #   BIN=<dir with kind and kubectl> ...                      default .tools/bin
@@ -19,7 +23,8 @@
 # the guard serves a gRPC method of the resource beside the REST route. For each protocol: an
 # entitled request passes, an unentitled one is denied and one that needs a presentation is
 # answered with the OID4VP link, each with the guard's and the policy's decision event under the
-# bundle's revision, and no denied request in the resource's record. Records: cases.jsonl.
+# bundle's revision, and no denied request in the resource's record. Then the TSA is taken away
+# (tsa-down) as the catalogue's dependencies are. Records: cases.jsonl.
 # It needs a linux cosign in BIN (scripts/tools/install.sh <dir> cosign).
 #
 # --participant runs the participant-backend mock proof instead of the catalogue, on the same chain:
@@ -83,7 +88,7 @@ tsa_ns=ztd-tsa
 revision=kind-guarding-1
 grpc_method=/grpc.health.v1.Health/Check
 grpc_port=9090
-toolbox=golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb   # as scripts/verify-tsa-policy
+toolbox=golang:1.27@sha256:f24164268fc1e741bbdc0066dbadcf1c8426c5a8489f0729c02c3905a53032fd   # as scripts/verify-tsa-policy
 images=(connector token-store guard policy-evaluator protected-resource feed-bridge)
 if [ "$tsa" = true ]; then
   images+=(tsa-bundle tsa-git)
@@ -95,6 +100,8 @@ work="$(mktemp -d)"
 export KUBECONFIG="$work/kubeconfig"
 cluster_owned=false
 registry_owned=false
+outage=""   # "NAMESPACE DEPLOYMENT" while an outage case has it scaled to zero
+outage_replicas=1   # its replicas before, put back
 
 failures=0
 pass() { echo "PASS  $*" | tee -a "$out/verdict.txt"; }
@@ -102,7 +109,11 @@ fail() { echo "FAIL  $*" | tee -a "$out/verdict.txt"; failures=$((failures + 1))
 step() { echo; echo "== $*"; }
 # shellcheck disable=SC2329 # invoked by the EXIT trap
 cleanup() {
-  if [ -n "${KEEP:-}" ]; then echo "kept: cluster $cluster, KUBECONFIG=$KUBECONFIG"; return; fi
+  if [ -n "${KEEP:-}" ]; then
+    # A run stopped during an outage leaves the kept cluster with the dependency back.
+    if [ -n "$outage" ]; then kubectl -n "${outage% *}" scale "deploy/${outage#* }" --replicas="$outage_replicas" >/dev/null 2>&1 || true; fi
+    echo "kept: cluster $cluster, KUBECONFIG=$KUBECONFIG"; return
+  fi
   if [ "$cluster_owned" = true ]; then kind delete cluster --name "$cluster" >/dev/null 2>&1 || true; fi
   if [ "$registry_owned" = true ]; then docker rm -f "$reg_name" >/dev/null 2>&1 || true; fi
   # The publishing container wrote its keys and bundle as root.
@@ -689,10 +700,162 @@ feed_bridge_up() {
   fi
 }
 
+# The outage cases (ZT-52, fail-secure): a dependency of the guard is scaled to zero, a guarded
+# request is refused while it is away and nothing of it reaches the resource, the guard's /readyz
+# names it down, and once it is back the same guard pod, not restarted, is ready and serves again.
+# guard_pod: the guard's one pod that is not being deleted; empty unless there is exactly one.
+guard_pod() {
+  kubectl -n "$ns" get pod -l app.kubernetes.io/name=ztd-guard -o json 2>/dev/null \
+    | jq -r '[.items[] | select(.metadata.deletionTimestamp == null) | .metadata.name] | if length == 1 then .[0] else empty end' 2>/dev/null || true
+}
+# pod_mark POD: what identifies one run of the pod: its UID and the restarts of all its containers.
+pod_mark() {
+  kubectl -n "$ns" get pod "$1" -o json 2>/dev/null \
+    | jq -r '.metadata.uid + " " + ([(.status.containerStatuses // [])[], (.status.initContainerStatuses // [])[] | .restartCount] | add // 0 | tostring)' 2>/dev/null || true
+}
+# readyz POD FILE WANT [DEPENDENCY]: the guard's /readyz on its ops port (9090), read inside its pod
+# from the sidecar's container (the guard's image has no shell), the body into FILE. True when it
+# answers 503, not ready, with DEPENDENCY among those it names down (WANT down), or 200, ready, with
+# none down (WANT ready); false when it cannot be read.
+readyz() {
+  local raw code
+  raw=$(kubectl -n "$ns" exec "$1" -c istio-proxy -- curl -s -m 5 -w '\n%{http_code}' http://127.0.0.1:9090/readyz 2>/dev/null) || return 1
+  code=${raw##*$'\n'}
+  printf '%s\n' "${raw%$'\n'*}" > "$2"
+  if [ "$3" = down ]; then
+    [ "$code" = 503 ] && jq -e --arg d "$4" '.ready == false and any((.down // [])[]; . == $d)' "$2" >/dev/null 2>&1
+  else
+    [ "$code" = 200 ] && jq -e '.ready == true and ((.down // []) | length) == 0' "$2" >/dev/null 2>&1
+  fi
+}
+# resource_read: the resource's whole log, read as the allowed case reads it, into resource-read.log;
+# false when it cannot be read or does not hold the allowed request's id, so that a lookup in it
+# cannot pass on a failed or an unrelated read.
+resource_read() {
+  [ -n "${allowed_id:-}" ] && kubectl -n "$ns" logs deploy/ztd-protected-resource -c ztd-protected-resource > "$work/resource-read.log" 2>/dev/null &&
+    grep -Fq "$allowed_id" "$work/resource-read.log"
+}
+# resource_requests: the request records in the last read, served or refused by the resource's own verifier.
+resource_requests() {
+  jq -nR '[inputs | fromjson? | select(.msg? == "protected resource request completed" or .msg? == "protected resource request refused")] | length' "$work/resource-read.log"
+}
+# unreached NAME BEFORE: nothing of NAME's request reached the resource. A new read of its log holds
+# as many request records as the read just before the request (BEFORE) and not the id the caller
+# received. The guard names a refused request itself and never sends that id on, so the count is
+# what would show a request that got through; both reads hold the allowed request's record.
+unreached() {
+  local name=$1 before=$2 id after=""
+  id=$(header_of "$out/$name.http" x-request-id || true)
+  if resource_read; then
+    after=$(resource_requests) || after=""
+    cp "$work/resource-read.log" "$out/$name-resource.log"
+  fi
+  if [ -n "$before" ] && [ "$after" = "$before" ] && [ -n "$id" ] && ! grep -Fq "$id" "$work/resource-read.log"; then
+    pass "$name: nothing reached the resource: $after request records in its log before and after, none under $id; both reads hold the allowed request's $allowed_id"
+  else
+    fail "$name: the resource's log: ${before:-unread} request records before the request, ${after:-unread} after, id ${id:-none}"
+  fi
+}
+# fresh_token: a new token for the viewer, the last one perhaps past its lifespan. A failed login
+# keeps the token there was.
+# shellcheck disable=SC2329 # invoked by wait_until, as is serves
+fresh_token() {
+  local token
+  token=$(login "$viewer_id" "$viewer_secret" viewer "$work/viewer.pem" 2>/dev/null) && [ -n "$token" ] || return 1
+  viewer_token=$token
+}
+# serves NAME: the allowed request through the guard is served (200); writes NAME.http.
+# shellcheck disable=SC2329
+serves() { [ "$(guarded participant "$1" "$viewer_token" "$work/viewer.pem")" = 200 ]; }
+# outage_begin DEPLOYMENT [NAMESPACE]: a fresh token, the guard pod's mark and the resource's request
+# records taken; then DEPLOYMENT scaled to zero and its pods gone.
+outage_begin() {
+  local deploy=$1 where=${2:-$ns} selector
+  wait_until 60 fresh_token || true
+  guard_now=$(guard_pod)
+  mark_before=$(pod_mark "$guard_now")
+  records_before=""
+  if resource_read; then records_before=$(resource_requests) || records_before=""; fi
+  selector=$(kubectl -n "$where" get deploy "$deploy" -o json | jq -r '.spec.selector.matchLabels | to_entries | map(.key + "=" + .value) | join(",")')
+  outage_replicas=$(kubectl -n "$where" get deploy "$deploy" -o jsonpath='{.spec.replicas}')
+  [ -n "$outage_replicas" ] || outage_replicas=1
+  outage="$where $deploy"
+  kubectl -n "$where" scale "deploy/$deploy" --replicas=0 >/dev/null
+  outage_since=$(date +%s)
+  if ! kubectl -n "$where" wait --for=delete pod -l "$selector" --timeout=120s >/dev/null 2>&1; then
+    fail "$deploy: its pods are still there 120 s after the scale to zero"
+  fi
+}
+# outage_end NAME DEPLOYMENT DEPENDENCY [NAMESPACE]: with DEPLOYMENT still away, nothing of NAME's
+# request reached the resource and the guard's /readyz names DEPENDENCY down. Then DEPLOYMENT is back
+# and the guard pod of outage_begin answers ready with nothing down, is Ready, serves the allowed
+# request again under a fresh token (a guard that refused for the key set fetches it again at most
+# every 30 s, tokenverify MinRefresh) and was neither replaced nor restarted.
+outage_end() {
+  local name=$1 deploy=$2 dependency=$3 where=${4:-$ns} body mark
+  unreached "$name" "$records_before"
+  # The seconds are counted from the scale to zero to the read that saw it, so they include the pods'
+  # termination and the refused request: an upper bound of the detection, recorded, not judged (the
+  # guard's 30 s is judged by its fail-closed test).
+  if wait_until 45 readyz "$guard_now" "$out/$name-readyz.json" down "$dependency"; then
+    pass "$name: the guard's /readyz answers 503 not ready and names $dependency down, seen $(( $(date +%s) - outage_since )) s after the scale to zero: $(cat "$out/$name-readyz.json")"
+  else
+    body=$(cat "$out/$name-readyz.json" 2>/dev/null || true)
+    fail "$name: the guard's /readyz does not name $dependency down: ${body:-unread}"
+  fi
+  kubectl -n "$where" scale "deploy/$deploy" --replicas="$outage_replicas" >/dev/null
+  kubectl -n "$where" rollout status "deploy/$deploy" --timeout=300s >/dev/null
+  outage=""
+  if wait_until 90 readyz "$guard_now" "$out/$name-recovered-readyz.json" ready; then
+    pass "$name: $deploy is back and the guard's /readyz answers 200 ready with nothing down: $(cat "$out/$name-recovered-readyz.json")"
+  else
+    body=$(cat "$out/$name-recovered-readyz.json" 2>/dev/null || true)
+    fail "$name: the guard is not ready again once $deploy is back: ${body:-unread}"
+  fi
+  wait_until 60 fresh_token || true
+  if kubectl -n "$ns" wait --for=condition=Ready "pod/$guard_now" --timeout=120s >/dev/null 2>&1 && wait_until 120 serves "$name-recovered"; then
+    pass "$name: the guard pod $guard_now is Ready again and serves the allowed request (200)"
+  else
+    fail "$name: the guard does not serve again: $(head -1 "$out/$name-recovered.http" 2>/dev/null | tr -d '\r')"
+  fi
+  mark=$(pod_mark "$guard_now")
+  if [ -n "$mark_before" ] && [ "$mark" = "$mark_before" ]; then
+    pass "$name: recovered without a restart: pod $guard_now, UID and container restarts unchanged ($mark)"
+  else
+    fail "$name: the guard pod changed during the outage: '${mark_before:-unread}' before, '${mark:-unread}' after"
+  fi
+}
+
 if [ "$tsa" = true ] || [ "$mock" = true ]; then
   if [ "$tsa" = true ]; then
     # shellcheck source=scripts/verify-guard-catalogue/guarding.sh disable=SC1091
     . scripts/verify-guard-catalogue/guarding.sh
+    # tsa-down: the TSA scaled to zero. The evaluator cannot decide and answers the guard 503, which
+    # the guard refuses with POL-PDP-UNAVAILABLE; the evaluator records the outage as its own denied
+    # event under the same id. The resource's reads look for the authorized REST request's id.
+    allowed_id=$(jq -r 'select(.case == "rest-authorized" and .verdict == "yes") | .correlation_id' "$out/cases.jsonl" 2>/dev/null | head -1 || true)
+    outage_begin tsa-policy-engine "$tsa_ns"
+    guarded participant tsa-down "$viewer_token" "$work/viewer.pem" >/dev/null
+    sleep 1
+    id=$(header_of "$out/tsa-down.http" x-request-id || true)
+    ge=$(decision guard "$id"); pe=$(decision policy-evaluator "$id")
+    ok=yes
+    [ "$(sed -n '1s/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p' "$out/tsa-down.http" | tr -d '\r')" = 503 ] && [ -n "$id" ] &&
+      [ "$(header_of "$out/tsa-down.http" x-facis-reason-code)" = POL-PDP-UNAVAILABLE ] &&
+      [ "$(body_of "$out/tsa-down.http" | jq -r '.reason_code // empty' 2>/dev/null)" = POL-PDP-UNAVAILABLE ] || ok=no
+    [ "$(jq -r '.payload | .state + " " + .reason_code' <<<"${ge:-null}")" = "denied POL-PDP-UNAVAILABLE" ] || ok=no
+    [ "$(jq -r '.payload | .state + " " + .reason_code' <<<"${pe:-null}")" = "denied POL-PDP-UNAVAILABLE" ] || ok=no
+    record tsa-down rest "$id" "$ok"
+    if [ "$ok" = yes ]; then
+      pass "tsa-down: 503 POL-PDP-UNAVAILABLE with the TSA away, the guard's and the evaluator's denied events under $id"
+    else
+      fail "tsa-down: guard ${ge:-none}, policy ${pe:-none}: $(head -c 300 "$out/tsa-down.http" | tr '\r\n' '  ')"
+    fi
+    outage_end tsa-down tsa-policy-engine policy_engine "$tsa_ns"
+    # The records again, with the outage and the recovery.
+    logs guard > "$out/guard-events.jsonl"
+    logs policy-evaluator > "$out/policy-events.jsonl"
+    resource_log > "$out/resource.log"
   else
     # shellcheck source=scripts/verify-guard-catalogue/participant.sh disable=SC1091
     . scripts/verify-guard-catalogue/participant.sh
@@ -744,18 +907,39 @@ else
   fail "wrong mesh caller: $code"
 fi
 printf 'wrong-mesh-caller\t%s\tRBAC\t-\t-\t-\t-\t403 RBAC\t%s\n' "$code" "$([ "$code" = 403 ] && echo yes || echo no)" >> "$out/catalogue.tsv"
+
+step "Fail-secure: each dependency of the guard away in turn"
+# The request goes out as soon as the dependency's pods are gone: once the guard reports it down, the
+# kubelet takes the guard out of its Service within about 30 s (readiness every 10 s, 3 failures),
+# and the caller's sidecar then answers for it (docs/fail-closed.md).
 # The evaluator's lines so far: its pod is replaced below, and a new pod is a new run.
 kubectl -n "$ns" logs deploy/ztd-policy-evaluator -c policy-evaluator > "$out/policy-events.jsonl" 2>/dev/null || true
-kubectl -n "$ns" scale deploy/ztd-policy-evaluator --replicas=0 >/dev/null
-kubectl -n "$ns" wait --for=delete pod -l app.kubernetes.io/name=ztd-policy-evaluator --timeout=120s >/dev/null 2>&1 || true
+outage_begin ztd-policy-evaluator
 guarded participant pdp-down "$viewer_token" "$work/viewer.pem" >/dev/null; expect pdp-down 503 POL-PDP-UNAVAILABLE "" no
-kubectl -n "$ns" scale deploy/ztd-policy-evaluator --replicas=1 >/dev/null
-kubectl -n "$ns" rollout status deploy/ztd-policy-evaluator --timeout=180s >/dev/null
-kubectl -n "$ns" scale deploy/ztd-token-store --replicas=0 >/dev/null
-kubectl -n "$ns" wait --for=delete pod -l app.kubernetes.io/name=ztd-token-store --timeout=120s >/dev/null 2>&1 || true
+outage_end pdp-down ztd-policy-evaluator policy_engine
+outage_begin ztd-token-store
 guarded participant store-down "$viewer_token" "$work/viewer.pem" >/dev/null; expect store-down 503 TOK-STORE-UNAVAILABLE "" no
-kubectl -n "$ns" scale deploy/ztd-token-store --replicas=1 >/dev/null
-kubectl -n "$ns" rollout status deploy/ztd-token-store --timeout=180s >/dev/null
+outage_end store-down ztd-token-store token_store
+# keyset-cold: the connector's key set away from a guard that has never fetched it. A guard that holds
+# the keys keeps verifying with them for up to 5 minutes (MaxStale) and serves: that is not this
+# case. The guard's pod is replaced while the connector is up, so it becomes ready (its own check
+# reads the key set) with a verifier that fetches only for a request and has had none; the connector
+# is then scaled to zero, and its first request is refused for the key set. A guard started without
+# the key set is never ready, so it never joins its Service and no request would reach it. The
+# guard's lines so far are kept first: its pod is replaced, and a new pod is a new run.
+logs guard > "$out/guard-events.jsonl"
+warm=$(guard_pod)
+kubectl -n "$ns" delete pod "$warm" --timeout=120s >/dev/null
+kubectl -n "$ns" wait --for=condition=Ready pod -l app.kubernetes.io/name=ztd-guard --timeout=180s >/dev/null
+cold=$(guard_pod)
+if [ -n "$cold" ] && [ "$cold" != "$warm" ] && readyz "$cold" "$out/keyset-cold-start-readyz.json" ready; then
+  pass "keyset-cold: the guard's new pod $cold (was $warm) is ready with nothing down and has answered no request"
+else
+  fail "keyset-cold: the guard's pod was not replaced or is not ready: ${cold:-none} (was $warm)"
+fi
+outage_begin ztd-connector
+guarded participant keyset-cold "$viewer_token" "$work/viewer.pem" >/dev/null; expect keyset-cold 503 TOK-KEYSET-UNAVAILABLE "" no
+outage_end keyset-cold ztd-connector key_set
 
 step "Latency: the presentation-required decision through the guard against a mesh round trip without it"
 # Both from the participant's pod through its sidecar, sequentially, ${samples} each, with a token
@@ -790,7 +974,8 @@ sleep $((lifespan + 31))
 guarded participant expired-token "$viewer_token" "$work/viewer.pem" >/dev/null; expect expired-token 401 TOK-EXPIRED "" no
 
 step "The feed bridge in the mesh: the UI reads it, nobody else does"
-logs guard > "$out/guard-events.jsonl"
+# After the lines of the guard's first pod, kept before keyset-cold replaced it.
+logs guard >> "$out/guard-events.jsonl"
 kubectl -n "$ns" logs deploy/ztd-policy-evaluator -c policy-evaluator >> "$out/policy-events.jsonl" 2>/dev/null || true
 feed_bridge_up
 # The producers' lines, posted by the one identity the chart admits to /ingest.

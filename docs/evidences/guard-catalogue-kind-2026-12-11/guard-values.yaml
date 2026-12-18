@@ -1,0 +1,20 @@
+zone: b
+trustDomain: cluster.local
+resourcePort: 8080
+images:
+  guard: {repository: kind-registry-guard-catalogue:5000/guard, digest: "sha256:d19889bfd2e7246ff8a68b535f1136daae4f9eabcebaa0b570fd93d49373c373"}
+  policy: {repository: kind-registry-guard-catalogue:5000/policy-evaluator, digest: "sha256:7af71bc2fc3bce3d2c3924a61618f5892c4fc4f35d9f63585dc0f413921769d4"}
+  envoy: {repository: docker.io/envoyproxy/envoy, digest: "sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"}
+config:
+  issuer: https://connector.verify.invalid
+  jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+  inbound_audience: https://guard.facis.invalid
+  upstream_audience: https://resource.facis.invalid
+  published_base_url: http://ztd-guard:8080
+  peer_zone: zone-b
+policyRevision: kind-catalogue-1
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+policyRules:
+  blockedClients: ["dVYkbmQQBLyCtVkkDBenFcr0Vv6q3NIugmYDfdamCmzualyxQo4V1lMLOocb1wnH"]
+  presentation: {scopes: ["report:full"], oid4vpLink: "openid4vp://authorize?client_id=verifier.verify.invalid&request_uri=https%3A%2F%2Fverifier.verify.invalid%2Frequest"}
+networkPolicy: {istiod: {enabled: true}}

@@ -1,0 +1,16 @@
+ok  tools: kubectl, curl, jq, python3, sha256sum, and bash 5 on PATH
+ok  zone A (the verifying gateway): https://127.0.0.1:55889, Kubernetes v1.35.8
+ok  zone B (the TSPA and the writer): https://127.0.0.1:55958, Kubernetes v1.35.8
+ok  the list: framework train-tamper.kind.local, TSPA http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service, token issuer http://tspa.ztd-mgmt.svc.cluster.local:16003/realms/test/protocol/openid-connect/token (the writer ztd-train-writer/train-writer in zone B)
+ok  the writer's Lease ztd-train-writer/train-writer-train-tamper.kind.local in zone B: held by scenario-tamper:tamper-1, live
+ok  the record of gateway-b: <kept run>/train-tamper-by-hand/record-b-baseline.json, spiffe://zone-b/gateway, TEEM-sha256 bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6
+ok  the TSPA answers from here: 200 to a read of the list of train-tamper.kind.local
+ok  the token issuer answers from here (HTTP 404 to a request without a credential)
+no  the public list (http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service/tspa/v1/train-tamper.kind.local/trust-list) does not hold the record's value alone for gateway-b: {"entries":1,"values":["a6f0d62c249a904345585ce902f1c789b6c57c6a6603b0be1d77dcd15ea58d41"]}
+ok  zone A's verifying gateway: 1 pod(s) ready in ztd-data (app.kubernetes.io/name=atls-gateway,app.kubernetes.io/component=egress)
+ok  zone A's caller for the probe: ztd-data/deploy/ztd-caller
+ok  the state directory <work>/state holds a tamper: {"requestId":"tamper-1","gateway":"gateway-b","measurement":"a6f0d62c249a904345585ce902f1c789b6c57c6a6603b0be1d77dcd15ea58d41","holder":"demo-operator"}
+ok  the secret store that keeps the writer's client: the pod ztd-mgmt/ztd-openbao-0 is ready
+ok  the publisher's client: read by TAMPER_CLIENT_CMD each time the publisher is called, under the Lease; not read here
+no  this machine already holds a tamper: restore it first
+by-hand: 2 point(s) above do not hold: nothing was written

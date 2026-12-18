@@ -65,8 +65,8 @@ trust domain itself is never resolved; only the trust framework's records are.
 | Zone | `zone.trustDomain` |
 |---|---|
 | kind (local proof) | `kind.facis-ztd.local`, the local fixture zone the trust-list verification uses; a `.local` name is acceptable here and nowhere else |
-| zone A, zone B (final) | `zone-a.<zone>` and `zone-b.<zone>`, where `<zone>` is the delegated trust-framework zone; recorded in the zone files once the zone is named and the Technical Design Authority confirms the names |
-| zone A, zone B (interim) | `zone-a.trust.invalid` and `zone-b.trust.invalid`, in `zones/zone-a.yaml` and `zones/zone-b.yaml` until then, so that SPIRE and the mesh can be installed and proven on the participant clusters before the delegation lands. `.invalid` is reserved and can never resolve or be delegated, so an interim name is never taken for a real one. A zone installed on an interim name is re-installed with the final one, and is not acceptance evidence until then |
+| zone A, zone B | `zone-a.trust.facis.cloud` and `zone-b.trust.facis.cloud`, under the delegated trust-framework zone `trust.facis.cloud`; both zones re-installed on these names on 2 December 2026 |
+| zone A, zone B (until 2 December 2026) | `zone-a.trust.invalid` and `zone-b.trust.invalid`: interim names, so that SPIRE and the mesh could be installed and proven on the participant clusters before the delegation landed. `.invalid` is reserved and can never resolve or be delegated. Evidence recorded on these names is not acceptance evidence |
 | IONOS | `ionos.trust.invalid`, interim: istiod's mesh trust domain, without SPIRE ([ADR-0018](adr/0018-service-mesh-on-the-demonstrator-cluster.md)); not federated with the zones, replaced when the final trust domains are decided |
 
 `zone.trustDomain` is a zone fact with no default; the umbrella's schema requires it wherever
@@ -486,12 +486,12 @@ are not meshed and are not concerned; neither are the identity-band checks, whic
 destination's namespace that selects the destination by its pod labels and admits the caller by its
 SPIFFE principal, `<trust domain>/ns/<namespace>/sa/<service account>` (the SPIFFE ID without its
 scheme), or, for a source that is a whole plane, by its namespace, on the destination's ports when
-the pair names any. Pairs are declared in three places:
+the pair names any. Pairs are declared in four places:
 
 | Where | For | Rendered by |
 |---|---|---|
 | a row of the umbrella's `allowMatrix`, with the caller's `from.serviceAccount` (none for a whole-plane source, `from.podSelector: {}`) | a data-plane workload → a management-plane destination | the same row renders the NetworkPolicy pair in the umbrella; `scripts/install-zone/install.sh` copies the rows into `zone-policy`'s `pairs`, and its one pair template renders the mesh rule |
-| an entry of the umbrella's `intraPlanePairs` (same shape) | two components of different releases in one plane namespace, which the network layer already lets through (`allow-intra-plane`) | `zone-policy`, the same template, after the matrix rows; nothing at the network layer. Empty today |
+| an entry of the umbrella's `intraPlanePairs` (same shape) | two components of different releases in one plane namespace, which the network layer already lets through (`allow-intra-plane`) | `zone-policy`, the same template, after the matrix rows; nothing at the network layer. One entry today, `cmcd-to-estserver` |
 | the release's own chart | the pods of one release calling one another | that release: `ztd-openbao` admits its bootstrap Job (`…/sa/ztd-openbao-bootstrap`) and verification hook (`…/sa/ztd-verify-openbao`) to its server on port 8200 ([Secrets](secrets.md)) |
 | the caller's own chart, when its service accounts carry the release name | the pods of that release calling pods of another release in the same plane namespace; a decision, not a limit of the umbrella: the entry would repeat in the zone values a release name chosen at install (one release per organization) | that release, by the caller's principal and the destination's port: `ocm-wallet` admits its signer and its key and renewal Jobs to the OpenBao server on 8200, its three services to NATS on 4222, its storage and retrieval services to Cassandra on 9042 ([OCM wallet](ocm-wallet.md#on-a-meshed-zone)). The rule lives in the caller's release and selects the destination by its pod labels; the coupling check below does not count it, as it does not count a release's own pairs |
 
@@ -558,8 +558,7 @@ trust domain) and the same `Telemetry`, with the `denial-log` provider defined i
 `deployment/helm/values/istiod-ambient.yaml` under the same name. ztunnel enforces them, on L4
 only: no proxy is injected and no waypoint is deployed, so every allow rule there records the L7
 owner `none`, as the umbrella's policies do under `mesh.mode: ambient`. A lane that names ports gets
-a ztunnel-enforced DENY policy on top (`lane-ports-<lane>`, also owner `none`; lanes from one
-namespace to the same destination with the same ports share one, named after the first), which holds its
+a ztunnel-enforced DENY policy on top (`lane-ports-<lane>`, also owner `none`), which holds its
 source namespace to those ports: the pair's ALLOW and that DENY together give the lane's ports and
 nothing else. A denial on this path is read in **ztunnel's own log** (`kubectl -n istio-system logs
 -l app=ztunnel`): ztunnel writes one access line per connection (`connection complete`), naming

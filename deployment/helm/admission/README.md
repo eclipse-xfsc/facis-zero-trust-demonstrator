@@ -81,7 +81,7 @@ trust:
 - An image is admitted only when its reference is identical to an entry: same registry host,
   repository and digest. Another digest of the same repository, or a repository that only starts
   with a listed one, goes through the normal checks.
-- Entries are checked when the policy is loaded; a tag (`:1.31.5`), a missing registry host, a
+- Entries are checked when the policy is loaded; a tag (`:1.31.1`), a missing registry host, a
   malformed digest or whitespace makes the whole policy invalid (system error, admission denied),
   like any other invalid edit.
 - An allow-listed image skips the signature, attestation and platform checks: listing a digest is a

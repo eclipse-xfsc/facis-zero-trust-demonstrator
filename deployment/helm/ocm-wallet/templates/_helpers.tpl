@@ -92,9 +92,69 @@ capabilities:
 {{- if not (regexMatch "^[a-z0-9]([a-z0-9_-]*[a-z0-9])?(/[a-z0-9]([a-z0-9_-]*[a-z0-9])?)*$" (include "wallet.mount" .)) -}}
 {{- fail "tenant.transitMount must be a transit engine path" -}}
 {{- end -}}
+{{- if not (kindIs "bool" .Values.presentationVerify.enabled) -}}{{- fail "presentationVerify.enabled must be a boolean, not a string" -}}{{- end -}}
+{{- /* The sd-jwt-service and the log redactor run only with presentation verification, and need their digests only then. */ -}}
 {{- range $name, $img := .Values.images -}}
+{{- if or (not (has $name (list "sdjwt" "logRedact"))) $.Values.presentationVerify.enabled -}}
 {{- if not (regexMatch "^sha256:[a-f0-9]{64}$" ($img.digest | toString)) -}}
 {{- fail (printf "images.%s.digest must be a sha256 digest; the wallet is deployed by digest only" $name) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if .Values.presentationVerify.enabled -}}
+{{- /*
+A caller is named twice, by the same facts: as a NetworkPolicy peer (its namespace and its pods'
+labels) and, under the mesh, as a principal (its namespace and its ServiceAccount). An empty label
+map would admit every pod of the namespace.
+*/ -}}
+{{- $dnsLabel := "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" -}}
+{{- if not (kindIs "slice" .Values.presentationVerify.callers) -}}
+{{- fail "presentationVerify.callers must be a list of {namespace, serviceAccount, podLabels}" -}}
+{{- end -}}
+{{- range $i, $c := .Values.presentationVerify.callers -}}
+{{- if not (kindIs "map" $c) -}}{{- fail (printf "presentationVerify.callers[%d] must be a map {namespace, serviceAccount, podLabels}" $i) -}}{{- end -}}
+{{- if not (and (kindIs "string" $c.namespace) (regexMatch $dnsLabel ($c.namespace | toString))) -}}
+{{- fail (printf "presentationVerify.callers[%d].namespace must be a namespace name (a DNS label): the caller's NetworkPolicy peer and its mesh identity name it" $i) -}}
+{{- end -}}
+{{- if not (and (kindIs "string" $c.serviceAccount) (regexMatch $dnsLabel ($c.serviceAccount | toString))) -}}
+{{- fail (printf "presentationVerify.callers[%d].serviceAccount must be a ServiceAccount name (a DNS label): the caller's identity under the mesh" $i) -}}
+{{- end -}}
+{{- if not (and (kindIs "map" $c.podLabels) $c.podLabels) -}}
+{{- fail (printf "presentationVerify.callers[%d].podLabels must be a non-empty label map: an empty selector would admit every pod of the caller's namespace" $i) -}}
+{{- end -}}
+{{- range $k, $v := $c.podLabels -}}
+{{- if not (kindIs "string" $v) -}}{{- fail (printf "presentationVerify.callers[%d].podLabels.%s must be a string: label values are strings" $i $k) -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- /*
+Each status-list rule names its peers and its ports: a rule without peers opens every destination,
+a port entry without a number every port.
+*/ -}}
+{{- if not (kindIs "slice" .Values.presentationVerify.statusListEgress) -}}
+{{- fail "presentationVerify.statusListEgress must be a list of NetworkPolicy egress rules ({to, ports}); empty, the default, the sd-jwt-service reaches no status list" -}}
+{{- end -}}
+{{- range $i, $rule := .Values.presentationVerify.statusListEgress -}}
+{{- if not (and (kindIs "map" $rule) (kindIs "slice" $rule.to) $rule.to (kindIs "slice" $rule.ports) $rule.ports) -}}
+{{- fail (printf "presentationVerify.statusListEgress[%d] must list its peers (to) and its ports: a rule without either opens every destination or every port" $i) -}}
+{{- end -}}
+{{- range $peer := $rule.to -}}
+{{- if not (and (kindIs "map" $peer) (or (hasKey $peer "podSelector") (hasKey $peer "namespaceSelector") (hasKey $peer "ipBlock"))) -}}
+{{- fail (printf "presentationVerify.statusListEgress[%d].to entries are NetworkPolicyPeer objects (podSelector / namespaceSelector / ipBlock)" $i) -}}
+{{- end -}}
+{{- range $sel := list "podSelector" "namespaceSelector" -}}
+{{- if hasKey $peer $sel -}}{{- $v := index $peer $sel -}}{{- if not (and (kindIs "map" $v) (or (and (kindIs "map" $v.matchLabels) $v.matchLabels) (and (kindIs "slice" $v.matchExpressions) $v.matchExpressions))) -}}{{- fail (printf "presentationVerify.statusListEgress[%d].to: %s must hold a non-empty matchLabels or matchExpressions (an empty selector admits every pod)" $i $sel) -}}{{- end -}}{{- end -}}
+{{- end -}}
+{{- if hasKey $peer "ipBlock" -}}
+{{- if not (and (kindIs "map" $peer.ipBlock) (regexMatch "^[0-9A-Fa-f:.]+/[0-9]{1,3}$" ($peer.ipBlock.cidr | toString)) (not (regexMatch "/0+$" ($peer.ipBlock.cidr | toString)))) -}}
+{{- fail (printf "presentationVerify.statusListEgress[%d].to: ipBlock must name the status list's own range (cidr), never /0" $i) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- range $port := $rule.ports -}}
+{{- if not (and (kindIs "map" $port) (or (kindIs "float64" $port.port) (kindIs "int" $port.port) (kindIs "int64" $port.port) (and (kindIs "string" $port.port) $port.port))) -}}
+{{- fail (printf "presentationVerify.statusListEgress[%d].ports entries must name a port: without one the rule opens every port" $i) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- if not (regexMatch "^https?://(\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9.-]+)(:[0-9]{1,5})?$" (.Values.openbao.address | toString)) -}}

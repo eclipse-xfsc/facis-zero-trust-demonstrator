@@ -1,0 +1,9 @@
+{"ts":"2026-12-10T13:08:03.516655243Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"0e4124588636a896"}
+{"ts":"2026-12-10T13:08:33.719589319Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"88d2aeb249622881"}
+{"ts":"2026-12-10T13:09:03.962151807Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"69a5407c9e8f2bbd"}
+{"ts":"2026-12-10T13:09:10.579567904Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"3883453ce953d375"}
+{"ts":"2026-12-10T13:09:34.292931373Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"02b7da78962516bd"}
+{"ts":"2026-12-10T13:10:05.186429474Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"807c8d3aa736a4cd"}
+{"ts":"2026-12-10T13:10:35.524455194Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"c162e3e88ab12fb3"}
+{"ts":"2026-12-10T13:11:05.967541165Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"944d2bdbac1390ec"}
+{"ts":"2026-12-10T13:11:36.215335314Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"f522df7d6fcab049"}

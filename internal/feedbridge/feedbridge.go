@@ -12,11 +12,16 @@
 // ahead records a gap event (VIS-STALE) under the first missing number. Each run keeps its last
 // 1000 events, and all runs together stay within a byte budget: the least recently updated runs
 // are dropped first and answered 410 afterwards.
+//
+// The state is held in memory only. /healthz and /ingest name the bridge's instance, random per
+// process, in the Feed-Bridge-Instance header, so that a forwarder sees a restart and sends its
+// lines again from the start (cmd/feed-forwarder).
 package feedbridge
 
 import (
 	"bufio"
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -89,7 +94,12 @@ type Bridge struct {
 	clock   uint64
 	v1, v2  *jsonschema.Schema
 	changed chan struct{}
+	// instance names this process (Feed-Bridge-Instance).
+	instance string
 }
+
+// InstanceHeader is the response header of /healthz and /ingest that names the bridge's process.
+const InstanceHeader = "Feed-Bridge-Instance"
 
 // New compiles the v1 and v2 event schemas from the contracts directory.
 func New(contracts string) (*Bridge, error) {
@@ -103,7 +113,7 @@ func New(contracts string) (*Bridge, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Bridge{runs: map[string]*run{}, evicted: map[string]bool{}, v1: v1, v2: v2, changed: make(chan struct{})}, nil
+	return &Bridge{runs: map[string]*run{}, evicted: map[string]bool{}, v1: v1, v2: v2, changed: make(chan struct{}), instance: rand.Text()}, nil
 }
 
 // ErrNotEvent is a line that is not a valid IF-01 event of either version.
@@ -331,6 +341,7 @@ func (b *Bridge) Consume(r io.Reader) (accepted, refused, oversized int, err err
 // ServeHTTP serves the feed in both versions and /ingest.
 func (b *Bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/healthz" && r.Method == http.MethodGet {
+		w.Header().Set(InstanceHeader, b.instance)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
@@ -341,6 +352,7 @@ func (b *Bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(InstanceHeader, b.instance)
 		_ = json.NewEncoder(w).Encode(map[string]int{"accepted": accepted, "refused": refused, "oversized": oversized})
 		return
 	}

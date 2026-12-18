@@ -1,0 +1,13 @@
+fail-closed alerts: PASS at 2026-12-17T15:38:28Z
+PASS  ZtdGuardDependencyDown before: ztd-data/ztd-policy-evaluator available, the alert not active
+PASS  ZtdGuardDependencyDown before: the request is served
+PASS  ZtdGuardDependencyDown for zone kind firing at 15:36:35 UTC, 15 s after the scale to 0, also in ALERTS{ztd_source="collector"}
+PASS  ZtdGuardDependencyDown outage: the request refused, no resource data: {"http":"503","body":"{\"requestId\":\"fail-closed-153636-1\",\"correlationId\":\"fail-closed-153636-1\",\"source\":\"sample\",\"mode\":\"token\",\"outcome\":\"unavailable\",\"reasonCode\":\"TOKEN_RESOURCE_UNAVAILABLE\",\"explanation\":\"The Resource could not verify tokens or was unavailable.\",\"timestamp\":\"2026-12-17T15:36:36.927856552Z\",\"safeData\":{}} "}
+PASS  ZtdGuardDependencyDown recovery: ztd-data/ztd-policy-evaluator available again, the alert resolved 19 s after the scale back
+PASS  ZtdGuardDependencyDown recovery: the request served again
+PASS  TrainResolverDown before: ztd-mgmt/ztd-tcr available, the alert not active
+PASS  TrainResolverDown for zone kind firing at 15:37:16 UTC, 20 s after the scale to 0, also in ALERTS{ztd_source="collector"}
+PASS  TrainResolverDown recovery: ztd-mgmt/ztd-tcr available again, the alert resolved 38 s after the scale back
+PASS  VerificationServiceDown before: zt52-vs/verification-service available, the alert not active
+PASS  VerificationServiceDown for zone kind firing at 15:38:15 UTC, 20 s after the scale to 0, also in ALERTS{ztd_source="collector"}
+PASS  VerificationServiceDown recovery: zt52-vs/verification-service available again, the alert resolved 12 s after the scale back

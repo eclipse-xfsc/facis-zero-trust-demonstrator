@@ -64,7 +64,8 @@ are running; the running container itself is not measured (ADR-0011, open items)
   client's side; every parameter is configuration, nothing here is specific to kind.
 - The lifecycle wrapper itself: the proof drives the same two steps around the rollout that
   `scripts/lifecycle.sh` runs with `LIFECYCLE_PUBLISH_RECORD`; the wrapper's own gate is held by
-  `scripts/lifecycle_test.sh` against stubs, not by a rollout on kind.
+  `scripts/lifecycle_test.sh` against stubs, and on kind, with the attested-channel gateway's rollouts, by
+  `scripts/verify-atls-gateway/verify.sh --kind --publication`.
 - The TCR reading the entry: the lookup key is asserted on the list, not resolved through a TCR.
 - A transport failure on the write itself (the lanes are closed before the first read).
 

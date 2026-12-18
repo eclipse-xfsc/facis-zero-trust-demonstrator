@@ -1,0 +1,7 @@
+NAME: ztd-feed-bridge
+LAST DEPLOYED: Wed Dec  9 17:41:53 2026
+NAMESPACE: ztd-observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

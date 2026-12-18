@@ -1,0 +1,221 @@
+zone:
+  name: zone-a
+  kubernetesVersion: v1.35.8
+  storageClass: standard
+  loadBalancer:
+    type: none
+  trustDomain: kind.facis-ztd.local
+mesh:
+  mode: sidecar
+cni:
+  cilium:
+    enabled: true
+    version: 1.20.2
+planes:
+  extra:
+  - name: spire-system
+    plane: management
+    mesh: false
+  - name: istio-system
+    plane: management
+    mesh: false
+  - name: ztd-otel-node
+    plane: management
+    mesh: false
+  - name: ztd-train-writer
+    plane: management
+networkPolicy:
+  kubeApi:
+    enabled: true
+    cidrs:
+    - 172.18.0.0/16
+    ports:
+    - 6443
+  meshControlPlane:
+    enabled: true
+  controlPlaneWebhooks:
+    enabled: true
+  identityServer:
+    enabled: true
+  observabilityScrape:
+    enabled: true
+telemetryExport:
+  entry:
+    port: 4317
+    transport: in-cluster
+    inCluster:
+      namespace: ztd-observability
+      podSelector:
+        app.kubernetes.io/name: otel-entry
+      host: otel-entry.ztd-observability.svc.cluster.local
+  revocationStatusListUrl: http://status-list-probe.ztd-mgmt.svc.cluster.local:8080/status/1
+trainWriter:
+  namespace: ztd-train-writer
+estserver:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: kind-registry-atls:5000/estserver
+      digest: sha256:50331a2192388d01d0a2734e8490b9d5b3e8f6401c8acfc8bed869b6cc1ede35
+    metadataConfigMap: attestation-metadata
+    tlsSecret: estserver-tls
+cmcd:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: kind-registry-atls:5000/cmcd
+      digest: sha256:48996d039e34b8f56bbfc50d17d65da943ee1acc507d5b6b2083e660aa5be4d7
+    materialSecret: cmcd-material
+atlsGateway:
+  install: true
+  namespace: ztd-data
+  values:
+    image:
+      repository: kind-registry-atls:5000/atls-gateway
+      digest: sha256:ecf0d3093c42a67a72420ecf533c37a37e54d33444114424b44f939a6ca25798
+    tlsSecret: atls-gateway-tls
+    trustCaCert: '-----BEGIN CERTIFICATE-----
+
+      MIIBcjCCARigAwIBAgIUOWIIDTEmLoJykx3CNnniIrGKWacwCgYIKoZIzj0EAwIw
+
+      FzEVMBMGA1UEAwwMenRkIHpvbmUgUEtJMB4XDTI2MTIxNzE0MjEzNFoXDTI2MTIx
+
+      OTE0MjEzNFowFzEVMBMGA1UEAwwMenRkIHpvbmUgUEtJMFkwEwYHKoZIzj0CAQYI
+
+      KoZIzj0DAQcDQgAEKuu569gtdF3JnoLcYMvY+1NPd7opv87HxJ5GJatRrYV3CeWl
+
+      YmBE5BsBYNQjORk1BFL2G6fNHeavSGw3bGPGdqNCMEAwDwYDVR0TAQH/BAUwAwEB
+
+      /zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFEN+y1nXHaIrlPaUQGXGFf/tDLBc
+
+      MAoGCCqGSM49BAMCA0gAMEUCIHLfwbnZ/PA+ESPj3vEX7XSTJKHeqefMbf9sLpbT
+
+      27sDAiEA8GdegAHyNJ4xZRQ3/vIdziL4zi1/eiNOrA5gq/7egFU=
+
+      -----END CERTIFICATE-----
+
+      '
+    attestation:
+      metadataCaCert: '-----BEGIN CERTIFICATE-----
+
+        MIIBjzCCATagAwIBAgIUZqtdjAz3ZSqUrowejSodho/yvJ0wCgYIKoZIzj0EAwIw
+
+        JjEkMCIGA1UEAwwbenRkIGF0dGVzdGF0aW9uIG1ldGFkYXRhIENBMB4XDTI2MTIx
+
+        NzE0MjEzNFoXDTI2MTIxOTE0MjEzNFowJjEkMCIGA1UEAwwbenRkIGF0dGVzdGF0
+
+        aW9uIG1ldGFkYXRhIENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKRs8oNQ+
+
+        qrwTMcJ9MpM7XJQ5vd3sf/vosDT5SZLXLrwr68AC2AERgKED1xsuEP3UwBJ0Xpy5
+
+        vA996spXbKS6cqNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYw
+
+        HQYDVR0OBBYEFEtJm17Jk7Kbr6rmD42D3rOuJvCEMAoGCCqGSM49BAMCA0cAMEQC
+
+        IFIxmyZJrIZlReNMMbKC8saxQsGIJ685liTyCPnVOITsAiAlIpguKi9V/hPEzTSV
+
+        ovHSoV3TNxl/eg2NHSRZvDW8Qg==
+
+        -----END CERTIFICATE-----
+
+        '
+      timeoutSeconds: 60
+    train:
+      enabled: true
+      tcr: http://tcr.ztd-mgmt.svc.cluster.local:8087
+      ttlSeconds: 20
+      resolveTimeoutSeconds: 5
+    nodeSelector:
+      kubernetes.io/hostname: ztd-atls-a-worker
+    ingress:
+      enabled: true
+      peerIdentity: spiffe://zone-b/gateway
+      upstream:
+        name: ztd-edge
+        port: 8443
+        protocol: tls
+      service:
+        type: NodePort
+        port: 443
+        nodePort: 30443
+        externalTrafficPolicy: Local
+      sourceRanges:
+      - 172.19.0.0/16
+    egress:
+      enabled: true
+      callers:
+      - serviceAccount: ztd-connector-gateway
+        podSelector:
+          app.kubernetes.io/name: ztd-connector-gateway
+      - serviceAccount: ztd-unlisted-gateway
+        podSelector:
+          app.kubernetes.io/name: ztd-unlisted-gateway
+      peer:
+        name: zone-b
+        address: 172.19.0.5
+        port: 30443
+        identity: spiffe://zone-b/gateway
+openbaoKubernetesAuth:
+  enabled: true
+  signingKeys:
+  - connector-at
+  - ztd-token-store
+  roles:
+  - name: ztd-connector
+    namespace: ztd-data
+    serviceAccount: ztd-connector
+    audience: openbao
+    ttl: 1h
+    policy: 'path "transit/keys/connector-at" { capabilities = ["read"] }
+
+      path "transit/sign/connector-at" { capabilities = ["update"] }
+
+      '
+  - name: ztd-token-store
+    namespace: ztd-data
+    serviceAccount: ztd-token-store
+    audience: openbao
+    ttl: 1h
+    policy: 'path "transit/keys/ztd-token-store" { capabilities = ["read"] }
+
+      path "transit/sign/ztd-token-store" { capabilities = ["update"] }
+
+      path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"]
+      }
+
+      path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
+
+      path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read",
+      "list", "delete"] }
+
+      '
+guard:
+  install: true
+  namespace: ztd-data
+  values:
+    zone: a
+    images:
+      guard:
+        repository: kind-registry-atls:5000/guard
+        digest: sha256:43325d9183ea908355b75ebf27cae979d65ffe8391de85ef0d063253e3d172d3
+      policy:
+        repository: kind-registry-atls:5000/policy-evaluator
+        digest: sha256:05b20743df372b23bbefc2915d9aba96f6bf9a1986d6a1816a42f4b4f7f5ed8c
+      envoy:
+        repository: kind-registry-atls:5000/envoy-runtime
+        digest: sha256:78bf1512e0e912be7931a32fbf0cdaddae41c62bd9753e8f442f736067dc26c5
+    config:
+      issuer: https://connector.zone-a.invalid
+      jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+      inbound_audience: https://guard.facis.invalid
+      upstream_audience: https://resource.facis.invalid
+      published_base_url: http://ztd-guard:8080
+      peer_zone: zone-a
+    policyRevision: kind-common-path-1
+    networkPolicy:
+      istiod:
+        enabled: true
+    podAnnotations:
+      sidecar.istio.io/nativeSidecar: 'true'

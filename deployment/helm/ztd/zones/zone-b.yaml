@@ -4,29 +4,35 @@
 # that reads it. Facts, not choices: change them only when the cluster changes. The API server's
 # address and the provider's project domain stay out of the repository.
 #
-# The trust domain is the one value here that is not read off the cluster, and it is INTERIM.
-# Convention: one name per zone under the DNS zone delegated to the trust framework, never a
-# delegated zone of its own; the final name is zone-b.<zone>, where <zone> is the delegated
-# trust-framework zone, confirmed by the Technical Design Authority. Until then the zone runs on
-# zone-b.trust.invalid: the .invalid top-level domain is reserved and can never resolve or be
-# delegated, so the interim name cannot be mistaken for a real one. The name is fixed in the SPIRE
-# root CA at install, so a zone installed with the interim value is re-installed with the final one
-# (a new SPIRE CA, new SVIDs) once the delegation lands.
+# The trust domain is the one value here that is not read off the cluster. Convention: one name per
+# zone under the DNS zone delegated to the trust framework, never a delegated zone of its own:
+# zone-b.<zone>, with <zone> the delegated trust-framework zone trust.facis.cloud (delegated and
+# DNSSEC-signed, DS published in facis.cloud). The zone was re-installed on this name on
+# 2 December 2026 (a new SPIRE CA, new SVIDs); it ran on the interim zone-b.trust.invalid before.
+# The name is fixed in the SPIRE root CA at install: changing it means re-installing SPIRE.
 zone:
   name: zone-b
   kubernetesVersion: v1.34.7      # kubectl version -o json | jq -r .serverVersion.gitVersion; 1.33 or later for native sidecars (ADR-0009)
   storageClass: default           # kubectl get storageclass: default (csi.onmetal.de), the cluster's default class
   loadBalancer:
-    type: cloud                   # the provider provisions Services of type LoadBalancer; not yet exercised here
-  trustDomain: zone-b.trust.invalid   # INTERIM, see the header; re-installed with zone-b.<zone> when it is named
+    type: cloud                   # the provider provisions Services of type LoadBalancer (the zone's public entries are such Services)
+  trustDomain: zone-b.trust.facis.cloud   # see the header
 
 # Istio in sidecar mode, the mesh decision of ADR-0009.
 mesh:
   mode: sidecar
   # ztd-m3-b's workloads run the project's proxy runtime (built from this repository, signed), not
   # istiod's proxyv2; zone-policy admits it in that namespace only (live since the M3 guard path).
+  # Pinned 2026-12-09: the candidate build of commit 01036c16 (its revision label), built and signed
+  # with the interim key by the Release workflow's run on that commit (tag candidate-01036c162fe7), a
+  # single linux/amd64 image on Istio proxyv2 1.31.5 with the glibc and D-Bus security updates of
+  # deployment/docker/proxy-runtime (libc6 and libc-bin 2.39-0ubuntu8.13, libdbus-1-3
+  # 1.14.10-4ubuntu4.2, as its dpkg status and its signed SBOM give them). It replaces the 1.31.4
+  # runtime of 4 December. The pin does not make the injector write it: the injector's manual change
+  # and the namespace's restart are steps on the zone (scripts/install-zone/README.md, "A namespace
+  # with its own proxy runtime").
   namespaceProxyImages:
-    ztd-m3-b: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:3b8fe2fb3c11b1d5a24f8f9a56d409e6828fc21e84c47e5d245c226c92faaf98
+    ztd-m3-b: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:7686c8cb78cf18fb0ddaacd5525aaa8bfda60db78dc42b34c59cdec31d2a2910
 
 # kubectl -n kube-system get ds cilium: Cilium 1.19.6, installed and upgraded by the provider, with
 # cni-exclusive=false already set and tunnel routing over VXLAN (kubectl -n kube-system get cm
@@ -46,6 +52,7 @@ planes:
     - { name: spire-system, plane: management, mesh: false }
     - { name: istio-system, plane: management, mesh: false }
     - { name: ztd-otel-node, plane: management, mesh: false }   # the node collectors: host network, no sidecar
+    - { name: ztd-train-writer, plane: management, mesh: true }  # the TRAIN trust list's writer (deployment/helm/train-writer)
   # The provider's webhook kubernetes-service-host.resources.gardener.cloud (kubectl get
   # mutatingwebhookconfiguration gardener-resource-manager-shoot) sets KUBERNETES_SERVICE_HOST in
   # every new pod to the API server's public name, which Cilium sees as world, not as the
@@ -105,7 +112,7 @@ admissionProvider:
   replicas: 2
   image:
     repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider
-    digest: sha256:e54967a2433a57330947cb4821b99a8355daf27e226a8119ad7f8851b3fcb4f0
+    digest: sha256:fd7227229be96e2c5fb5c43bfa46b70b9974821af1f12d40c316938c864c176d
   trust:
     repositories:
       - ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator
@@ -137,9 +144,10 @@ telemetryExport:
 # capture rule refuses. Installed at the rollout of the composition, not before (docs/environments/osc.md,
 # "The attested channel between the zones"). What moves then: the zone's public address, today the one of
 # ztd-edge's Service (LoadBalancer, kept on uninstall), becomes the attested ingress's own address (its
-# Service, fixed with ingress.service.loadBalancerIP and admitting zone A's egress address only in
-# ingress.sourceRanges, given at install, never committed). The Service keeps externalTrafficPolicy Local
-# (the chart refuses Cluster), so the ingress sees zone A's egress address, and the release sets
+# Service, fixed with ingress.service.loadBalancerIP, given at install and never committed, and admitting
+# zone A's egress address only in ingress.sourceRanges, committed once recorded, given at install until
+# then). The Service keeps externalTrafficPolicy Local (the chart refuses Cluster), so the ingress sees zone
+# A's egress address, and the release sets
 # ingress.perNode: the balancer sends to every node, and a node without a ready ingress pod would drop its
 # calls, so the ingress runs one pod on every node. ztd-edge-tls is reissued first with the DNS
 # name ztd-edge.ztd-m3-b.svc.cluster.local, keeping its IP name. The channel is proven before the entry
@@ -151,6 +159,190 @@ telemetryExport:
 # zone A's zone gateway with egress.peer.address the new address (with peer.serverName unset, its direct mode
 # checks that address as the certificate's IP name). After a successful cutover the old IP name is dropped at
 # the certificate's next reissue.
+#
+# B -> A (docs/environments/osc.md, "B -> A on the zones"): zone B also originates a channel to zone A, the
+# same release with its egress role, admitting the zone gateway in its channel mode only
+# (deployment/helm/connector-gateway/zones/zone-b.ztd-connector-gateway.yaml): every caller of zone B,
+# the stand-in ztd-backend included, reaches the channel through the Connector's zone gateway. The release's
+# values are this block, nothing reused from an earlier install, so the A -> B ingress stays in it beside
+# the new egress: an upgrade from a file without it would remove the ingress.
+# The zone addresses follow one rule (docs/environments/osc.md, "The addresses"): the peer's outbound
+# address in ingress.sourceRanges, an allow list, is committed once recorded (zone A's is not yet: given at
+# install until then); the zone's own ingress address (ingress.service.loadBalancerIP) and the peer's ingress
+# address (egress.peer.address) are given at install and never committed. Also given at install: the
+# gateway's material (tlsSecret, trustCaCert, attestation.metadataCaCert).
+# install stays false in this file: the zone window installs the gateway (S2, before zone A's S3) with an
+# install-time values file layered over this file (scripts/install-zone/install.sh, ZONE_VALUES_EXTRA),
+# kept outside the repository, which sets install: true, tlsSecret, trustCaCert, ingress.sourceRanges
+# while not committed and ingress.service.loadBalancerIP, and at S10 egress.enabled: true and
+# egress.peer.address; attestation.metadataCaCert is not set in it: the installer gives it from
+# ATTESTATION_CA (docs/environments/osc.md, "The attested channel between the zones"). A copy of this
+# file kept outside the repository for the window, setting the same keys, is the fallback. The egress
+# below is off in this file until S10.
 atlsGateway:
   install: false
   namespace: ztd-m3-b
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway, digest: "sha256:f012deeab39d12bfa721594bd2cc0c34681a2814fd78a874d1f8e7d6d3468ce2"}
+    # The TRAIN check inside the handshake (docs/train-resolve.md): both roles verify the peer zone's
+    # gateway against the measurement TRAIN publishes for it, through this zone's resolver (tcr below,
+    # over the lane atls-gateway-to-tcr); the resolver's DID configuration check is required too.
+    train: {enabled: true, tcr: "http://tcr.ztd-mgmt.svc.cluster.local:8087", requireDidVerified: true}
+    # A -> B: the ingress, in front of zone B's entry.
+    ingress:
+      enabled: true
+      perNode: true
+      peerIdentity: spiffe://zone-a.trust.facis.cloud/gateway
+      upstream: {name: ztd-edge, port: 8443, protocol: tls}
+      service: {type: LoadBalancer, port: 443, externalTrafficPolicy: Local}
+    # B -> A: the egress, admitting the zone gateway in its channel mode only. Off in this file: the
+    # upgrade of S10 turns it on (enabled: true, with peer.address zone A's ingress address recorded at
+    # S3; docs/environments/osc.md, "B -> A on the zones"), so no install or upgrade from this file
+    # before S10 adds the role.
+    egress:
+      enabled: false
+      callers:
+        - {serviceAccount: ztd-connector-gateway, podSelector: {app.kubernetes.io/name: ztd-connector-gateway}}
+      peer: {name: zone-a, port: 443, identity: spiffe://zone-a.trust.facis.cloud/gateway}
+
+# The zone's TRAIN Trust Content Resolver (deployment/helm/tcr), release ztd-tcr in the management
+# plane, which the gateway's train check above asks. Installed before the gateway, on its own: it only
+# reads TRAIN. dns.hosts is left out: the installer gives the cluster DNS Service's address, read from
+# the zone. Image: the release v0.1.0-rc.5 build, by digest.
+tcr:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr, digest: "sha256:fc919ca8e166805263e1e648323557f39a897bdbe49f16621e1826a333610c2f"}
+    egress:
+      dns: {ports: [8053]}   # the pod port of the cluster DNS, as networkPolicy.dns above
+      # The names the resolver reaches over HTTPS, and nothing else:
+      httpsHosts: [tspa.facis.cloud, www.w3.org, w3id.org, w3c.github.io, digitalbazaar.github.io, identity.foundation]
+      # tspa.facis.cloud is served from this cluster (ztd-train's public front): reached at its pods.
+      endpoints:
+        - {namespace: ztd-train, podSelector: {app.kubernetes.io/name: tspa-public}, port: 8443}
+
+# The zone's attester and its enrolment server (docs/attestation-provisioning.md), in the management
+# plane, installed at the rollout of the composition, before the gateway above (its startup check asks
+# cmcd for the zone's evidence), not earlier. Images are the signed candidate build of 2026-12-02, by
+# digest. The gateway above takes the candidate build of commit 14510f94 instead (its revision label),
+# which carries the fix of the dialer's close. Its rootfs_sha256 in deployment/attestation/zone-b.json is
+# that image's root filesystem as attestation-provision rootfs measures it, and the TEEM-sha256 comes
+# from that file: the rootfs half follows the image, the configuration half is declared, and nothing
+# measures the running container (docs/attestation-provisioning.md). Both zones pin this one image and
+# declare the same configuration, so both present the same value. The record
+# deployment/train/measurements/trust.facis.cloud/zone-b/atls-gateway.json names this image too (the
+# resolver ignores the field); scripts/attestation-provision/check-measurement.sh holds the three together.
+# install is true: the zone window installs both from this file (S0, after the signed material is
+# delivered), with the releases named (install ztd-estserver ztd-cmcd). An install naming no release is
+# refused while this file leaves the telemetry facts empty (docs/environments/osc.md, "2. The zone layout").
+# metadataConfigMap, tlsSecret and materialSecret name the objects the installer's step
+# attestation-material writes in this namespace: the server's signed metadata (a ConfigMap), its TLS
+# Secret (self-signed, created when the zone has none) and the attester's material (a Secret). The
+# objects are made in the zone from the signed material, never committed.
+estserver:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver, digest: "sha256:2cd45a6419ef59ce758c652c8f0f11e31d9e30835fe14b9f1b19edbc9d5cf431"}
+    metadataConfigMap: attestation-metadata
+    tlsSecret: estserver-tls
+cmcd:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd, digest: "sha256:0139c2bc017f00952e6abd1fd1ab68434478f6f72384fbd2163b68705851f830"}
+    materialSecret: cmcd-material
+
+# The TRAIN trust list's single writer (deployment/helm/train-writer) runs on this zone, in its own
+# meshed management-plane namespace (planes.extra above); its lane to OpenBao renders from this.
+trainWriter:
+  namespace: ztd-train-writer
+
+# The OCM wallet of the zone signs with its own transit engine (docs/ocm-wallet.md): the installer
+# passes this to ztd-openbao as bootstrap.serviceTokens. Ahead of the zone: the zone's ztd-openbao
+# release has not been upgraded with it. The zone was bootstrapped before the entry existed and
+# holds no root token, so the engines, the policy, the token and the Secret ztd-openbao-ocm-wallet
+# are issued once by the recovery's wallet mode (docs/secrets.md, service tokens), with the policy
+# text and the hash this chart renders for this name and mount; the release's next upgrade then
+# finds its own objects and changes nothing. Name and mount are fixed in that recovery: changing
+# either here changes the hash, and the bootstrap of that upgrade stops.
+openbaoServiceTokens:
+  - name: ocm-wallet
+    transitMount: ocm/zone-b
+
+# The W-Stack check of a presented credential on this zone (docs/verification-service.md, "W-Stack
+# second check"): the demonstrator issuer and its one seeded credential, the status list,
+# the verification service, which calls the wallet's signer (release ocm-wallet, presentationVerify)
+# after its own policy, and the seeded credential bound to the wallet's transit key. Zone A's
+# revocation blocks, with three differences: the issuer writes its key beside the kid (headerJWK: the
+# W-Stack's sd-jwt-service reads it from there), the credential is bound to the wallet's key
+# (seedCredential.values.holder), and its caller is the token store of the M3 slice in ztd-m3-b, which
+# presents it on its route report-summary (deployment/helm/values/token-path/zone-b/README.md). No
+# scenario-hook runner on this zone: the status list's writer is the runner's identity, whose account
+# does not exist here, so nobody sets an entry.
+# install stays false until the zone's window: the images are the Release build of the candidate that
+# carries the W-Stack check (the digests below are placeholders, all zeros), and the OpenBao objects
+# the four releases log in with are created first (deployment/zone-b/openbao-*.hcl). The window turns
+# each on with the digests, then installs them by name, in this order.
+demonstrator:
+  issuer: https://issuer.zone-b.trust.facis.cloud
+  signingKey: demonstrator-issuer
+  keyVersion: 1   # pinned for the status list and the seeded credential alike
+  headerJWK: true
+  statusList: {name: participant, size: 1024, index: 0}
+statusList:
+  install: false
+  namespace: ztd-mgmt
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/status-list, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    openbao: {existingSecret: status-list-openbao}
+    writers: [spiffe://zone-b.trust.facis.cloud/ns/ztd-data/sa/scenario-hooks]
+    readers:
+      - spiffe://zone-b.trust.facis.cloud/ns/ztd-mgmt/sa/verification-service
+      - spiffe://zone-b.trust.facis.cloud/ns/ztd-mgmt/sa/ocm-wallet-sdjwt   # the W-Stack checks the list too
+verificationService:
+  install: false
+  namespace: ztd-mgmt
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    issuer: https://verification.zone-b.trust.facis.cloud
+    callers:
+      - spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-token-store
+    database: {existingSecret: verification-service-database, podSelector: {app.kubernetes.io/name: ztd-postgres, app.kubernetes.io/instance: verification-postgres}}
+    # Kubernetes auth with its own role, created on this zone with the OpenBao objects above (the zone
+    # holds no root token, so no bootstrap writes it): read and sign with its outcome key only.
+    openbao: {auth: {method: kubernetes, role: ztd-verification-service}}
+    # FIXTURE trust: a pinned trust list naming the demonstrator issuer, beside its keys.
+    trust: {existingConfigMap: verification-service-trust, fixtureTrustListKey: trust-list.json}
+    acceptedVCT: [https://facis.example/credentials/participant]
+    wstack: {url: "http://ocm-wallet-signer.ztd-mgmt.svc:8080", timeout: 2s}
+    # Its caller is outside the planes' lanes (ztd-m3-b), so the chart's own policy admits it; the
+    # egress names what it calls, the umbrella renders no row for it on this zone.
+    networkPolicy:
+      enabled: true
+      ingressFrom:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-m3-b}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store, app.kubernetes.io/component: server}}
+      egress:
+        - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+          ports: [{port: 8200, protocol: TCP}]
+        - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}}]
+          ports: [{port: 8080, protocol: TCP}]
+        - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ocm-wallet, app.kubernetes.io/component: signer}}}]
+          ports: [{port: 8080, protocol: TCP}]
+        - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+          ports: [{port: 15012, protocol: TCP}]
+seedCredential:
+  install: false
+  namespace: ztd-mgmt
+  values:
+    image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    openbao: {existingSecret: seed-credential-openbao}
+    credential: {jti: "urn:uuid:e5d674f6-1d3f-480f-a17e-652fa14b07a6", organisation: Zone B GmbH}
+    # Bound to the wallet's key (ocm-wallet's tenant: engine ocm/zone-b, key wallet-zone-b), which the
+    # Job only reads; the Secret then carries the credential alone, mounted by the store as its
+    # holderSecret.
+    holder: {transitMount: ocm/zone-b, transitKey: wallet-zone-b}
+    secret: {namespace: ztd-m3-b, name: seeded-credential}
+    mesh: {enabled: true}

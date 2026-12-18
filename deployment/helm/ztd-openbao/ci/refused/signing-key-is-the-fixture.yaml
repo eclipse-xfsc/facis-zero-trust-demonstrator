@@ -1,0 +1,4 @@
+# The fixture key is the bootstrap's own AES key.
+# expect: ztd-fixture is the bootstrap's own key
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, signingKeys: [ztd-fixture], roles: [{name: r, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

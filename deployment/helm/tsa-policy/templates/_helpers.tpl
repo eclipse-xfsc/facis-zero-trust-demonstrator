@@ -3,7 +3,12 @@
 {{- if or (not $image.repository) (not (regexMatch "^sha256:[a-f0-9]{64}$" $image.digest)) -}}{{ fail (printf "images.%s requires repository and sha256 digest" $name) }}{{- end -}}
 {{- end -}}
 {{- if not (contains "BEGIN PUBLIC KEY" .Values.trustRoot) -}}{{ fail "trustRoot must be a PEM public key" }}{{- end -}}
-{{- if empty .Values.callers -}}{{ fail "callers must name the IF-05 adapters allowed to evaluate" }}{{- end -}}
+{{- if and (empty .Values.callers) (not .Values.gatekeeper.enabled) -}}{{ fail "callers must name the IF-05 adapters allowed to evaluate" }}{{- end -}}
+{{- if .Values.gatekeeper.enabled -}}
+{{- if or (not (regexMatch "^[a-z][a-z0-9]*$" .Values.policy.group)) (not (regexMatch "^[a-z][a-z0-9]*$" .Values.policy.name)) -}}{{ fail "gatekeeper: policy.group and policy.name must be lower-case letters and digits" }}{{- end -}}
+{{- if or (lt (int .Values.gatekeeper.webhooks) 1) (lt (int .Values.gatekeeper.pollSeconds) 1) -}}{{ fail "gatekeeper.webhooks and gatekeeper.pollSeconds must be at least 1" }}{{- end -}}
+{{- if empty (dig "match" "kinds" list .Values.gatekeeper.constraint) -}}{{ fail "gatekeeper.constraint.match.kinds must name what the policy decides" }}{{- end -}}
+{{- end -}}
 {{- range .Values.callers -}}
 {{- if or (not .namespace) (not .name) -}}{{ fail "every caller needs namespace and name" }}{{- end -}}
 {{- end -}}
@@ -18,6 +23,10 @@
 {{- range $k, $v := .Values.policy -}}
 {{- if not (regexMatch "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" (toString $v)) -}}{{ fail (printf "policy.%s must be a plain path segment" $k) }}{{- end -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "tsa.sourcePath" -}}
+{{- with .Values.policy -}}/policy/{{ .repository }}/{{ .group }}/{{ .name }}/{{ .version }}/source{{- end -}}
 {{- end -}}
 
 {{- define "tsa.evaluationPath" -}}

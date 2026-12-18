@@ -46,12 +46,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The umbrella renders only with its dependencies in charts/ (Gatekeeper and the admission charts, off
-# in this zone), which are not in the repository: built from its Chart.lock, as the other kind scripts do.
+# The umbrella declares gatekeeper, admission and admission-pool; build them before it renders.
 helm repo add ztd-gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true
 helm dependency build deployment/helm/ztd >/dev/null
-scripts/ci/verify-chart-dependencies.sh deployment/helm/ztd
-
 RENDER_DIR="$work/render" ZONE_VALUES=deployment/helm/ztd/zones/ionos.yaml \
   ZONE_OVERLAY=deployment/helm/ztd/ci/ionos.overlay.yaml scripts/install-zone/install.sh render >/dev/null
 # From the render: the plane Namespaces (ztd), the policy and its binding (zone-policy), the mesh's

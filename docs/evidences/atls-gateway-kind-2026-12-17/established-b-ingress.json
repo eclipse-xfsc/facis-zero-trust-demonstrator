@@ -1,0 +1,1 @@
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"e5424755084b72d9422a44b3af0e4c11fe9564ce0334f0b591aef7c155303c18","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}

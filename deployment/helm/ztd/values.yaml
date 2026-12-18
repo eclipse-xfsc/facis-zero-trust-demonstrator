@@ -306,9 +306,10 @@ allowMatrix:
   # The aTLS gateway's lanes (IF-07, v0, not frozen): the label and account below are the contract
   # the gateway chart (deployment/helm/atls-gateway, release ztd-atls-gateway) and the attester chart
   # (deployment/helm/cmcd, release ztd-cmcd) honour; the TCR lane is the path of the gateway's
-  # `train` check (the TCR has no chart yet). They hold the ZT-55 design's Attestation and TRAIN
-  # (resolution) roles. The source is the gateway's namespace (atlsGateway.namespace: zone B installs
-  # it beside its entry, in ztd-m3-b), the data plane when the zone does not set one.
+  # `train` check (deployment/helm/tcr, release ztd-tcr, Service tcr on 8087). They hold the ZT-55 design's Attestation and TRAIN
+  # (resolution) roles.
+  # The source is the gateway's namespace (atlsGateway.namespace: zone B installs it beside its
+  # entry, in ztd-m3-b), the data plane when the zone does not set one.
   - name: atls-gateway-to-cmcd
     from: { plane: data, namespaceOf: atlsGateway, podSelector: { app.kubernetes.io/name: atls-gateway }, serviceAccount: atls-gateway }
     to: { plane: management, podSelector: { app.kubernetes.io/name: cmcd }, serviceAccount: cmcd }
@@ -342,6 +343,30 @@ allowMatrix:
         - { port: 8080, protocol: TCP }
     enforcedBy: mesh
     l7Owner: sidecar
+  # The scenario-hook runner's lanes (docs/scenario-hooks.md): it publishes and reads back the seeded
+  # status-list entry, and probes the verification service with the seeded credential, on their API
+  # ports. The runner is in the data plane, so both lanes go data -> management; nothing in the
+  # management plane calls it back.
+  - name: scenario-hooks-to-status-list
+    from: { plane: data, podSelector: { app.kubernetes.io/name: scenario-hooks }, serviceAccount: scenario-hooks }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: status-list }
+      serviceAccount: status-list
+      ports:
+        - { port: 8080, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+  - name: scenario-hooks-to-verification-service
+    from: { plane: data, podSelector: { app.kubernetes.io/name: scenario-hooks }, serviceAccount: scenario-hooks }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: verification-service }
+      serviceAccount: verification-service
+      ports:
+        - { port: 8080, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
   # The connector's and the token store's OpenBao lanes: transit, KV and the Kubernetes auth login
   # (docs/secrets.md#kubernetes-auth), on the API port only.
   - name: connector-to-openbao
@@ -364,6 +389,27 @@ allowMatrix:
         - { port: 8200, protocol: TCP }
     enforcedBy: mesh
     l7Owner: sidecar
+  # The TRAIN trust list's single writer (deployment/helm/train-writer) to OpenBao: its Kubernetes
+  # auth login and its two KV reads (scripts/train-writer/openbao), on the API port only. The source
+  # is the writer's own namespace, trainWriter.namespace; a zone that does not set it renders neither
+  # this lane nor its allow rule.
+  - name: train-writer-to-openbao
+    from: { namespaceOf: trainWriter, podSelector: { app.kubernetes.io/name: train-writer }, serviceAccount: train-writer }
+    to:
+      plane: management
+      podSelector: { app.kubernetes.io/name: openbao, component: server }
+      serviceAccount: ztd-openbao
+      ports:
+        - { port: 8200, protocol: TCP }
+    enforcedBy: mesh
+    l7Owner: sidecar
+
+# The TRAIN trust list's single writer (deployment/helm/train-writer), when the zone runs it: its
+# namespace, which the zone also declares under planes.extra as a meshed management-plane namespace
+# (the writer's pod gets its sidecar and its SPIFFE ID there). Empty: the zone does not run the
+# writer, and its allow-matrix lane renders nothing.
+trainWriter:
+  namespace: ""
 
 # --------------------------------------------------------------------------------------------
 # Pairs inside one plane namespace between components of different releases, at the mesh layer
@@ -372,10 +418,10 @@ allowMatrix:
 # Same endpoint shape as allowMatrix (`from.serviceAccount` required with a non-empty
 # `from.podSelector`); scripts/install-zone copies them to zone-policy after the matrix rows, and
 # each renders an AuthorizationPolicy allow-<name> there. The component that brings a same-plane
-# caller adds its pair here. A release whose own pods call one another declares those pairs in its
-# own chart (ztd-openbao does), not here; so does a release whose service accounts carry its release
-# name, for the pairs from its pods to another release's pods in the same plane (ocm-wallet: to the
-# OpenBao server, NATS and Cassandra).
+# caller adds its pair here. A release whose own pods call one another declares
+# those pairs in its own chart (ztd-openbao does), not here; so does a release whose service
+# accounts carry its release name, for the pairs from its pods to another release's pods in the
+# same plane (ocm-wallet: to the OpenBao server, NATS and Cassandra).
 # --------------------------------------------------------------------------------------------
 intraPlanePairs:
   # The zone's attester fetches its signed reference metadata from the zone's enrolment server when it
@@ -414,6 +460,20 @@ openbaoServiceTokens: []
 # - name: ocm-wallet          # Secret ztd-openbao-ocm-wallet, policy ztd-svc-ocm-wallet
 #   transitMount: ocm/zone-a  # the component's own transit engine
 #   period: 768h              # default
+
+# openbaoKubernetesAuth: the workloads of the zone that log in to OpenBao with their own
+# service-account identity instead of holding a token (docs/secrets.md, Kubernetes auth): `roles`
+# (name, namespace, serviceAccount, audience, ttl, policy) and `signingKeys`, the transit keys
+# those policies name. This chart renders nothing from it; the installer passes it to ztd-openbao
+# as kubernetesAuth and turns on that release's auth-delegator binding with `enabled`. The
+# bootstrap applies it while it holds the root token, at the first install of ztd-openbao: on a
+# zone bootstrapped earlier a change here stops the bootstrap until an administrator has applied it.
+# Zone B's roles were applied by its recovery procedure, which recorded no hash: its zone file does
+# not state them, or the bootstrap would stop there.
+openbaoKubernetesAuth:
+  enabled: false
+  signingKeys: []
+  roles: []
 
 # --------------------------------------------------------------------------------------------
 # Telemetry export (participant role; docs/adr/0017-central-observability-backends.md). A zone sends
@@ -457,7 +517,9 @@ telemetryExport:
       app.kubernetes.io/instance: otel-gateway
   # The revocation status-list URL the zone gateway probes every 5 s (ZT-51, availability only). It must
   # be reachable under the zone's policies without a further egress: an in-zone address (on kind, the
-  # proof's static server of the fixture status list in the management namespace).
+  # observability proof's own status list, the Service status-list-probe in the management namespace;
+  # on a zone that names its status list here, the proof points the probe at that Service for its run
+  # and puts this URL back).
   revocationStatusListUrl: ""
   # The Secret, in the node collectors' namespace and in the management namespace, that holds the
   # zone's client certificate, its key and the telemetry root CA (keys tls.crt, tls.key, ca.crt). It is
@@ -534,6 +596,18 @@ cmcd:
   namespace: ""
   values: {}
 atlsGateway:
+  install: false
+  namespace: ""
+  values: {}
+
+# The zone's TRAIN Trust Content Resolver (deployment/helm/tcr), the destination of the lane
+# atls-gateway-to-tcr above: installed by scripts/install-zone/install.sh as release ztd-tcr into
+# tcr.namespace, which must be the management plane's namespace (the lane's destination), before the
+# attested-channel gateway, when tcr.install is true. tcr.values are the chart's values
+# (deployment/helm/tcr/README.md). A gateway whose train check is on asks it at
+# http://tcr.<tcr.namespace>.svc.cluster.local:<port>; the installer refuses any other origin while it
+# installs the resolver. The umbrella renders nothing from this block.
+tcr:
   install: false
   namespace: ""
   values: {}

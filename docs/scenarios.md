@@ -159,7 +159,11 @@ operator actions ([Identity model](identity-model.md)): the UI calls ORCE, ORCE 
 |---|---|---|---|
 | Reset | `POST /scenario/reset` | every journey | planned, live on zone A on 7 December 2026. The two service resets it calls exist today |
 | Revocation | `POST /scenario/revoke` | Revoked credential | planned, live on zone A on 7 December 2026 |
-| Tamper | `POST /scenario/tamper` | Tampered measurement | planned: two-zone test cluster on 9 December 2026, zones on 11 December 2026 |
+| Tamper | `POST /scenario/tamper` | Tampered measurement | built into the ORCE image, with a restore for the reset's step 2 (`POST /scenario/tamper/restore`) and a status read (`GET /scenario/tamper`); run on the two-zone test cluster on 9 December 2026 ([record](evidences/orce-tamper-hook-kind-2026-12-09/README.md)). Not installed on the zones: for 11 December 2026 the plan is that an operator runs its worker by hand from a workstation while ORCE drives the journey (`scripts/scenario-tamper/by-hand.sh`, rehearsed on the two-zone test cluster on 9 December 2026 with the trust-list writer's client read from a secret store under the writer's Lease: [record](evidences/orce-tamper-by-hand-kind-2026-12-09/README.md); made again on 10 December 2026 from a commit of the integration candidate, with one journey by hand: [record](evidences/orce-tamper-by-hand-kind-2026-12-10/README.md)). That run needs the attested gateways on the zones and, after the A → B cutover, a caller for the probe's request that the verifying zone's zone gateway admits: a zone's attested egress admits the zone gateway alone, so the probe's own workload of the two-zone test cluster (`scripts/scenario-tamper/probe-caller.yaml`) is not applied on a zone, and the probe through the zone gateway was not run ([scripts/scenario-tamper](../scripts/scenario-tamper/README.md), "Not done here"). On 9 December 2026 neither zone had the gateways. Without them the journey of 11 December 2026 runs on the two-zone test cluster, set up by `scripts/verify-atls-gateway/train-tamper-by-hand.sh --prepare` |
+
+Zone A from S6 is the exception to the Tamper row's "is not applied on a zone", by the decision of
+10 December 2026: there `probe-caller.yaml` is applied as a caller of zone A's zone gateway, never of
+the attested egress ([The tamper probe's caller, from S6](environments/zone-window.md#the-tamper-probes-caller-from-s6)).
 
 The services' own controls (`POST /reset` on the Participant and the Protected Resource) are
 unauthenticated ([Application services](application-services.md#post-reset)). Before a hook is
@@ -228,14 +232,20 @@ store's answer to a later substitution whose on-demand acquisition is refused, a
 the explicit acquisition the run ends before that. Any
 other profile or credential is refused (`400`). Restore: reset steps 1 and 3.
 
-Depends on, all planned:
+Depends on (on zone A: [the window's provisioning and switch](environments/zone-window.md)):
 
-- a status-list service that signs the list with the demonstrator issuer's key. None runs in the
-  committed zone configuration (`telemetryExport.revocationStatusListUrl` is empty in the zone files);
+- a status-list service that signs the list with the demonstrator issuer's key: the release
+  `ztd-status-list`, installed by `scripts/install-zone/provision-revocation.sh` and the zone
+  installer;
 - the route acquiring through the token store's presentation hook (`verification_outcomes`,
-  [Token store](token-store.md#presentation-hook)). The Participant today signs fixture outcomes
-  itself and presents nothing, so a live revocation needs that route;
-- a token-store operation that retires a route's live upstream token (step 3).
+  [Token store](token-store.md#presentation-hook)). The Participant signs fixture outcomes itself and
+  presents nothing, so a live revocation needs that route: on zone A, the route `participant-reader`
+  of `scripts/install-token-path/install.sh revocation-route`, which presents the seed Job's
+  credential through the verification service (rehearsed on kind by
+  `scripts/verify-revocation-route/verify.sh`);
+- a token-store operation that retires a route's live upstream token (step 3): the store's
+  `POST /internal/retire`, from release v0.1.0-rc.5's token store on, which `revocation-route`
+  installs on zone A.
 
 Fixture runs use `features/fixtures/oid4vp/status-lists/clear.jwt` and `revoked.jwt`. Revocation
 changes the list's content, not its availability, so the zone gateway's probe of the list stays up.
@@ -255,8 +265,10 @@ compared by `gateway-b`, which then emits the refusal.
    hook is refused (`409`) before anything changes. More than one value means a rollout is in
    progress, and none means not published, which already fails closed
    ([ADR-0011 § 4.2](adr/0011-mock-tee-evidence-format-and-provisioning.md#42-carrier-and-wire-grammar-in-the-trust-list)).
-2. It replaces the whole set with the given measurement through the measurement publisher, the trust
-   list's single writer, and reads the entry back from the public trust list.
+2. It replaces the whole set with the given measurement through the measurement publisher, under the
+   trust-list writer's Lease, and reads the entry back from the public trust list. The hook takes
+   that Lease before the write and holds it until the restore, so the writer publishes nothing to the
+   list in between.
 3. It waits out the trust-list TTL (300 s), and the run opens a new channel: an established channel is
    not re-measured.
 
@@ -271,10 +283,19 @@ it. A gap is seen only once a later event arrives, so without this closing check
 producer would pass. A restart of the producer in the window, or a missing checkpoint, makes the
 proof inconclusive. A malformed value, or one in the published set, is refused (`400`).
 
-This is a scenario input: it never goes through IF-06, and reset step 2 restores the baseline. A
+This is a scenario input: it never goes through IF-06, and reset step 2 restores the baseline. Any
+operator may call the restore. When it is not the lock's holder, the run's record names both and
+marks the restore as a takeover (`takenOver`): that is the part of the recovery reset that restores
+the measurement, not the whole reset. A
 permanent measurement change is the `measurement` kind of the
-[Configuration change](#configuration-change) journey. Depends on the measurement publisher as the
-single writer of the trust list and on its `managed-by` marker, both planned. The hook runs on the
+[Configuration change](#configuration-change) journey. Depends on the measurement publisher and on
+the trust-list writer's Lease, which keep one writer on the list at a time. Where the hook's worker
+is run with the trust-list writer's own client at the token issuer (by hand, on a zone), that client
+is read from the zone's secret store only while the hook holds the Lease, for each call of the
+publisher, and is kept nowhere else; the Lease is then taken before step 1, and a refusal at step 1
+releases it. The `managed-by` marker
+is still planned: measurement entries do not carry it, and the hook recognises its entry by the
+publisher's identifier and the gateway's lookup key. The hook runs on the
 two-zone test cluster first; in the zones only in a test window agreed with the client, since the
 zone's attested traffic to that gateway is refused until the reset.
 
@@ -301,6 +322,8 @@ to a cluster directly.
 | `protected-resource` | no — read-only in this phase | | | |
 | `participant-backend` | no — read-only in this phase | | | |
 | `dns-record` | no — read-only in this phase | | | |
+| `issuer` | not yet — offered once the trust-list writer is live (planned for 15 December 2026) | a trust framework, e.g. `trust.facis.cloud` | `{"operation": "add" \| "update" \| "suspend" \| "remove", "issuer": {...}}`; suspend and remove carry the issuer's `id` only, e.g. `{"id": "issuer-a"}` | the payload against IF-06's per-operation shape (`$defs/issuerChange`), then the edited file against [train-trust-list.v1](contracts/train-trust-list.v1.schema.json) and its uniqueness rules ([TRAIN trust lists](train-trust-lists.md#from-the-ui-if-06-issuer-changes)) |
 
 The payload shapes above are fixed here for the UI and the pipeline; they become part of the IF-06
-contract when per-kind payload schemas are added to it.
+contract when per-kind payload schemas are added to it. The `issuer` kind already has its payload
+schema in the contract (`$defs/issuerChange`).

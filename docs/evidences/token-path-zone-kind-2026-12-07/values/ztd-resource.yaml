@@ -1,0 +1,28 @@
+# ztd-resource (deployment/helm/application-service): the protected resource in token mode, serving
+# the sample data. Its callers are the guard chart's (ztd-protected-resource-caller: the guard alone),
+# so none is declared here.
+name: ztd-protected-resource
+image: {repository: kind-registry-token-path:5000/protected-resource, digest: "sha256:eeff27ad46f486e73467d8c6d5fd9270d4847e2131847a3011fcdd1e939561cf"}
+serviceAccount: {create: true, name: ztd-protected-resource}
+identity: {spireManagedIdentity: true}
+eventSource: protected-resource-a
+ingress: {enabled: false}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+env:
+  PROTECTED_RESOURCE_MODE: token
+  PROTECTED_RESOURCE_ADDRESS: ":8080"
+  PROTECTED_RESOURCE_TOKEN_ISSUER: https://connector.zone-a.invalid
+  PROTECTED_RESOURCE_JWKS_URL: http://ztd-connector:8080/.well-known/jwks.json
+  PROTECTED_RESOURCE_AUDIENCE: https://resource.facis.invalid
+  PROTECTED_RESOURCE_PUBLIC_BASE_URL: http://ztd-guard:8080
+networkPolicy:
+  # No caller here: the guard chart's policy ztd-protected-resource-guard-path names the guard. Where
+  # the plane has the umbrella's allow-intra-plane lane (networkPolicy.intraPlane, as on kind), every
+  # pod of the plane reaches this one at the network layer all the same: what keeps the others out
+  # is the mesh rule ztd-protected-resource-caller (case 8b).
+  ingressFrom: []
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

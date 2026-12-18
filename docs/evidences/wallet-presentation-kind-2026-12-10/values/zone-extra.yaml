@@ -1,0 +1,41 @@
+# What a verified presentation adds to the token path's zone additions (merged by
+# scripts/verify-token-path-zone/verify.sh, TOKEN_PATH_ZONE_EXTRA). Applied by the OpenBao
+# bootstrap at its first install, with the root token it then revokes.
+#
+# The OCM wallet's service token: the bootstrap issues it the engine ocm/zone-a (and ocm/zone-a-storage),
+# its policy and the Secret ztd-openbao-ocm-wallet, as on zone B.
+openbaoServiceTokens:
+  - name: ocm-wallet
+    transitMount: ocm/zone-a
+openbaoKubernetesAuth:
+  # The verification service's outcome key: the bootstrap creates it, since the role may not.
+  signingKeys: [verification-service-outcome]
+  roles:
+    # The token store's role as the token path has it, plus read on the wallet key and sign with
+    # it, nothing else in that engine (docs/token-store.md, Presentation hook, kind transit).
+    - name: ztd-token-store
+      namespace: ztd-data
+      serviceAccount: ztd-token-store
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/ztd-token-store" { capabilities = ["read"] }
+        path "transit/sign/ztd-token-store" { capabilities = ["update"] }
+        path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"] }
+        path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
+        path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read", "list", "delete"] }
+        path "ocm/zone-a/keys/wallet-zone-a" { capabilities = ["read"] }
+        path "ocm/zone-a/sign/wallet-zone-a" { capabilities = ["update"] }
+    # The verification service, in the management plane (docs/verification-service.md, Configuration).
+    - name: verification-service
+      namespace: ztd-mgmt
+      serviceAccount: verification-service
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/verification-service-outcome" { capabilities = ["read"] }
+        path "transit/sign/verification-service-outcome" { capabilities = ["update"] }
+# The verification service's call to OpenBao at the mesh layer is its chart's own rule
+# (allow-verification-service-to-openbao, mesh.trustDomain); the zone adds no pair for it. Its
+# PostgreSQL and the status-list server declare it in their own charts' callers; the token store's
+# call to it is the umbrella's allowMatrix row token-store-to-verification-service.

@@ -1,0 +1,4 @@
+# The IF-01 feed as on IONOS: the bridge's TLS address and the copy of its CA in the release namespace.
+feed:
+  baseUrl: https://ztd-feed-bridge.ztd-observability.svc:8443
+  caSecret: if01-feed-ca

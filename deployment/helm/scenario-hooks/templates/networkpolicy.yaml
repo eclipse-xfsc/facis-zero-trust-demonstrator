@@ -1,0 +1,40 @@
+{{- if .Values.networkPolicy.enabled }}
+# The public port from ORCE's egress range(s) only; egress to DNS and the listed peers only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "scenario-hooks.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "scenario-hooks.labels" . | nindent 4 }}
+  # The ingress ipBlocks are a declared administrative entry (scripts/ci/check-policy-addresses.sh).
+  annotations:
+    ztd.facis.io/admin-entry: scenario-hooks
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "scenario-hooks.selector" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- range .Values.service.sourceRanges }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+      ports: [{port: 8443, protocol: TCP}]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+        - {port: 8053, protocol: UDP}
+        - {port: 8053, protocol: TCP}
+    {{- with .Values.networkPolicy.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

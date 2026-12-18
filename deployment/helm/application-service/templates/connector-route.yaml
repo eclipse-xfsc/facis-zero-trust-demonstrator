@@ -51,4 +51,5 @@ spec:
       to:
         - operation:
             ports: [{{ .Values.port | quote }}]
+            notPaths: ["/reset", "/reset/*"]
 {{- end }}

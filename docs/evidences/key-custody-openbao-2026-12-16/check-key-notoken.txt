@@ -1,0 +1,1 @@
+::error::hashivault://release-signing needs VAULT_ADDR and VAULT_TOKEN in the release environment - nothing is built or signed

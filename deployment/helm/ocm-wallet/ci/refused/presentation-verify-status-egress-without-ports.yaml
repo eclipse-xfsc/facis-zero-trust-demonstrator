@@ -1,0 +1,5 @@
+# A rule without ports opens every port of its peers.
+# expect: presentationVerify.statusListEgress[0] must list its peers (to) and its ports
+presentationVerify:
+  enabled: true
+  statusListEgress: [{to: [{podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}}]}]

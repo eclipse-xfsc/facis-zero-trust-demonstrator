@@ -21,7 +21,7 @@ licence.
 
 | Component | Version | Licence | Where |
 |---|---|---|---|
-| ORCE (upstream image `ecofacis/xfsc-orce`) and Node-RED | 2.0.13 / 4.0.9 | Apache-2.0 | base of the ORCE image, `deployment/docker/orce` |
+| ORCE (upstream image `ecofacis/xfsc-orce`) and Node-RED | 2.0.15 / 4.0.9 | Apache-2.0 | base of the ORCE image, `deployment/docker/orce` |
 | Helm | v4.3.2 (ORCE image), v4.3.0 (chart QA in CI) | Apache-2.0 | inside the ORCE image, and chart QA in CI |
 | kubectl | v1.35.10 | Apache-2.0 | inside the ORCE image |
 | `pause` image (Kubernetes) | pinned by digest | Apache-2.0 | the lifecycle fixture chart (test data) |
@@ -35,7 +35,7 @@ is declared to the client in writing before it is included
 ([the procedure](dependencies.md#licence-exceptions)). The Licence Exception Notice v1.0 of
 8 September 2026 covers **OpenBao** (MPL-2.0, prescribed by ZT-11) and **Grafana** (AGPL-3.0, for
 optional internal use only; the delivered visualization uses Prometheus and Jaeger instead). The
-client's decision is open and tracked as follow-up requirement F-07.
+client confirmed the exception (follow-up requirement F-07) on 23 October 2026.
 
 ## Image scan exceptions are not licence exceptions
 

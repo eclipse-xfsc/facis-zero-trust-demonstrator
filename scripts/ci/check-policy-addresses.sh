@@ -19,9 +19,18 @@
 # carry ztd.facis.io/connector-route, and only their address fields are excused. ZT-25 governs the
 # mesh; these two hops are outside it. A render in which any route policy carries
 # ztd.facis.io/connector-mode (connector-gateway's channel modes: the Envoy behind or in front of the
-# attested channel) has no edge hop: nothing in it is excused. The composed render of each zone of the
-# attested-channel composition (deployment/helm/ztd/ci/composition/, render_composition of
-# scripts/ci/render-zones.sh) is checked as a zone is, the attested gateway's release as an edge chart.
+# attested channel) has no such edge hop: nothing in it is excused. An entry's lane to its TRAIN trust list
+# is selectors only (zone A's entry reads through its zone gateway's tunnel port, inside the attested
+# channel), so no third hop is declared: an address in it fails as any other. The composed render of each
+# zone of the attested-channel composition (deployment/helm/ztd/ci/composition/, render_composition of
+# scripts/ci/render-zones.sh) is checked as a zone is, the attested gateway's release as an edge chart and
+# every other release beside it, the connector-gateway releases included, with no excuse.
+# One administrative entry is declared as the two edge hops are: in the render of the scenario-hooks chart (and
+# with --admin-manifest), the runner's public port admits only ORCE's egress range(s), and the two
+# policies that say so carry ztd.facis.io/admin-entry: scenario-hooks. Only their address fields are
+# excused, and only in the exact shape the chart renders: the NetworkPolicy's single ingress rule
+# (ipBlock sources, the one TCP port 8443) and the AuthorizationPolicy's single ALLOW rule
+# (source ipBlocks, operation port 8443); each block an IPv4 CIDR no wider than /16.
 # The component charts the
 # zone render does not cover (every chart under deployment/helm/ with a ci/values.yaml, except ztd,
 # zone-policy and ztd-openbao) are scanned too, rendered with ci/values.yaml and with each
@@ -73,9 +82,12 @@
 #       declared entries are read against that zone file's facts, merged as render_zone merges them;
 #       without it nothing is declared
 #   scripts/ci/check-policy-addresses.sh --edge-manifest <label> [--zone ...] <rendered-file>...
-#       the same, as a connector-gateway render: its two edge hops may be declared
+#       the same, as a connector-gateway render: its edge hops may be declared
+#   scripts/ci/check-policy-addresses.sh --admin-manifest <label> [--zone ...] <rendered-file>...
+#       the same, as a scenario-hooks render: its administrative entry may be declared
 #
-# Exit status: 0 when no policy names an undeclared address, 1 when one does or a render fails, 2 for a bad
+# Exit status: 0 when no policy names an undeclared address (the declared ones, the edge hops and the
+# administrative entry above excepted), 1 when one does or a render fails, 2 for a bad
 # argument. Needs helm, python3 with PyYAML, and what scripts/install-zone/install.sh needs.
 set -uo pipefail
 
@@ -86,9 +98,15 @@ umbrella=$root/deployment/helm/ztd
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# scan <label> <zone facts or -> <file>...: the policies of the rendered files; one FAIL or DECLARED
-# line per finding on stdout, then a summary line "<n> policies" on the last line; exit 1 when
-# anything failed. The zone facts are a merged values file (render_values), or - for none.
+# scan <label> <zone facts or -> <file>...: the policies of the rendered files; one FAIL, DECLARED,
+# EDGE or ADMIN line per finding on stdout, then a summary line "<n> policies" on the last line; exit 1
+# when anything failed. The zone facts are a merged values file (render_values), or - for none.
+# verdict <scan output>: the end of a passing line - "no address but the declared ones" when a declared
+# opening (DECLARED) was read, "no undeclared address" otherwise.
+verdict() {
+  if grep -q '^DECLARED' <<<"$1"; then echo "no address but the declared ones"; else echo "no undeclared address"; fi
+}
+
 scan() {
   python3 - "$@" <<'PY'
 import ipaddress, os, re, sys, yaml
@@ -294,7 +312,12 @@ def edge_fields(d, channel=False):
     if hop == "gateway-to-peer" and d.get("kind") == "CiliumNetworkPolicy" and set(spec) == {"endpointSelector", "egress"}:
         sel, eg = spec["endpointSelector"], spec["egress"]
         account = {"io.cilium.k8s.policy.serviceaccount": ((sel or {}).get("matchLabels") or {}).get("io.cilium.k8s.policy.serviceaccount")}
-        if not (sel in ({"matchLabels": account}, {"matchLabels": {**account, "app.kubernetes.io/component": "egress"}})
+        # The attested egress's lane out (route attested-egress:<peer>) must name the egress role as well
+        # as its account: selected by an account alone, it would hand a lane out of the cluster to any
+        # pod of that account, the ingress role's included when an account were shared.
+        role = {"matchLabels": {**account, "app.kubernetes.io/component": "egress"}}
+        shapes = (role,) if str(ann["ztd.facis.io/connector-route"]).startswith("attested-egress:") else ({"matchLabels": account}, role)
+        if not (sel in shapes
                 and isinstance(eg, list) and len(eg) == 1 and set(eg[0]) == {"toCIDR", "toPorts"}):
             return set()
         cidr, tp = eg[0]["toCIDR"], eg[0]["toPorts"]
@@ -318,6 +341,49 @@ def edge_fields(d, channel=False):
             allowed |= {f"key ipBlock at spec.ingress.0.from.{i}.ipBlock", f"address {src['ipBlock']['cidr']} at spec.ingress.0.from.{i}.ipBlock.cidr"}
         return allowed
     return set()
+ADMIN = "ztd.facis.io/admin-entry"
+def admin_fields(d):
+    """The address findings the scenario-hook runner's public entry may carry, and only those; empty
+    unless this scan is of that chart's render (ADMIN_ENTRY=1) and the policy, annotated as the entry,
+    has exactly the shape the chart renders: ORCE's egress range(s) to the one port 8443."""
+    if os.environ.get("ADMIN_ENTRY") != "1":
+        return set()
+    if ((d.get("metadata") or {}).get("annotations") or {}).get(ADMIN) != "scenario-hooks":
+        return set()
+    def narrow(c):
+        try:
+            n = ipaddress.IPv4Network(c)
+        except (ValueError, TypeError):
+            return False
+        return n.prefixlen >= 16
+    spec, kind = d.get("spec") or {}, d.get("kind")
+    if kind == "NetworkPolicy":
+        ing = spec.get("ingress")
+        if not (isinstance(ing, list) and len(ing) == 1 and isinstance(ing[0], dict) and set(ing[0]) == {"from", "ports"}
+                and ing[0]["ports"] == [{"port": 8443, "protocol": "TCP"}] and ing[0]["from"]):
+            return set()
+        allowed = set()
+        for i, src in enumerate(ing[0]["from"]):
+            if not (isinstance(src, dict) and set(src) == {"ipBlock"} and set(src["ipBlock"] or {}) == {"cidr"}
+                    and narrow(src["ipBlock"]["cidr"])):
+                return set()
+            allowed |= {f"key ipBlock at spec.ingress.0.from.{i}.ipBlock", f"address {src['ipBlock']['cidr']} at spec.ingress.0.from.{i}.ipBlock.cidr"}
+        return allowed
+    if kind == "AuthorizationPolicy":
+        rules = spec.get("rules")
+        if not (spec.get("action") == "ALLOW" and isinstance(rules, list) and len(rules) == 1 and isinstance(rules[0], dict)
+                and set(rules[0]) == {"from", "to"} and rules[0]["to"] == [{"operation": {"ports": ["8443"]}}]):
+            return set()
+        frm = rules[0]["from"]
+        if not (isinstance(frm, list) and len(frm) == 1 and isinstance(frm[0], dict) and set(frm[0]) == {"source"}
+                and set(frm[0]["source"] or {}) == {"ipBlocks"}):
+            return set()
+        blocks = frm[0]["source"]["ipBlocks"]
+        if not (isinstance(blocks, list) and blocks and all(narrow(b) for b in blocks)):
+            return set()
+        return {"key ipBlocks at spec.rules.0.from.0.source.ipBlocks"} | {
+            f"address {b} at spec.rules.0.from.0.source.ipBlocks.{i}" for i, b in enumerate(blocks)}
+    return set()
 policies, bad = 0, 0
 for f in files:
     release = f.rsplit("/", 1)[-1].removesuffix(".yaml")
@@ -337,9 +403,13 @@ for f in files:
         name = f"{d['kind']} {meta.get('namespace', '<cluster>')}/{meta.get('name')}"
         found = []
         walk(d, "", found)
-        found = [w for w in found if w not in edge_fields(d, channel)]
+        excused = edge_fields(d, channel) | admin_fields(d)
+        found = [w for w in found if w not in excused]
         if not found and edge_fields(d, channel):
             print(f"EDGE {label}: {release} {name}: declared Connector edge hop {hop_of(d)}")
+            continue
+        if not found and admin_fields(d):
+            print(f"ADMIN {label}: {release} {name}: declared administrative entry scenario-hooks")
             continue
         ok = declared(release, d)
         for what in found:
@@ -356,15 +426,11 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-# verdict <scan output>: the end of a passing line - "no address but the declared ones" when a declared
-# opening (DECLARED) was read, "no undeclared address" otherwise.
-verdict() {
-  if grep -q '^DECLARED' <<<"$1"; then echo "no address but the declared ones"; else echo "no undeclared address"; fi
-}
-edge_hops=
+edge_hops= admin_entry=
 if [ "${1:-}" = --edge-manifest ]; then shift; set -- --manifest "$@"; edge_hops=1; fi
+if [ "${1:-}" = --admin-manifest ]; then shift; set -- --manifest "$@"; admin_entry=1; fi
 if [ "${1:-}" = --manifest ]; then
-  usage="usage: $0 --manifest|--edge-manifest <label> [--zone <zone-file> [--overlay <file>]] <rendered-file>..."
+  usage="usage: $0 --manifest|--edge-manifest|--admin-manifest <label> [--zone <zone-file> [--overlay <file>]] <rendered-file>..."
   [ $# -ge 3 ] || { echo "$usage" >&2; exit 2; }
   label=$2; shift 2
   zone=""; overlay=""
@@ -384,8 +450,8 @@ if [ "${1:-}" = --manifest ]; then
     facts=$work/facts.yaml
     merge_values "$facts" "$umbrella/values.yaml" "$zone" ${overlay:+"$overlay"} || exit 2
   fi
-  out=$(EDGE_HOPS=$edge_hops scan "$label" "$facts" "$@"); rc=$?
-  grep -E '^(FAIL|DECLARED|EDGE)' <<<"$out"
+  out=$(EDGE_HOPS=$edge_hops ADMIN_ENTRY=$admin_entry scan "$label" "$facts" "$@"); rc=$?
+  grep -E '^(FAIL|DECLARED|EDGE|ADMIN)' <<<"$out"
   [ $rc -eq 0 ] && echo "$label: $(tail -1 <<<"$out"), $(verdict "$out")"
   exit $rc
 fi
@@ -442,14 +508,17 @@ if [ $# -eq 0 ]; then
       [ -z "$variant" ] || [ -f "$variant" ] || continue
       label=${chart#"$root"/}${variant:+ (ci/$(basename "$variant"))}
       file=$work/chart-$name-$(basename "${variant:-values.yaml}")
-      if ! helm template "$name" "$chart" -f "$chart/ci/values.yaml" ${variant:+-f "$variant"} >"$file" 2>"$file.err"; then
+      # A variant installed into a fixed namespace names it in ci/<variant>-namespace, as check-charts.sh reads it.
+      ns=""
+      [ -z "$variant" ] || [ ! -f "${variant%-values.yaml}-namespace" ] || ns=$(head -1 "${variant%-values.yaml}-namespace")
+      if ! helm template "$name" "$chart" ${ns:+--namespace "$ns"} -f "$chart/ci/values.yaml" ${variant:+-f "$variant"} >"$file" 2>"$file.err"; then
         echo "FAIL $label: render failed: $(head -1 "$file.err")"
         failures=$((failures + 1)); continue
       fi
-      edge=
-      case $name in connector-gateway | atls-gateway) edge=1 ;; esac
-      out=$(EDGE_HOPS=$edge scan "$label" - "$file"); rc=$?
-      grep -E '^(FAIL|EDGE)' <<<"$out"
+      edge= admin=
+      case $name in connector-gateway | atls-gateway) edge=1 ;; scenario-hooks) admin=1 ;; esac
+      out=$(EDGE_HOPS=$edge ADMIN_ENTRY=$admin scan "$label" - "$file"); rc=$?
+      grep -E '^(FAIL|EDGE|ADMIN)' <<<"$out"
       if [ $rc -eq 0 ]; then echo "$label: $(tail -1 <<<"$out"), no undeclared address"; else failures=$((failures + 1)); fi
     done
   done

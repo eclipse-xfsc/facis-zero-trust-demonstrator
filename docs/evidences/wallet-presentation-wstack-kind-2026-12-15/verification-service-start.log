@@ -1,0 +1,4 @@
+{"time":"2026-12-15T14:49:42.19556347Z","level":"WARN","msg":"FIXTURE trust source: the pinned trust list is neither signature- nor hash-checked","file":"/etc/verification-service/trust-list.fixture.json"}
+{"time":"2026-12-15T14:49:42.19561247Z","level":"INFO","msg":"the W-Stack verifies the presentations the policy verifies","wstack_url":"http://ocm-wallet-signer.ztd-mgmt.svc.cluster.local:8080","wstack_timeout":"2s"}
+{"time":"2026-12-15T14:49:42.195773553Z","level":"INFO","msg":"trust set loaded","issuers":1}
+{"time":"2026-12-15T14:49:42.195816678Z","level":"INFO","msg":"serving","addr":":8080","ops_addr":":9090","issuer":"https://verification.zone-a.invalid","kid":"verification-service-outcome-v1","callers":["spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store"]}

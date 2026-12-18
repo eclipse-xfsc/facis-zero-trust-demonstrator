@@ -1,0 +1,9 @@
+{
+  "policies": [
+    "release-signer"
+  ],
+  "renewable": false,
+  "orphan": true,
+  "ttl": 3599,
+  "display_name": "token-release-signer"
+}

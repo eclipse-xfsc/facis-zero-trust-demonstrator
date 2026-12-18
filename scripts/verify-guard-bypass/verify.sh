@@ -4,10 +4,12 @@
 # protected resource that skip the guard, each refused by the resource's own sidecar, with the
 # receiver-side evidence read from that sidecar (its RBAC and listener counters before and after,
 # and its access log), not inferred from a client-side failure. The guarded call is recorded whole:
-# the Participant's bootstrap after a reset (it presents, acquires its token and is ready), the
-# answer's status and body, the guard's allowed decision event, the resource's record of the request,
-# and the RBAC allowed counters of the guard's and the resource's sidecars, which admit one SPIFFE
-# identity each. A third probe calls the guard itself without a token and must be refused by it.
+# the Participant's bootstrap (it presented, acquired its token and is ready), the answer's status
+# and body, the guard's allowed decision event, the resource's record of the request, and the RBAC
+# allowed counters of the guard's and the resource's sidecars, which admit one SPIFFE identity each.
+# A third probe calls the guard itself without a token and must be refused by it. The Connector hop
+# must refuse POST /reset (403): resetting the Participant is the scenario-hook runner's job, so the
+# proof expects the Participant already ready.
 #
 # The direct callers are two short-lived probe Jobs, never Service endpoints (their readiness never
 # passes). Both carry the guard's pod label, which is the only opening: the resource's network policy
@@ -81,18 +83,30 @@ k get networkpolicy -o json | jq '[.items[] | select(.spec.podSelector.matchLabe
 { echo "context: $context"; echo "namespace: $ns"; echo "uid: $(k get ns "$ns" -o jsonpath='{.metadata.uid}' 2>/dev/null || kubectl get ns "$ns" -o jsonpath='{.metadata.uid}')"; echo "resource pod: $resource_pod"; echo "probe run: $run"; echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$out/run.txt"
 
 echo "== 1. The guarded path succeeds"
+# The Connector hop refuses /reset by design: the <name>-callers policy and the route hop leave
+# /reset out, so zone-policy's default deny refuses it, and only the scenario-hook runner's identity
+# (resetCallers, <name>-reset) may reset the Participant. Resetting it is that runner's job, not this
+# proof's: a 403 here is the refusal intended, a 2xx is a reset the hop must not admit, and the
+# Participant must already be ready, its bootstrap complete in its history.
 pub() { curl -sS -m 30 --cacert "$ca" -H 'Content-Type: application/json' "$@"; }
-pub -X POST --data '{}' "$url/reset" > "$out/reset.json" || true
-for _ in $(seq 1 60); do
-  state=$(pub "$url/state" | jq -r '.state // empty' 2>/dev/null || true)
-  [ "$state" = ready ] && break
-  sleep 2
-done
+pub -o "$out/reset.json" -w '%{http_code}\n' -X POST --data '{}' "$url/reset" > "$out/reset-status.txt" || true
+reset_status=$(cat "$out/reset-status.txt" 2>/dev/null || true)
+case "$reset_status" in
+  403) pass "reset refused: the Connector hop refuses $url/reset (403) as intended" ;;
+  2[0-9][0-9]) fail "reset admitted: the Connector hop answered $url/reset with $reset_status, a reset it must refuse" ;;
+  *) fail "reset: $url/reset answered ${reset_status:-no status} where the Connector hop must refuse it with 403: $(head -c 200 "$out/reset.json" 2>/dev/null | tr '\r\n' '  ')" ;;
+esac
+# Ready with the whole bootstrap in its history: presenting, acquiring_token and ready, in that order
+# (each one present: jq orders null before any number, so a missing entry must not pass).
+# shellcheck disable=SC2016 # $p, $t and $r are jq variables
+ready='.state == "ready"
+  and ([.history[].state] | index("presenting") as $p | index("acquiring_token") as $t | index("ready") as $r
+       | $p != null and $t != null and $r != null and $p < $t and $t < $r)'
 pub "$url/state" > "$out/state.json" || true
-if jq -e '.state == "ready" and ([.history[].state] | index("presenting") < index("acquiring_token") and index("acquiring_token") < index("ready"))' "$out/state.json" >/dev/null 2>&1; then
-  pass "authorized: after the reset the Participant presented, acquired its token and is ready"
+if jq -e "$ready" "$out/state.json" >/dev/null 2>&1; then
+  pass "authorized: the Participant presented, acquired its token and is ready"
 else
-  fail "authorized: the Participant is not ready after the reset: $(head -c 300 "$out/state.json")"
+  fail "authorized: the Participant is not ready with a complete bootstrap history: $(head -c 300 "$out/state.json")"
 fi
 stats "$out/guarded-stats-guard-before.txt" "$guard_pod"
 stats "$out/guarded-stats-resource-before.txt"

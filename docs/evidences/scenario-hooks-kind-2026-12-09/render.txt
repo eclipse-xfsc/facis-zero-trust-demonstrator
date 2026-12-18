@@ -1,0 +1,4 @@
+rendered ztd-status-list (deployment/helm/status-list) into ztd-mgmt: 10 objects
+rendered ztd-verification-service (deployment/helm/verification-service) into ztd-mgmt: 7 objects
+rendered ztd-seed-credential (deployment/helm/seed-credential) into ztd-mgmt: 6 objects
+rendered ztd-scenario-hooks (deployment/helm/scenario-hooks) into ztd-data: 6 objects

@@ -77,7 +77,9 @@ async function fixture(t, options = {}) {
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); assert.deepEqual(errors, []); });
-  const config = { mode: 'local-contract', tokenURL: origin + '/token', registrationURL: origin + '/register', protectedURL: origin + '/resource?view=sample', registrarClientId: 'registrar', registrarClientSecret: 'registrar-secret', scope: 'report:read', timeoutMs: 1000, ...options.config };
+  // Success cases include local crypto and four requests. The timeout
+  // scenario supplies its own short deadline independently of this budget.
+  const config = { mode: 'local-contract', tokenURL: origin + '/token', registrationURL: origin + '/register', protectedURL: origin + '/resource?view=sample', registrarClientId: 'registrar', registrarClientSecret: 'registrar-secret', scope: 'report:read', timeoutMs: 5000, ...options.config };
   const { createConnectorAdapter } = await adapter;
   return { app: createConnectorAdapter(config), requests, challenges, config, createConnectorAdapter };
 }

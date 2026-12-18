@@ -3,12 +3,14 @@
 //	tsa-bundle pack  -src policies/tsa/facis/guard/1.0 [-data zone.json] -revision R -out DIR
 //	tsa-bundle seal  -in DIR -signature sig.b64 -key cosign.pub -out bundle.zip
 //	tsa-bundle serve -config /etc/tsa-bundle/config.json
+//	tsa-bundle gatekeeper -config /etc/tsa-gatekeeper/config.json
 //
 // pack writes DIR/policy_bundle.zip and DIR/signing-input.bin (what `cosign sign-blob` signs); seal
 // checks the signature and writes the bundle the TSA imports. scripts/supplychain/publish-tsa-bundle.sh
 // runs both around cosign. serve is the sidecar in the TSA pod: it keeps the TSA on the bundle Git
 // declares, verifying each one before import, serves the trust root to the TSA and exposes only the
-// policy's evaluation path.
+// policy's evaluation path and, when configured, the active policy's source. gatekeeper is the loader
+// that reads that source and has OPA Gatekeeper enforce the same policy at admission.
 package main
 
 import (
@@ -29,13 +31,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/gatekeeperload"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/ociclient"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/tsabundle"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: tsa-bundle pack|seal|serve [flags]")
+		fmt.Fprintln(os.Stderr, "usage: tsa-bundle pack|seal|serve|gatekeeper [flags]")
 		os.Exit(2)
 	}
 	var err error
@@ -46,6 +49,8 @@ func main() {
 		err = seal(os.Args[2:])
 	case "serve":
 		err = serve(os.Args[2:])
+	case "gatekeeper":
+		err = gatekeeper(os.Args[2:])
 	default:
 		err = errors.New("unknown command " + os.Args[1])
 	}
@@ -125,6 +130,8 @@ type config struct {
 	PollSecs   int                   `json:"poll_seconds"`
 	Policy     tsabundle.Coordinates `json:"policy"`
 	StateDir   string                `json:"state_dir"`
+	// ServeSource opens the active policy's source to the pod's callers (a Gatekeeper loader).
+	ServeSource bool `json:"serve_source"`
 }
 
 func readJSON(path string, v any) error {
@@ -184,13 +191,12 @@ func serve(args []string) error {
 	// Only the policy's evaluation leaves the pod, forwarded to the active revision's key; import,
 	// lock, export and admin stay on loopback.
 	mux.Handle("POST "+evaluation, s.Gate())
+	if cfg.ServeSource {
+		mux.Handle("GET "+cfg.Policy.SourcePath(), s.ServeSource())
+	}
 	server := &http.Server{Addr: ":8080", Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second}
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
-	failed := make(chan error, 1)
-	go func() { failed <- server.ListenAndServe() }()
-	go func() {
+	return run(server, func(ctx context.Context) {
 		// The ledger survives a restart of this container; until the TSA answers there is nothing to do.
 		for err := s.Open(ctx); err != nil; err = s.Open(ctx) {
 			log.Error("ledger not opened", "reason", err.Error())
@@ -204,7 +210,58 @@ func serve(args []string) error {
 			var d tsabundle.Desired
 			return d, readJSON(cfg.Desired, &d)
 		})
-	}()
+	})
+}
+
+type gatekeeperConfig struct {
+	SourceURL  string          `json:"source_url"`
+	PollSecs   int             `json:"poll_seconds"`
+	Webhooks   int             `json:"webhooks"`
+	Constraint json.RawMessage `json:"constraint"`
+}
+
+func gatekeeper(args []string) error {
+	fs := flag.NewFlagSet("gatekeeper", flag.ExitOnError)
+	file := fs.String("config", "/etc/tsa-gatekeeper/config.json", "loader configuration")
+	_ = fs.Parse(args)
+	var cfg gatekeeperConfig
+	if err := readJSON(*file, &cfg); err != nil {
+		return err
+	}
+	if source, err := url.Parse(cfg.SourceURL); err != nil || source.Host == "" || cfg.PollSecs < 1 || cfg.Webhooks < 1 || len(cfg.Constraint) == 0 {
+		return errors.New("configuration incomplete")
+	}
+	// The loader finds its template on the cluster by the policy the source URL names.
+	if _, err := tsabundle.SourceCoordinates(cfg.SourceURL); err != nil {
+		return fmt.Errorf("source_url: %w", err)
+	}
+	api, err := gatekeeperload.InCluster()
+	if err != nil {
+		return err
+	}
+	l := &gatekeeperload.Loader{Source: cfg.SourceURL, HTTP: &http.Client{Timeout: 10 * time.Second}, API: api, Constraint: cfg.Constraint,
+		Webhooks: cfg.Webhooks, Log: slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("component", "tsa-gatekeeper")}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	// Ready while Gatekeeper enforces the revision the TSA has active.
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, _ *http.Request) {
+		if l.Loaded() == "" {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	server := &http.Server{Addr: ":8080", Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second}
+	return run(server, func(ctx context.Context) { l.Run(ctx, time.Duration(cfg.PollSecs)*time.Second) })
+}
+
+// run serves until a signal or a server that fails, with work beside it.
+func run(server *http.Server, work func(context.Context)) (err error) {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	failed := make(chan error, 1)
+	go func() { failed <- server.ListenAndServe() }()
+	go work(ctx)
 	select {
 	case <-ctx.Done():
 	case err = <-failed:

@@ -1,0 +1,3 @@
+# The PostgreSQL in the data plane: a management -> data path; refused.
+database:
+  namespace: ztd-data

@@ -1,0 +1,67 @@
+PASS  pinned Cilium enforces NetworkPolicy
+PASS  the namespace denies ingress and egress by default; each lane is named
+PASS  PostgreSQL (two databases, one each for the store and the connector), OpenBao and the client pod are up
+PASS  three OpenBao tokens, one policy each: the store, its operator, the connector
+PASS  the connector's database carries the shared schema (migrate up from the store's image)
+PASS  the connector is ready: its key in transit, its schema current, the verified-presentation grant on
+PASS  the connector publishes its JWKS through its Service
+PASS  the registrar obtained a DPoP-bound registration token
+PASS  the route's client is registered: DPoP-bound, verified-presentation grant, scope read, the resource's audience
+PASS  the store's database carries the schema
+PASS  keys ensure created the store's key in transit and registered transit:ztd-token-store:v1
+PASS  /readyz answers 200 with postgres ok, openbao ok and signing_key ok
+PASS  row 0: substitution on a cold route answers 200
+PASS  row 0: the answer carries a DPoP authorization and a proof for exactly the upstream request (htm, htu, ath)
+PASS  row 0: two substitutions give two proofs with distinct jti
+PASS  row 0: audit upstream.acquired for the one active row
+PASS  row 1: a forwarded certificate of another identity answers 403 TOK-CALLER-DENIED
+PASS  row 1: no forwarded certificate answers 403 TOK-CALLER-DENIED
+PASS  row 2: a target outside target_prefix answers 403 TOK-ROUTE-DENIED
+PASS  row 2: a method the route does not allow answers 403 TOK-ROUTE-DENIED
+PASS  row 3: of 100 concurrent presentations of one proof exactly one is fresh and 99 are 409 TOK-REPLAY
+PASS  row 3: the same proof once more answers 409 TOK-REPLAY
+PASS  row 3: a proof whose iat is outside the window answers 422 TOK-PROOF-INVALID
+PASS  row 4: with PostgreSQL gone the pod leaves Ready
+PASS  row 4: substitution without the database answers 503 TOK-STORE-UNAVAILABLE
+PASS  row 4: replay check without the database answers 503 TOK-STORE-UNAVAILABLE
+PASS  row 4: /readyz answers 503 with postgres unreachable and signing_key unreachable (its rows are in the database), openbao ok
+PASS  row 4: /healthz stays 200
+PASS  row 4: /readyz answers 200 again once PostgreSQL is back, with no step in between
+PASS  row 4: substitution with the database back answers 200
+PASS  row 5: a proof recorded before the crash answers 200
+PASS  row 5: the database container restarted (1) and recovered on its volume
+PASS  row 5: the store stayed up and logged once that the replay record may have been lost, naming the window
+PASS  row 5: the pre-crash proof once more, inside the window: the documented bounded exposure answers 200
+PASS  row 5: and a third time, recorded again answers 409 TOK-REPLAY
+PASS  row 6: /readyz answers 503 with openbao unreachable and signing_key unreachable, postgres ok
+PASS  row 6: substitution without the key-value store answers 503 TOK-STORE-UNAVAILABLE
+PASS  row 6: no credential in the refusal
+PASS  row 6: /healthz stays 200
+PASS  row 6: /readyz answers 200 again once OpenBao is reachable, the same key resolved
+PASS  row 6: substitution with the key-value store back answers 200
+PASS  row 7: the connector is gone and its Service resolves to a pod that listens on nothing: every connection is refused
+PASS  row 7: substitution while the token is still valid answers 200
+PASS  row 7: the worker's renewal failed and the row ended failed
+PASS  row 7: three audited attempts upstream.failed ACQ-CHALLENGE-FAILED, then renewal.failed ACQ-CHALLENGE-FAILED
+PASS  row 7: substitution with the row failed and the issuer refusing answers 409 TOK-NO-UPSTREAM
+PASS  row 7: the on-demand attempt is audited upstream.failed ACQ-CHALLENGE-FAILED
+PASS  row 7: substitution with the issuer back answers 200
+PASS  row 7: a new token was acquired on demand (19c6a52a-02ac-4f3a-8b57-4932fdd27d55), audited upstream.acquired; the failed row stays as history
+PASS  row 8: the connector is gone and its Service resolves to a pod that listens on nothing: every connection is refused
+PASS  row 8: substitution with every token expired and the issuer refusing answers 409 TOK-NO-UPSTREAM
+PASS  row 8: no credential in the refusal
+PASS  row 8: the worker claimed the expired row and failed it against the refusing issuer
+PASS  row 8b: substitution with every token expired and the issuer silent answers 503 TOK-STORE-UNAVAILABLE
+PASS  row 8b: the refusal came at the caller's deadline (10s), bounded by the store, not answered by the peer
+PASS  row 8b: no credential in the refusal
+PASS  row 8b: the attempt is audited upstream.failed ACQ-CHALLENGE-FAILED although the deadline cut the call
+PASS  row 8: substitution with the issuer back answers 200
+PASS  row 8: the expired row is failed, closed by the store itself, and a new row (456b0294-9c44-4b77-b14c-b43bff6a915a) is live
+PASS  row 9: substitution while the row is renewing under a dead claim answers 200
+PASS  row 9: the dead worker's claim was released within a cycle, with no step in between
+PASS  row 9: audit renewal.released REN-CLAIM-STALE for the row
+PASS  the store's container never restarted: liveness held through every failure
+PASS  /readyz answers 200 with every check ok at the end
+PASS  every record the store wrote is JSON
+PASS  two statements induced a state (rows 8 and 9) and none repaired one: statements.txt lists them all
+PASS  no credential in any record (credential-scan.txt)

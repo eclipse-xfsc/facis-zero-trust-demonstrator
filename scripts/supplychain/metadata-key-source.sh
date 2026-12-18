@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Where the key that signs the attestation reference metadata comes from
-# (docs/attestation-provisioning.md), chosen by the repository variable METADATA_KEY_SOURCE, and the
-# two committed certificates every check verifies against. Prints NAME=value lines for $GITHUB_ENV -
+# (docs/attestation-provisioning.md), chosen by the variable METADATA_KEY_SOURCE of the environment,
+# and the two committed certificates every check verifies against. Prints NAME=value lines for $GITHUB_ENV -
 # references and paths, never key material:
 #
 #   METADATA_KEY          what scripts/attestation-provision/sign.sh signs with

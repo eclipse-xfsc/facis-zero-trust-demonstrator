@@ -3,9 +3,9 @@ PASS  tenant-a: guard (target tenant tenant-a, callers of tenant-b admitted to t
 PASS  tenant-b: guard (target tenant tenant-b, callers of tenant-a admitted to the guard only), policy evaluator and stand-in ready
 PASS  probes ready: tenant-probe-322bae1e in tenant-a tenant-b, each meshed under its tenant's ztd-participant
 PASS  data, control: tenant-a's Participant reads tenant-a's data service (200, tenant tenant-a)
-PASS  data-tenant-b-to-tenant-a: network layer drops it (no answer; Cilium DROPPED flow from the tenant-b probe to 203.0.113.11, data-tenant-b-to-tenant-a-network-flows.txt)
+PASS  data-tenant-b-to-tenant-a: network layer drops it (no answer; Cilium DROPPED flow from the tenant-b probe to 10.244.0.216, data-tenant-b-to-tenant-a-network-flows.txt)
 PASS  data-tenant-b-to-tenant-a: behind a probe-scoped opening the receiver's sidecar refuses it (status 403, rbac.denied 0 -> 1)
-PASS  secret-store-tenant-a: network layer drops it (no answer; Cilium DROPPED flow from the tenant-a probe to 203.0.113.12, secret-store-tenant-a-network-flows.txt)
+PASS  secret-store-tenant-a: network layer drops it (no answer; Cilium DROPPED flow from the tenant-a probe to 10.244.0.212, secret-store-tenant-a-network-flows.txt)
 PASS  secret-store-tenant-a: behind a probe-scoped opening the receiver's sidecar refuses it (status 403, rbac.denied 0 -> 1)
 PASS  credentials, control: tenant-a's administrator reads tenant-a's secrets/tenant-credentials (200)
 PASS  credentials: tenant-b's administrator can neither read nor change tenant-a's secrets/tenant-credentials (403 Forbidden from the API server, both)
@@ -14,9 +14,9 @@ PASS  policy: tenant-b's administrator can neither read nor change tenant-a's co
 PASS  guard, control: tenant-a's member through tenant-a's guard reaches tenant-a's data (200); guard and policy events carry tenant tenant-a (request b4881ae2ba7dc5cca4fdae0bb439e084)
 PASS  guard: tenant-b's member through tenant-a's guard: 403 POL-RULE-DENY m3-tenant-membership, decided by tenant-a's policy, both events carry tenant tenant-a (request e642cfa58fa2023f15b0410f1e0a674a)
 PASS  data, control: tenant-b's Participant reads tenant-b's data service (200, tenant tenant-b)
-PASS  data-tenant-a-to-tenant-b: network layer drops it (no answer; Cilium DROPPED flow from the tenant-a probe to 203.0.113.13, data-tenant-a-to-tenant-b-network-flows.txt)
+PASS  data-tenant-a-to-tenant-b: network layer drops it (no answer; Cilium DROPPED flow from the tenant-a probe to 10.244.0.247, data-tenant-a-to-tenant-b-network-flows.txt)
 PASS  data-tenant-a-to-tenant-b: behind a probe-scoped opening the receiver's sidecar refuses it (status 403, rbac.denied 0 -> 1)
-PASS  secret-store-tenant-b: network layer drops it (no answer; Cilium DROPPED flow from the tenant-b probe to 203.0.113.12, secret-store-tenant-b-network-flows.txt)
+PASS  secret-store-tenant-b: network layer drops it (no answer; Cilium DROPPED flow from the tenant-b probe to 10.244.0.212, secret-store-tenant-b-network-flows.txt)
 PASS  secret-store-tenant-b: behind a probe-scoped opening the receiver's sidecar refuses it (status 403, rbac.denied 1 -> 2)
 PASS  credentials, control: tenant-b's administrator reads tenant-b's secrets/tenant-credentials (200)
 PASS  credentials: tenant-a's administrator can neither read nor change tenant-b's secrets/tenant-credentials (403 Forbidden from the API server, both)
@@ -27,4 +27,3 @@ PASS  guard: tenant-a's member through tenant-b's guard: 403 POL-RULE-DENY m3-te
 PASS  cleanup: no probe pod or network policy of run 322bae1e remains
 PASS  no object of tenant-a tenant-b or ztd-mgmt changed (resourceVersions equal before and after)
 verdict: PASS
-# The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.

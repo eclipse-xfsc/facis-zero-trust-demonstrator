@@ -31,3 +31,7 @@ secretMounts:
 trustDomain: zone-b.trust.invalid
 callers:
   - {namespace: ztd-m3-b, name: ztd-edge}
+# The scenario-hook runner of zone A, the one caller of POST /reset (and of GET /state, to observe
+# the bootstrap that follows).
+resetCallers:
+  - {namespace: ztd-data, name: scenario-hooks}

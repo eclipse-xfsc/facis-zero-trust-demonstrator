@@ -1,0 +1,70 @@
+{
+  "events": [
+    {
+      "action": "deploy",
+      "step": "validate",
+      "status": "running"
+    },
+    {
+      "action": "deploy",
+      "step": "dry-run",
+      "status": "running"
+    },
+    {
+      "action": "deploy",
+      "step": "deploy",
+      "status": "running"
+    },
+    {
+      "action": "deploy",
+      "step": "deploy",
+      "status": "succeeded"
+    }
+  ],
+  "result": {
+    "type": "result",
+    "ok": true,
+    "action": "deploy",
+    "requestId": "ztd-bdd-tdr03-linha-2-03-7cf38dbe",
+    "data": {
+      "release": "ztd-bdd-tdr03-linha-2-03",
+      "namespace": "ztd-bdd-tdr-003",
+      "clusterId": "f83060d7-7218-4405-aee1-e9e046a2d521",
+      "revision": 2,
+      "chartDigest": "sha256:3b2815a317a3b908f7733b15333d50c7b7afab55b2ec6e52a03c70c53ea53a60",
+      "valuesHash": "sha256:bf616c3b062c17140d370b5a1ae95941a63939ae9ea42e56a25e6a857b8eef87",
+      "helmVersion": "v4.3.2+g8346aaa",
+      "expected": [
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "ztd-bdd-tdr-003",
+          "name": "ztd-bdd-tdr03-linha-2-03",
+          "uid": "930ee2c3-631e-4222-a7a2-e193cb88a90b"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "ztd-bdd-tdr-003",
+          "name": "ztd-bdd-tdr03-linha-2-03",
+          "uid": "a21b0a8b-8450-4ff7-a81c-760c62a5ed77"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "ztd-bdd-tdr-003",
+          "name": "ztd-bdd-tdr03-linha-2-03",
+          "uid": "3581e80d-9460-466d-9b52-17aaff132770"
+        }
+      ],
+      "output": "Release \"ztd-bdd-tdr03-linha-2-03\" has been upgraded. Happy Helming!\nNAME: ztd-bdd-tdr03-linha-2-03\nLAST DEPLOYED: Thu Dec 17 15:17:26 2026\nNAMESPACE: ztd-bdd-tdr-003\nSTATUS: deployed\nREVISION: 2\nDESCRIPTION: Upgrade complete\nTEST SUITE: None"
+    },
+    "ui": {
+      "toast": {
+        "kind": "success",
+        "message": "Done."
+      }
+    },
+    "errors": null
+  }
+}

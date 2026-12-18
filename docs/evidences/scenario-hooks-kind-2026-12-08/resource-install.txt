@@ -1,0 +1,7 @@
+NAME: ztd-resource
+LAST DEPLOYED: Tue Dec  8 12:27:32 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

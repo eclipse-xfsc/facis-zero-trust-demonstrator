@@ -62,10 +62,10 @@ if [ -n "$verify_only" ]; then run_verify "$title"; fi
 setup
 start_cmcds
 
-start_listening listen server "$work/records/server.json" \
-	"$probe" server --listen @addr@ "${zone_a[@]}" --record "$work/records/server.json" --accept-timeout 60s ||
-	die "the probe server did not start"
+listen=127.0.0.1:$(free_port)
 say "server (zone a) on $listen, client (zone b)"
+spawn server "$probe" server --listen "$listen" "${zone_a[@]}" --record "$work/records/server.json" --accept-timeout 60s
+wait_listening "$work/records/server.json" 30 || die "the probe server did not start"
 spawn client "$probe" client --connect "$listen" "${zone_b[@]}" --record "$work/records/client.json"
 reap client 60
 say "client exit status: $reaped"

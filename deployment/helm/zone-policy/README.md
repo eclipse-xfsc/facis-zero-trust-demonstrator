@@ -80,13 +80,15 @@ naming a path, a method, a host or an address:
   the pair says, as the umbrella's policies do under `mesh.mode: ambient`: no proxy is injected
   there and ztunnel enforces the rules on L4 only ([A zone without SPIRE](#a-zone-without-spire)).
 - **Caller identity over XFCC** (sidecar mode only: in ambient mode no sidecar runs and none is
-  rendered, so the installer refuses the guard and the tenants, which read the header, on that path). `xfcc-sanitize-set`, an `EnvoyFilter` in the root namespace, sets
+  rendered). `xfcc-sanitize-set`, an `EnvoyFilter` in the root namespace, sets
   `forward_client_cert_details: SANITIZE_SET` on every inbound sidecar: the destination replaces any
   `X-Forwarded-Client-Cert` a client sent with the one it builds from the certificate it verified,
   so the guard and the token store, which take their caller from it, see only the authenticated
   caller. It is mesh-wide and not per pod because the proxy rule below refuses `proxy.istio.io/config`
   and any `PROXY_CONFIG` but `{}`; `meshConfig.defaultConfig.proxyHeaders` would be written into
-  every pod's `PROXY_CONFIG` by the injector.
+  every pod's `PROXY_CONFIG` by the injector. It also forwards the verified client certificate itself
+  (`Cert`, URL-encoded PEM): the guard refuses a request once that certificate has expired, on a
+  reused or resumed connection too (ZT-52, [Fail-closed behaviour](../../../docs/fail-closed.md#spire)).
 - **The denial log.** `mesh-default`, a `Telemetry` in the mesh root namespace, enables the
   access-log provider `denialLog.provider` (`denial-log`, defined by the `istiod` release in
   `deployment/helm/values/istiod.yaml`) with the filter
@@ -100,18 +102,19 @@ naming a path, a method, a host or an address:
   `kubectl logs <pod> -c istio-proxy`. A workload outside the mesh (no proxy, or no
   SPIRE entry) presents no identity, so no line names it: the listener logs its closed connection
   with an empty `source`, the detail `filter_chain_not_found` and the caller's `address`. On the
-  ambient path the provider is defined in `deployment/helm/values/istiod-ambient.yaml` under the same
-  name and the `Telemetry` is rendered alike; ztunnel enforces the authorization there, and whether
-  its denials reach this provider has not been shown yet (a render does not show it; the cluster
-  proof will).
+  ambient path the provider is defined in `deployment/helm/values/istiod-ambient.yaml` under the
+  same name and the `Telemetry` is rendered alike; ztunnel enforces the authorization there, and
+  whether its denials reach this provider has not been shown yet (a render does not show it; the
+  cluster proof will).
 
-The pairs come from three places, rendered by one template here or by the release that owns them:
+The pairs come from four places, rendered by one template here or by the release that owns them:
 
 | Where a pair is declared | How it reaches a rule |
 |---|---|
 | a row of the umbrella's `allowMatrix` (data plane → management plane), with the caller's `serviceAccount`, or a whole-plane source (`podSelector: {}`) | `scripts/install-zone/install.sh` copies the merged rows into `pairs`; the umbrella renders the network-policy lane of the same row |
 | an entry of the umbrella's `intraPlanePairs` (two components of different releases in one plane) | copied after the rows into `pairs`; the umbrella renders nothing for it, as the network layer is open inside a plane |
 | a release whose own pods call one another (the secret store's jobs → its server) | that release's chart renders its own `AuthorizationPolicy` (`deployment/helm/ztd-openbao`), not this one |
+| a release whose service accounts carry its release name, calling another release's pods in the same plane (the OCM wallet → the OpenBao server, NATS, Cassandra) | the caller's chart renders the `AuthorizationPolicy`, by its principal and the destination's port (`deployment/helm/ocm-wallet`), not this one, so that the zone values need not repeat a release name chosen at install. Like a release's own pairs, these rules are outside the installer's coupling check below |
 
 The installer refuses a zone whose rendered `allow-*` rules are not exactly one per row and
 intra-plane pair, with the row's namespaces, selector, principal or source namespace and ports
@@ -410,8 +413,7 @@ before.
   is a whole namespace, the render fails on a matrix whose policies would hold another lane to the
   wrong ports: a lane that names ports without a destination `podSelector`; lanes between the same
   namespaces and to the same destination of which only some name ports, or whose source
-  `podSelector`s and ports both differ (lanes to one destination with the same ports share one
-  policy, named after the first lane, and lose nothing); a lane that names ports whose destination selector overlaps another lane's
+  `podSelector`s differ; a lane that names ports whose destination selector overlaps another lane's
   between the same namespaces (two selectors are disjoint only when they share a label key with
   different values); and a port given by name or as a range (`endPort`). The installer fills `lanePorts` from the
   zone document on its ambient path only.
@@ -448,7 +450,7 @@ before.
 | `checks.timeoutSeconds` | `180` | How long each check waits before it fails the release |
 
 `ci/values.yaml` is the kind zone, the file the CI chart job renders with: its trust domain, its
-plane namespaces, the five `allowMatrix` rows in the shape the installer hands over, and one
+plane namespaces, the six `allowMatrix` rows in the shape the installer hands over, and one
 intra-plane pair that exists only there, so the render shows a same-plane rule as well.
 
 ```bash

@@ -31,7 +31,7 @@ The release `tspa`, the zone manager and its keys, the TSPA configuration and th
 | The list and its VC through the public entry (`GET https://tspa.facis.cloud/tspa-service/tspa/v1/trust.facis.cloud/trust-list` and `/vc/trust-list`, sent to the entry's load-balancer address) | 200 `application/json` both; the VC's issuer is `did:web:tspa.facis.cloud`, its proof `JsonWebSignature2020` by `did:web:tspa.facis.cloud#trust-list-1`, its window 30 days from the publication | `vc.json`, `trust-list.json`, `did.json`: the bytes as served at 10:33Z (the list's SHA-256 multihash is the VC's `hash`) |
 | The VC verified, not only read | `internal/trustlist` (`Verifier.TrustList`, the verification service's own check: pinned contexts in safe mode, issuer, window, the EdDSA proof against the key the DID document served by the entry lists under `assertionMethod`, the list's multihash) accepted it at 10:33:05Z: expiry `2026-12-24T10:09:20Z`, the entry `did:web:connector-b.trust.facis.cloud` listed active | `verifier-run.txt`; the test is `verifier-live_test.go.txt` (not part of the suite; see the limits for how the list was fetched) |
 | The renewal job, run by hand | `kubectl create job --from=cronjob/tspa-republish`, twice (chart revisions 1 and 2): both succeeded; each `PATCH` answered 200 and moved the window (09:59:30Z to 10:01:51Z, then to 10:09:20Z, each plus 30 days) | `republish-jobs.txt` |
-| ZT-26 as a BDD scenario on zone B | `go test ./internal/bdd -godog.tags=@ZT-26`, `BDD_MODE=cluster`, `BDD_TARGET=zone-b`, run `trustlist-b-20261124-r5` at `b3cbdcef` (10:32-10:37Z), the inputs of the 23 Nov runs (`ROLE=ingress`, entry `ztd-m3-b/ztd-edge`, `declared/zone-b.txt`, `TSPA_FRAMEWORK=trust.facis.cloud`, the five direct targets, `203.0.113.17:443/https`): **passed**, `go test` exit 0. Routing run `20261124T103249Z-21005`: 34 PASS, `Result: 0 failed check(s).`; the two lines that failed before now read `answered 200 application/json` and `valid from 2026-11-24T11:09:20+01:00 until 2026-12-24T11:09:20+01:00` | `connector-routing-r5.md`, `decision-r5.txt`, the runner's output in `live-records.txt` |
+| ZT-26 as a BDD scenario on zone B | `go test ./internal/bdd -godog.tags=@ZT-26`, `BDD_MODE=cluster`, `BDD_TARGET=zone-b`, run `trustlist-b-20261124-r5` at `b3cbdcef` (10:32-10:37Z), the inputs of the 23 Nov runs (`ROLE=ingress`, entry `ztd-m3-b/ztd-edge`, `declared/zone-b.txt`, `TSPA_FRAMEWORK=trust.facis.cloud`, the five direct targets, `1.1.1.1:443/https`): **passed**, `go test` exit 0. Routing run `20261124T103249Z-21005`: 34 PASS, `Result: 0 failed check(s).`; the two lines that failed before now read `answered 200 application/json` and `valid from 2026-11-24T11:09:20+01:00 until 2026-12-24T11:09:20+01:00` | `connector-routing-r5.md`, `decision-r5.txt`, the runner's output in `live-records.txt` |
 
 ### The runs before it
 
@@ -43,7 +43,7 @@ Runs `r1` to `r3` (10:05-10:21Z) failed, for two reasons that are not the zone's
   (`r1`: `valid from 2026-11-24T11:09:20+01:00`, refused at 10:09Z). Fixed in `cbf3faa1`: the window is compared
   as instants (`b3cbdcef`: fractions of a second kept). `r2` onwards pass that line.
 - **A wrong input of this rerun.** `r1` to `r3` gave the entry's own load-balancer address as `DIRECT_EXTERNAL`
-  instead of the 23 Nov runs' `203.0.113.17:443/https`. The caller's attempt was dropped (`denied(28)`), but the
+  instead of the 23 Nov runs' `1.1.1.1:443/https`. The caller's attempt was dropped (`denied(28)`), but the
   node translates that address to the entry's pod before the policy decides, so Hubble records the drop
   against `ztd-m3-b/ztd-edge-…:8443` (seen in a flow capture during `r3`:
   `ztd-data/route-backend:41834 <> ztd-m3-b/ztd-edge-779c79d6b8-nszxj:8443 Policy denied DROPPED`) and the proof's
@@ -76,7 +76,3 @@ Runs `r1` to `r3` (10:05-10:21Z) failed, for two reasons that are not the zone's
 - **The schedule itself has not fired yet**: both runs of the job were started by hand; the first scheduled
   run is Monday 30 Nov 03:17 UTC. The job is one more writer of the framework (the chart's README, on writers).
 - Keycloak in `ztd-train` runs in dev mode; TSPA logs the bearer token it sends to the zone manager (upstream).
-
-An address in this record is replaced by a documentation address (RFC 5737, `203.0.113.0/24`): `203.0.113.17`
-stands for a public address outside the cluster and the zone, the host the caller must not reach; nothing else
-is changed.

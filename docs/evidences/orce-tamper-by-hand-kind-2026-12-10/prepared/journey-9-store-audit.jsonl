@@ -1,0 +1,6 @@
+{"time":"2026-12-10T13:19:49.195735043Z","path":"secret/data/train/tspa-client","operation":"create","policies":["root"],"error":null}
+{"time":"2026-12-10T13:19:57.009545922Z","path":"sys/capabilities-self","operation":"update","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-10T13:19:57.870432172Z","path":"sys/capabilities-self","operation":"update","policies":null,"error":"1 error occurred:\n\t* permission denied\n\n"}
+{"time":"2026-12-10T13:20:13.242769763Z","path":"secret/data/train/tspa-client","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-10T13:20:17.892477793Z","path":"secret/data/train/tspa-client","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-10T13:20:37.226384593Z","path":"secret/data/train/tspa-client","operation":"read","policies":["default","tamper-operator"],"error":null}

@@ -22,6 +22,10 @@ is active every evaluation fails and the pod is not ready.
 | `trustRoot` | the PEM key every bundle and bundle artefact must be signed with; default the interim signing key |
 | `policy` | the policy's TSA coordinates; the guard's is `policies/facis/guard/1.0`. The version names only the path served to the adapters: each bundle is stored under its revision and the sidecar forwards to the active one |
 | `trustDomain`, `callers` | the IF-05 adapters allowed to evaluate (`{namespace, name}`; `name` is the service account and the pods' `app.kubernetes.io/name`) |
+| `gatekeeper.enabled` | also run the loader that has OPA Gatekeeper enforce this release's policy at admission ([docs/tsa-policy.md](../../../docs/tsa-policy.md#gatekeeper)); for `policy.name: admission`, as a release of its own |
+| `gatekeeper.webhooks` | how many Gatekeeper webhook pods must report a revision before the loader is ready: the replicas of `gatekeeper-controller-manager` |
+| `gatekeeper.constraint` | the constraint's spec: the objects the policy decides and what a refusal does |
+| `gatekeeper.kubeApi` | the loader's egress to the Kubernetes API: `cilium: true` for a CiliumNetworkPolicy to the `kube-apiserver` entity, or plain NetworkPolicy rules in `egress` |
 | `networkPolicy.istiod`, `networkPolicy.egress` | mesh-control egress and the egress to the bundle registry; without registry egress no bundle is fetched and every evaluation fails closed |
 
 Changing `bundle.*` changes only the `tsa-policy-bundle` ConfigMap, which carries no checksum onto the
@@ -37,4 +41,5 @@ optional istiod and the configured egress out. Point the guard chart at it with
 and the matching `networkPolicy.egress`.
 
 `ci/values.yaml` holds render-only placeholders. Admission-labelled namespaces need every image
-mirrored or built and signed first; the local proof is `scripts/verify-tsa-policy/verify.sh`.
+mirrored or built and signed first; the local proofs are `scripts/verify-tsa-policy/verify.sh` and, for
+the Gatekeeper loader, `scripts/verify-tsa-policy/admission.sh`.

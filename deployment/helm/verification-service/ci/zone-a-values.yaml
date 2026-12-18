@@ -1,0 +1,50 @@
+# Zone A, as plan v2 of the live revocation hooks places it: the management plane (ztd-mgmt), its own
+# PostgreSQL there, the FIXTURE trust list naming the demonstrator issuer, the status-list service's
+# in-zone URL, and two callers in the data plane: the token store (its presentation hook) and the
+# scenario-hook runner (the revocation probe). Rendered in CI in ztd-mgmt (ci/zone-a-namespace). The image digest is the
+# release's; the database Secret and the ConfigMap are created before the install. No credential values.
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+issuer: https://verification.zone-a.trust.facis.cloud
+callers:
+  - spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-token-store
+  - spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/scenario-hooks
+database:
+  existingSecret: verification-service-database
+  namespace: ztd-mgmt
+  podSelector: {app.kubernetes.io/name: ztd-postgres, app.kubernetes.io/instance: verification-postgres}
+openbao:
+  # Zone A's store, and no token Secret: the base CI values name one, cleared here.
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  existingSecret: ""
+  auth:
+    method: kubernetes
+    role: ztd-verification-service
+trust:
+  existingConfigMap: verification-service-trust
+  # FIXTURE: a pinned trust list naming the demonstrator issuer, not TRAIN. The base CI values name a
+  # TCR; one trust source only, so it is cleared here.
+  fixtureTrustListKey: trust-list.fixture.json
+  tcr:
+    url: ""
+    trustSchemePointers: []
+acceptedVCT:
+  - https://facis.example/credentials/participant
+statusPrefixes:
+  - http://status-list.ztd-mgmt.svc.cluster.local:8080/lists/
+mesh:
+  trustDomain: zone-a.trust.facis.cloud
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-data}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store}}
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-data}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: scenario-hooks}}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: openbao}}
+      ports: [{port: 8200, protocol: TCP}]
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}
+      ports: [{port: 8080, protocol: TCP}]

@@ -9,16 +9,21 @@ package ociclient
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"syscall"
 )
 
 // Media types the client asks for. An index is fetched like a manifest; deciding whether it is
@@ -39,6 +44,9 @@ var (
 	ErrDigestMismatch = errors.New("ociclient: digest mismatch")
 	// ErrTooLarge: the response exceeds its bound.
 	ErrTooLarge = errors.New("ociclient: response too large")
+
+	// A digest is quoted in no error: a manifest nobody has verified yet may be where it comes from.
+	errInvalidDigest = errors.New("ociclient: not a sha256 digest")
 )
 
 var (
@@ -56,9 +64,11 @@ type Credential struct{ Username, Password string }
 
 // Client reads from OCI registries. The zero value is not usable; use New.
 type Client struct {
-	http        *http.Client
-	plainHTTP   map[string]bool
-	credentials map[string]Credential
+	http          *http.Client // manifests and blobs
+	tokenHTTP     *http.Client // token requests, which never leave the registry's host
+	plainHTTP     map[string]bool
+	redirectHosts map[string][]string
+	credentials   map[string]Credential
 
 	MaxManifestBytes int64
 	MaxBlobBytes     int64
@@ -75,9 +85,15 @@ type Options struct {
 	PlainHTTP []string
 	// Credentials by registry host. Registries without an entry are accessed anonymously.
 	Credentials map[string]Credential
+	// RedirectHosts lists, by registry host, the other hosts its manifests and blobs may be redirected
+	// to. A registry without an entry may only redirect to itself; ghcr.io's storage host is known.
+	RedirectHosts map[string][]string
 	// Bounds; defaults 4 MiB for manifests and 32 MiB for blobs.
 	MaxManifestBytes, MaxBlobBytes int64
 }
+
+// storageHosts are the registries known to keep their blobs on a host other than their own.
+var storageHosts = map[string][]string{"ghcr.io": {"pkg-containers.githubusercontent.com"}}
 
 // New returns a Client.
 func New(o Options) *Client {
@@ -94,6 +110,7 @@ func New(o Options) *Client {
 		credentials:      o.Credentials,
 		MaxManifestBytes: 4 << 20,
 		MaxBlobBytes:     32 << 20,
+		redirectHosts:    map[string][]string{},
 		tokens:           map[string]string{},
 	}
 	if o.MaxManifestBytes > 0 {
@@ -102,32 +119,48 @@ func New(o Options) *Client {
 	if o.MaxBlobBytes > 0 {
 		c.MaxBlobBytes = o.MaxBlobBytes
 	}
-	// A copy, so the caller's client keeps its own redirect policy.
-	hc := *base
-	hc.CheckRedirect = c.checkRedirect
-	c.http = &hc
+	for _, known := range []map[string][]string{storageHosts, o.RedirectHosts} {
+		for registry, hosts := range known {
+			c.redirectHosts[registry] = append(c.redirectHosts[registry], hosts...)
+		}
+	}
+	// Copies, so the caller's client keeps its own redirect policy.
+	content, token := *base, *base
+	content.CheckRedirect = c.redirectPolicy(c.redirectHosts)
+	token.CheckRedirect = c.redirectPolicy(nil)
+	c.http, c.tokenHTTP = &content, &token
 	return c
 }
 
-// Redirects (registries send blobs to a CDN) stay on https unless the origin registry is configured
-// for plain http, and are limited in number. Credentials never leave the original host: net/http
-// would keep the Authorization header on a redirect to a subdomain, so it is removed here.
-//
-// ponytail: any https destination is followed, since CDN hosts vary by registry; what reaches them is
-// a GET without credentials whose body is digest-checked and never returned. A per-registry CDN
-// allow-list is the upgrade path if the destinations must be pinned.
-func (c *Client) checkRedirect(req *http.Request, via []*http.Request) error {
-	if len(via) >= 3 {
-		return errors.New("ociclient: too many redirects")
+// redirectPolicy follows a redirect within the host first asked or, for manifests and blobs, to a host
+// listed for that registry: an answer of the registry, or of anyone who can speak for it, must not
+// steer this client to a host nobody named. Redirects stay on https; only a registry configured for
+// plain http may redirect within itself over http, and only a request that was not yet on https: no hop
+// goes back from https to http. A redirect that carries user information is refused on any host, and the
+// number of hops is limited. Credentials never leave the original host: net/http would keep the
+// Authorization header on a redirect to a subdomain, so it is removed here. The refusals quote nothing of
+// the address received.
+func (c *Client) redirectPolicy(listed map[string][]string) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 3 {
+			return refusal("too many redirects")
+		}
+		origin, previous := via[0].URL.Host, via[len(via)-1].URL.Scheme
+		samePlainHost := req.URL.Scheme == "http" && previous == "http" && c.plainHTTP[origin] && req.URL.Host == origin
+		if req.URL.Scheme != "https" && !samePlainHost {
+			return refusal("redirect away from https refused")
+		}
+		if req.URL.User != nil {
+			return refusal("redirect with user information refused")
+		}
+		if req.URL.Host != origin {
+			if !slices.Contains(listed[origin], req.URL.Host) {
+				return refusal("redirect to another host refused")
+			}
+			req.Header.Del("Authorization")
+		}
+		return nil
 	}
-	samePlainHost := req.URL.Scheme == "http" && c.plainHTTP[via[0].URL.Host] && req.URL.Host == via[0].URL.Host
-	if req.URL.Scheme != "https" && !samePlainHost {
-		return fmt.Errorf("ociclient: redirect to %s refused", req.URL.Scheme)
-	}
-	if req.URL.Host != via[0].URL.Host {
-		req.Header.Del("Authorization")
-	}
-	return nil
 }
 
 // Manifest is a fetched manifest or index.
@@ -156,7 +189,7 @@ type ImageManifest struct {
 // ManifestByDigest fetches repository@digest and verifies the content hashes to digest.
 func (c *Client) ManifestByDigest(ctx context.Context, registry, repository, digest string) (*Manifest, error) {
 	if !ValidDigest(digest) {
-		return nil, fmt.Errorf("ociclient: invalid digest %q", digest)
+		return nil, errInvalidDigest
 	}
 	m, err := c.manifest(ctx, registry, repository, digest)
 	if err != nil {
@@ -200,7 +233,7 @@ func (c *Client) manifest(ctx context.Context, registry, repository, ref string)
 // Blob fetches repository@digest and verifies the content hashes to digest.
 func (c *Client) Blob(ctx context.Context, registry, repository, digest string) ([]byte, error) {
 	if !ValidDigest(digest) {
-		return nil, fmt.Errorf("ociclient: invalid digest %q", digest)
+		return nil, errInvalidDigest
 	}
 	body, _, err := c.get(ctx, registry, repository, "blobs/"+digest, "*/*", c.MaxBlobBytes)
 	if err != nil {
@@ -241,7 +274,7 @@ func (c *Client) get(ctx context.Context, registry, repository, path, accept str
 
 		resp, err := c.http.Do(req)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, transportError(ctx, registry, err)
 		}
 		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
 			challenge := resp.Header.Get("WWW-Authenticate")
@@ -251,12 +284,67 @@ func (c *Client) get(ctx context.Context, registry, repository, path, accept str
 			}
 			continue
 		}
-		body, err := readBounded(resp, limit)
+		body, err := readBounded(ctx, registry, resp, limit)
 		if err != nil {
 			return nil, nil, err
 		}
 		return body, resp.Header, nil
 	}
+}
+
+// refusal is a reason in this client's own words.
+type refusal string
+
+func (r refusal) Error() string { return string(r) }
+
+// transportError names the registry and the reason, and nothing received: the errors of net/http and of
+// what it uses quote addresses, header names, status lines and a certificate's names, which are their
+// sender's text and may hold a signed query.
+func transportError(ctx context.Context, registry string, err error) error {
+	return fmt.Errorf("ociclient: %s: %w", registry, reason(ctx, err))
+}
+
+// reason says why a request failed. Only what is listed here is told apart; the text of every other error
+// is dropped, so an error nobody thought of quotes nothing. The end of a context keeps its identity,
+// whatever cause it was ended with: net/http answers with the cause.
+func reason(ctx context.Context, err error) error {
+	var (
+		own         refusal
+		errno       syscall.Errno
+		dns         *net.DNSError
+		timeout     net.Error
+		unknownCA   x509.UnknownAuthorityError
+		wrongHost   x509.HostnameError
+		invalid     x509.CertificateInvalidError
+		certificate *tls.CertificateVerificationError
+	)
+	switch {
+	case errors.As(err, &own):
+		return own
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case errors.Is(err, context.Canceled):
+		return context.Canceled
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded
+	case errors.As(err, &dns):
+		return refusal("the host's name does not resolve")
+	case errors.As(err, &timeout) && timeout.Timeout():
+		return refusal("no answer in time")
+	case errors.As(err, &errno):
+		return refusal(errno.Error()) // the system's own words, such as "connection refused"
+	case errors.As(err, &unknownCA):
+		return refusal("the host's certificate is signed by an unknown authority")
+	case errors.As(err, &wrongHost):
+		return refusal("the host's certificate is for another name")
+	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:
+		return refusal("the host's certificate has expired or is not yet valid")
+	case errors.As(err, &certificate):
+		return refusal("the host's certificate was refused")
+	case errors.Is(err, http.ErrSchemeMismatch):
+		return refusal("the host answers https with plain http")
+	}
+	return refusal("the answer could not be read")
 }
 
 func (c *Client) authorize(req *http.Request, registry, scope, token string) {
@@ -275,11 +363,12 @@ func (c *Client) authorize(req *http.Request, registry, scope, token string) {
 }
 
 // login answers a Bearer challenge: fetches a token from the realm for the scope, with the
-// registry's credentials only when the realm is on the registry's own host. The realm must use https
-// unless it is the plain-http registry itself.
+// registry's credentials. The realm must be on the registry's own host, without user information, and use
+// https, unless it is the plain-http registry itself: the registry chooses the realm, and a token is sent
+// back to it. The refusals quote nothing of the realm received.
 //
-// ponytail: a realm on another host (Docker Hub's auth.docker.io) gets an anonymous token request;
-// a per-registry trusted-realm list is the upgrade path if such a registry needs credentials.
+// ponytail: a registry whose tokens another host issues (Docker Hub's auth.docker.io) is refused; a
+// per-registry list of issuers is the upgrade path if one is ever read.
 func (c *Client) login(ctx context.Context, registry, scope, challenge string) (string, error) {
 	scheme, params := parseChallenge(challenge)
 	if !strings.EqualFold(scheme, "bearer") {
@@ -289,8 +378,13 @@ func (c *Client) login(ctx context.Context, registry, scope, challenge string) (
 	if err != nil || realm.Host == "" {
 		return "", fmt.Errorf("ociclient: %s: invalid token realm", registry)
 	}
-	samePlainHost := realm.Scheme == "http" && c.plainHTTP[registry] && realm.Host == registry
-	if realm.Scheme != "https" && !samePlainHost {
+	if realm.Host != registry {
+		return "", fmt.Errorf("ociclient: %s: token realm on another host refused", registry)
+	}
+	if realm.User != nil {
+		return "", fmt.Errorf("ociclient: %s: token realm with user information refused", registry)
+	}
+	if realm.Scheme != "https" && (realm.Scheme != "http" || !c.plainHTTP[registry]) {
 		return "", fmt.Errorf("ociclient: %s: token realm must use https", registry)
 	}
 	q := realm.Query()
@@ -302,16 +396,16 @@ func (c *Client) login(ctx context.Context, registry, scope, challenge string) (
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, realm.String(), nil)
 	if err != nil {
-		return "", err
+		return "", transportError(ctx, registry, err)
 	}
-	if cred := c.credentials[registry]; cred != (Credential{}) && realm.Host == registry {
+	if cred := c.credentials[registry]; cred != (Credential{}) {
 		req.SetBasicAuth(cred.Username, cred.Password)
 	}
-	resp, err := c.http.Do(req)
+	resp, err := c.tokenHTTP.Do(req)
 	if err != nil {
-		return "", err
+		return "", transportError(ctx, registry, err)
 	}
-	body, err := readBounded(resp, 1<<20)
+	body, err := readBounded(ctx, registry, resp, 1<<20)
 	if err != nil {
 		return "", fmt.Errorf("ociclient: %s: token: %w", registry, err)
 	}
@@ -320,7 +414,7 @@ func (c *Client) login(ctx context.Context, registry, scope, challenge string) (
 		AccessToken string `json:"access_token"`
 	}
 	if err := json.Unmarshal(body, &t); err != nil {
-		return "", fmt.Errorf("ociclient: %s: token response: %w", registry, err)
+		return "", fmt.Errorf("ociclient: %s: token response is not the JSON of a token", registry)
 	}
 	token := t.Token
 	if token == "" {
@@ -371,19 +465,21 @@ func parseChallenge(h string) (string, map[string]string) {
 	return scheme, params
 }
 
-func readBounded(resp *http.Response, limit int64) ([]byte, error) {
+// readBounded reads the answer to a request made of registry. The host and the context are the caller's:
+// Response.Request is the transport's to fill, and after a redirect it is the last hop's.
+func readBounded(ctx context.Context, registry string, resp *http.Response, limit int64) ([]byte, error) {
 	defer func() { _ = resp.Body.Close() }()
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
 		return nil, ErrNotFound
 	case resp.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("ociclient: %s: status %d", resp.Request.URL.Redacted(), resp.StatusCode)
+		return nil, fmt.Errorf("ociclient: %s: status %d", registry, resp.StatusCode)
 	case resp.ContentLength > limit:
 		return nil, ErrTooLarge
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
-		return nil, err
+		return nil, transportError(ctx, registry, err)
 	}
 	if int64(len(body)) > limit {
 		return nil, ErrTooLarge

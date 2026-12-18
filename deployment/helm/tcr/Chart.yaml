@@ -1,0 +1,18 @@
+apiVersion: v2
+name: tcr
+description: >-
+  The zone's TRAIN Trust Content Resolver (Eclipse XFSC train/trusted-content-resolver), in the
+  management plane: it walks a trust-scheme pointer through DNSSEC-validated DNS to the framework's
+  DID, resolves that did:web, verifies the trust-list credential and returns the entry published
+  under an issuer. The attested-channel gateway's TRAIN check reaches it over the umbrella's lane
+  atls-gateway-to-tcr.
+type: application
+version: 0.1.0
+appVersion: "1.0.5"
+keywords:
+  - facis
+  - zero-trust
+  - train
+sources:
+  - https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator
+  - https://gitlab.eclipse.org/eclipse/xfsc/train/trusted-content-resolver

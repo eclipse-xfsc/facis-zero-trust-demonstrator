@@ -1,0 +1,7 @@
+Error listing capabilities: Error making API request.
+
+URL: POST http://127.0.0.1:8200/v1/sys/capabilities-self
+Code: 403. Errors:
+
+* permission denied
+command terminated with exit code 2

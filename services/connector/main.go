@@ -36,12 +36,17 @@ const usage = `usage:
 
 flags of admit-peers (each defaults to the variable named):
   --addr ADDR                        ext_authz gRPC listener (default 127.0.0.1:50051, $CONNECTOR_ADMIT_ADDR)
-  --tspa-url URL                     the TSPA's REST base, .../tspa/v1 ($CONNECTOR_TSPA_URL)
+  --tspa-url URL                     the TSPA's REST base, https://.../tspa/v1 ($CONNECTOR_TSPA_URL)
   --trust-framework NAME             the trust framework whose list names the peers ($CONNECTOR_TRUST_FRAMEWORK)
   --trust-list-issuer DID            did:web of the list's issuer ($CONNECTOR_TRUST_LIST_ISSUER)
   --trust-ca-file PATH               PEM CA bundle for the HTTPS fetches ($CONNECTOR_TRUST_CA_FILE)
+  --trust-proxy URL                  http://host:port: every fetch goes through this proxy as a CONNECT
+                                     tunnel, never directly; default none, and HTTPS_PROXY and the other
+                                     proxy variables are never read ($CONNECTOR_TRUST_PROXY)
   --zone a|b                         the zone of this entry ($CONNECTOR_ZONE)
-  --refresh DURATION                 how long a verified list is kept, never past its expiry (default 5m0s)
+  --refresh DURATION                 how long a verified list is kept, counted from its verification, never
+                                     past its expiry; it is refreshed in the background ahead of that
+                                     (default 5m0s). Every fetch is https and TLS 1.3 only.
 
 flags of register:
   --connector URL                    the connector's base URL ($CONNECTOR_URL)

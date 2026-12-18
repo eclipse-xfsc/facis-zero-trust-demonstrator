@@ -11,8 +11,10 @@
 # renders for the role; `connector admit-peers` is built from the working tree and shares the
 # entry's network namespace, as a container of the entry's pod would. The TSPA is the patched
 # image (deployment/docker/tspa, as scripts/verify-tspa-vc/run.sh starts it) with a fresh signing
-# key; the trust list issuer's DID document is served over HTTPS under a run CA. A trust list
-# naming one counter-connector is published through the TSPA's API, then:
+# key. The reader reads only over HTTPS (TLS 1.3), from a stand-in of TRAIN's public entry under a run
+# CA: the issuer's DID document, and the TSPA's VC and list (GET and HEAD, passed to the TSPA), where
+# the VC also locates the list. A trust list naming one counter-connector is published through the
+# TSPA's API, then:
 #
 #   1. the listed counter-connector is served, and the decision event names the retrieved list;
 #   2. an unlisted one (a certificate of the same CA) is refused 403 CHAN-ZONE-UNKNOWN, with the
@@ -119,6 +121,77 @@ docker run -d --name "$net-keycloak" --network "$net" --network-alias keycloak \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD="$("$openssl" rand -hex 12)" \
   -v "$work/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro" \
   "$keycloak_image" start-dev --import-realm >/dev/null
+# --- the public entry (the DID document and the TSPA's list, over HTTPS) and the upstream stand-in (one Envoy)
+cat > "$work/static/envoy.yaml" <<'EOF'
+static_resources:
+  listeners:
+    - name: did
+      address: {socket_address: {address: 0.0.0.0, port_value: 443}}
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_params: {tls_minimum_protocol_version: TLSv1_3}
+                tls_certificates: [{certificate_chain: {filename: /tls/tls.crt}, private_key: {filename: /tls/tls.key}}]
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: did
+                route_config:
+                  virtual_hosts:
+                    - name: did
+                      domains: ["*"]
+                      routes:
+                        - match: {path: /.well-known/did.json}
+                          direct_response: {status: 200, body: {filename: /static/did.json}}
+                        # The TSPA's VC and list, read-only, as TRAIN's public entry serves them.
+                        - match:
+                            prefix: /tspa-service/tspa/v1/
+                            headers: [{name: ":method", string_match: {safe_regex: {regex: "GET|HEAD"}}}]
+                          route: {cluster: tspa}
+                http_filters: [{name: envoy.filters.http.router, typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}}]
+    - name: upstream
+      address: {socket_address: {address: 0.0.0.0, port_value: 8080}}
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: upstream
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format: {text_format_source: {inline_string: "UPSTREAM %REQ(:PATH)%\n"}}
+                route_config:
+                  virtual_hosts:
+                    - name: upstream
+                      domains: ["*"]
+                      routes:
+                        - match: {prefix: /}
+                          direct_response: {status: 200, body: {inline_string: "upstream reached"}}
+                http_filters: [{name: envoy.filters.http.router, typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}}]
+  clusters:
+    - name: tspa
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_refresh_rate: 2s
+      load_assignment:
+        cluster_name: tspa
+        endpoints: [{lb_endpoints: [{endpoint: {address: {socket_address: {address: tspa, port_value: 16003}}}}]}]
+EOF
+envoy() { # envoy NAME ALIASES... -- MOUNTS...: the pinned Envoy, as root (it binds 443 and reads the run's files)
+  local name=$1 aliases=(); shift
+  while [ "$1" != -- ]; do aliases+=(--network-alias "$1"); shift; done; shift
+  docker run -d --name "$net-$name" --network "$net" ${aliases[@]+"${aliases[@]}"} -e ENVOY_UID=0 "$@" \
+    "$ENVOY_IMAGE" envoy -c /etc/gateway/envoy.yaml --log-level warning --file-flush-interval-msec 100 >/dev/null
+}
+mkdir -p "$work/static-conf" && mv "$work/static/envoy.yaml" "$work/static-conf/"
+envoy static tspa.local.test ztd-participant -- -v "$work/static-conf:/etc/gateway:ro" -v "$work/static:/static:ro" -v "$work/static:/tls:ro"
+
 props=$(jq -nc --arg did "$did" --arg key "$key_id" '{
   spring: {cloud: {kubernetes: {config: {enabled: false}, reload: {enabled: false}}},
            security: {oauth2: {resourceserver: {jwt: {"issuer-uri": "http://keycloak:8080/realms/gxfs-dev-test"}}}}},
@@ -127,10 +200,18 @@ props=$(jq -nc --arg did "$did" --arg key "$key_id" '{
   trustlist: {vc: {issuer: $did, validity: "P30D", signer: {type: "INTERNAL", key: $key}}},
   "well-known": {signer: {type: "INTERNAL", key: $key}},
   storage: {type: {trustlist: "INTERNAL"}},
-  request: {get: {mapping: "http://tspa:16003/tspa-service/tspa/v1/"}}}')
+  request: {get: {mapping: "https://tspa.local.test/tspa-service/tspa/v1/"}}}')
+# The VC names the list at the public entry (request.get.mapping), over HTTPS, which the TSPA also reads
+# back: its JVM trusts the run's CA of that entry.
+docker run --rm -u "$(id -u):$(id -g)" -v "$work:/w" --entrypoint keytool "$image" -importcert -noprompt -alias trust-ca \
+  -file /w/trust-ca.crt -keystore /w/secret/tspa-trust.p12 -storetype PKCS12 -storepass changeit >/dev/null 2>&1 \
+  || { fail "the TSPA's truststore cannot be written"; exit 1; }
 docker run -d --name "$net-tspa" --network "$net" --network-alias tspa -e SPRING_APPLICATION_JSON="$props" \
+  -e JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/var/run/tspa/tspa-trust.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12" \
   -v "$work/secret:/var/run/tspa:ro" "$image" >/dev/null
+# The TSPA's API (writes, as the trust list's writer); the reader reads only the public entry, over HTTPS.
 api=http://tspa:16003/tspa-service/tspa/v1
+public_api=https://tspa.local.test/tspa-service/tspa/v1
 tspa_ready() {
   for _ in $(seq 1 90); do
     in_net -fs -o /dev/null http://tspa:16003/tspa-service/api/docs 2>/dev/null && return 0
@@ -167,63 +248,6 @@ in_net -fs "$api/$framework/vc/trust-list" > "$out/vc.json"
 in_net -fs "$api/$framework/trust-list" > "$out/trust-list.json"
 expires=$(jq -r .expirationDate "$out/vc.json")
 
-# --- the DID document host and the upstream stand-in (one Envoy) ---------------------------------
-cat > "$work/static/envoy.yaml" <<'EOF'
-static_resources:
-  listeners:
-    - name: did
-      address: {socket_address: {address: 0.0.0.0, port_value: 443}}
-      filter_chains:
-        - transport_socket:
-            name: envoy.transport_sockets.tls
-            typed_config:
-              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
-              common_tls_context:
-                tls_certificates: [{certificate_chain: {filename: /tls/tls.crt}, private_key: {filename: /tls/tls.key}}]
-          filters:
-            - name: envoy.filters.network.http_connection_manager
-              typed_config:
-                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
-                stat_prefix: did
-                route_config:
-                  virtual_hosts:
-                    - name: did
-                      domains: ["*"]
-                      routes:
-                        - match: {path: /.well-known/did.json}
-                          direct_response: {status: 200, body: {filename: /static/did.json}}
-                http_filters: [{name: envoy.filters.http.router, typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}}]
-    - name: upstream
-      address: {socket_address: {address: 0.0.0.0, port_value: 8080}}
-      filter_chains:
-        - filters:
-            - name: envoy.filters.network.http_connection_manager
-              typed_config:
-                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
-                stat_prefix: upstream
-                access_log:
-                  - name: envoy.access_loggers.stdout
-                    typed_config:
-                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
-                      log_format: {text_format_source: {inline_string: "UPSTREAM %REQ(:PATH)%\n"}}
-                route_config:
-                  virtual_hosts:
-                    - name: upstream
-                      domains: ["*"]
-                      routes:
-                        - match: {prefix: /}
-                          direct_response: {status: 200, body: {inline_string: "upstream reached"}}
-                http_filters: [{name: envoy.filters.http.router, typed_config: {"@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router}}]
-EOF
-envoy() { # envoy NAME ALIASES... -- MOUNTS...: the pinned Envoy, as root (it binds 443 and reads the run's files)
-  local name=$1 aliases=(); shift
-  while [ "$1" != -- ]; do aliases+=(--network-alias "$1"); shift; done; shift
-  docker run -d --name "$net-$name" --network "$net" ${aliases[@]+"${aliases[@]}"} -e ENVOY_UID=0 "$@" \
-    "$ENVOY_IMAGE" envoy -c /etc/gateway/envoy.yaml --log-level warning --file-flush-interval-msec 100 >/dev/null
-}
-mkdir -p "$work/static-conf" && mv "$work/static/envoy.yaml" "$work/static-conf/"
-envoy static tspa.local.test ztd-participant -- -v "$work/static-conf:/etc/gateway:ro" -v "$work/static:/static:ro" -v "$work/static:/tls:ro"
-
 # --- the entry: the chart's ingress role with the allow list, and connector admit-peers ----------
 # gateway_config RELEASE-VALUES...: the envoy.yaml of the rendered ConfigMap.
 gateway_config() { helm template gw "$chart" -n ztd "$@" --show-only templates/config.yaml \
@@ -233,10 +257,12 @@ gateway_config --set name=ztd-edge --set ingress.enabled=true --set ingress.tlsS
   --set 'ingress.sourceRanges={0.0.0.0/0}' --set ingress.upstream.name=ztd-participant \
   --set ingress.peerAllowList.enabled=true --set ingress.peerAllowList.zone=b \
   --set ingress.peerAllowList.image.digest="sha256:$(printf '0%.0s' $(seq 64))" \
-  --set ingress.peerAllowList.tspaUrl="$api" --set ingress.peerAllowList.framework="$framework" \
+  --set ingress.peerAllowList.tspaUrl="$public_api" --set ingress.peerAllowList.framework="$framework" \
   --set ingress.peerAllowList.issuerDid="$did" \
   --set-file ingress.peerAllowList.clientCaCert="$work/peers-ca.crt" \
-  --set 'ingress.peerAllowList.egress[0].to[0].podSelector.matchLabels.app=tspa' > "$work/entry-conf/envoy.yaml"
+  --set 'ingress.peerAllowList.egress[0].to[0].podSelector.matchLabels.app=tspa' \
+  --set 'ingress.peerAllowList.egress[0].ports[0].protocol=TCP' --set 'ingress.peerAllowList.egress[0].ports[0].port=443' \
+  > "$work/entry-conf/envoy.yaml"
 cp "$work/peers-ca.crt" "$work/entry-conf/peers-ca.crt"
 cp "$work/trust-ca.crt" "$work/entry-conf/trust-ca.crt"
 grep -q 'envoy.filters.http.ext_authz' "$work/entry-conf/envoy.yaml" && grep -q 'require_client_certificate: true' "$work/entry-conf/envoy.yaml" \
@@ -245,7 +271,7 @@ envoy entry "$entry_name" -- -v "$work/entry-conf:/etc/gateway:ro" -v "$work/ent
 arch=$(docker version --format '{{.Server.Arch}}')
 CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "$work/bin/connector" ./services/connector
 docker run -d --name "$net-admit" --network "container:$net-entry" -v "$work/bin:/bin-run:ro" -v "$work/entry-conf:/etc/gateway:ro" \
-  --entrypoint /bin-run/connector "$curl_image" admit-peers --zone b --tspa-url "$api" --trust-framework "$framework" \
+  --entrypoint /bin-run/connector "$curl_image" admit-peers --zone b --tspa-url "$public_api" --trust-framework "$framework" \
   --trust-list-issuer "$did" --trust-ca-file /etc/gateway/trust-ca.crt --refresh "${refresh}s" >/dev/null
 entry_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$net-entry")
 

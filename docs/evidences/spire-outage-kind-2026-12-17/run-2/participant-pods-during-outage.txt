@@ -1,0 +1,2 @@
+NAME                               READY   STATUS    RESTARTS   AGE   IP             NODE                NOMINATED NODE   READINESS GATES
+ztd-participant-54b46b9575-pvvtn   2/2     Running   0          27m   10.244.0.113   ztd-control-plane   <none>           <none>

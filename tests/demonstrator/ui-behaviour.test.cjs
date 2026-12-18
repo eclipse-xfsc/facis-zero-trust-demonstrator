@@ -5,19 +5,19 @@ const path = require('node:path');
 const vm = require('node:vm');
 const dir = path.resolve(__dirname, '../../ui/demonstrator/src');
 const source = fs.readFileSync(path.join(dir, 'index.js'), 'utf8');
-function fixture(state = 'logged out', fetchOverride) {
+function fixture(state = 'logged out', fetchOverride, abortSignal = AbortSignal, pathname = '/dev/facis-demo/') {
   let component, calls = 0;
   const timers = new Map(); let timerId = 0;
   const sandbox = {
-    window: {location: {pathname: '/dev/facis-demo/'}, Vue: {
+    window: {location: {pathname}, Vue: {
       defineComponent(c) { if (c.name === 'FacisZeroTrustDemo') component = c; return c; },
       createApp() { return {component() {}, mount() {}}; }
     }},
     document: {querySelector(s) { return s.includes('facis-auth-mode') ? {content: 'oidc'} : s === '#app' ? {} : null; }},
     setTimeout(fn, delay) { timers.set(++timerId, {fn, delay}); return timerId; },
     clearTimeout(id) { timers.delete(id); },
-    AbortSignal, console,
-    fetch: async () => { calls++; return fetchOverride ? fetchOverride() : {ok: state !== 'logged out' && state !== 'expired', json: async () => ({mode: 'oidc', state, role: 'ztd-operator', canOperate: true, csrf: 'test'})}; }
+    AbortSignal: abortSignal, crypto: require('node:crypto').webcrypto, console,
+    fetch: async (...args) => { calls++; return fetchOverride ? fetchOverride(...args) : {ok: state !== 'logged out' && state !== 'expired', json: async () => ({mode: 'oidc', state, role: 'ztd-operator', canOperate: true, csrf: 'test'})}; }
   };
   vm.runInNewContext(source, sandbox);
   const app = {...component.data(), isServicePending: false, canOperate: true, $refs: {}, $nextTick: fn => fn()};
@@ -80,4 +80,50 @@ test('updated Vue template compiles including accessible field errors and progre
   const errors = [];
   Vue.compile(f.component.template, {decodeEntities: text => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&'), onError: e => errors.push(e.message)});
   assert.deepEqual(errors, []);
+});
+
+test('revocation sends only the seeded profile and browser hook timeout covers real cache waits', async () => {
+  const requests=[];
+  const f=fixture('authenticated',async(url,options)=>{
+    requests.push({url,options});
+    return url.endsWith('/session') ? {ok:true,json:async()=>({mode:'oidc',state:'authenticated',role:'ztd-operator',canOperate:true,csrf:'test',scenarioFixtures:true})} :
+      {ok:true,text:async()=>JSON.stringify({ok:true,data:{scenario:{attemptId:'local-attempt',fixtureOnly:true},train:{}}})};
+  },{timeout:ms=>({timeoutMs:ms})});
+  f.app.isAuthenticated=true;f.component.mounted.call(f.app);
+  await new Promise(resolve=>setImmediate(resolve));
+  await f.app.scenarioHook('revoke');
+  const sent=requests.find(x=>x.url==='/dev/ztd/scenario/revoke');
+  assert.ok(sent);assert.deepEqual(JSON.parse(sent.options.body),{profile:'participant-reader'});
+  assert.equal(sent.options.signal.timeoutMs,420000);
+  assert.equal(f.app.scenarioHookResult.fixtureOnly,true);
+  await f.app.trainCommand('status');
+  const ordinary=requests.find(x=>x.url.endsWith('/ztd/api/journey'));
+  assert.equal(ordinary.options.signal.timeoutMs,35000);
+  f.component.beforeUnmount.call(f.app);
+});
+
+test('all hook commands use the same mounted ZTD session path, including a reverse proxy prefix', async () => {
+  for (const mount of ['/dev', '/proxy/dev']) {
+    const requests = [];
+    const f = fixture('authenticated', async (url, options) => {
+      requests.push({url, options});
+      if (url.endsWith('/session')) return {ok:true, json:async () => ({
+        mode:'oidc', state:'authenticated', canOperate:true, csrf:'sample', scenarioFixtures:true
+      })};
+      return {ok:true, text:async () => JSON.stringify({ok:true, data:{scenario:{attemptId:'a'.repeat(43), fixtureOnly:true}}})};
+    }, AbortSignal, mount + '/facis-demo/');
+    f.app.isAuthenticated = true;
+    f.component.mounted.call(f.app);
+    await new Promise(resolve => setImmediate(resolve));
+    for (const name of ['reset','revoke','tamper']) await f.app.scenarioHook(name);
+    assert.deepEqual(requests.map(r => r.url), [
+      mount + '/ztd/api/session', mount + '/ztd/scenario/reset', mount + '/ztd/scenario/revoke', mount + '/ztd/scenario/tamper'
+    ]);
+    for (const {options} of requests.slice(1)) {
+      assert.equal(options.method, 'POST');
+      assert.equal(options.credentials, 'same-origin');
+      assert.equal(options.headers['X-FACIS-CSRF'], 'sample');
+    }
+    f.component.beforeUnmount.call(f.app);
+  }
 });

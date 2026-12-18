@@ -16,8 +16,9 @@ function required (name) {
 
 const readToken = Buffer.from(required('ORCE_READ_TOKEN'))
 
-// The lifecycle command endpoint as Express routes it: any case, with or without a trailing slash.
-const LIFECYCLE_PATH = /^\/lifecycle\/?$/i
+// The command endpoints as Express routes them: any case, with or without a trailing slash. The
+// lifecycle command, and the tamper scenario hook's two calls (flows/lifecycle.json, both tabs).
+const COMMAND_PATH = /^\/(lifecycle|scenario\/tamper(\/restore)?)\/?$/i
 const COMMAND_LIMIT = '5mb' // the admin API's own default (apiMaxLength)
 const readCommandBody = require('body-parser').text({ type: () => true, limit: COMMAND_LIMIT })
 
@@ -67,8 +68,8 @@ module.exports = {
 
   // The admin API is mounted at the same root as the flow endpoints and parses every JSON body
   // first. A malformed one would be refused there, with an HTML page and a plain-text stack
-  // trace in the log, before the lifecycle flow could refuse it. The body of a lifecycle command
-  // is read here instead, as text, with the limit and the decompression the JSON parser applies;
+  // trace in the log, before the flow could refuse it. The body of a command (lifecycle, scenario
+  // hook) is read here instead, as text, with the limit and the decompression the JSON parser applies;
   // the parsing is left to the flow, whose catch node answers and records the error as JSON. A
   // body that cannot be read at all (too large, bad encoding) is refused here in the same shape.
   // The match below is on the path under the shared root, so both roots are fixed here: a flow
@@ -76,7 +77,7 @@ module.exports = {
   httpAdminRoot: '/',
   httpNodeRoot: '/',
   httpAdminMiddleware: function (req, res, next) {
-    if (req.method !== 'POST' || !LIFECYCLE_PATH.test(req.path)) return next()
+    if (req.method !== 'POST' || !COMMAND_PATH.test(req.path)) return next()
     readCommandBody(req, res, function (err) {
       if (!err) return next()
       const tooLarge = err.status === 413

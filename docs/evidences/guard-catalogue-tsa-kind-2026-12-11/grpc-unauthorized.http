@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: application/grpc
+x-facis-reason-code: POL-RULE-DENY
+x-request-id: f9136767bcbc5c3d25a2112d68099147
+grpc-status: 7
+grpc-message: {"error":"access_denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny"}
+date: Fri, 11 Dec 2026 15:23:06 GMT
+server: envoy
+x-envoy-upstream-service-time: 11
+

@@ -1,0 +1,2 @@
+{"ts":"2026-12-17T15:35:24.297855439Z","version":2,"run_id":"participant-a-ec3f5d7c352cdda82adadd36","seq":6,"source":"participant-a","kind":"step","correlation_id":"cp-4fd4cc25a81a48ef","payload":{"state":"success","reason_code":"APP-RESOURCE-SUMMARY-RETURNED","detail":"request"}}
+{"ts":"2026-12-17T15:35:24.298610747Z","time":"2026-12-17T15:35:24.297983649Z","level":"INFO","msg":"participant demo request completed","requestId":"cp-4fd4cc25a81a48ef","correlationId":"cp-4fd4cc25a81a48ef","source":"sample","outcome":"success","reasonCode":"RESOURCE_SUMMARY_RETURNED"}

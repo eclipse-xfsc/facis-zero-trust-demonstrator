@@ -1,0 +1,3 @@
+# A selector-less entry would open every pod of the namespace.
+# expect: egress.endpoints: each entry needs a namespace and a non-empty podSelector
+egress: {httpsHosts: [tspa.facis.cloud], endpoints: [{namespace: ztd-train, port: 8443}]}

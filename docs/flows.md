@@ -22,6 +22,7 @@ rather than leaving a journey without an outcome.
 | Credential issuance | Operator starts the issuing journey | Wallet receives the credential from the OCM W-Stack → credential unlocks the protected resource on the next call | Previously refused call now permitted |
 | Configuration change | Operator edits a trust zone or a policy in the UI | Change previewed → validated → applied as a pull request → effect visible on the next journey | Journey outcome changes, with the change traceable to its pull request |
 | Deployment lifecycle (`flows/lifecycle.json`) | `POST /lifecycle` (operator or acceptance run, [IF-08](api-docs.md)) | Body normalized → `ztd-lifecycle` node validates, acknowledges and runs the lifecycle script (validate → server dry-run → deploy, or uninstall) | `202` or `400` at once; the final result in the flow context, `lifecycle.jobs[requestId]` |
+| Tamper scenario hook (`flows/lifecycle.json`, tab *ZTD scenario hooks*) | `POST /scenario/tamper`, `POST /scenario/tamper/restore`, `GET /scenario/tamper` (UI backend, with the viewer's access token; [Scenario decisions](scenarios.md#tamper)) | Body normalized → `ztd-scenario-tamper` node validates, verifies the viewer's token and operator role, and only then runs the hook's worker (baseline check → writer's Lease → replacement through the measurement publisher → read-back → cache window; or the restore) | `202` once the baseline holds, or the refusal (`400`, `401`, `403`, `409`) with nothing changed; the final result in the flow context, `scenarioTamper.jobs[requestId]` |
 
 Each step reports its own result to the UI, so a journey that fails halfway shows *where* it
 stopped, not merely that it stopped.
@@ -52,6 +53,19 @@ can be configured without reading its source:
 
 It never creates namespaces, never logs the values, masks credentials in the Helm output, and
 writes one log record per result (`lifecycle.result` or `lifecycle.refused`, with the `requestId`).
+
+### ztd-scenario-tamper
+
+| Field | Meaning |
+|---|---|
+| Purpose | The ORCE side of the tamper hook: checks the viewer's operator role, then replaces the published measurement of `gateway-b` for the tampered-measurement journey, or restores the baseline ([Scenario decisions](scenarios.md#tamper)) |
+| Inputs | `msg.req.headers["x-forwarded-access-token"]`: the viewer's access token, required. `msg.payload`: `{requestId, gateway, measurement}` for tamper, `{requestId}` for restore; status reads `msg.req.query.requestId` |
+| Outputs | `msg.statusCode` and `msg.payload`: `{type: "result", ok, action, requestId, data, errors}`, the reason code in `errors.action`. Progress and the final result go to the flow context, `scenarioTamper.jobs[requestId]`; calls refused before the worker to `scenarioTamper.refused` |
+| Configuration | `name` (text); `operation` (`tamper`, `restore` or `status`); `script` (text, optional): path of the worker, default `/opt/ztd/scripts/scenario-tamper/tamper.sh`. The realm, the gateway's record, the probe and the writer's Lease come from the environment ([scripts/scenario-tamper](../scripts/scenario-tamper/README.md)) |
+
+It starts nothing for a viewer whose token it cannot verify or who is not an operator, never logs or
+stores a token, and writes one log record per call (`scenario.tamper.started`, `.result`, `.failed`
+or `.refused`, with the `requestId` and the operator's name).
 
 ### ORCE logging
 

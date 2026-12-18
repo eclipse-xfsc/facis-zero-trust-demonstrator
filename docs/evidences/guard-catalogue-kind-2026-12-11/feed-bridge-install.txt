@@ -1,0 +1,7 @@
+NAME: ztd-feed-bridge
+LAST DEPLOYED: Fri Dec 11 13:46:40 2026
+NAMESPACE: ztd-m3
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

@@ -1,0 +1,6 @@
+# expect: missing property 'audience'
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-connector
+    audience: null

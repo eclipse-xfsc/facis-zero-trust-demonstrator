@@ -41,6 +41,9 @@ planes:
     - name: ztd-otel-node
       plane: management
       mesh: false
+    # The TRAIN trust list's writer (deployment/helm/train-writer): meshed, management plane.
+    - name: ztd-train-writer
+      plane: management
 networkPolicy:
   # The API server of the kind cluster listens on 6443 on the control-plane node, an address in
   # kind's Docker network 172.18.0.0/16 (`kubectl get endpointslices -n default -l
@@ -61,8 +64,8 @@ networkPolicy:
 # The telemetry export of the kind zone. The demonstrator role runs in the same cluster
 # (ci/demonstrator-values.yaml), so the entry is a pod: the egress names its namespace and labels, the
 # collectors dial its Service, and every record of the proof names the transport in-cluster. The
-# revocation probe reads the proof's static server of the fixture status list
-# (scripts/verify-observability/fixtures/status-list.yaml) in the management namespace.
+# revocation probe reads the proof's own status list, a static server of the fixture status list
+# (scripts/verify-observability/fixtures/status-list-probe.yaml) in the management namespace.
 telemetryExport:
   entry:
     port: 4317
@@ -72,4 +75,6 @@ telemetryExport:
       podSelector:
         app.kubernetes.io/name: otel-entry
       host: otel-entry.ztd-observability.svc.cluster.local
-  revocationStatusListUrl: http://status-list.ztd-mgmt.svc.cluster.local:8080/status/1
+  revocationStatusListUrl: http://status-list-probe.ztd-mgmt.svc.cluster.local:8080/status/1
+trainWriter:
+  namespace: ztd-train-writer

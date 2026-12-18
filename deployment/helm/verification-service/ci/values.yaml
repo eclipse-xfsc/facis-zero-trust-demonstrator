@@ -7,6 +7,7 @@ callers:
   - spiffe://zone-a.trust.invalid/ns/ztd-mgmt/sa/ztd-token-store
 database:
   existingSecret: verification-service-database
+  podSelector: {app.kubernetes.io/name: verification-postgres}
 openbao:
   address: http://openbao:8200
   existingSecret: verification-service-credentials

@@ -1,5 +1,3 @@
-{{- /* Release ztd only; the admission release renders admission-policy.yaml and the admission subcharts. */ -}}
-{{- if not .Values.gatekeeper.enabled }}
 {{- /*
 The declared openings of the ambient mesh without Cilium, under the CNI derogation calico-ambient
 (ADR-0018; values.yaml, `cni`): the demonstrator cluster, whose CNI is its provider's Calico and
@@ -140,6 +138,5 @@ spec:
     - from:
         - ipBlock:
             cidr: 169.254.7.127/32
-{{- end }}
 {{- end }}
 {{- end }}

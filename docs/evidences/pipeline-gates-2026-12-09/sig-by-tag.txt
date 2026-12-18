@@ -1,0 +1,1 @@
+::error::127.0.0.1:65378/pipelinegates/signed:e014ef is not named by digest - only a digest says which image was verified

@@ -1,0 +1,1 @@
+{"flags":"-","method":"POST","path":"/demo","request_id":"80915a13-3238-49b8-85d1-af7a41aabe8f","role":"ingress","status":200,"time":"2026-12-18T00:31:18.656Z","tls":"TLSv1.3","upstream":"100.32.182.135:8080","user_agent":"facis-1797553877"}

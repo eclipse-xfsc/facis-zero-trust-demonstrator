@@ -1,0 +1,10 @@
+{
+  "row": "TDR-BDD-03",
+  "target": "kind-rehearsal",
+  "run": "tdr03-linha-2",
+  "namespace": "ztd-bdd-tdr-003",
+  "release": "ztd-bdd-tdr03-linha-2-03",
+  "chart": "/opt/ztd/charts/lifecycle-fixture",
+  "clusterId": "f83060d7-7218-4405-aee1-e9e046a2d521",
+  "fixture": true
+}

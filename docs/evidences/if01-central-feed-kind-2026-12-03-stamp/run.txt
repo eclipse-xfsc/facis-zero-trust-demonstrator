@@ -1,0 +1,7 @@
+run: 2b488e (cluster if01feed-2b488e)
+commit: 6cdeb10649fd1e90e70791e98d659ac8cc15a382
+kind: kind v0.33.0 go1.27.1 darwin/arm64
+node image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+cert-manager chart: v1.21.2
+envoy: docker.io/envoyproxy/envoy:v1.36.10@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394
+feed-bridge image: sha256:424933cb054adbcf89f85bb314b28a89d1752a3c012846ad434b8d64e53decee (built from the working tree)

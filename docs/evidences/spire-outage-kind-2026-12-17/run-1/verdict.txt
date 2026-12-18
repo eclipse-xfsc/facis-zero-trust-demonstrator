@@ -1,0 +1,9 @@
+spire outage: PASS at 2026-12-17T12:15:19Z
+PASS  1 SVID lifetime 5m (server.conf default_x509_svid_ttl: default_x509_svid_ttl": "5m"); the Participant's SVID expires 12:12:59 UTC, the caller's 12:12:59 UTC
+PASS  2 2026-12-17T12:08:42Z: the Participant answers 200, outcome success, with the resource's data (spire-outage-120841-1)
+PASS  3 SpireServerDown for zone kind firing at 12:09:05 UTC, 21 s after SPIRE stopped, also in ALERTS{ztd_source="collector"}
+PASS  3 SpireAgentDown for zone kind firing at 12:09:00 UTC, 16 s after SPIRE stopped, also in ALERTS{ztd_source="collector"}
+PASS  4 first refusal at 12:13:49 UTC (305 s after SPIRE stopped, 50 s after the later SVID expiry): HTTP 503, outcome unavailable, reason TOKEN_RESOURCE_UNAVAILABLE, no resource data; 26 request(s) served during the outage before it
+PASS  4 two more requests 10 s apart refused the same way
+PASS  6 served again at 12:15:18 UTC, 67 s after the restore started
+PASS  6 SpireServerDown and SpireAgentDown resolved by 2026-12-17T12:15:18Z

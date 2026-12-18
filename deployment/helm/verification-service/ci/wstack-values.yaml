@@ -1,0 +1,4 @@
+# The W-Stack as a second check after the policy: the ocm-wallet release's signer.
+wstack:
+  url: http://ocm-wallet-signer.ztd-mgmt.svc:8080
+  timeout: 1500ms

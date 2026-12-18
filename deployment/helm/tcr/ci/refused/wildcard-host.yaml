@@ -1,0 +1,3 @@
+# A wildcard would open every host under the name to a pod that fetches what DID documents name.
+# expect: egress.httpsHosts must be DNS names, no wildcard
+egress: {httpsHosts: ["*.facis.cloud"]}

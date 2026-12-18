@@ -20,11 +20,11 @@ plane namespace. An upgrade of a chart re-reads every digest.
 
 | Release | Value | Image |
 |---|---|---|
-| `spire` | `spire-server.image.tag` | `ghcr.io/spiffe/spire-server:1.15.3` |
-| `spire` | `spire-server.controllerManager.image.tag` | `ghcr.io/spiffe/spire-controller-manager:0.7.0` |
+| `spire` | `spire-server.image.tag` | `ghcr.io/spiffe/spire-server:1.15.5` |
+| `spire` | `spire-server.controllerManager.image.tag` | `ghcr.io/spiffe/spire-controller-manager:0.8.0` |
 | `spire` | `spire-server.chown.image.tag` | `busybox:1.37.0-uclibc` (the datastore volume's ownership, init container) |
 | `spire` | `spire-server.tools.kubectl.image.tag` | `registry.k8s.io/kubectl:v1.35.5` (install, upgrade and delete hooks); the chart's default follows the cluster's version, so the image would change with the cluster; the pin is the kind node's version when it was pinned (the node runs v1.35.8 now), within kubectl's one-minor skew of zones at 1.34 to 1.36 |
-| `spire` | `spire-agent.image.tag` | `ghcr.io/spiffe/spire-agent:1.15.3` |
+| `spire` | `spire-agent.image.tag` | `ghcr.io/spiffe/spire-agent:1.15.5` |
 | `spire` | `spiffe-csi-driver.image.tag` | `ghcr.io/spiffe/spiffe-csi-driver:0.2.7` |
 | `spire` | `spiffe-csi-driver.nodeDriverRegistrar.image.tag` | `registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.15.0` |
 | `istiod` | `pilot.image` | `docker.io/istio/pilot:1.31.5` |
@@ -39,14 +39,13 @@ plane namespace. An upgrade of a chart re-reads every digest.
 | Release | Chart | Source | Namespace |
 |---|---|---|---|
 | `spire-crds` | `spire-crds` 0.6.1 | `https://spiffe.github.io/helm-charts-hardened/` | `spire-system` |
-| `spire` | `spire` 0.30.2 (SPIRE v1.15.3) | `https://spiffe.github.io/helm-charts-hardened/` | `spire-system` |
+| `spire` | `spire` 0.30.4 (SPIRE v1.15.5) | `https://spiffe.github.io/helm-charts-hardened/` | `spire-system` |
 | `istio-base` | `base` 1.31.5 | Istio 1.31.5 release archive, `manifests/charts/base` | `istio-system` |
 | `istiod` | `istiod` 1.31.5 | Istio 1.31.5 release archive, `manifests/charts/istio-control/istio-discovery` | `istio-system` |
 | `istio-cni` | `cni` 1.31.5 | Istio 1.31.5 release archive, `manifests/charts/istio-cni` | `istio-system` |
 
 The ambient path of the installer (a zone file with `mesh.mode: ambient`: the demonstrator cluster,
-ADR-0018) installs Istio from its own pin, apart from the zones' 1.31.5 (the live zones run 1.31.4
-under the exception recorded in `docs/dependencies.md`), and installs no SPIRE
+ADR-0018) installs Istio from its own pin, apart from the zones' 1.31.1, and installs no SPIRE
 release:
 
 | Release | Chart | Source | Namespace |
@@ -92,6 +91,8 @@ naming the fact:
 | `global.spire.caSubject.organization` | `FACIS ZTD` | the subject of the server's CA, which every SVID names as issuer (the SVIDs themselves carry `O = SPIRE`); the chart's placeholder `Example` is replaced |
 | `global.spire.caSubject.commonName` | zone fact | the trust domain, so that the issuer names the zone; the country stays the chart's placeholder |
 | `spire-server.caKeyType` | `ec-p256` | the key of the server's X.509 CA and JWT signing keys; the chart's default `rsa-2048` is below the [cryptographic baseline](../../../docs/crypto-baseline.md). A server installed with the default keeps its RSA CA until that CA rotates |
+| `spire-server.experimental.enabled`, `spire-server.experimental.requirePQKEM` | `true` | the server's listener refuses every TLS version below 1.3 (ADR 005); the default minimum is TLS 1.2. The chart does not render the server's `tls_config.min_tls_version`; this option requires a post-quantum hybrid key exchange, which only TLS 1.3 has, and raises the minimum with it. It takes effect on this listener from SPIRE v1.15.4 |
+| `spire-server.controllerManager.tlsConfig.minTLSVersion` | `VersionTLS13` | the same minimum on the controller-manager's webhook; needs controller-manager 0.8.0 |
 | `spire-server.telemetry.prometheus.enabled` | `true` | the server's metrics on pod port 9988, the contract with the observability collector |
 | `spire-server.federation.enabled` | `false` | each zone is its own trust domain; zones never federate |
 | `spire-server.ingress.enabled` | `false` | the agents reach the server inside the cluster only |
@@ -136,6 +137,7 @@ installer's uninstall removes the CRDs the release owned.
 | `meshConfig.extensionProviders` | `denial-log`: `envoyFileAccessLog` to `/dev/stdout`, JSON labels `source` (`%DOWNSTREAM_PEER_URI_SAN%`), `destination` (`%DOWNSTREAM_LOCAL_URI_SAN%`), `authority`, `code`, `detail` (`%RESPONSE_CODE_DETAILS%`, an HTTP request's decision), `termination` (`%CONNECTION_TERMINATION_DETAILS%`, a TCP connection's), `flags`, `address` (`%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%`), `time` | the denial log of the mesh authorization: the destination's proxy writes one line per refused request with the caller's and its own SPIFFE ID, the authority and the decision detail (`rbac_access_denied_matched_policy[none]`), and nothing of the body or other headers; a connection without mutual TLS, closed by a STRICT listener, leaves a line with no identity, the detail `filter_chain_not_found` and the caller's `address`. Defined here, enabled only for denials by the `Telemetry` `mesh-default` of `zone-policy` (its `denialLog.provider`); no `accessLogFile` is set, so served requests are not logged. The CI render asserts the provider and its two identity labels in the rendered `istio` ConfigMap |
 | `meshConfig.extensionProviders` | a second provider, `ztd-otel-gateway` (`opentelemetry`), at `otel-gateway.ztd-mgmt.svc.cluster.local:4317` | Envoy spans to the zone gateway (ADR-0017); enabled mesh-wide by the `Telemetry` resource of `zone-policy` (`tracing.provider`, the same name), so every proxy reports a span per request and propagates `traceparent` |
 | `pilot.env.ENABLE_NATIVE_SIDECARS` | `"true"` | the proxy is injected as an init container with `restartPolicy: Always` (Kubernetes 1.33 or later) |
+| `pilot.extraContainerArgs` | `--tls-min-version=1.3` | istiod's own TLS servers, xDS on 15012 and the webhooks on 15017, whose default minimum is TLS 1.2; `meshMTLS` does not cover them |
 | `pilot.cni.enabled` | `true` | traffic redirection by the Istio CNI plugin (release `istio-cni`), so the injected pod has no privileged `istio-init` container |
 | `sidecarInjectorWebhook.templates.spire` | a patch of the pod's `workload-socket` volume into the `csi.spiffe.io` read-only volume | the default sidecar template mounts `workload-socket` into the proxy at `/var/run/secrets/workload-spiffe-uds`; with the SPIRE agent's socket there the proxy takes its certificate and bundle from SPIRE over SDS and never from istiod's CA |
 | `base.validationFailurePolicy` | `Fail` | as in `istio-base`: identical manifests on every run, and the webhook fails closed |

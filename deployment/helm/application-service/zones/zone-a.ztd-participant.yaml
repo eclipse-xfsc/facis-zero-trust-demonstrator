@@ -1,0 +1,31 @@
+# Zone A's Participant ztd-participant (deployment/helm/application-service), the upstream of zone A's
+# entry ztd-edge (deployment/helm/connector-gateway/zones/zone-a.ztd-edge.yaml) in ztd-data, answering
+# B -> A. It runs in http-sample mode against zone A's guard: that mode asks no connector for a token, so a
+# call carries none and the guard refuses it (denied / TOK-MISSING), and the Participant answers 502, the expected
+# answer of B -> A on the zones (docs/environments/osc.md). Given at install, never committed: the digest of
+# the candidate's signed Participant image (--set image.digest=sha256:...).
+#
+#   helm -n ztd-data upgrade --install ztd-participant deployment/helm/application-service \
+#     -f deployment/helm/application-service/zones/zone-a.ztd-participant.yaml --set image.digest=<digest>
+name: ztd-participant
+image:
+  repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant
+port: 8085
+env:
+  PARTICIPANT_ADDRESS: ":8085"
+  PARTICIPANT_ADAPTER_MODE: http-sample
+  PARTICIPANT_RESOURCE_URL: http://ztd-guard:8080
+serviceAccount:
+  create: true
+  name: ztd-participant
+identity:
+  spireManagedIdentity: true
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+# zone.trustDomain of deployment/helm/ztd/zones/zone-a.yaml.
+trustDomain: zone-a.trust.facis.cloud
+callers:
+  - {namespace: ztd-data, name: ztd-edge}
+connectorRoute:
+  hop: entry-to-upstream
+  from: {podSelector: {matchLabels: {app.kubernetes.io/name: ztd-edge}}}
+  principal: {namespace: ztd-data, serviceAccount: ztd-edge}

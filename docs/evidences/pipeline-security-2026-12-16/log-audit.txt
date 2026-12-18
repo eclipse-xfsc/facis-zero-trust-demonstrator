@@ -1,0 +1,5 @@
+signing log audit: 'Candidate images' absent
+signing log audit: 'Release images' scanned, 488104 bytes, hits {'pemPrivateKey': 0, 'cosignKeyMarker': 0, 'secretValue': 0, 'vaultToken': 0, 'pemPrivateKeyBase64': 0}
+signing log audit: 'Release' scanned, 61916 bytes, hits {'pemPrivateKey': 0, 'cosignKeyMarker': 0, 'secretValue': 0, 'vaultToken': 0, 'pemPrivateKeyBase64': 0}
+signing log audit (ci-48844733939-1): clean
+log audit of 'Secrets baseline' (ci-48844733939-1): 26681 bytes, canary hits 0, control redacted True, control raw hits 0: clean

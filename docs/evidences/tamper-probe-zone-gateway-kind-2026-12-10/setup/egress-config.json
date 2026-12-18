@@ -1,0 +1,1 @@
+{"role":"egress","target":"<peer>","train":{"resolveTimeoutSeconds":5,"tcr":"http://tcr.ztd-mgmt.svc.cluster.local:8087","ttlSeconds":10}}

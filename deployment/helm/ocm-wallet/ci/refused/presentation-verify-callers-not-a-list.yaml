@@ -1,0 +1,5 @@
+# One caller written as a map, not a list of them, would render no rule at all.
+# expect: presentationVerify.callers must be a list
+presentationVerify:
+  enabled: true
+  callers: {namespace: ztd-mgmt, serviceAccount: verification-service, podLabels: {app.kubernetes.io/name: verification-service}}

@@ -1,0 +1,1 @@
+[{"metric":{"job":"ztd-guard","zone":"kind","dependency":"token_store","ztd_source":"collector"},"value":[1797521921.254,"1"]},{"metric":{"job":"ztd-guard","zone":"kind","dependency":"key_set","ztd_source":"collector"},"value":[1797521921.254,"1"]},{"metric":{"job":"ztd-guard","zone":"kind","dependency":"policy_engine","ztd_source":"collector"},"value":[1797521921.254,"1"]}]

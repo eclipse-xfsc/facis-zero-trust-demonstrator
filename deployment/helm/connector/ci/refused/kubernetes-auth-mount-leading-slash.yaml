@@ -1,0 +1,6 @@
+# expect: at '/openbao/auth/mount'
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-connector
+    mount: /kubernetes

@@ -1,0 +1,39 @@
+id: 0
+data: {"correlation_id":"21a6b2dae7a57674dde95237e7cf3372","kind":"decision","payload":{"rule_id":"m3-report-summary","state":"allowed"},"run_id":"guard-20261211T144221.111369752Z","seq":0,"source":"guard-b","ts":"2026-12-11T14:42:34.820012467Z"}
+
+id: 1
+data: {"correlation_id":"c58c31127c2bc840a9c2ac8dab84ebcd","kind":"decision","payload":{"detail":"token_absent","reason_code":"TOK-MISSING","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":1,"source":"guard-b","ts":"2026-12-11T14:42:37.165669802Z"}
+
+id: 2
+data: {"correlation_id":"c16ff2c7b9def01a3306f186e7856363","kind":"decision","payload":{"detail":"proof_absent","reason_code":"TOK-PROOF-INVALID","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":2,"source":"guard-b","ts":"2026-12-11T14:42:38.417274969Z"}
+
+id: 3
+data: {"correlation_id":"7817f7414e778178d1af518781246ab9","kind":"decision","payload":{"detail":"key_binding_mismatch","reason_code":"TOK-JKT-MISMATCH","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":3,"source":"guard-b","ts":"2026-12-11T14:42:39.76486897Z"}
+
+id: 4
+data: {"correlation_id":"86083a20282e6359c1e57f5963b6c7fc","kind":"decision","payload":{"reason_code":"POL-RULE-DENY","rule_id":"m3-scope-required","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":4,"source":"guard-b","ts":"2026-12-11T14:42:41.242394262Z"}
+
+id: 5
+data: {"correlation_id":"5216cf3924c007606f7dbaac54e9fdea","kind":"decision","payload":{"reason_code":"POL-RULE-DENY","rule_id":"m3-client-blocked","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":5,"source":"guard-b","ts":"2026-12-11T14:42:42.572694263Z"}
+
+id: 6
+data: {"correlation_id":"7aa90e7fb39949ecc0c0bc2ac91e08e6","kind":"decision","payload":{"reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":6,"source":"guard-b","ts":"2026-12-11T14:42:43.853102347Z"}
+
+id: 7
+data: {"correlation_id":"7a6bacce526da9819363647da46a7a0d","kind":"decision","payload":{"rule_id":"m3-report-summary","state":"allowed"},"run_id":"guard-20261211T144221.111369752Z","seq":7,"source":"guard-b","ts":"2026-12-11T14:42:45.193324958Z"}
+
+id: 8
+data: {"correlation_id":"7d662820bf06e1312f2c9fbadc922c3b","kind":"decision","payload":{"detail":"proof_replayed","reason_code":"TOK-REPLAY","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":8,"source":"guard-b","ts":"2026-12-11T14:42:45.266440208Z"}
+
+id: 9
+data: {"correlation_id":"55ce23ba463b1895d2ac05b82402f6ed","kind":"decision","payload":{"detail":"policy unavailable or invalid","reason_code":"POL-PDP-UNAVAILABLE","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":9,"source":"guard-b","ts":"2026-12-11T14:42:48.276741001Z"}
+
+id: 10
+data: {"correlation_id":"0398848c4a9e65e3e663e84d16d3f88e","kind":"decision","payload":{"rule_id":"m3-report-summary","state":"allowed"},"run_id":"guard-20261211T144221.111369752Z","seq":10,"source":"guard-b","ts":"2026-12-11T14:43:18.583877626Z"}
+
+id: 11
+data: {"correlation_id":"107e2cf8953d55c53c0f5caad1829238","kind":"decision","payload":{"detail":"replay_unavailable","reason_code":"TOK-STORE-UNAVAILABLE","state":"denied"},"run_id":"guard-20261211T144221.111369752Z","seq":11,"source":"guard-b","ts":"2026-12-11T14:43:25.546873296Z"}
+
+id: 12
+data: {"correlation_id":"623d50d44cc5d2bb224d491a7c907453","kind":"decision","payload":{"rule_id":"m3-report-summary","state":"allowed"},"run_id":"guard-20261211T144221.111369752Z","seq":12,"source":"guard-b","ts":"2026-12-11T14:43:38.835631636Z"}
+

@@ -1,0 +1,5 @@
+# expect: openbao.auth.method kubernetes needs openbao.auth.role
+openbao:
+  auth:
+    method: kubernetes
+    role: ""

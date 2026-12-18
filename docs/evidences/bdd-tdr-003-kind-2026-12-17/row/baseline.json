@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "ConfigMap",
+    "name": "kube-root-ca.crt",
+    "uid": "cbf4ca08-3d28-4c8e-b74d-65ebe8baeb61"
+  },
+  {
+    "kind": "ServiceAccount",
+    "name": "default",
+    "uid": "cab25fd0-2ea5-405b-8117-e184921583ab"
+  },
+  {
+    "kind": "RoleBinding",
+    "name": "ztd-bdd-observer",
+    "uid": "e306790f-aaa3-40c7-8e9d-ebf67d5a2966"
+  },
+  {
+    "kind": "RoleBinding",
+    "name": "ztd-lifecycle-deployer",
+    "uid": "e91a726d-8990-4cd9-bc7d-00f34822e7a2"
+  },
+  {
+    "kind": "Role",
+    "name": "ztd-bdd-observer",
+    "uid": "e2a2b0f4-2ae9-4f25-b12b-1ccd45d3c4a6"
+  },
+  {
+    "kind": "Role",
+    "name": "ztd-lifecycle-deployer",
+    "uid": "384d247e-5501-4656-ae0a-110e25e5e4e5"
+  }
+]

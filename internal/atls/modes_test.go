@@ -3,6 +3,7 @@ package atls_test
 import (
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -291,4 +292,107 @@ func TestOneSidedModeLimitations(t *testing.T) {
 			t.Fatalf("CMC now refuses on its own failed report: %v", a.err)
 		}
 	})
+}
+
+// completeAfter reads the server's messages after the fake client's last one until its
+// handshake-complete message, and returns that message. A response met on the way is returned too.
+func completeAfter(t *testing.T, c *tls.Conn) (attestedtls.AtlsHandshakeComplete, []byte) {
+	t.Helper()
+	var response []byte
+	for range 2 {
+		raw := recvMsg(t, c)
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatalf("the server sent a message that is not JSON: %q", raw)
+		}
+		if _, ok := m["success"]; ok {
+			var done attestedtls.AtlsHandshakeComplete
+			_ = json.Unmarshal(raw, &done)
+			return done, response
+		}
+		response = raw
+	}
+	t.Fatal("the server sent no handshake-complete message")
+	return attestedtls.AtlsHandshakeComplete{}, nil
+}
+
+// ZT-29: a malformed request, or one asking for attestation information this end does not
+// support, does not advance the handshake: the listener presents no report, tells the client the
+// attestation failed and returns no channel.
+func TestMalformedRequestDoesNotAdvance(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"not JSON":        []byte("GET / HTTP/1.1\r\nHost: zone-b\r\n\r\n"),
+		"unknown version": []byte(`{"version":"0.0.1","attest":0}`),
+		"unknown mode":    []byte(`{"version":"` + atlsVersion + `","attest":7}`),
+		"no attestation":  []byte(`{"version":"` + atlsVersion + `","attest":3}`),
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			ln := listen(t, f.b.Config(t, f.a))
+			acc := acceptOne(ln, 15*time.Second)
+			c := fakeTLSClient(t, ln.Addr().String(), f.a)
+			recvMsg(t, c) // the server's own request
+			if err := attestedtls.Write(raw, c); err != nil {
+				t.Fatal(err)
+			}
+			done, response := completeAfter(t, c)
+			if response != nil || done.Success || done.Error == "" {
+				t.Fatalf("after a malformed request: response %q, complete %+v", response, done)
+			}
+			_ = c.Close()
+			assertAnyRefusal(t, (<-acc).err)
+			if attest, verify := f.b.CmcdCalls(); attest != 0 || verify != 0 {
+				t.Errorf("the server's cmcd made %d reports and %d verifications", attest, verify)
+			}
+		})
+	}
+}
+
+// ZT-30: a malformed response is rejected by the receiving end: the listener verifies nothing it
+// cannot read, tells the client the attestation failed and returns no channel.
+func TestMalformedResponseRejected(t *testing.T) {
+	for name, c := range map[string]struct {
+		raw      func(t *testing.T, c *tls.Conn) []byte
+		verified int64 // whether the server's cmcd was asked to verify what it received
+	}{
+		"not JSON": {raw: func(*testing.T, *tls.Conn) []byte { return []byte("not an attestation response") }, verified: 0},
+		"unknown version": {raw: func(*testing.T, *tls.Conn) []byte {
+			return []byte(`{"version":"0.0.1","report":"` + base64.StdEncoding.EncodeToString([]byte("{}")) + `"}`)
+		}, verified: 0},
+		"no report where one is required": {raw: func(*testing.T, *tls.Conn) []byte {
+			return []byte(`{"version":"` + atlsVersion + `"}`)
+		}, verified: 1},
+		"report that is not a report": {raw: func(*testing.T, *tls.Conn) []byte {
+			return []byte(`{"version":"` + atlsVersion + `","report":"` + base64.StdEncoding.EncodeToString([]byte("garbage")) + `"}`)
+		}, verified: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			ln := listen(t, f.b.Config(t, f.a))
+			acc := acceptOne(ln, 15*time.Second)
+			conn := fakeTLSClient(t, ln.Addr().String(), f.a)
+			sendMsg(t, conn, attestedtls.AtlsHandshakeRequest{Version: atlsVersion, Attest: attestedtls.Attest_Mutual})
+			recvMsg(t, conn) // the server's request
+			// The server's response is read before the malformed message goes out: CMC v0.9.15
+			// writes its refusal while its own response may still be on the way, and the two can
+			// arrive interleaved (N5).
+			recvMsg(t, conn)
+			if err := attestedtls.Write(c.raw(t, conn), conn); err != nil {
+				t.Fatal(err)
+			}
+			done, _ := completeAfter(t, conn)
+			if done.Success || done.Error == "" {
+				t.Fatalf("after a malformed response the server completed with %+v", done)
+			}
+			_ = conn.Close()
+			a := <-acc
+			assertAnyRefusal(t, a.err)
+			if a.conn != nil {
+				t.Fatal("a channel was returned")
+			}
+			if _, verify := f.b.CmcdCalls(); verify != c.verified {
+				t.Errorf("the server's cmcd verified %d times, want %d", verify, c.verified)
+			}
+		})
+	}
 }

@@ -6,7 +6,8 @@
 # against the committed public key. The last line printed is the digest reference, the one thing a
 # consumer pins: the tag is where to look, the digest is what was signed.
 #
-#   COSIGN_KEY=<key file or env://VAR> [COSIGN_PASSWORD=...] [PUBLIC_KEY=docs/contracts/keys/interim-cosign.pub] \
+#   COSIGN_KEY=<key file or env://VAR> [COSIGN_PASSWORD=...] \
+#   [PUBLIC_KEY=<SIGNING_PUBLIC_KEY, else docs/contracts/keys/interim-cosign.pub>] \
 #   [REGISTRY_USER=... REGISTRY_PASSWORD=...] [SOURCE_URL=<repository url>] [CREATED=<RFC 3339>] \
 #   [CHANNEL=main] [ORAS=oras] [COSIGN=cosign] \
 #     scripts/supplychain/policy-publish.sh <package.tar.gz> <registry/repository> <version> <revision>
@@ -30,7 +31,7 @@ set -euo pipefail
 [ $# -eq 4 ] || { echo "usage: $0 <package.tar.gz> <registry/repository> <version> <revision>" >&2; exit 2; }
 package="$1" repository="$2" version="$3" revision="$4"
 : "${COSIGN_KEY:?set COSIGN_KEY}"
-public="${PUBLIC_KEY:-docs/contracts/keys/interim-cosign.pub}"
+public="${PUBLIC_KEY:-${SIGNING_PUBLIC_KEY:-docs/contracts/keys/interim-cosign.pub}}"
 [ -s "$package" ] || { echo "policy-publish: $package is missing or empty" >&2; exit 1; }
 [ -s "$public" ] || { echo "policy-publish: public key $public is missing - nothing could verify the signature" >&2; exit 1; }
 oras="${ORAS:-oras}" cosign="${COSIGN:-cosign}"

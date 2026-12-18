@@ -1,0 +1,12 @@
+{
+  "proof": "verify-connector-channel",
+  "started": "2026-12-03T19:26:53Z",
+  "ended": "2026-12-03T19:28:16Z",
+  "commit": "86086231a3d5a47af536f4c8c2074c2466f9cef1",
+  "dirty": false,
+  "kubernetes": "v1.35.8",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "envoy": "docker.io/envoyproxy/envoy:v1.36.10@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394",
+  "images": "connector=kind-registry-atls:5000/connector@sha256:14df7eb489dfefb5d553171658ca036acb6e54217f77fe0bbef4c0c1c7accf6c tspa=kind-registry-atls:5000/tspa@sha256:b2ca26a479929c92da850330dea883eaec221b951b31937cfb38c706544d357e",
+  "failures": 0
+}

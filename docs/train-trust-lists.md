@@ -41,8 +41,9 @@ framework and the issuer's `id`, so the same issuer is always the same entry, an
 this file owns. A zone is a DNS name that claims the framework; it changes nothing in the list.
 
 The file on `main` today governs the framework the kind proofs use, with the demonstrator's two
-zones and a credential issuer per zone under that name. The client's framework gets its own file
-when its name is known ([For the client](#for-the-client)).
+zones and a credential issuer per zone under that name. The client's framework, `trust.facis.cloud`
+on the TSPA at `https://tspa.facis.cloud/tspa-service`, gets its own file
+([For the client](#for-the-client)).
 
 ## The change: a pull request
 
@@ -56,10 +57,62 @@ the record: who proposed the change, who approved it, when it merged. Two things
   prints one line per issuer or zone added, removed or changed, naming the lookup key and, for a
   removal, that verifiers holding a cached copy keep trusting it until the window closes.
 
-Nothing reaches the TSPA from the pull request. The repository's CI cannot see the client's TSPA,
+Nothing reaches the TSPA from the pull request. The repository's CI holds no credential for the client's TSPA,
 and a pull request from a fork cannot see a secret ([CI/CD](ci-cd.md)); what CI proves is that the
 reconciler does the right thing, against a stand-in on every pull request and against upstream's
 real TSPA on kind when the step changes.
+
+## From the UI: IF-06 issuer changes
+
+An issuer change from the UI is an IF-06 change of kind `issuer`
+([contract](contracts/if06-config-change.v1.schema.json), `$defs/issuerChange`): the target is the
+framework, the payload an `operation` and the issuer, one shape per operation.
+
+| Operation | Payload issuer | Effect on the file | Refused when |
+|---|---|---|---|
+| `add` | the whole issuer | appended | its `id` or its lookup key is already in the file |
+| `update` | the whole issuer | replaces the issuer with that `id`, whole (no partial patch) | the `id` is unknown, or the new lookup key belongs to another issuer |
+| `suspend` | `{"id": "issuer-a"}` | `status: suspended`, every other field kept; the entry stays in the list, marked | the `id` is unknown |
+| `remove` | `{"id": "issuer-a"}` | the issuer leaves the file; the reconciler deletes its entry | the `id` is unknown |
+
+**Available now:** `scripts/train-trust-list/edit.py apply --change CHANGE.json --dir
+deployment/train/trust-lists` makes that edit. Beyond the per-operation refusals above, it refuses a
+target outside the framework grammar, a file that is not a regular file inside the directory or
+whose `framework` differs, a file the contract already refuses, and a change that changes nothing.
+It validates the result like `reconcile.sh validate` before writing it, and prints the change in
+words for the pull request (exit 0 changed, 2 refused, 3 no change). `edit_test.py` holds its cases.
+
+**Planned, with its dates:**
+
+- **The route from the UI** (live on 15 December 2026). The UI's change becomes that edit in a pull
+  request opened in an ATLAS-operated submission repository, reviewed and merged there, then
+  promoted to this repository by pull request, where the client's review applies. The writer below
+  applies only commits merged here. A rollback is a revert merged here, which the writer then
+  applies like any other commit. Until then the operator role offers no issuer change
+  ([Scenario decisions](scenarios.md#configuration-boundary)), and `reconcile.sh` applies whatever
+  file it is given.
+- **One writer.** A single writer in the TRAIN namespace (`train-writer`, one replica, replaced
+  never doubled) becomes the only component that writes the trust list: it applies each new commit
+  touching a trust-list file in order, pinned to that commit, reads back and records its progress;
+  it publishes and prunes the measurement entries from measurement records committed here
+  (`deployment/train/measurements/<framework>/<zone>/<component>.json`, and during a rollout
+  `<component>.previous.json`: the entry accepts exactly the values of those files, so the previous
+  record is deleted once the rollout has converged and both are deleted when the component leaves
+  the zone); and it
+  re-signs the list on a timer, checking that the VC's expiry advances. TSPA writes carry no version
+  precondition, so two writers could overwrite each other; one writer by construction removes that.
+  The weekly re-signing job is retired on 15 December 2026, by a migration that never runs both.
+- **Receipts.** Every commit the writer processes gets a recorded receipt; a mapped one is posted
+  as a check run on the submission repository's merge commit the promotion names: change id, operation, issuer, the commit applied
+  here, the list's sha256 read back, the VC hash, the time, or the step that failed, including a
+  refusal before anything is written. A field that was not observed is null. A commit merged here
+  without the promotion's change metadata still gets a recorded receipt, marked unmapped, and no
+  check run, since there is no submission commit to post it on. The credential that
+  posts check runs can do nothing else but read pull requests, which it needs to check the
+  submission's; the credential that opens pull requests never enters a
+  cluster.
+- **Network.** The writer reaches DNS, the Kubernetes API, the TSPA, the token endpoint, OpenBao and
+  GitHub's API and archive hosts by name, and nothing else; it takes no inbound connection.
 
 ## The apply: the difference, then the read-back
 
@@ -175,8 +228,10 @@ the client's instance.
 Nothing here is specific to kind. To govern the client's trust list the following is needed, in the
 order it blocks:
 
-1. The framework's name and the TSPA base URL; whether the list exists (the reconciler never creates
-   it) and who runs `PUT /init/json/{fw}/trust-list` once.
+1. The framework and the TSPA base URL are known: `trust.facis.cloud` at
+   `https://tspa.facis.cloud/tspa-service`. Whether its trust list exists, and which entries it
+   holds, is read before the first apply, since the reconciler never creates a list and touches only
+   entries carrying its marker.
 2. The issuers to trust: for each, its DID (the lookup key verifiers will present), a name, the
    credential types and where its service is reached. They go into
    `deployment/train/trust-lists/<framework>.json` by pull request.

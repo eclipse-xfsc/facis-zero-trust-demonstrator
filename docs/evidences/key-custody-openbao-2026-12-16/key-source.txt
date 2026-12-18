@@ -1,0 +1,4 @@
+VAULT_ADDR=<OpenBao address>
+COSIGN_KEY=hashivault://release-signing
+SIGNING_PUBLIC_KEY=docs/contracts/keys/openbao-transit-cosign.pub
+SIGNING_KEY_SOURCE=openbao-transit

@@ -19,10 +19,10 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/sbom.yml` | schedule, release, manual, `candidate/**` push | Generates, checks and signs a CycloneDX SBOM for every release that lacks a verifying one, and attaches both |
 | `.github/workflows/docs.yml` | push to `main` affecting `docs/`, manual | Builds the MkDocs site and publishes it to the `gh-pages` branch |
 | `.github/workflows/workflow-hygiene.yml` | every pull request, manual | Fails the pull request when an action is not pinned to a commit or a token scope is too wide |
-| `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, the TRAIN publication step's cases against a TSPA stand-in (`scripts/train-publish/publish_test.sh`), the trust-list reconciliation's cases against the same stand-in (`scripts/train-trust-list/reconcile_test.sh`), the TRAIN resolution's cases against both stand-ins (`scripts/train-resolve/resolve_test.sh`), chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)), the policy package against a local registry (see [Policy package](#policy-package)); on a release published by hand, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
-| `.github/workflows/policy-publish.yml` | push to `main` touching the admission catalogue, manual | Packages the admission policy catalogue as one OCI artefact, pushes it to the policy registry, signs it by digest with the interim key and verifies the signature (see [Policy package](#policy-package)) |
+| `.github/workflows/ci.yml` | every pull request, push to `main`, published release, manual | Go lint and tests, image build with the Linux assertion and a Trivy scan, chart lint and dry-run render, the release set check, the admission catalogue and the admission reconciler each on a kind cluster (see [Admission reconciler](#admission-reconciler)), the policy package against a local registry (see [Policy package](#policy-package)), the pipeline's own refusals made to happen (see [Pipeline gates](#pipeline-gates)); on a release published by hand, the chart gate once more and the chart packaging and publication (see [Chart release](#chart-release)) |
+| `.github/workflows/policy-publish.yml` | push to `main` touching the admission catalogue, manual | Packages the admission policy catalogue as one OCI artefact, pushes it to the policy registry, signs it by digest with the selected key and verifies the signature (see [Policy package](#policy-package)) |
 | `.github/workflows/release.yml` | manual, push to a `candidate/**` branch, push of a tag `v*` | Release candidate: the chart gate (see [Chart gate](#chart-gate)), then builds, pushes, signs and attests every image by digest and verifies each one (see [Image signing](#image-signing)), and, with a metadata key source set, signs each zone's attestation reference metadata before any image is built (see [Key source](#key-source)); beside it the secrets baseline (see [Secrets](secrets.md#the-baseline-proof-tdr-bdd-08)). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see [Release](#release)) |
-| `.github/workflows/deploy-ionos.yml` | a successful run of `release.yml` for a tag `v*`, manual with a release tag | Verifies the release manifest and the ORCE image signature against the committed key, deploys the ORCE chart from the release to the IONOS cluster with `helm upgrade --install --rollback-on-failure` and the namespaced deployer of the protected environment `ionos`, then checks the rollout, the running digest and HTTPS on the host; off until `IONOS_DEPLOY_ENABLED` is `true` (see [IONOS](environments/ionos.md#deploying-from-the-pipeline)) |
+| `.github/workflows/deploy-ionos.yml` | a successful run of `release.yml` for a tag `v*`, manual with a release tag | Verifies the release manifest and the ORCE image signature against the committed key, deploys the ORCE chart from the release to the IONOS cluster with `helm upgrade --install --rollback-on-failure` and the namespaced deployer of the environment `ionos` (deployment branch `main` only, no required reviewers), then checks the rollout, the running digest and HTTPS on the host; off until `IONOS_DEPLOY_ENABLED` is `true` (see [IONOS](environments/ionos.md#deploying-from-the-pipeline)) |
 | `.github/workflows/signing-environment-audit.yml` | manual only | Proves that the `release` environment refuses a run from a ref outside its allowlist and records the verdict (see [Signing environment audit](#signing-environment-audit)) |
 | `.github/workflows/measurement-determinism.yml` | pull request and push to `main` touching the check, manual | Measures one fixture on a hosted runner, in a container, and on a deliberately divergent checkout, and requires the normalised measurement to be the same on all three |
 | `.github/workflows/train-publish.yml` | pull requests touching the publisher, the trust-list reconciler, the TRAIN resolver, their proofs, the TSPA kit, the lifecycle script, the measurement check or the pins; manual | The lifecycle step's publication gate against stubs (`scripts/lifecycle_test.sh`) and the proofs against upstream's real TSPA on kind: the publication step (`scripts/verify-train-publish/verify.sh`), the trust-list reconciliation (`scripts/verify-train-trust-list/verify.sh`) and the TRAIN resolution at the handshake (`scripts/verify-train-resolve/verify.sh`), the TSPA image cached per verified upstream commit and shared by the three; evidence and records as artefacts, the summaries in the job summary (see [TRAIN publication step](train-publish.md), [TRAIN trust lists](train-trust-lists.md) and [TRAIN resolution at the handshake](train-resolve.md)) |
@@ -32,9 +32,10 @@ and is declared as such in [Specification changes](specifications.md#readings-an
 | `.github/workflows/policy-hook.yml` | pull requests touching the policy-hook probe, its script, the guard, the policy evaluator, the guard chart, the pinned Envoy image or the policy fixtures; manual | Runs the guard policy-hook proofs (`scripts/verify-policy-hook/verify.sh`) against Envoy from the pinned image, uploads the records as an artefact and writes the verdict and the latency numbers to the job summary; then sends gRPC and REST calls through an Envoy of the same pinned image, configured with the guard chart's rendered bootstrap, to the guard's runtime and the policy evaluator's rules (`TestGuardedGRPCThroughEnvoy`) |
 | `.github/workflows/admission-evidence.yml` | manual only | Runs the admission evidence pack on one cluster from the protected `admission-evidence` environment and keeps the pack as an artefact, linked to this run and to the fixture run it used (see [Admission evidence](#admission-evidence)) |
 | `.github/workflows/connector.yml` | pull requests touching the connector service, the shared client and DPoP packages, the images of the connector and the token store, either chart, the proof or the pinned images; pushes to `main`; manual | Installs the connector chart on kind against a PostgreSQL and an OpenBao from the pinned images, its migration hook applying the schema with the token-store image, waits for the connector to be ready on all four checks, reverts the newest migration and has an upgrade apply it again, registers a client through the registrar with the connector's own image, has the policy refuse a registration with its specific error, and reads both decisions back from the audit trail and the security-state feed; the records are the run's artefact and the verdict goes to the job summary |
-| `.github/workflows/attestation-provision.yml` | pull requests touching the provisioning command, package, zone files, signing step, key ceremony or proof; manual | Runs the provisioning package's unit tests, the signing step's cases (`scripts/attestation-provision/sign_test.sh`) and `scripts/attestation-provision/prove.sh`: every zone provisioned from Git through its own `estserver` and `cmcd`, a measurement change, a signer outside the metadata CA refused, the `estserver`'s own key refused as a signer by a peer zone's `cmcd`, and a `cmcd` without its `estserver`, or without trust in it, whose evidence is refused. Uploads the run's records |
+| `.github/workflows/attestation-provision.yml` | pull requests touching the provisioning command, package, zone files, signing step, key ceremony or proof, the zones' Helm values, the TRAIN measurement records or the tool pins; manual | Runs the provisioning package's unit tests (those of the image measurement again as root), the signing step's cases (`scripts/attestation-provision/sign_test.sh`), the measurement check's cases (`check-measurement_test.sh`) and `scripts/attestation-provision/prove.sh`: every zone provisioned from Git through its own `estserver` and `cmcd`, a measurement change, a signer outside the metadata CA refused, the `estserver`'s own key refused as a signer by a peer zone's `cmcd`, and a `cmcd` without its `estserver`, or without trust in it, whose evidence is refused. Then `scripts/attestation-provision/check-measurement.sh`: each zone's gateway rootfs digest, its TRAIN record and the image it pins agree, the rootfs digest measured from the pinned image (copied from the registry by digest with the pinned `oras`, not `docker save`, which from Docker's classic image store names a manifest of its own; measured as root), each stage's output in the log and the records; the declared mock value fails. Uploads the run's records |
 | `.github/workflows/atls-gateway.yml` | pull requests touching the gateway process, the attested channel, the TRAIN resolver package, its stand-ins and the publisher, the three images, the three charts, the zone attestation files, the signing step, the zone installer or the proof; manual | Runs the gateway binary's tests over the test attesters, then `scripts/verify-atls-gateway/verify.sh --kind`: two kind zones installed through `scripts/install-zone` with the attester and the gateway built from the commit, a call each way over the mutually attested channel, a plain-TLS stranger refused, the attester away and back, the configuration tampered and restored, the TRAIN check accepting both ways and refusing with each code. Uploads the run's records and writes the verdict to the job summary |
 | `.github/workflows/atls-channel-binding.yml` | pull requests touching the attested channel, its probe or its proof scripts; manual | Re-runs the three attested-channel proofs (`scripts/atls-probe/`) as plain processes, uploads the run's records and writes the verdicts to the job summary. It never writes the committed evidence |
+| `.github/workflows/openbao-recovery.yml` | pull request and push to `main` touching the OpenBao recovery tool (`scripts/m3-closeout/`), its tests, the policy files it reads (`deployment/m3/openbao-*.hcl`, `deployment/zone-b/openbao-*.hcl`, the `ztd-openbao` chart's helpers) or the pins; manual | Runs the tool's unit tests (`tests/m3_closeout/`) against stand-ins of OpenBao and Kubernetes, and the pinned `kubectl` against a local stand-in of the API server; the tool's `self-test` against the pinned OpenBao image needs Docker and is run by hand (see [Secrets](secrets.md)) |
 
 ## The service pipeline
 
@@ -45,8 +46,10 @@ and nobody hand-rolls their own:
 |---|---|---|
 | `Go tests` | Calls the shared `go-test.yml`, which runs the tests of every Go module it finds | yes |
 | `Go lint` | `golangci-lint run --config .golangci.yml ./...`, with a pinned golangci-lint built by the Go version `go.mod` names. `.golangci.yml` adds `depguard` to the standard linters: only `internal/atls` may import the CMC attested-TLS library, and the test-only `internal/atls/atlstest` may not be imported from non-test code | yes |
-| `Image build and scan` | Builds each context under `deployment/docker/` for `linux/amd64`, asserts the built image's OS, then scans it with Trivy for HIGH and CRITICAL vulnerabilities | yes |
-| `Chart lint and render` | `scripts/ci/check-charts.sh`: `helm lint` and a `helm template` render of every chart under `deployment/helm/` and `features/fixtures/charts/`, dependencies built from `Chart.lock` and their archives checked against the sha256 committed in the chart's `dependencies.sha256`, and a dependency taken from this repository (`file://`, the umbrella's `admission` and `admission-pool`) against the chart directory it was packaged from, file by file (`scripts/ci/verify-chart-dependencies.sh`); then `scripts/ci/check-charts_test.sh`, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, `zone-policy` and `ztd-openbao` render with every shipped zone file and the CI zone file (render path `scripts/ci/render-zones.sh`), each with its test: `scripts/ci/check-policy-addresses.sh`, no IP address in a policy (ZT-25) but the declared openings it reports as such, under the ZT-25 reading recorded in [Specification changes](specifications.md) and each accepted only as an exact entry (policy name, namespace, annotations, pod selector, direction, the rule's ports and cidr) read against the zone's facts (the IONOS derogation's API lane and probe opening, ADR-0018; the observability export's bypass, ADR-0017), and the Connector gateway's two declared hops outside the mesh (egress to the peer zone's entry, the entry's public ingress), also over every other chart rendered with its `ci/values.yaml` and each `ci/<variant>-values.yaml`, and `scripts/ci/check-policy-l7-owner.sh`, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an `http`, `kafka`, `l7` or `l7proto` rule, `listener`, `serverNames`, `terminatingTLS`, `originatingTLS`), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying the single L7 owner `ztd.facis.io/l7-owner` that the render's mesh mode allows for its row: `sidecar` in sidecar mode (`none` on a row that says none, such as the DNS bypass), `none` in ambient mode, and every Connector route policy of `deployment/helm/connector-gateway` the owner of its hop (SRS 2.3.3, Table 4; ADR-0009, ADR-0018) | yes |
+| `Image build and scan` | Builds each context under `deployment/docker/` for `linux/amd64`, asserts the built image's OS, then scans it with Trivy 0.74.0, pinned by digest, for HIGH and CRITICAL vulnerabilities (`scripts/ci/scan-image.sh`, which honours a valid [scan exception](#image-scan-exceptions) and refuses an expired or malformed one) | yes |
+| `Pipeline gates` | `scripts/verify-pipeline-gates/verify.sh`: makes the scan gate and the deploy pipeline's image signature check refuse what they must, and checks that both workflows call them — see [Pipeline gates](#pipeline-gates) | yes |
+| `Zone dependency checks` | `scripts/verify-zone-dependencies/check_test.sh`: the dependency checks of a complete zone against a stand-in `kubectl` and `helm` and manifests signed with a key made for the run; the checks themselves are run by hand against the zones. `Release charts` waits for it | yes |
+| `Chart lint and render` | `scripts/ci/check-charts.sh`: `helm lint` and a `helm template` render of every chart under `deployment/helm/` and `features/fixtures/charts/`, dependencies built from `Chart.lock` and their archives checked against the sha256 committed in the chart's `dependencies.sha256`, and a dependency taken from this repository (`file://`, the umbrella's `admission` and `admission-pool`) against the chart directory it was packaged from, file by file (`scripts/ci/verify-chart-dependencies.sh`); then `scripts/ci/check-charts_test.sh`, the cases that hold the script to refusing a package when a chart fails. Two checks then read the policies the umbrella, `zone-policy` and `ztd-openbao` render with every shipped zone file and the CI zone file (render path `scripts/ci/render-zones.sh`), each with its test: `scripts/ci/check-policy-addresses.sh`, no IP address in a policy (ZT-25), and `scripts/ci/check-policy-l7-owner.sh`, no Cilium policy with a port field that sends traffic to Cilium's L7 proxy (an `http`, `kafka`, `l7` or `l7proto` rule, `listener`, `serverNames`, `terminatingTLS`, `originatingTLS`), no Cilium Envoy configuration, and every rendered allow-matrix policy carrying its single L7 owner `ztd.facis.io/l7-owner` (SRS 2.3.3, Table 4; ADR-0009) | yes |
 | `Release set` | `scripts/supplychain/release-set_test.sh`: the cases that hold the release's set check to refusing a set with a piece missing or at another version, and to listing every artefact with its digest — see [Release](#release) | yes |
 | `Release charts` | On a release published by hand only, once every other gate job of the workflow has passed: runs the chart gate with its server dry-run on a disposable cluster, packages the charts under `deployment/helm/` at the release version, attaches them to the release with their checksums and, when a registry is configured, pushes them as OCI chart artefacts — see [Chart release](#chart-release). A release the release workflow creates carries its charts already | yes — a release whose gates fail ships no chart |
 | `TRAIN zone manager image` | `scripts/train-zone-manager/image_test.sh`, through the `@image` regression feature: the zone manager image is built from its pinned upstream commit with its patches and driven in Docker through first start, restart and re-sign, each case with its negative half (see `deployment/docker/train-zone-manager/`) | yes |
@@ -120,34 +123,6 @@ The gate and the secrets baseline (TDR-BDD-08) run on a disposable cluster in `r
 decides both rows with a sheet of its own; the pull-request sheet and the client-target sheets list
 them as not run.
 
-## Admission reconciler
-
-The `admission-gitops` job proves the path from Git to the cluster that
-[deployment/argocd](../deployment/argocd/README.md) builds: a kind cluster with Gatekeeper and the
-pinned Argo CD, handed the admission policy of the revision under test by `scripts/argocd/install.sh`,
-fetched from the repository the revision came from (the pull request's head repository and commit, or
-the pushed commit). The job checks out that same commit, not the merge commit, so the catalogue the
-cluster converged to can be compared file by file with the checkout. It then proves what the zones
-rely on: every Application `Synced/Healthy`, the zone's repository prefix patched into the
-allowed-repositories constraint, a hand-edited constraint put back (`scripts/argocd/drift-check.sh`),
-a hand-edited child Application put back by its parent, and one `argocd_app_info` series with
-`sync_status="Synced"` per Application in the controller's metrics. What it cannot prove on a
-disposable cluster is a change *merged* after the install reaching the cluster: that is the same
-reconciliation the self-heal exercises, and it is observed on the zones after a merge.
-
-The same job then proves the path from the registry ([Policy package](#policy-package), consumed as
-[Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry)): the catalogue
-is published with the release scripts and an ephemeral key to a registry on the kind network, the
-zone is re-installed with `POLICY_REPOSITORY`, and every child reads the package by digest with the
-same content as the checkout; the lane the puller read it through goes to the registry's address and
-port only. Then what the puller must refuse and must apply: a tampered package
-published to the channel tag with another key is refused and the zone is unchanged; a release signed
-with the trusted key is applied and its change is in the cluster; the channel tag moved back to the
-older release is refused as a rollback; a stopped registry changes nothing. Each refusal is checked
-on the parent Application's annotations and Events, where a zone's operator reads it. Last, the zone
-is re-installed without `POLICY_REPOSITORY`: the puller, the repository and its lane are gone, and
-every child reads Git again with the checkout's catalogue.
-
 ## Cilium upgrades
 
 The mesh relies on the Istio CNI plugin chained after Cilium on every node, and ADR-0001 and ADR-0009
@@ -166,6 +141,36 @@ zone file's `cni.cilium.version`, and its chain section is the re-check after th
 updated
 ([OSC environment](environments/osc.md#1-cni-verify-the-providers-cilium)).
 
+## Admission reconciler
+
+The `admission-gitops` job checks the Git deployment path described in
+`deployment/argocd/README.md`. It builds a kind cluster with Gatekeeper and the
+pinned Argo CD, handed the admission policy of the revision under test by `scripts/argocd/install.sh`,
+fetched from the repository the revision came from (the pull request's head repository and commit, or
+the pushed commit). The job checks out that same commit, not the merge commit, so the catalogue the
+cluster converged to can be compared file by file with the checkout. It then proves what the zones
+rely on: every Application `Synced/Healthy`, the zone's repository prefix patched into the
+allowed-repositories constraint, a hand-edited constraint put back (`scripts/argocd/drift-check.sh`),
+a hand-edited child Application put back by its parent, and one `argocd_app_info` series with
+`sync_status="Synced"` per Application in the controller's metrics. What it cannot prove on a
+disposable cluster is a change *merged* after the install reaching the cluster: that is the same
+reconciliation the self-heal exercises, and it is observed on the zones after a merge.
+
+The same job then proves the path from the registry ([Policy package](#policy-package), consumed as described in
+the "Policy from the registry" section of `deployment/argocd/README.md`): the catalogue
+is published with the release scripts and an ephemeral key to a registry on the kind network, the
+zone is re-installed with `POLICY_REPOSITORY`, and every child reads the package by digest with the
+same content as the checkout; the lane the puller read it through goes to the registry's address and
+port only. Then what the puller must refuse and must apply: a tampered package
+published to the channel tag with another key is refused and the zone is unchanged; a release signed
+with the trusted key is applied and its change is in the cluster; the channel tag moved back to the
+older release is refused as a rollback; a stopped registry changes nothing. Each refusal is checked
+on the parent Application's annotations and Events, where a zone's operator reads it. Last, the zone
+is re-installed without `POLICY_REPOSITORY`. With the inputs of the first install alone the
+installer refuses the run and nothing changes: the puller is still installed and the zone still
+holds the last release. With `BACK_TO_GIT=1` the puller, the repository and its lane are gone, and
+every child reads Git again with the checkout's catalogue.
+
 ## Image signing
 
 The candidate job of `release.yml` builds every image under `deployment/docker/` for `linux/amd64`,
@@ -183,11 +188,11 @@ Then, for each image digest:
    (`docs/contracts/keys/interim-cosign.pub` by default), with the admission provider's own code
    (`cmd/imageverify`) and with `cosign verify` / `verify-attestation`.
 
-The key is the one the repository variable `SIGNING_KEY_SOURCE` selects ([Key source](#key-source));
-by default the `COSIGN_INTERIM_KEY` secret (with `COSIGN_INTERIM_PASSWORD`) of the protected
-`release` environment. Without it, or without its committed public key, the job fails before
-anything is signed. The interim key is not the client trust chain; it is replaced by the client key
-and Harbor. The job creates no tag and no release.
+The key is the one the variable `SIGNING_KEY_SOURCE` of the environment `release` selects ([Key
+source](#key-source)); by default the `COSIGN_INTERIM_KEY` secret (with `COSIGN_INTERIM_PASSWORD`)
+of the protected `release` environment. Without it, or without its committed public key, the job
+fails before anything is signed. The interim key is not the client trust chain; it is replaced by
+the client key and Harbor. The job creates no tag and no release.
 
 It checks the key before it builds anything: the secret must be set and must be the private half of
 the committed public key, so a missing environment, secret or key file stops the job before an image
@@ -243,8 +248,8 @@ repository setting; until it is applied, the monthly or a manual run signs new r
 ZT-12 and ZT-37 want the admission policy distributed through a registry, as tarball packages over
 OCI, published by a GitHub Action from a repository only authorised maintainers write to. Git stays
 where the policy is authored and reviewed; the registry becomes where a zone is meant to read it
-from. `policy-publish.yml` is that action; the zone's side is the puller of
-[Policy from the registry](../deployment/argocd/README.md#policy-from-the-registry), which verifies
+from. `policy-publish.yml` is that action; the zone's side is the puller described in
+the "Policy from the registry" section of `deployment/argocd/README.md`, which verifies
 the signature before Argo CD applies anything, and a zone installed without a package repository
 keeps reading Git ([Admission reconciler](#admission-reconciler)).
 
@@ -258,8 +263,8 @@ the same commit publishes the same digest and the registry can be compared with 
 `application/vnd.oci.image.layer.v1.tar+gzip` — the one shape Argo CD reads from an `oci://` source,
 so the consumer needs no unpacking of its own — with the version, the commit and the source
 repository as manifest annotations, signs the manifest by digest with the profile of
-[Image signing](#image-signing) (interim key, no transparency log) and verifies the signature against
-the committed public key, and moves the channel tag `main` to the signed digest: the tag a zone's
+[Image signing](#image-signing) (the selected key, no transparency log) and verifies the signature
+against that key's committed public key, and moves the channel tag `main` to the signed digest: the tag a zone's
 puller follows, since version tags have no order a consumer could pick the newest by. The last line
 it prints is the digest reference, the one thing a consumer pins: a tag can be moved to other
 content, a digest cannot, and the puller verifies what the tag points at, never the tag. The
@@ -267,20 +272,21 @@ content, a digest cannot, and the puller verifies what the tag points at, never 
 channel tag moved back to an older release is refused by the puller as a rollback.
 
 The workflow runs in the protected `release` environment, from `main` only — on a push that touches
-the catalogue, or by hand with a version; a manual run on any other ref fails in a first job that has
-no environment, so an unreviewed branch never reaches the key or the registry — and packages nothing
-until `gator verify` has passed on the catalogue and the signing key has been checked against the
-public key. The run is the log of the publication — who started it, who approved the environment,
-the digest in the run summary — and the annotations tie the artefact to its commit. The registry is
-the repository variable `POLICY_REGISTRY` (for example `harbor.example.org/facis/policy`) with the
-`POLICY_REGISTRY_USER` and `POLICY_REGISTRY_PASSWORD` secrets of a robot account, as
-`CHART_REGISTRY` is for the charts. The publish script hands that credential to ORAS and cosign
-through a Docker config private to the run, with no `docker login`: a login first asks the registry
-for a token with no scope, which a Harbor robot account granted its repositories by scope can be
-refused while the push itself is not. While no registry is configured the package goes to
-`ghcr.io/<owner>/<repository>/policy/admission` with the job token, where GHCR creates it private,
-so it is made public once in the package settings before a cluster can read it anonymously. The
-interim key is not the client trust chain; it is replaced by the client key and Harbor.
+the catalogue, or by hand with a version; a manual run on any other ref fails in a first job that
+has no environment, so an unreviewed branch never reaches the key or the registry — and packages
+nothing until `gator verify` has passed on the catalogue and the signing key has been checked
+against the public key. The run is the log of the publication — who started it, who approved the
+environment, the digest in the run summary — and the annotations tie the artefact to its commit. The
+registry is the variable `POLICY_REGISTRY` of the environment `release` (for example
+`harbor.example.org/facis/policy`) with the `POLICY_REGISTRY_USER` and `POLICY_REGISTRY_PASSWORD`
+secrets of a robot account, as `CHART_REGISTRY` is for the charts. The publish script hands that
+credential to ORAS and cosign through a Docker config private to the run, with no `docker login`: a
+login first asks the registry for a token with no scope, which a Harbor robot account granted its
+repositories by scope can be refused while the push itself is not. While no registry is configured
+the package goes to `ghcr.io/<owner>/<repository>/policy/admission` with the job token, where GHCR
+creates it private, so it is made public once in the package settings before a cluster can read it
+anonymously. The interim key is not the client trust chain; it is replaced by the client key and
+Harbor.
 
 `scripts/supplychain/policy-package_test.sh` holds the two scripts to this in the `policy-package`
 job, against a `registry:2` on the runner and ephemeral keys: the package holds the cluster objects
@@ -323,13 +329,13 @@ and so does build metadata (`+`): the charts put their version into the `helm.sh
 `+` is not allowed in a label value. The packages and a `SHA256SUMS` file are attached to the
 release as assets.
 
-Publication to a registry stays off until one exists. When the repository variable `CHART_REGISTRY`
-names the OCI path for charts (for example `harbor.example.org/facis/charts`) and the secrets
-`CHART_REGISTRY_USER` and `CHART_REGISTRY_PASSWORD` hold a robot account allowed to push there, both
-release jobs also push every package with `helm push` and print the digest of each into the run
-summary; the release job records it in the manifest as well. That digest is what a zone file pins:
-the lifecycle workflow accepts a chart only as a local path or as an `oci://` reference pinned by
-digest.
+Publication to a registry stays off until one exists. When the variable `CHART_REGISTRY` of the
+environment `release`, which both jobs name, names the OCI path for charts (for example
+`harbor.example.org/facis/charts`) and the secrets `CHART_REGISTRY_USER` and
+`CHART_REGISTRY_PASSWORD` hold a robot account allowed to push there, both release jobs also push
+every package with `helm push` and print the digest of each into the run summary; the release job
+records it in the manifest as well. That digest is what a zone file pins: the lifecycle workflow
+accepts a chart only as a local path or as an `oci://` reference pinned by digest.
 
 Locally, `scripts/ci/check-charts.sh` runs the same check, and
 `scripts/ci/check-charts.sh --package dist --version 0.0.0-local` the same packaging, for a look at
@@ -420,13 +426,14 @@ its SBOM, but no image is built for it and no notes list it.
 ## Signing configuration
 
 Every job that holds signing key material uses the protected `release` environment: the
-candidate and release jobs of `release.yml`, the job of `sbom.yml` and the job of
-`admission-fixtures.yml`. Each part below is off until the input named for it exists; until then
-the workflows behave as they did with the interim key on GitHub's hosted runner.
+candidate and release jobs of `release.yml`, and the jobs of `sbom.yml`, `admission-fixtures.yml`,
+`policy-publish.yml` and, for a TSA bundle, `tsa-policy.yml`. Each part below is off until the input
+named for it exists; until then the workflows behave as they did with the interim key on GitHub's
+hosted runner.
 
 ### Signing runner
 
-The three signing workflows run their signing job on the runner the repository variable
+The signing workflows run their signing job on the runner the repository variable
 `SIGNING_RUNNER` names: a JSON array of runner labels, for example
 `["self-hosted","ztd-signing"]`. A first job, `Signing runner`, checks the value with
 `scripts/supplychain/runner-labels.sh` and hands it to `runs-on` through `fromJSON`; a value that
@@ -436,9 +443,46 @@ hold no key and stay on hosted runners.
 
 Activation: register the runner with the repository, give it the labels, check it is online
 (Settings → Actions → Runners), then set `SIGNING_RUNNER`. The runner needs Docker with Buildx, Git,
-`jq`, `gh`, `openssl` and Python 3; Go, Helm and Node are installed by the jobs, cosign, Syft and Grype by
+`curl`, `jq`, `gh`, `openssl` and Python 3, and a runner version that the actions run on: at least
+2.327.1. Go, Helm and Node are installed by the jobs, cosign, Syft and Grype by
 `scripts/tools/install.sh` (linux/amd64). `scripts/supplychain/runner-labels_test.sh` holds the
 check to its refusals.
+
+Two more checks come before the first credential (`scripts/supplychain/signing-target.sh`):
+
+- `Signing runner` refuses to go on when one of the selectors and destinations that its workflow reads is
+  set on the repository ([Release tags and the release environment](#release-tags-and-the-release-environment)).
+- The signing job prints the runner it is on and the hosts in effect. It stops if its labels name one of
+  our runners and it is on GitHub's, or the other way round, and if `SIGNING_KEY_SOURCE` or
+  `METADATA_KEY_SOURCE` names another key than the interim one and the runner is GitHub's: without
+  `SIGNING_RUNNER`, the client's key would be used there.
+
+That stops the key from being used on GitHub's runner, not from arriving there: GitHub hands a job its
+secrets when the job starts, before the first step. So `SIGNING_RUNNER` is set before a key of the client's
+is stored in the environment, and it stays set. It is a repository variable, which everyone who can push may
+change.
+
+The hosts are shown, not compared with a list: nobody can stop the job between the print and the login, so
+a new host is confirmed before it is given a password ([Key source](#key-source)). And the repository is
+read once, when the run starts. A variable set there afterwards is not seen, nor is one set before only the
+failed jobs are run again.
+
+The repository is public, and GitHub advises against self-hosted runners there
+([secure use](https://docs.github.com/en/actions/reference/security/secure-use)): anyone can open a
+pull request, and a pull request can name this runner's labels in a workflow of its own. Such a job
+gets no secret, but it runs its code on the machine that signs next. ZT-10 asks for the runner, so it
+is closed in two ways:
+
+- **No outside code without a person.** Settings → Actions → General, approval for fork pull request
+  workflows: all external contributors. Whoever approves looks at the workflow files first.
+- **Nothing left for the next job.** Register the runner with `--ephemeral`, on a machine made for one
+  job and thrown away after it. `--ephemeral` alone ends the registration, not the machine. The jobs
+  log out of the registries when they end, but that does not undo what other code left behind.
+
+An ephemeral runner takes one job. A release needs two, one after the other (`Release images`, then
+`Release`), and a push to `candidate/**` needs two as well, one for `release.yml` and one for
+`sbom.yml`. Something has to register the next runner: with a single registration the second job
+waits, after the images have been pushed.
 
 ### Signing environment audit
 
@@ -446,16 +490,19 @@ That a signing workflow refuses an unauthorised trigger cannot be asserted insid
 a job the environment refuses never starts. `signing-environment-audit.yml` proves it from outside,
 started by hand: its `Environment audit` job (no secret; `contents: write` for a disposable branch,
 `actions: write` to dispatch, `checks: read` for annotations) creates a branch it owns,
-`audit/env-probe-<run id>-<attempt>`, at the current commit, or takes the `probe_ref` input, dispatches the same workflow on it in probe mode,
-waits for that run and decides with `scripts/supplychain/env-audit.sh`: **refused** when the
-`Environment probe` job — which names the `release` environment and holds nothing — failed with
-GitHub's "not allowed to deploy" annotation — read from the job's check run, `check_run_url` — before
-any step ran; **admitted** when a step ran;
+`audit/env-probe-<run id>-<attempt>`, at the current commit, or takes the `probe_ref` input,
+dispatches the same workflow on it in probe mode, waits for that run and decides with
+`scripts/supplychain/env-audit.sh`: **refused** when the `Environment probe` job — which names the
+`release` environment and holds nothing — failed with GitHub's "not allowed to deploy" annotation —
+read from the job's check run, `check_run_url` — before any step ran; **admitted** when a step ran;
 **inconclusive** otherwise (for example, the job waiting for a reviewer). Only *refused* passes. The
 record, `env-audit.json`, is the run's artefact and is the evidence for ZT-10. Annotations that
-cannot be read fail the audit. The owned branch's deletion is armed before the branch is created,
-retried, and counts a branch already gone as deleted; a branch it cannot delete fails the audit, so
-none is left behind silently. A `probe_ref` given by hand is never deleted. An allowlisted ref (`main`, `candidate/*`, `v*`) is refused as a probe.
+cannot be read fail the audit. A branch that already has the owned name stops the audit and is left
+alone, also when it appears between the lookup and the creation: the branch is the run's to delete only
+once GitHub has confirmed that the run created it. The deletion is retried, and counts a branch already
+gone as deleted; a branch it cannot delete fails the audit, so none is left behind silently. A
+`probe_ref` given by hand is never deleted. An allowlisted ref (`main`, `candidate/*`, `fixtures/*`,
+`v*`) is refused as a probe.
 
 Activation: apply the environment allowlist ([Release tags and the release environment](#release-tags-and-the-release-environment)),
 then run the workflow from `main` and keep the artefact. Two points are *inferred, not yet observed*:
@@ -493,10 +540,14 @@ that public key before anything is built.
 | `openbao-transit` | `hashivault://<SIGNING_TRANSIT_KEY>` | variables `SIGNING_TRANSIT_KEY`, `SIGNING_VAULT_ADDR`, optional `SIGNING_TRANSIT_PATH` (default `transit`); secret `SIGNING_VAULT_TOKEN` | `docs/contracts/keys/openbao-transit-cosign.pub` |
 
 With `openbao-transit` the private key never leaves OpenBao: cosign's HashiCorp Vault KMS asks the
-transit engine to sign. OpenBao serves the same transit API, so this is expected to work unchanged —
-*an inference, not yet run against the deployed OpenBao*. The transit key must be of a type cosign
+transit engine to sign. With the OpenBao image the zones run, the release's own scripts sign and
+verify an image this way, with a key OpenBao will not export, back up or delete and a token that can
+do nothing but read its public key and sign with it (`scripts/verify-key-custody/verify.sh`,
+[record of 16 December 2026](evidences/key-custody-openbao-2026-12-16/README.md)); it has not yet run
+from the release runner against a deployed OpenBao. The transit key must be of a type cosign
 accepts (`ecdsa-p256` is the safe choice), the token's policy needs only `read` on
-`<mount>/keys/<key>` and `update` on `<mount>/sign/<key>`, and the signing runner must reach
+`<mount>/keys/<key>` and `update` on `<mount>/sign/<key>` and `<mount>/sign/<key>/*` (cosign signs at
+`<mount>/sign/<key>/sha2-256`, which the path without the glob does not cover), and the signing runner must reach
 `SIGNING_VAULT_ADDR`. The signing steps receive only the selected source's secrets — the others are
 passed as empty — and a secret left empty stays empty: a client key without a password is used
 without one, never with the interim password.
@@ -505,8 +556,8 @@ The attestation reference metadata is signed with a key of its own, selected the
 `METADATA_KEY_SOURCE` (`scripts/supplychain/metadata-key-source.sh`, checked by
 `metadata-check-key.sh` before any image is built): `interim` and `client` name the secrets
 `METADATA_INTERIM_KEY` and `METADATA_CLIENT_KEY` of the `release` environment and the signer and CA
-certificates to be committed under `docs/contracts/keys/` by the source's key ceremony (not run yet,
-so selecting either source stops the run until it is). The key is an unencrypted ECDSA P-256 key; the
+certificates committed under `docs/contracts/keys/` by the source's key ceremony. The ceremony of
+`interim` was run on 2 December 2026; that of `client` was not, so selecting `client` stops the run. The key is an unencrypted ECDSA P-256 key; the
 check refuses any other, and a signer that does not chain to the committed CA alone or expires
 before the metadata it would sign (`scripts/supplychain/metadata-keys_test.sh` holds the selection,
 the check and the ceremony to their cases). The tools that sign are built before any step holds the
@@ -514,12 +565,57 @@ key. It has no default: unset, the run signs no metadata and the release says so
 ceremony that creates a key and what the release carries are in
 [Attestation evidence provisioning](attestation-provisioning.md#the-signing-step).
 
-Activation, per source: commit the source's public key under `docs/contracts/keys/` by pull request
-(`cosign public-key --key hashivault://<key>` prints it for transit), add its secrets to the
-`release` environment and its variables to the repository, then set `SIGNING_KEY_SOURCE`. The
-committed public key is the only verification key of the source: the release manifest and notes,
-`sbom.yml` and the did:web anchor all read it from there. `scripts/supplychain/keys_test.sh` holds the
-selection, the key check and the SBOM key set to their refusals.
+Activation, per source: for a key of the client's, set `SIGNING_RUNNER` first
+([Signing runner](#signing-runner)). Then commit the source's public key under `docs/contracts/keys/` by pull request
+(`cosign public-key --key hashivault://<key>` prints it for transit), add its secrets and its
+variables to the `release` environment, then set `SIGNING_KEY_SOURCE` there, and in the environment
+`admission-evidence`, whose pack names the key in its index. None of them may be set on the
+repository as well.
+
+To confirm a new registry before it is given a password, set its variable first and start the job while
+the robot account's secrets are at no level, neither in the environment nor on the repository:
+`Show and check where this job runs` prints the host, and the job stops at the missing credentials, before
+anything is sent. The charts are pushed by a release only, so for `CHART_REGISTRY` that run is a release
+that stops there.
+
+The committed public key is the only verification key of the source: the release manifest and notes,
+`sbom.yml` and the did:web anchor all read it from there. `scripts/supplychain/keys_test.sh` holds
+the selection, the key check and the SBOM key set to their refusals.
+
+### Moving to the client's runner and key
+
+The order in which the interim key and GitHub's hosted runner are replaced, so that no zone meets an
+image it does not trust yet. Steps 1, 2, 4 and 6 need an administrator of the repository. The chain
+was rehearsed with a key made for the run in the place of the client's
+([record of 16 December 2026](evidences/client-key-rehearsal-2026-12-16/README.md)); no run has used
+the client's runner or key.
+
+| Step | What is done | It holds when |
+|---|---|---|
+| 1 | The rulesets and the environment `release` as in [Release tags and the release environment](#release-tags-and-the-release-environment) | `signing-environment-audit.yml`, started from `main`, ends with `refused`. It needs neither the runner nor the key |
+| 2 | Register linux/amd64 runners as in [Signing runner](#signing-runner), closed to outside pull requests and renewed for each job, then set `SIGNING_RUNNER` | the job `Signing runner` prints the labels, and `Show and check where this job runs` in the next signing job names that runner as `self-hosted` |
+| 3 | Commit the client's public key as `docs/contracts/keys/client-cosign.pub`, by pull request. It must be an ECDSA P-256 key, the type cosign generates: admission refuses to load any other | the pull request is merged |
+| 4 | Delete from the repository every selector and destination that [Release tags and the release environment](#release-tags-and-the-release-environment) lists, then add `COSIGN_CLIENT_KEY` and `COSIGN_CLIENT_PASSWORD` to the environment `release` | the list of the repository's variables (`gh variable list`) holds none of them, and nothing uses the key yet. `Signing runner` is not enough here: it looks only for those its own workflow reads |
+| 5 | In each zone, trust both public keys, one PEM block after the other, in `admissionProvider.trust.publicKeys` and in the policy puller, whose key is the file that `scripts/argocd/install.sh` is given as `TRUST_KEY`. If the images move to another registry or repository, add its prefix to `admissionProvider.trust.repositories`: a correct signature under a prefix that is not listed is refused | the running images, signed with the interim key, are still admitted |
+| 6 | Set `SIGNING_KEY_SOURCE` to `client` in the environment, and run `release.yml` on a candidate. Once that run holds, delete `COSIGN_INTERIM_KEY` and `COSIGN_INTERIM_PASSWORD`, and any copy kept elsewhere: the zones still trust that key, so whoever holds it could still sign for them | the job shows the hosts and the runner expected, `Check the signing key` names `client-cosign.pub`, every image verifies, and `Signing log audit` is clean |
+| 7 | Publish the admission fixtures and the policy package, then cut a release | the release carries the manifest, the SBOMs and their signatures, and its `did.json` carries the client's key. Do not serve that document yet: it names one key only, and the images still running were signed with the other |
+| 8 | Publish the TSA bundle again, from a commit that has not published one: a revision is refused a second time, also when its first run failed between the upload and the signature. Then change `trustRoot` and the bundle's reference in one pull request, because the TSA trusts one key only. The chart gate compares the default with the interim key, so it changes in that pull request too | the TSA loads the new bundle |
+| 9 | Once every workload runs an image of that release, serve its `did.json` ([Trust anchor](#trust-anchor-didweb)), take the interim public key out of the zones. Change the default `TRUST_KEY` of `scripts/argocd/install.sh` too, or its next run gives the puller the interim key again | `check.sh` passes with the client's key, and an image signed with the interim key is refused |
+
+The client's metadata key follows the same order: `SIGNING_RUNNER`, then the certificates of its ceremony and
+the secret `METADATA_CLIENT_KEY`, and `METADATA_KEY_SOURCE` last
+([the signing step](attestation-provisioning.md#the-signing-step)).
+
+Keep the public half, `docs/contracts/keys/interim-cosign.pub`: the releases it signed are still verified
+against it.
+
+What each criterion is then shown with:
+
+| Row | Shown by |
+|---|---|
+| ZT-10 | the run of step 6 or 7 on the client's runner, its `signing-log-audit`, and the `env-audit.json` of step 1 |
+| ZT-38 | the signatures of step 7, checked from another machine as in [Release SBOM](#release-sbom) and with `scripts/supplychain/verify-release.sh`; admission of a signed image and refusal of an unsigned one, with the fixtures of step 7 ([Admission evidence](#admission-evidence)) |
+| ZT-54 | `sbom.json`, `sbom.json.sig` and the public key, published with the release; the same check on a copy with one byte added, which must be refused |
 
 ### Trust anchor (did:web)
 
@@ -547,25 +643,73 @@ The anchor's place is decided by the project lead: the image-signing trust ancho
 since one host has one root document. `cmd/didweb` maps that DID to that URL (path form, not
 `.well-known`), held by its test.
 
-Activation: set the repository variable `SIGNING_DID_WEB` to `tspa.facis.cloud/ztd/release-keys`;
-cut a release; have TSPA's web server serve the release's `did.json`, unchanged, at
-`https://tspa.facis.cloud/ztd/release-keys/did.json`; check it
-(`curl -fsS https://tspa.facis.cloud/ztd/release-keys/did.json | cmp - did.json`); and register
-`did:web:tspa.facis.cloud:ztd:release-keys` in the trust list through TSPA. A new signing key (a change
-of key source) means a new `did.json` from the next release, served in place of the old one.
+What serves it is TRAIN's public entry, the Caddy in front of TSPA (`ztd-train/tspa-public` on zone B),
+whose configuration is the chart [`deployment/helm/tspa-public`](../deployment/helm/tspa-public/README.md).
+Given the release's `did.json`, the chart adds one route, `/ztd/release-keys/did.json`, which serves
+that file from a ConfigMap byte for byte, beside TSPA's own document; it refuses a document of another
+DID and one that holds anything beyond what `cmd/didweb` writes, a private key in any form among
+them. `scripts/trust-anchor/serve.sh` installs it and
+`scripts/trust-anchor/check.sh` checks both halves of ZT-11, the document served and the DID linked
+([the two scripts](../scripts/trust-anchor/README.md)). Their proof on kind, with a document generated
+by `cmd/didweb` from a key made for the run, is `scripts/verify-trust-anchor/verify.sh`
+([record of 9 December 2026](evidences/trust-anchor-kind-2026-12-09/README.md)), run by hand. The
+check's own cases, `scripts/trust-anchor/check_test.sh`, need no cluster and run in the
+`TRAIN trust lists` job of the CI workflow on every pull request.
+
+Activation, in this order:
+
+1. Set the repository variable `SIGNING_DID_WEB` to `tspa.facis.cloud/ztd/release-keys` and cut a
+   release. It carries `did.json`, and its manifest names the DID as `trustAnchor`.
+2. Serve the document on zone B, first with `--dry-run`:
+   `KUBE_CONTEXT=<zone B> scripts/trust-anchor/serve.sh --did-json did.json --values deployment/helm/tspa-public/zones/zone-b.yaml`.
+   The first run takes over the entry that runs on the zone, which was created with `kubectl`: it
+   stops, with nothing written, when the entry's Caddyfile is no longer the one the chart renders or
+   its Deployment differs from the chart's in a field the release would overwrite, and it leaves the
+   Service (the public address), the certificate's claim and TSPA's own DID document untouched. One
+   new pod starts, and the entry is away for the seconds that takes. From then on the
+   entry serves a fifth public document; the places that count four are updated with it
+   ([architecture](architecture.md), [the client's clusters](environments/osc.md), the ZT-55 row of the
+   [specifications](specifications.md), and the connector gateway's chart, `deployment/helm/connector-gateway`:
+   its README and the comments of its two zone files).
+3. Check that it is served, from the repository's root (the manifest's `publicKey` is the key's file
+   under `docs/contracts/keys/`):
+   `WAIT=180 scripts/trust-anchor/check.sh --did-json did.json --key "$(jq -r .publicKey release-manifest.json)" --manifest release-manifest.json`.
+4. Only then link it: add the issuer to the framework's trust-list file,
+   `deployment/train/trust-lists/trust.facis.cloud.json` ([TRAIN trust lists](train-trust-lists.md)),
+   with `"id": "release-keys"`, `"serviceTypeIdentifier": "did:web:tspa.facis.cloud:ztd:release-keys"`,
+   `"serviceName": "release-signing"` and the document's URL as `"supplyPoint"`. The writer publishes
+   it at its next pass. The entry stays out of that file until step 3 has passed: nothing on the
+   publishing or resolving side reads the document of a DID the list names, so an entry merged earlier
+   is published, and resolves as verified, with no document behind it.
+5. Check the link through the zone's resolver:
+   `scripts/trust-anchor/check.sh --did-json did.json --tcr <resolver URL> --pointer zone-a.trust.facis.cloud --pointer zone-b.trust.facis.cloud --service-name release-signing --require-did-verified`.
+   It passes only when every pointer is followed and, for every framework they lead to, the resolver
+   reports no error, verified the list's credential and its DID configuration, and the list names the
+   DID as the active service `release-signing`.
+
+A new signing key (a change of key source) means a new `did.json` from the next release: steps 2 and 3
+again with it. The DID, its URL and the trust-list entry stay as they are, and the document reaches the
+running pod without a restart.
 
 ### Image registry
 
-The images and their signatures go to this repository's GHCR namespace until the repository
-variables `HARBOR_HOST` (a host, optional `:port`, no scheme) and `HARBOR_PROJECT` name a Harbor
-project; `scripts/supplychain/registry.sh` then answers `<HARBOR_HOST>/<HARBOR_PROJECT>` for the
-candidate images, the release job and the admission fixtures. Two Harbor robot accounts, as
-secrets of the `release` environment:
+The images and their signatures go to this repository's GHCR namespace until the variables
+`HARBOR_HOST` (a host, optional `:port`, no scheme) and `HARBOR_PROJECT` of the environment
+`release` name a Harbor project; `scripts/supplychain/registry.sh` then answers
+`<HARBOR_HOST>/<HARBOR_PROJECT>` for the candidate images, the release job and the admission
+fixtures. Two Harbor robot accounts, as secrets of the `release` environment:
 
 | Secrets | Used for |
 |---|---|
 | `HARBOR_PUSH_USER`, `HARBOR_PUSH_PASSWORD` | the push of the images, their signatures and attestations |
 | `HARBOR_READ_USER`, `HARBOR_READ_PASSWORD` | every check after the push: `cmd/imageverify`, `cosign verify` and `verify-attestation` (a Docker config of their own, `VERIFY_DOCKER_CONFIG`), and the release job, which only reads |
+
+`internal/ociclient`, the registry client of `cmd/imageverify`, the admission provider, the policy puller
+and the TSA bundle, asks the registry itself for a token and follows a redirect only within the registry
+or, for GHCR, to its storage host: never from https back to http, and never to an address that carries
+user information. Its refusals name the registry and the reason, not the address received. A Harbor that
+redirects blobs to object storage must serve them itself (`disableredirect: true` in its chart), and a
+registry whose tokens another host issues is refused.
 
 On GHCR both roles are the job token, as before. The credentials are chosen by the registry's kind,
 never by fallback: with `HARBOR_HOST` set, an empty Harbor secret stays empty and
@@ -646,15 +790,69 @@ admission label are never counted as outside admission, whatever the job passes.
 
 Every image is scanned and a HIGH or CRITICAL finding fails the build. When a finding sits in an
 upstream component that this project cannot fix in its own layer, a `scan-exception.json` next to
-the image's Dockerfile may exclude named paths from the gate, or, with `ignoreUnfixed`, the
-findings a distribution base records no fix for (Trivy's `--ignore-unfixed`). It must carry an
-expiry date, the reason and the tracking of the upstream fix; the job prints it into the run summary
-and fails the build once it has expired. The ORCE image carries one for the upstream ORCE runtime and
-kubectl, expiring 31 December 2026; the Helm it builds from source is back under the gate. The TSPA
-image carries one for the dependencies of the upstream TRAIN trust-framework manager inside its WAR,
-expiring 31 December 2026; the Tomcat it runs on and its operating system packages stay under the
-gate. The TRAIN zone manager image carries one for the Debian packages of its base that Debian has
-no fix for, expiring 31 December 2026.
+the image's Dockerfile may exclude named paths from the gate, or, with `ignoreUnfixed: true`, the
+findings a distribution base records no fix for (Trivy's `--ignore-unfixed`). It is one JSON object that must carry
+an expiry date (`expires`, a real date as `YYYY-MM-DD`, its last valid day in UTC), the reason and the
+tracking of the upstream fix, and name each excluded path (`skipDirs`, `skipFiles`) as a plain
+absolute path at least two levels deep: no wildcard, comma, double quote, backslash, whitespace,
+control character, `.` or `..` segment, so that an entry is exactly one path and never the root or a
+top-level directory. What a deeper path hides is for the review of the file. The job prints a valid
+exception into the run summary; one that has expired or breaks any of these rules fails the build
+before the scan, with the reason as an error annotation. The ORCE image carries one for the upstream ORCE runtime and kubectl, expiring 31 December 2026;
+the Helm it builds from source is back under the gate. The TSPA image carries one for the
+dependencies of the upstream TRAIN trust-framework manager inside its WAR, expiring the same day; the
+Tomcat it runs on and its operating system packages stay under the gate. The TRAIN zone manager
+image carries one for the Debian packages of its base that Debian has no fix for, expiring
+31 December 2026.
+
+A finding that does not apply can instead be stated, one CVE and one exact package version at a time,
+in an OpenVEX `vex.json` next to the Dockerfile; the job passes it to the scan, which lists what it
+suppressed. The TCR image (deployment/docker/tcr) states three Spring Framework 6.2.19 CVEs, fixed in open
+source only in Spring Framework 7.0.9 (Spring lists commercial 6.2.20 fixes), `not_affected`, each with the reason the TCR does not reach the code; a version
+change makes the statements stop matching.
+
+## Pipeline gates
+
+The two checks that stop a vulnerable or unsigned image are scripts, so that their refusals can be
+made to happen rather than read off the workflow: `scripts/ci/scan-image.sh`, the scan of
+`Image build and scan`, and `scripts/supplychain/verify-image.sh`, the image signature check of
+`deploy-ionos.yml`. The CI job `Pipeline gates` runs `scripts/verify-pipeline-gates/verify.sh`, which
+checks that both workflows still call them and gives each of them what it must refuse and what it
+must let through, with no secret and no push outside the runner:
+
+| Case | Input | Outcome |
+|---|---|---|
+| `wiring-scan`, `wiring-deploy` | `ci.yml` and `deploy-ionos.yml` | the images job runs the scan gate; the deploy workflow runs the signature check in its verify step, before `Deploy`; nothing in either lets a failure through (`continue-on-error`, a shell or defaults of its own, `set +e`, `set +o`, `\|\| true`, a trap), nor has the images job a condition |
+| `scan-no-exception` | the fixture image (`scripts/verify-pipeline-gates/fixture`: a lodash 4.17.4 manifest under `/opt/vulnerable`, with one CRITICAL and four HIGH findings), no exception | refused by the scan, a HIGH finding listed |
+| `scan-outside-exception` | the same, with a valid exception for another path | refused by the scan, a HIGH finding listed |
+| `scan-inside-exception` | the same, with a valid exception for `/opt/vulnerable` | scanned and accepted |
+| `scan-expires-today` | the same, the exception on its last day | scanned and accepted |
+| `scan-expired` | the same, the exception expired yesterday | refused before the scan |
+| `scan-no-expiry`, `scan-malformed-expiry`, `scan-impossible-expiry` | the same, without `expires`, with a date not `YYYY-MM-DD`, or with a date that does not exist | refused before the scan |
+| `scan-no-reason` | the same, without a reason | refused before the scan |
+| `scan-entry-injection`, `scan-entry-whole-image`, `scan-entry-comma`, `scan-entry-top-level` | an excluded path carrying scanner arguments on new lines, the wildcard `**`, a path with a comma (which the scanner splits in two), or an excluded file that is a top-level directory | refused before the scan |
+| `sig-by-tag`, `sig-missing-key` | an image named by tag, or a key file that does not exist | refused, cosign never called |
+| `sig-unsigned` | an unsigned image, the committed interim key | refused: no signature |
+| `sig-other-key` | an image signed with a key made for the run, the interim key | refused: no matching signature |
+| `sig-signed` | the same image, the run's public key | accepted |
+
+A refusal counts only when the gate exits non-zero with its own reason in the output, so a broken
+run is never taken for a refusal; an acceptance counts only when the scan or cosign really ran, and
+a run that did not reach every case fails. The images go to a throwaway `registry:2` on the loopback;
+the job keeps the evidence (`verdict.txt`, each case's output and exception) as the artifact
+`pipeline-gates`, and `Release charts` waits for it
+([record of 9 December 2026](evidences/pipeline-gates-2026-12-09/README.md)). The signature refusals are those of the deploy
+pipeline's check; the release's own signing and verification are described in
+[Image signing](#image-signing), and admission's in [Admission reconciler](#admission-reconciler).
+
+To run it locally, with bash 4.4 or later, docker, git, jq, curl, python3 and the pinned cosign
+(`COSIGN_VERSION` in `scripts/tools/pins.env`; `COSIGN` names its binary). `TRIVY_DB_REPOSITORY` names
+another repository of Trivy's database, such as `ghcr.io/aquasecurity/trivy-db:2`, when the default
+one is slow from the workstation:
+
+```bash
+ZTD_EVIDENCE_DIR=$(mktemp -d) scripts/verify-pipeline-gates/verify.sh
+```
 
 ## Repository protection and least privilege
 
@@ -671,7 +869,7 @@ organisation setting and cannot be declared from this repository's tree. The req
 | Direct pushes to `main` | Blocked; changes arrive by pull request |
 | Approving reviews | At least one, from someone other than the author |
 | Stale approvals | Dismissed when new commits are pushed |
-| Required status checks | `Workflow hygiene`, `Licence gate`, `Go lint`, `Image build and scan`, `Chart lint and render` |
+| Required status checks | `Workflow hygiene`, `Licence gate`, `Go lint`, `Image build and scan`, `Chart lint and render`, and the foundation's `eclipsefdn/eca` |
 | Force pushes and branch deletion | Blocked |
 | Enforcement | Applies to administrators |
 
@@ -679,17 +877,29 @@ organisation setting and cannot be declared from this repository's tree. The req
 
 A release exists only as the output of `release.yml` on a tag `v*`, and the run refuses to publish
 anything whose signatures do not verify ([Release](#release), step 6). What the repository tree cannot
-enforce are the two settings that keep anyone else from reaching the key or from creating a tag;
+enforce are the settings that keep anyone else from reaching the key or from creating a tag;
 a repository administrator applies them:
 
 | Setting | Required value |
 |---|---|
 | Tag ruleset, target `refs/tags/v*` | Restrict creations, updates and deletions; bypass list: the release maintainers only. A tag cannot be moved to another commit once its release exists |
 | Environment `release`, deployment branches and tags | Selected refs only: `main`, `candidate/*` and tags `v*` (plus `fixtures/*` while the admission fixtures are published) — no other branch, no pull-request ref |
-| Environment `release`, secrets | Only the inputs of the selected key source, the key of the selected metadata key source and the Harbor robot accounts ([Signing configuration](#signing-configuration)) |
+| Branches `candidate/**` and `fixtures/**` | Restrict creations and updates to the release maintainers, with a ruleset as for the tags, or give the environment `release` a required reviewer. The environment admits these branches, and a run uses the workflow files of its own branch: without either, every account that can push reaches the signing key with a workflow nobody reviewed |
+| Environment `release`, secrets | Only the inputs of the selected key source, the key of the selected metadata key source and the registries' robot accounts: `HARBOR_*`, `POLICY_REGISTRY_*` and `CHART_REGISTRY_*` ([Signing configuration](#signing-configuration)). None of them on the repository, where a workflow on any branch can read them; the environment `ionos` needs its own `HARBOR_READ_*` |
+| Environment `release`, variables | Every variable that selects a key or says where a secret is sent: `SIGNING_KEY_SOURCE`, `SIGNING_VAULT_ADDR`, `SIGNING_TRANSIT_*`, `METADATA_KEY_SOURCE`, `HARBOR_HOST`, `HARBOR_PROJECT`, `POLICY_REGISTRY` and `CHART_REGISTRY`. The environment `ionos` needs its own `HARBOR_HOST`. `SIGNING_RUNNER` stays on the repository: the job that reads it names no environment |
+| The same variables on the repository or the organisation | None. Everyone who can push may set a repository variable, and the environment's value is not certain to win: GitHub gives it precedence, but notes that it does not overwrite the `env` and `vars` contexts, which these workflows read ([configuration variable precedence](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#configuration-variable-precedence)). `Signing runner` fails when it finds one that its workflow reads; its limits are in [Signing runner](#signing-runner) |
+| Environment `admission-evidence`, reviewers | At least one, and not the person who started the run: the job takes admission down on a cluster for a short time ([Admission evidence](#admission-evidence)) |
+| Environment `admission-evidence`, deployment branches and tags | `main` only |
+| Environment `admission-evidence`, secrets | Only the three administrator kubeconfigs the job names |
+| Both environments, administrators | Not allowed to bypass the rules |
 
-With the ruleset a tag that was not pushed by a maintainer does not exist, and with the allowlist a
-run from any other ref stops before the signing job starts: GitHub refuses the job with
+Create `admission-evidence` before its workflow is first started: GitHub creates an environment that a
+job names and that does not exist, without any protection. The settings as they were read on
+16 December 2026, and what is still missing, are in the
+[record of that reading](evidences/pipeline-security-2026-12-16/README.md).
+
+With the rulesets a tag or a candidate that was not pushed by a maintainer does not exist, and with
+the allowlist a run from any other ref stops before the signing job starts: GitHub refuses the job with
 "not allowed to deploy to release", and no step — none of the key — runs. The
 [signing environment audit](#signing-environment-audit) records that refusal.
 

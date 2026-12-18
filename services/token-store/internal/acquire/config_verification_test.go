@@ -1,6 +1,7 @@
 package acquire
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -14,8 +15,11 @@ import (
 	"time"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/if03"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/sdjwt"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/sdjwt/sdjwtfixture"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/transit"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationclient/transitholder"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/verificationtest"
 )
 
@@ -51,7 +55,7 @@ func TestLoadConfigBuildsARouteWhoseOutcomesComeFromAPresentation(t *testing.T) 
 		if err := os.WriteFile(path, raw, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		return LoadConfig(path)
+		return LoadConfig(path, nil)
 	}
 	holder := func() map[string]any {
 		return map[string]any{"kind": "file", "credential_file": credentialFile, "key_file": holderKeyFile}
@@ -159,6 +163,143 @@ func TestLoadConfigBuildsARouteWhoseOutcomesComeFromAPresentation(t *testing.T) 
 		}
 		if strings.Contains(err.Error(), dir) || strings.Contains(err.Error(), "pass@") || strings.Contains(err.Error(), "1234") {
 			t.Errorf("%s: the refusal repeats a path or a credential: %v", name, err)
+		}
+	}
+}
+
+// memKeys is a transit key in memory, behind the holder's interface: what an OpenBao engine gives
+// a holder of kind "transit", without one.
+type memKeys struct{ key *ecdsa.PrivateKey }
+
+func (m memKeys) LatestPublicKey(_ context.Context, name string) (transit.KeyVersion, *ecdsa.PublicKey, error) {
+	return transit.KeyVersion{Name: name, Version: 1}, &m.key.PublicKey, nil
+}
+
+func (m memKeys) Sign(_ context.Context, _ transit.KeyVersion, in []byte) ([]byte, error) {
+	return sdjwtfixture.SignES256(m.key, in)
+}
+
+func TestLoadConfigBuildsATransitHolder(t *testing.T) {
+	dir := t.TempDir()
+	verifierKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	walletKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	verifier := verificationtest.Start(t, verificationtest.Options{Issuer: vpIssuer, Kid: vpKid, Key: verifierKey,
+		Policy: verificationtest.Policy(&verificationtest.Status{})})
+	pub, _ := x509.MarshalPKIXPublicKey(&verifierKey.PublicKey)
+	holderKey, _ := x509.MarshalECPrivateKey(sdjwtfixture.TestHolderKey())
+	issued, err := sdjwtfixture.Issue(t.Context(), sdjwtfixture.IssueOptions{
+		IssuerKey: sdjwtfixture.TestIssuerKey(), Kid: verificationtest.CredentialKid, Issuer: verificationtest.CredentialIssuer,
+		VCT: verificationtest.CredentialVCT, JTI: "urn:uuid:00000000-0000-4000-8000-0000000000aa",
+		Claims: []sdjwtfixture.Claim{{Name: "role", Value: vpRole}, {Name: "entitlement", Value: vpEntitle}}, Disclosable: []string{"role", "entitlement"},
+		Holder: &walletKey.PublicKey, IssuedAt: time.Now(),
+		Status: &sdjwt.StatusRef{URI: "https://status.fixture.invalid/lists/participant.jwt", Index: 42},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	credentialFile := filepath.Join(dir, "holder-credential.sd-jwt")
+	if err := os.WriteFile(credentialFile, []byte(issued.SDJWT+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	holderKeyFile := writePEM(t, dir, "holder-key.pem", "EC PRIVATE KEY", holderKey)
+	publicKeyFile := writePEM(t, dir, "pub.pem", "PUBLIC KEY", pub)
+
+	var mounts []string
+	open := func(mount string) (transitholder.Keys, error) {
+		mounts = append(mounts, mount)
+		return memKeys{key: walletKey}, nil
+	}
+	path := filepath.Join(dir, "acquire.json")
+	load := func(holder map[string]any, keys TransitKeys) (Loaded, error) {
+		raw, _ := json.Marshal(map[string]any{
+			"signing_key":           "token-store",
+			"connector_signing_key": "connector",
+			"trusted_issuers":       []any{map[string]any{"issuer": vpIssuer, "kid": vpKid, "public_key_file": publicKeyFile}},
+			"routes": []any{map[string]any{
+				"name": "zone-b-api", "peer_zone": "zone-b", "audience": audience, "connector_url": "https://connector.zone-b.test/",
+				"client_id": clientID, "client_secret_file": filepath.Join(dir, "secret"),
+				"verification_outcomes": map[string]any{"url": verifier.URL, "holder": holder},
+			}},
+		})
+		if err := os.WriteFile(path, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return LoadConfig(path, keys)
+	}
+	holder := func(edit func(map[string]any)) map[string]any {
+		h := map[string]any{"kind": "transit", "credential_file": credentialFile, "transit_mount": "ocm/acme", "transit_key": "wallet-acme"}
+		if edit != nil {
+			edit(h)
+		}
+		return h
+	}
+
+	got, err := load(holder(nil), open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mounts) != 1 || mounts[0] != "ocm/acme" {
+		t.Errorf("the OpenBao client was opened for mounts %v", mounts)
+	}
+	client := got.Routes["zone-b-api"].Outcomes.(*verificationclient.Client)
+	if h, ok := client.Holder.(transitholder.Holder); !ok || h.CredentialFile != credentialFile || h.Key != "wallet-acme" || h.Keys == nil {
+		t.Fatalf("holder %#v", client.Holder)
+	}
+	ch := Challenge{Value: "challenge-" + randHex(16), ClientID: clientID, Audience: audience, ExpiresAt: time.Now().Add(2 * time.Minute)}
+	jws, err := client.Outcome(t.Context(), ch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, err := if03.Verify(jws, got.Trusted, if03.Expect{ClientID: clientID, Challenge: ch.Value, Audience: audience}, time.Now())
+	if err != nil || o.Claims.Role != vpRole || o.Claims.Entitlement != vpEntitle {
+		t.Fatalf("outcome %+v refused: %v", o, err)
+	}
+	// Kind "file" is unchanged by the second kind.
+	if _, err := load(map[string]any{"kind": "file", "credential_file": credentialFile, "key_file": holderKeyFile}, nil); err != nil {
+		t.Errorf("a holder of kind file: %v", err)
+	}
+
+	// Read for its routes only (retire): the holder is accepted, and a presentation reaches no OpenBao.
+	routesOnly, err := load(holder(nil), RoutesOnly)
+	if err != nil {
+		t.Fatalf("routes only: %v", err)
+	}
+	ro := routesOnly.Routes["zone-b-api"].Outcomes.(*verificationclient.Client)
+	if _, err := ro.Outcome(t.Context(), Challenge{Value: "challenge-" + randHex(16), ClientID: clientID, Audience: audience, ExpiresAt: time.Now().Add(2 * time.Minute)}); !errors.Is(err, verificationclient.ErrHolder) {
+		t.Errorf("a routes-only holder presented: %v", err)
+	}
+
+	failing := func(string) (transitholder.Keys, error) { return nil, errors.New("transit: invalid mount " + dir) }
+	for name, c := range map[string]struct {
+		holder map[string]any
+		keys   TransitKeys
+		reason string
+	}{
+		"no credential file":         {holder(func(h map[string]any) { delete(h, "credential_file") }), open, "credential_file, transit_mount and transit_key"},
+		"no mount":                   {holder(func(h map[string]any) { h["transit_mount"] = "" }), open, "credential_file, transit_mount and transit_key"},
+		"no key":                     {holder(func(h map[string]any) { delete(h, "transit_key") }), open, "credential_file, transit_mount and transit_key"},
+		"transit with a key file":    {holder(func(h map[string]any) { h["key_file"] = holderKeyFile }), open, "no key_file"},
+		"file with a mount":          {map[string]any{"kind": "file", "credential_file": credentialFile, "key_file": holderKeyFile, "transit_mount": "ocm/acme"}, open, "neither transit_mount nor transit_key"},
+		"file with a transit key":    {map[string]any{"kind": "file", "credential_file": credentialFile, "key_file": holderKeyFile, "transit_key": "wallet-acme"}, open, "neither transit_mount nor transit_key"},
+		"mount with a dot segment":   {holder(func(h map[string]any) { h["transit_mount"] = "ocm/../sys" }), open, "transit_mount must be a mount path"},
+		"mount with a leading slash": {holder(func(h map[string]any) { h["transit_mount"] = "/ocm/acme" }), open, "transit_mount must be a mount path"},
+		"mount with a query":         {holder(func(h map[string]any) { h["transit_mount"] = "ocm/acme?x=1" }), open, "transit_mount must be a mount path"},
+		"key with a slash":           {holder(func(h map[string]any) { h["transit_key"] = "wallet/acme" }), open, "transit_key must be a transit key name"},
+		"key of dots":                {holder(func(h map[string]any) { h["transit_key"] = ".." }), open, "transit_key must be a transit key name"},
+		"the store's own key":        {holder(func(h map[string]any) { h["transit_mount"], h["transit_key"] = "transit", "token-store" }), open, "must not be the store's signing_key or connector_signing_key"},
+		"the connector's key":        {holder(func(h map[string]any) { h["transit_mount"], h["transit_key"] = "transit", "connector" }), open, "must not be the store's signing_key or connector_signing_key"},
+		"no OpenBao client":          {holder(nil), nil, "needs an OpenBao client"},
+		"a client that fails":        {holder(nil), failing, "no OpenBao client for transit_mount"},
+		"another kind":               {holder(func(h map[string]any) { h["kind"] = "ocm" }), open, `holder of kind "file" or "transit"`},
+		"unknown holder member":      {holder(func(h map[string]any) { h["transit_role"] = "ztd" }), open, `unknown field "transit_role"`},
+	} {
+		_, err := load(c.holder, c.keys)
+		if err == nil || !strings.Contains(err.Error(), c.reason) {
+			t.Errorf("%s: got %v; want a refusal naming %q", name, err, c.reason)
+			continue
+		}
+		if strings.Contains(err.Error(), dir) || strings.Contains(err.Error(), "ocm/acme") || strings.Contains(err.Error(), "../sys") {
+			t.Errorf("%s: the refusal repeats a path or a configured value: %v", name, err)
 		}
 	}
 }

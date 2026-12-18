@@ -1,0 +1,14 @@
+# The issuer's key in the header of each list, and the W-Stack's sd-jwt-service as a reader.
+openbao:
+  headerJWK: true
+readers:
+  - spiffe://zone-a.trust.invalid/ns/ztd-mgmt/sa/verification-service
+  - spiffe://zone-a.trust.invalid/ns/ztd-data/sa/scenario-hooks
+  - spiffe://zone-a.trust.invalid/ns/ztd-mgmt/sa/ocm-wallet-sdjwt
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: verification-service}}
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-data}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: scenario-hooks}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ocm-wallet, app.kubernetes.io/instance: ocm-wallet, app.kubernetes.io/component: sdjwt}}

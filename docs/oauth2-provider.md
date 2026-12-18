@@ -311,17 +311,27 @@ expiry.
 
 `TestSessionRevalidation` (`services/participant`) runs a Participant's session against the real
 connector with a 12 s interval, PostgreSQL and OpenBao, and records every grant the Participant makes.
+Its verifier is the [verification service](verification-service.md) binary, started as the token
+store's end-to-end test starts it, on a credential issuer, holder and status list generated for the
+run: the Participant presents the credential to the service at every renewal.
 Over three intervals every request is served, by at least three tokens, each expiring no later than
-the verification of the outcome it was granted on plus the interval. After the verifier starts
-answering `revoked`, the Participant's own renewal is refused with `CRED-OUTCOME-NOT-VERIFIED`, and
+the verification of the outcome it was granted on plus the interval. The credential is then revoked in
+the issuer's status list. After the service starts answering `revoked` (`CRED-REVOKED`), the
+Participant's own renewal is refused with `CRED-OUTCOME-NOT-VERIFIED`, and
 every request sent from one interval after the last granted verification is refused without data,
 with no action. A token used directly at the Resource after its `exp`, with a fresh proof, is refused
 `token_expired`. The connector's tests cover the deadline arithmetic and its refusal inside the
-transaction and after signing.
+transaction and after signing. With `SESSION_REVALIDATION_RECORD` naming a file, the test writes what
+the run observed to it (times, statuses and reason codes; no token): the Annex A row ZT-47 is decided
+from that record ([record of 7 Dec](evidences/bdd-quality-rows-2026-12-07/README.md)).
 
-What it does not show: the verifier is the fixture signer (`internal/if03/if03fixture`), so this is
-the enforcement of the interval, not a real source of credential status, and the Annex row for
-continuous authentication stays pending until one exists. The test's Participant calls the Resource
+What it does not show: the credential's issuer, its status list and the trust list that names the
+issuer are generated for the run (the trust list is the pinned FIXTURE one), so this is the service's
+judgement of a revoked credential and the enforcement of the interval, not a production issuer or
+trust framework. The test hands the Participant the service's client as its outcome source and makes
+it the service's allowed caller for the run; the Participant binary's own token mode signs outcomes
+with a fixture key (`PARTICIPANT_OUTCOME_KEY_FILE`), and which identities may call the service on a
+zone is its chart's `callers`, which this does not read. The test's Participant calls the Resource
 directly, without the guard, and the token store's renewal is not part of it.
 
 ## Reason codes

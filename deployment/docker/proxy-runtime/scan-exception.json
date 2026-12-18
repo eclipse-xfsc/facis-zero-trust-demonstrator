@@ -1,9 +1,0 @@
-{
-  "expires": "2026-12-31",
-  "reason": "The HIGH findings in this path belong to the upstream Istio 1.31.5 agent, a Go binary Istio builds with Go 1.26.10 and golang.org/x/net v0.63.0. Seven on 2026-12-16: CVE-2026-97044, CVE-2026-97047, CVE-2026-97048, CVE-2026-97049 and CVE-2026-97053 in the Go standard library (fixed in 1.26.12 and 1.27.5), and CVE-2026-97044 and CVE-2026-97047 in golang.org/x/net (fixed in v0.64.0). No Istio release carries both fixes: 1.31.5 and 1.32.1 are the newest, and 1.32.1 still has the golang.org/x/net ones. They cannot be fixed in this project's layer without rebuilding the binary, which changes the digest of the image the zones already run; a rebuilt agent passed mutual TLS on a kind cluster but was not tested with the identities SPIRE issues. Envoy, the operating system packages and everything else in the image stay under the gate.",
-  "tracking": "Recorded on 2026-12-16, as decided by the project lead that day. The unfiltered scan (Trivy 0.74.0, database of 2026-12-16 07:07 UTC) has 16 HIGH findings, all in this one file: the seven above and the nine that vex.json attributes to their fixed release. The author of this exception is responsible for its removal: when an Istio release with both fixes is out, move the base to it, repeat the scan without this file, check that SPIRE issues the proxies their SVIDs, and test the mesh traffic. Remove this file when those checks pass.",
-  "skipDirs": [],
-  "skipFiles": [
-    "/usr/local/bin/pilot-agent"
-  ]
-}

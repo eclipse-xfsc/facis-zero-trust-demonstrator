@@ -1,0 +1,25 @@
+image:
+  repository: kind-registry-revocation-route:5000/verification-service
+  digest: sha256:ebcea7196fb9cdf72417384f22c4d18f3bb605f8b1e8c7a577ffc599b204422c
+issuer: https://verification.zone-a.trust.facis.cloud
+callers:
+- spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store
+- spiffe://kind.facis-ztd.local/ns/ztd-data/sa/scenario-hooks
+database:
+  existingSecret: verification-service-database
+  podSelector:
+    app.kubernetes.io/name: ztd-postgres
+    app.kubernetes.io/instance: verification-postgres
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-verification-service
+trust:
+  existingConfigMap: verification-service-trust
+  fixtureTrustListKey: trust-list.json
+acceptedVCT:
+- https://facis.example/credentials/participant
+statusPrefixes:
+- http://status-list.ztd-mgmt.svc.cluster.local:8080/lists/
+mesh:
+  trustDomain: kind.facis-ztd.local

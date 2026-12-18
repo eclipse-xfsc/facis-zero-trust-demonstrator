@@ -1547,8 +1547,8 @@ out=$(helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" 2>&1); rc=$?
 helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" -f "$CHART/ci/ionos.overlay.yaml" >/dev/null 2>&1; check $? "the umbrella renders zones/ionos.yaml with the overlay ci/ionos.overlay.yaml"
 # zones/ionos.yaml is the demonstrator role in ambient mode: one umbrella render holds the plane
 # namespaces of the ambient mesh (enrolled, the control plane not) and the backends' namespace (its
-# role label, no plane or mesh label). Helm's notices on stderr (the chart's symlinks) stay out of the YAML.
-out=$(helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" -f "$CHART/ci/ionos.overlay.yaml" 2>/dev/null | python3 -c '
+# role label, no plane or mesh label).
+out=$(helm template ztd "$CHART" -f "$CHART/zones/ionos.yaml" -f "$CHART/ci/ionos.overlay.yaml" 2>&1 | python3 -c '
 import sys, yaml
 ns = {d["metadata"]["name"]: d["metadata"].get("labels") or {} for d in yaml.safe_load_all(sys.stdin) if d and d.get("kind") == "Namespace"}
 mesh = "istio.io/dataplane-mode"

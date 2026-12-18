@@ -1,0 +1,23 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/suites/jws-2020/v1"
+  ],
+  "id": "did:web:tspa.kind.test:ztd:release-keys",
+  "verificationMethod": [
+    {
+      "id": "did:web:tspa.kind.test:ztd:release-keys#_ynz7rIVdsutGmfvR0hlGd7v84CANyB3cZ44LNnbgnA",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:tspa.kind.test:ztd:release-keys",
+      "publicKeyJwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "yovqzi4WdZwLs0PKUh6THskuYxWU4gWNX7_ZBQwbbJ8",
+        "y": "NN9ByKU2fQ1xMJebLwYP3bu8lx3KW5z0GVHW1QKl5vM"
+      }
+    }
+  ],
+  "assertionMethod": [
+    "did:web:tspa.kind.test:ztd:release-keys#_ynz7rIVdsutGmfvR0hlGd7v84CANyB3cZ44LNnbgnA"
+  ]
+}

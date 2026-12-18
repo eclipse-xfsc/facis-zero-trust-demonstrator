@@ -1,0 +1,6 @@
+# expect: at '/openbao/auth/audience'
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-connector
+    audience: ""

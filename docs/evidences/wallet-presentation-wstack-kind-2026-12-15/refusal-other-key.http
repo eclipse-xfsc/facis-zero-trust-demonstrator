@@ -1,0 +1,9 @@
+HTTP/1.1 502 Bad Gateway
+cache-control: no-store
+content-type: application/json
+date: Tue, 15 Dec 2026 15:00:03 GMT
+content-length: 352
+x-envoy-upstream-service-time: 262
+server: envoy
+
+{"requestId":"9c02854fd3645e12f5b5098dd9edeb2d","correlationId":"9c02854fd3645e12f5b5098dd9edeb2d","source":"sample","mode":"token","outcome":"error","reasonCode":"TOKEN_RESOURCE_INVALID","explanation":"The Resource answer did not match the documented token-mode contract and was discarded.","timestamp":"2026-12-15T15:00:03.680050049Z","safeData":{}}

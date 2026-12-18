@@ -28,6 +28,11 @@ spec:
         - {port: 53, protocol: TCP}
         - {port: 8053, protocol: UDP}
         - {port: 8053, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml .Values.database.podSelector | nindent 14 }}
+      ports: [{port: {{ .Values.database.port }}, protocol: TCP}]
     {{- with .Values.networkPolicy.egress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}

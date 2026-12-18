@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -154,15 +155,26 @@ func TestParseServe(t *testing.T) {
 	}
 }
 
+// notNeededByConnector names the token store's migrations after schemaVersion that the connector does
+// not use, so its readiness does not wait for them.
+var notNeededByConnector = map[string]bool{
+	"0006_route_generation.up.sql": true, // the token store's retirement fence; the connector never reads it
+}
+
 // schemaVersion follows the token store's migrations: a new migration fails this test until someone
-// decides whether the connector needs it.
+// decides whether the connector needs it (raise schemaVersion) or not (name it above).
 func TestSchemaVersionIsTheNewestMigration(t *testing.T) {
 	files, err := filepath.Glob("../token-store/internal/schema/migrations/*.up.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no migrations: %v", err)
 	}
-	if len(files) != schemaVersion {
-		t.Errorf("schemaVersion is %d, the token store has %d migrations", schemaVersion, len(files))
+	if len(files) < schemaVersion {
+		t.Fatalf("schemaVersion is %d, the token store has %d migrations", schemaVersion, len(files))
+	}
+	for _, f := range files[schemaVersion:] {
+		if !notNeededByConnector[filepath.Base(f)] {
+			t.Errorf("migration %s is newer than schemaVersion %d: raise it, or name it in notNeededByConnector", filepath.Base(f), schemaVersion)
+		}
 	}
 }
 
@@ -257,14 +269,19 @@ type running struct {
 	addr, opsAddr string
 	out, errOut   *syncBuffer
 	exit          chan int
-	sawDraining   bool // /readyz answered draining after the signal
+	returned      atomic.Bool // run has returned, whether or not its exit code was read
+	sawDraining   bool        // /readyz answered draining after the signal
 }
 
 // start runs serve in the background and waits for it to report its listeners.
 func start(t *testing.T, args []string) *running {
 	t.Helper()
 	r := &running{out: &syncBuffer{}, errOut: &syncBuffer{}, exit: make(chan int, 1)}
-	go func() { r.exit <- run(args, r.out, r.errOut) }()
+	go func() {
+		code := run(args, r.out, r.errOut)
+		r.returned.Store(true)
+		r.exit <- code
+	}()
 	deadline := time.Now().Add(10 * time.Second)
 	for r.opsAddr == "" && time.Now().Before(deadline) {
 		for _, line := range strings.Split(r.out.String(), "\n") {

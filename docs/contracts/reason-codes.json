@@ -1,6 +1,6 @@
 {
   "$comment": "Reason-code registry, contracts v1. Validated by reason-codes.v1.schema.json. A family gives the layer, the default HTTP status and the UI state; a code may override the status. http null: the layer refuses without an HTTP response of its own (a connection, an admission, a display state).",
-  "version": "1.2.0",
+  "version": "1.6.0",
   "families": {
     "APP": {
       "layer": "application mock steps",
@@ -87,7 +87,12 @@
         "ADM-NOT-DIGEST": { "meaning": "The image is referenced by a mutable tag instead of a digest" },
         "ADM-REGISTRY-DENIED": { "meaning": "The image registry or repository is not on the allow-list" },
         "ADM-NAME-INVALID": { "meaning": "The workload or image name does not follow the project naming convention" },
-        "ADM-PROVIDER-DOWN": { "meaning": "The verification provider is unreachable, timed out or reported a system error - fail closed" }
+        "ADM-PROVIDER-DOWN": { "meaning": "The verification provider is unreachable, timed out or reported a system error - fail closed" },
+        "ADM-PRIVILEGED": { "meaning": "A container of the workload is privileged (the admission policy Gatekeeper loads from the TSA policy service, ZT-36)" },
+        "ADM-HOST-NAMESPACE": { "meaning": "The pod shares the node's network, process or IPC namespace: hostNetwork, hostPID or hostIPC (ZT-36)" },
+        "ADM-HOST-PATH": { "meaning": "A volume of the pod mounts a path of the node (ZT-36)" },
+        "ADM-RUN-AS-ROOT": { "meaning": "A container may run as root where the zone's policy data requires runAsNonRoot (ZT-36)" },
+        "ADM-KIND": { "meaning": "The object is of a kind the admission policy loaded from the TSA policy service does not decide, so it is refused (ZT-36)" }
       }
     },
     "MESH": {
@@ -97,7 +102,8 @@
       "codes": {
         "MESH-NO-SVID": { "meaning": "The workload has no SPIFFE identity" },
         "MESH-PAIR-DENIED": { "meaning": "No authorization policy allows this service pair" },
-        "MESH-PLANE-DENIED": { "meaning": "A data-plane to management-plane path is denied (ZT-55)" }
+        "MESH-PLANE-DENIED": { "meaning": "A data-plane to management-plane path is denied (ZT-55)" },
+        "MESH-SVID-EXPIRED": { "meaning": "A mesh certificate of the request's path has expired, the caller's as its proxy presented it or the receiving workload's own, while SPIRE renews none - fail closed (ZT-52)", "http": 503 }
       }
     },
     "TOK": {
@@ -175,7 +181,26 @@
       "codes": {
         "CFG-SCHEMA-INVALID": { "meaning": "The change payload fails its JSON Schema" },
         "CFG-SHAPE-INVALID": { "meaning": "The change payload fails its SHACL shape" },
-        "CFG-NOT-AUTHORISED": { "meaning": "The requester's role may not make this kind of change", "http": 403 }
+        "CFG-NOT-AUTHORISED": { "meaning": "The requester's role may not make this kind of change", "http": 403 },
+        "CFG-PROVIDER-UNAVAILABLE": { "meaning": "The publication provider is unavailable or cannot confirm the required checks", "http": 503 },
+        "CFG-REAL-API-UNAVAILABLE": { "meaning": "The requested live adapter is unavailable for this change", "http": 400 },
+        "CFG-REVERT-NOT-AVAILABLE": { "meaning": "The change has not been verified or a revert already exists", "http": 409 },
+        "CFG-REGISTRY-INVALID": { "meaning": "The registry does not confirm the requested policy bundle and revision" },
+        "CFG-BASELINE-INVALID": { "meaning": "The current configuration, revision or entry identity cannot serve as a restoration baseline" },
+        "CFG-BASELINE-CHANGED": { "meaning": "The current configuration, revision or entry identity differs from the verified change" },
+        "CFG-NO-CHANGE": { "meaning": "The requested configuration already matches the current value" },
+        "CFG-REVIEW-REJECTED": { "meaning": "The reviewer declined the change before publication", "http": null },
+        "CFG-CHANGE-NOT-FOUND": { "meaning": "The requested change identifier has no retained record", "http": 404 },
+        "CFG-SUBMISSION-IN-PROGRESS": { "meaning": "The publication provider is still processing the submission", "http": 409 }
+      }
+    },
+    "UI": {
+      "layer": "demonstrator authorisation",
+      "http": 403,
+      "ui": "AUTHORISATION-STATE",
+      "codes": {
+        "UI-NOT-AUTHORISED": { "meaning": "The authenticated user lacks the role required for the requested action" },
+        "UI-AUTHORISED": { "meaning": "The requested action passed the role check and was recorded in the audit log", "http": null }
       }
     },
     "VIS": {

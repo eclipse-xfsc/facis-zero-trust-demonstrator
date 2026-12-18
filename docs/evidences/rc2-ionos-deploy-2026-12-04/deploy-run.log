@@ -1,0 +1,21 @@
+# Deploy to IONOS, run 47308377013 (workflow_run after the Release run 47233314780 for tag v0.1.0-rc.2), job "Deploy ORCE to IONOS".
+# Output lines of the steps "Verify the release and the ORCE image", "Deploy" and "Smoke test"; the echoed script and registry-login notices are left out.
+2026-12-04T09:38:32.1465907Z WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the blob.
+2026-12-04T09:38:32.6076798Z Verified OK
+2026-12-04T09:38:32.6090111Z manifest verified with docs/contracts/keys/interim-cosign.pub
+2026-12-04T09:38:32.6188259Z /home/runner/work/_temp/release/orce-0.1.0-rc.2.tgz: OK
+2026-12-04T09:38:34.5068721Z WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+2026-12-04T09:38:35.4006288Z Verification for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9 --
+2026-12-04T09:38:35.4006853Z The following checks were performed on each of these signatures:
+2026-12-04T09:38:35.4007133Z   - The cosign claims were validated
+2026-12-04T09:38:35.4007431Z   - The signatures were verified against the specified public key
+2026-12-04T09:38:35.4025160Z cosign verified ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:340a1d55f367ba9b9388029cf2fe165be63f8fcaa3a0b25db094c4f78869a4b9
+2026-12-04T09:39:14.2703615Z Release "orce" has been upgraded. Happy Helming!
+2026-12-04T09:39:14.2704389Z NAME: orce
+2026-12-04T09:39:14.2710507Z LAST DEPLOYED: Fri Dec  4 09:38:36 2026
+2026-12-04T09:39:14.2710904Z NAMESPACE: ztd-orce
+2026-12-04T09:39:14.2711272Z STATUS: deployed
+2026-12-04T09:39:14.2711620Z REVISION: 2
+2026-12-04T09:39:14.2711967Z DESCRIPTION: Upgrade complete
+2026-12-04T09:39:14.2712315Z TEST SUITE: None
+2026-12-04T09:39:14.9097688Z deployment "orce" successfully rolled out

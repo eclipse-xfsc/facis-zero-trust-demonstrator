@@ -1,0 +1,12 @@
+{
+  "authorization": "DPoP <redacted: 753 characters>",
+  "dpop": "<redacted: 532 characters>",
+  "expires_at": "2026-12-11T15:18:09Z",
+  "dpop_claims": {
+    "jti": "q97OY2bTh0cycurC4k88XA",
+    "htm": "GET",
+    "htu": "https://resource-b.verify.invalid/api/readings",
+    "iat": 1797002169,
+    "ath": "FZUhrLAaZFHTboPHjeGMygz8QQlKv2NdGPfH2Ig7v9o"
+  }
+}

@@ -1,0 +1,73 @@
+## check
+PASS  the check's own cases pass on loopback stand-ins, each way the document or the link can be wrong failing its stage: 31 cases, 0 failed (check-cases.txt)
+## chart
+PASS  without a release document the chart renders the Caddyfile of the entry as found and a Deployment: no route, no mount, no document
+PASS  with the document it adds one route, /ztd/release-keys/did.json, a third object and its mount; no line of the Caddyfile is taken out
+PASS  the document in the rendered ConfigMap is the file byte for byte (713 bytes)
+PASS  with zone B's values and no document it renders the Caddyfile zone B's entry ran on 9 December 2026, ACME issuer included (sha256 c6ac0a20c421f56a...)
+PASS  a document of another DID is refused
+PASS  a document with a private key member is refused
+PASS  a private key beside the public one (privateKeyJwk) is refused
+PASS  a verification method embedded in a relationship is refused
+PASS  a member the release's document does not have (keyAgreement, with a symmetric key) is refused
+PASS  a key that is not a public key (key type oct) is refused
+PASS  a document that is not JSON is refused
+PASS  a document without a verification method is refused
+PASS  values without a host are refused
+PASS  a document path under the TSPA's own is refused
+PASS  a document path with a dot segment is refused
+PASS  tls.acme given as the string false, which a template reads as true, is refused
+PASS  an image repository given with its tag is refused
+## as found
+PASS  the entry runs as found, no Helm release: the Caddyfile's field belongs to kubectl patch, the Deployment's to kubectl apply and kubectl rollout
+PASS  the stand-in TSPA's trust list of trust.kind.test follows a file with one connector, written by the reconciler
+## before
+PASS  the entry answers the TSPA's DID document, the trust list and its credential, and refuses writes, the TSPA's other paths and TLS 1.2 (documents-before.txt)
+PASS  the anchor's URL answers 404: no document is served yet
+PASS  the check fails before the document is served (status 404, and not the release's bytes), and still finds the document to be the key's
+## serve
+PASS  over a Caddyfile changed by hand the step stops, shows the difference and writes nothing
+PASS  over a Deployment changed by hand (a memory limit raised) the step stops, names that one field and writes nothing
+PASS  a read of the Deployment that fails is not taken for a first install: the step stops and writes nothing
+PASS  with several kubeconfig files the step does not start: files that name a user alike would give one zone the other's credential
+PASS  another DID's document is refused before the cluster is read, with the chart's own reason; nothing is written
+PASS  the dry run is accepted by the API server and writes nothing: no release, no document, the same objects
+PASS  the adoption: the step takes the entry over and reaches a ready release, revision 1 (serve.txt)
+## after
+PASS  the Service, the claim, the Deployment and the TSPA's DID document are the objects they were (same UIDs)
+PASS  the Service keeps its cluster address, its load balancer address and its node port
+PASS  the TSPA's DID document was not written (resourceVersion 469)
+PASS  one new pod serves, never restarted
+PASS  the certificate is the one served before: the claim kept it across the new pod
+PASS  the release holds the three objects; the Caddyfile's field now belongs to helm, no longer to kubectl patch
+PASS  every public document answers as before, byte for byte, and every refusal is the same (documents-after.txt)
+PASS  the check passes: the document is served at https://tspa.kind.test/ztd/release-keys/did.json byte for byte, over an entry that refuses TLS 1.2, and is the key's
+PASS  it is served as application/json, HEAD answered, POST refused (405)
+PASS  nothing beside the document is served under its path: eight neighbouring paths answer 404 404 404 404 404 404 404 404 
+## linked
+PASS  served but not in the trust list: the check fails on the link alone
+PASS  the DID enters the trust list as an entry of the file, written by the reconciler
+PASS  the check passes whole: served, the key's, and the active service release-signing of the list the resolver read from both zones' pointers
+PASS  asked for another service name, the same entry fails the link: the DID is listed, but not as that service
+PASS  the entry the resolver returns names the DID, the service release-signing and the document's URL (resolve.json)
+PASS  with the framework's DID check required, a resolver that did not verify it fails the link (the stand-in verifies none)
+PASS  a resolver that could not verify the list's credential fails the link
+PASS  the entry is suspended in the file and the reconciler follows
+PASS  a suspended entry fails the link
+PASS  the entry is active again
+PASS  another key fails the key stage: the document is not what that key gives
+PASS  a release document one byte longer than the served one fails the byte comparison (the same JSON, other bytes)
+PASS  a release manifest naming the DID and the document's sha256 passes the release stage; one without a trust anchor fails it
+## later
+PASS  a new signing key's document is a second revision on the same pod
+PASS  the new document is served byte for byte 80 s later by the same pod, not restarted
+PASS  the old document now fails the check
+PASS  a Caddyfile written in place is loaded by the running pod: the route is gone, the TSPA's DID document answers, no restart
+PASS  Helm without --force-conflicts is refused on the field kubectl patch owns
+PASS  the step run after the refused one succeeds, on the same pod
+PASS  and the document is served again by that pod, not restarted, under the chart's Caddyfile
+PASS  after helm uninstall the entry still serves both documents from the same pod: the three objects are kept
+PASS  the step installs the release again over the kept objects, on the same pod
+PASS  a Caddyfile the chart now renders differently (the document's path moved in the values) is applied by the step: the entry ran what the release's last revision held, not an edit by hand
+PASS  the document is served where its new DID resolves, the old path answers 404 and the TSPA's DID document still answers
+64 checks, 0 failed

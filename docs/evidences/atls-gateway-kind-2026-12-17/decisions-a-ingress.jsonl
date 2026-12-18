@@ -1,0 +1,12 @@
+{"role":"ingress","decision":"started","reason":"evidence_verified"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"04caf742706f04c766dedd49fd67ab6c41febec4b6beed40a16c0e1f341904d2","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"ingress","decision":"refused","reason":"evidence_rejected"}
+{"role":"ingress","decision":"started","reason":"evidence_verified"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"4c690d88b8de83f1ad8e41a36116f5bb4a4caa3a3d48cfbb0d5986cb44002b04","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"738c914a935ea2c69ffad748fea912a878bc431f953e93d4530438188fcb31c1","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"ba6af20fd89d169c03b6f98dde2c2090702f9c1a975ef4acc38481e904e32769","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":true}}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"d51dd273477e2e1667540cec5752b5a06e8d9b0f8d803bc85b0410b799ec9bc2","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}

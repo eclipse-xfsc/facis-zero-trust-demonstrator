@@ -1,0 +1,79 @@
+{
+  "fixtures": {
+    "app": "kind-registry:5000/ztd/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "index": "kind-registry:5000/ztd/index@sha256:5309b7bca64d87c0475c60ef348905ad690da38d8cea3af9bde92619360ffc3c",
+    "nomock": "kind-registry:5000/ztd/nomock@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "nosbom": "kind-registry:5000/ztd/nosbom@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "tag": "kind-registry:5000/ztd/app:fixture",
+    "unsigned": "kind-registry:5000/ztd/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "windows": "kind-registry:5000/ztd/windows@sha256:0d6b4a6b863b614d5f2e6fb68b3714ee6cad7a5b7974de98de7ae1f88e9f3887",
+    "wrongkey": "kind-registry:5000/ztd/wrongkey@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+  },
+  "label": "non-target cluster; interim signing key; not the client trust chain",
+  "namespace": "ztd-adm-001",
+  "policy": {
+    "deployment/admission/constraints/allowed-repositories.yaml": "82fcaed6f8fb958b99870436968da4365e96da3f79b7252dfd1eb9ec0673293c",
+    "deployment/admission/constraints/image-digest.yaml": "760fc00629b5b98a65bae8452cc538504e045abca74d5d1cb96b57f02b2fe7b1",
+    "deployment/admission/constraints/kustomization.yaml": "7e11d2fcea3e8c152f3353d06b822ed9c4dcda490019a7ef81b7b6d3301d6eef",
+    "deployment/admission/constraints/naming.yaml": "bdbb26030b85ce585f4795cf3872eb177db96729773d3a5943954de4400d56e2",
+    "deployment/admission/constraints/verified-images.yaml": "d93cb083652633c2f8eb646162db2f32683b49285dddff0c14bd1292653e7a7f",
+    "deployment/admission/exemptions.yaml": "283a96444f78c6602a3cd3168c5cd2c4c76459b407951e7ee916b11875e87d38",
+    "deployment/admission/gatekeeper-values.yaml": "5f0c15a624eee128a01a976b0ad794b1333f84c6eb52a8345a1cd3ce82e139d2",
+    "deployment/admission/templates/allowed-repositories.yaml": "955748684d7c3e3d6063a8a840f499b73309a4c2ffb7b5ea35bc65fee31f94fa",
+    "deployment/admission/templates/image-digest.yaml": "4ffa10033022268e8c0f413960293a95d9156a62597a6976ec09e7bb45f5e166",
+    "deployment/admission/templates/naming.yaml": "c134a383caf4d9c0c625b908fabf8d73fbd9d190f44a9e672ce6c9bf7e84f679",
+    "deployment/admission/templates/verified-images.yaml": "b1f08a46191d1ec553e5fa6e15d3a2f8029e7a04174745de0fd6fc70d313ef28",
+    "deployment/admission/tests/constraint-allowed-repositories-digests.yaml": "bef3c80238c3d2d9b2f03ea6fac9b9de259604da397fe5a18f3a3e09351e6f3f",
+    "deployment/admission/tests/daemonset-bad-name.yaml": "c4be589211a25624fee0fe04e80d225fe384c673ed0c175e54f7691d1d320f29",
+    "deployment/admission/tests/daemonset-compliant.yaml": "3e16ab23fb410ec42fd2bcd859140ec714f7efda6901ba2b03624f6bfed042dd",
+    "deployment/admission/tests/daemonset-init-tag.yaml": "f479df30a24f36c5ecae561d0523ef5b4a480bd61cd727c61ae1a11bf6e4b7a9",
+    "deployment/admission/tests/daemonset-other-registry.yaml": "e9d54001359abbbad1f3ef826d7492a3a72ee97eed564ba69cb1a14a2550b1a1",
+    "deployment/admission/tests/daemonset-tag.yaml": "a7eae4e95857872662a133bf31deb86be1a72a3887f72488db6db44eb0fb6bdb",
+    "deployment/admission/tests/daemonset-unlabelled-namespace.yaml": "6ce5bbc4de8e8884727f7bce98f8b4c928824995b83ef2586722ae04649eacb3",
+    "deployment/admission/tests/deployment-bad-name.yaml": "cd255afba5914ce8702a8b21a933ecb9d90ca56e61b5dddb61138b34a0ea31c4",
+    "deployment/admission/tests/deployment-tag.yaml": "04d780ce87dcbf455a5319b14155212988746968877522848295cc82c1fd1ac8",
+    "deployment/admission/tests/namespaces.yaml": "f6aa27d2ebd1ecbd1f7ea13d070ad1f6b3e5db7532a4525bdd11db0c88b23c9b",
+    "deployment/admission/tests/pod-allow-listed-lookalike.yaml": "61f914cec443f9fc627a230d1f2141e7b4407605ebd74998aa0d776466016812",
+    "deployment/admission/tests/pod-allow-listed-other-digest.yaml": "f415b293e50387d47ab266c87fc6adf0c1749ebd635c29df7990ab5c22c21aa1",
+    "deployment/admission/tests/pod-allow-listed-tag.yaml": "7b10d909185e3656e2e91e6d6dd9927987b7464e2be2b4ba9b5d18bc6df2bf0b",
+    "deployment/admission/tests/pod-allow-listed.yaml": "2df65a01b8cae8923c08557a1e79b3ba4083694f8d76d64a20f026ecf10c0abc",
+    "deployment/admission/tests/pod-bad-name.yaml": "7e31f015c4ffa70206176c38682c727a29623f01dd433544cdc2b71fae7b60d3",
+    "deployment/admission/tests/pod-compliant.yaml": "13bdc73e38bb9f2c8582ba17860cb4ef0bde6ffdf611e9f1092bae889f7459f2",
+    "deployment/admission/tests/pod-ephemeral-tag.yaml": "bff163b0a71f636076685caf6316ba9e15250014ffa916c0ec48033017f5a39b",
+    "deployment/admission/tests/pod-generated-name.yaml": "37084f91e49a0a8efe9f4197468a8f54aeb7d5de58204ca1b661da8d7314fe36",
+    "deployment/admission/tests/pod-init-other-registry.yaml": "361e9d84721ba97e0e8553bbfb70de6fbf17b395c97ff6212a071f1f7d99d86c",
+    "deployment/admission/tests/pod-init-tag.yaml": "433a6088e3115d11d1af774c61ab8a59e5f1489645f03b8b461d6c750b723f93",
+    "deployment/admission/tests/pod-lookalike-repository.yaml": "ae6497e6d6943bcf224dcff1e322ded607769b25995554e8345c5688a2b35b6c",
+    "deployment/admission/tests/pod-no-registry-host.yaml": "8b3352fdcb698240305c022349e530db931a82ed90b18a8b77be867060818322",
+    "deployment/admission/tests/pod-other-registry.yaml": "9dd3e74a8d8255ef5c0bdd35ee22405d50d22758ef8c7b37239134c6094fd0c7",
+    "deployment/admission/tests/pod-tag-and-digest.yaml": "853952f9e51d82e4bd50d42ef9f6c20708670c5ce7e7f6e28dcc4046fd2f0acc",
+    "deployment/admission/tests/pod-tag.yaml": "bd0251d8ae3e95e1c3df31b1128d89d3fdb4c80b81c959d9153c27c153651547",
+    "deployment/admission/tests/pod-unlabelled-namespace.yaml": "e3bfeefea302f8f566fca2b16dd9a6429c10b500b94dd775e9c65b20150b1f55",
+    "deployment/admission/webhook-scope/plugin.yaml": "e3df8b97e25a92999b5cf7c0ff82157adeba73752a82d92190a0461117bfc96d",
+    "docs/contracts/keys/interim-cosign.pub": "6b196a621b6a922a69b26a40ca8c6999fcc87608cade0fe91bcfd7ec0c5409f0"
+  },
+  "problems": null,
+  "refusals": {
+    "nomock": "Error from server (Forbidden): error when creating \"STDIN\": admission webhook \"validation.gatekeeper.sh\" denied the request: [ztd-verified-images] ADM-NO-ATTESTATION: no https://facis.eu/ztd/mock-attestation/v1 attestation for kind-registry:5000/ztd/nomock@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "nosbom": "Error from server (Forbidden): error when creating \"STDIN\": admission webhook \"validation.gatekeeper.sh\" denied the request: [ztd-verified-images] ADM-SBOM-MISSING: no https://cyclonedx.org/bom attestation for kind-registry:5000/ztd/nosbom@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "tag": "Error from server (Forbidden): error when creating \"STDIN\": admission webhook \"validation.gatekeeper.sh\" denied the request: [ztd-image-digest] ADM-NOT-DIGEST: container \"app\" image \"kind-registry:5000/ztd/app:fixture\" is not referenced as host/repository@sha256:\u003cdigest\u003e\n[ztd-verified-images] ADM-NOT-DIGEST: image must be referenced as host/repository@sha256:\u003cdigest\u003e",
+    "unsigned": "Error from server (Forbidden): error when creating \"STDIN\": admission webhook \"validation.gatekeeper.sh\" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for kind-registry:5000/ztd/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "wrongkey": "Error from server (Forbidden): error when creating \"STDIN\": admission webhook \"validation.gatekeeper.sh\" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for kind-registry:5000/ztd/wrongkey@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+  },
+  "run": "20261217t151201z",
+  "signed": {
+    "containers": [
+      {
+        "image": "sha256:c83674e1999044d33d751661371b873539f47e5b5c5ca3320c7e0377acca6238",
+        "imageID": "kind-registry:5000/ztd/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "ready": true
+      }
+    ],
+    "image": "kind-registry:5000/ztd/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "node": "ztd-admission-control-plane",
+    "outcome": "admitted",
+    "phase": "Running",
+    "pod": "ztd-zt72-signed-20261217t151201z"
+  },
+  "target": "kind-rehearsal"
+}

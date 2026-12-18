@@ -1,0 +1,3 @@
+# The image is deployed by digest only.
+# expect: image.digest must be a sha256 digest
+image: {digest: "16.15"}

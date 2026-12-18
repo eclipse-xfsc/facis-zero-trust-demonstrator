@@ -40,7 +40,7 @@ function evaluateFixtureResource(input = {}) {
 }
 
 msg.journeyScenarioAliases = { success: 'successful-access', revoked: 'revoked-credential' };
-const credential = (status) => ({ type: 'FACIS Participant Credential', issuer: 'OCM W-Stack · Sample Issuer', validity: '2026-10-01 — 2026-10-02', status });
+const credential = (status) => ({ type: 'FACIS Participant Credential', issuer: 'OCM W-Stack · Sample Issuer', validity: '2026-10-01 to 2026-10-02', status });
 const connection = (endpoint) => ({ protocol: 'mTLS 1.3', encryption: 'AES-256-GCM', endpoint });
 msg.journeySampleScenarios = {
   'successful-access': {
@@ -90,5 +90,19 @@ for (const item of resourceFixtureCatalog) {
     {id:'fixture-resource',name:'Protected Resource fixture response',source:'resource-fixture',kind:'application_response',state:result.outcome==='success'?'responded':result.outcome==='unavailable'?'unavailable':'refused',detail:result.explanation,reasonCode:result.reasonCode}],
     result:result.outcome==='success'?'success':result.outcome==='unavailable'?'unavailable':'failure',reasonCode:result.reasonCode,reason:result.explanation,
     credential:{id:'fixture-only-'+item.id,type:'Synthetic service context',issuer:'Local fixture registry',validity:'Synthetic case only',status:'Fixture selected'},fixtureRefs:['flows/demonstrator/protected-resource-fixture.mjs'],fixtureArtifacts:{}}
+}
+if (msg.scenarioFixture) {
+  msg.journeyAtlasFixtures['atlas-tampered-measurement'] = {
+    id:'atlas-tampered-measurement',label:'Tampered measurement (fixture)',profile:'participant-reader',
+    summary:'Synthetic measurement replacement and channel refusal.',variants:[],result:'failure',
+    reasonCode:'CHAN-MEASUREMENT-MISMATCH',reason:'Fixture channel refused; no live guard evidence was collected.',
+    credential:{id:'not-evaluated',type:'Not evaluated',issuer:'Not evaluated',validity:'Not evaluated',status:'Not evaluated'},
+    steps:[
+      {id:'handshake',name:'New channel handshake',source:'gateway-b',kind:'channel_state',
+        states:['connecting','handshake'],state:'handshake',detail:'The fixture starts a handshake with gateway-b.'},
+      {id:'refusal',name:'Measurement mismatch',source:'gateway-b',kind:'channel_state',
+        state:'refused',reasonCode:'CHAN-MEASUREMENT-MISMATCH',detail:'The fixture gateway-b refuses the handshake.'}
+    ]
+  };
 }
 return msg;

@@ -1,0 +1,4 @@
+# The gateway asks TRAIN for its own measurement on the evidence its startup check verifies: no TRAIN check without it.
+# expect: train.enabled needs attestation.enabled
+attestation: {enabled: false}
+train: {enabled: true, tcr: http://tcr.ztd-mgmt.svc.cluster.local:8080}

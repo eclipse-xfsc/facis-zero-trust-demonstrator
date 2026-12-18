@@ -20,6 +20,18 @@ serviceAccountName: orce
 # How long one lifecycle command may take.
 lifecycleTimeout: 5m
 
+# The IF-01 security feed this ORCE reads (docs/environments/ionos.md, "The IF-01 feed"). Both empty,
+# the chart sets nothing for it; one set, both are required:
+#   baseUrl   the feed's HTTPS address without a trailing slash, given to the flows as
+#             FACIS_IF01_BASE_URL (on IONOS https://ztd-feed-bridge.ztd-observability.svc:8443);
+#   caSecret  a Secret in the release namespace, created outside the chart, whose ca.crt is the CA of
+#             the feed's certificate (a copy of ca.crt of ztd-feed-bridge-ca, never its key). Node.js
+#             trusts it besides its own CAs through NODE_EXTRA_CA_CERTS, read when ORCE starts: a new
+#             CA takes a restart.
+feed:
+  baseUrl: ""
+  caSecret: ""
+
 resources:
   requests:
     cpu: 100m

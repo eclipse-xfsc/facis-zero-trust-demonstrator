@@ -28,7 +28,8 @@
 #               and is never Ready, so the rollout keeps the verified pod; restored, it serves again
 #   TRAIN       both gateways carry the train block: each zone's resolver (scripts/train-resolve/fake_tcr.py
 #               over the publisher's TSPA stand-in, one pod under the lane atls-gateway-to-tcr) holds the
-#               peer gateway's measurement, published by scripts/train-publish/publish.sh; both ends of
+#               peer gateway's measurement, published by the deployment of that gateway
+#               (LIFECYCLE_PUBLISH_RECORD, scripts/lifecycle.sh); both ends of
 #               the A -> B and B -> A channels record that entry for their peer. Then, with zone B's
 #               resolver changed: another value (CHAN-MEASUREMENT-MISMATCH), no entry
 #               (CHAN-MEASUREMENT-UNPUBLISHED, and the removal served from the cache until the window
@@ -40,10 +41,23 @@
 #   scripts/verify-atls-gateway/verify.sh --kind [--out DIR]
 #       DIR (default .dev/verify-atls-gateway) receives verdict.txt, the gateways' decision records,
 #       the installer logs and environment.json. KEEP=1 keeps the two clusters and the registry.
+#   scripts/verify-atls-gateway/verify.sh --kind --publication [--out DIR]
+#       The publication before the deployment (ZT-35), on zone A alone, installed the same way, with no
+#       channel: a first install and an upgrade of both roles go ahead only once the gateway's
+#       measurement is proven in TRAIN. Each is first refused without a measurement record, with a write
+#       TRAIN refuses or ignores, with a list that does not read back as written, with the record of
+#       another configuration and, for the form of a framework with one writer (LIFECYCLE_VERIFY_RECORD),
+#       before that writer's publication and, during the upgrade, on the publication of the other version,
+#       and the new version built again on the new version's; the gateway then goes back to its first version on a publication of its own. After every refusal the
+#       release, the pods of both roles and the attester, installed by the same run, are what they were. DIR
+#       (default .dev/verify-train-publication) also receives publication.jsonl, one line per attempt. Its
+#       cluster and registry have names of their own, whatever ATLS_CLUSTER_PREFIX and ATLS_REGISTRY_NAME say.
 #
 # Needs docker, kind, kubectl, helm, cilium, jq, openssl, curl, sha256sum, go, python3 with PyYAML. The two clusters
-# (ztd-atls-a, ztd-atls-b) and the registry (kind-registry-atls) are this run's; an existing one
-# refuses the run. Exit status: the number of failed checks; 125 refused.
+# (ztd-atls-a, ztd-atls-b) and the registry (kind-registry-atls, on 127.0.0.1:5007) are this run's; an existing one
+# refuses the run. ATLS_CLUSTER_PREFIX, ATLS_REGISTRY_NAME and ATLS_HOST_REGISTRY name others, to run beside them;
+# the train-tamper scripts work on the names above only.
+# Exit status: the number of failed checks; 125 refused.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -51,15 +65,17 @@ cd "$root"
 # shellcheck source=scripts/tools/pins.env disable=SC1091
 . scripts/tools/pins.env
 
-mode="" out=""
+mode="" out="" publication=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --kind) mode=kind; shift ;;
+    --publication) publication=true; shift ;;
     --out) out=$2; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 125 ;;
   esac
 done
 [ "$mode" = kind ] || { echo "refused: --kind" >&2; exit 125; }
+if [ "$publication" = true ]; then out=${out:-.dev/verify-train-publication}; fi
 out=${out:-.dev/verify-atls-gateway}
 [ ! -e "$out" ] || [ -z "$(ls -A "$out")" ] || { echo "refused: $out is not empty" >&2; exit 125; }
 mkdir -p "$out"
@@ -70,9 +86,11 @@ done
 python3 -c 'import yaml' 2>/dev/null || { echo "refused: python3 with PyYAML is required" >&2; exit 125; }
 case "$(helm version --short 2>/dev/null)" in v4.*) ;; *) echo "refused: scripts/install-zone needs Helm 4 (found $(helm version --short 2>/dev/null))" >&2; exit 125 ;; esac
 
-zones=(a b)
-cluster_of() { echo "ztd-atls-$1"; }
-reg_name=kind-registry-atls host_reg=${ATLS_HOST_REGISTRY:-127.0.0.1:5007}
+zones=(a b) cluster_prefix=${ATLS_CLUSTER_PREFIX:-ztd-atls} reg_name=${ATLS_REGISTRY_NAME:-kind-registry-atls} host_reg=${ATLS_HOST_REGISTRY:-127.0.0.1:5007}
+if [ "$publication" = true ]; then
+  zones=(a) cluster_prefix=ztd-publication reg_name=kind-registry-publication host_reg=${ATLS_HOST_REGISTRY:-127.0.0.1:5008}
+fi
+cluster_of() { echo "$cluster_prefix-$1"; }
 ingress_node_port=30443
 # The resolver stand-in's image (the one deployment/helm/tspa-republish pins), port and framework. The
 # cache window is short here; the documented 300 s is measured by scripts/verify-train-resolve.
@@ -100,7 +118,7 @@ cleanup() {
       >"$out/estserver-$z.log" 2>/dev/null || true
   done
   if [ -n "${KEEP:-}" ]; then
-    echo "kept: clusters $(cluster_of a) and $(cluster_of b), registry $reg_name; kubeconfigs under $out"
+    echo "kept: $(for z in "${zones[@]}"; do printf 'cluster %s, ' "$(cluster_of "$z")"; done)registry $reg_name; kubeconfigs under $out"
     cp "$work"/kubeconfig-* "$out/" 2>/dev/null || true
     rm -rf "$work"
     return
@@ -116,6 +134,11 @@ trap 'echo "verify-atls-gateway: command failed at line $LINENO: $BASH_COMMAND" 
 k() { local z=$1; shift; kubectl --kubeconfig "$work/kubeconfig-$z" "$@"; }
 node_ip() { docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$(cluster_of "$1")-worker"; }
 peer_of() { [ "$1" = a ] && echo b || echo a; }
+# list_of ZONE: the zone whose TRAIN stand-in holds ZONE's gateway: its peer's, which asks for it, or,
+# with one zone, its own.
+list_of() { if [ "$publication" = true ]; then echo "$1"; else peer_of "$1"; fi; }
+# peer_address ZONE: where ZONE's egress dials. With one zone there is no peer, and no call is made.
+peer_address() { if [ "$publication" = true ]; then echo 192.0.2.1; else node_ip "$(peer_of "$1")"; fi; }
 # events ZONE ROLE: the decisions a gateway role recorded, one JSON object per line, from every pod
 # of the role that exists (a rollout has two for a while; a Deployment's log would show one of them).
 events() { k "$1" -n ztd-data logs -l "app.kubernetes.io/name=atls-gateway,app.kubernetes.io/component=$2" -c atls-gateway --tail=-1 2>/dev/null | grep '^{' || true; }
@@ -127,6 +150,25 @@ await() {
     sleep 2
   done
   return 1
+}
+
+# finish: the run's environment and its verdict.
+finish() {
+  jq -n --arg proof "${1:-verify-atls-gateway}" --arg started "$started" --arg ended "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg commit "$(git rev-parse HEAD)" \
+    --arg dirty "$([ -z "$(git status --porcelain)" ] && echo false || echo true)" --arg cmc "$cmc_version" \
+    --arg k8s "$(kubectl --kubeconfig "$work/kubeconfig-a" version -o json 2>/dev/null | jq -r .serverVersion.gitVersion)" \
+    --arg kind_node "$KIND_NODE_IMAGE" --arg go "$(go version | awk '{print $3}')" --argjson failures "$failures" \
+    --arg gateway "$digest_gateway" --arg cmcd "$digest_cmcd" --arg estserver "$digest_estserver" --arg platform "$platform" \
+    '{proof: $proof, started: $started, ended: $ended, commit: $commit, dirty: ($dirty == "true"), cmc_version: $cmc,
+      kubernetes: $k8s, kind_node_image: $kind_node, go: $go, platform: $platform, images: {"atls-gateway": $gateway, cmcd: $cmcd, estserver: $estserver}, failures: $failures}' \
+    >"$out/environment.json"
+  echo
+  if [ "$failures" -eq 0 ]; then
+    echo "verdict: all checks passed" | tee -a "$out/verdict.txt"
+  else
+    echo "verdict: $failures check(s) failed" | tee -a "$out/verdict.txt"
+  fi
+  exit "$failures"
 }
 
 # --- 0. refuse to touch what is not ours -------------------------------------------------------
@@ -150,10 +192,7 @@ platform=linux/$(docker version -f '{{.Server.Arch}}')
 for image in atls-gateway cmcd estserver; do
   docker build -q --platform "$platform" -f "deployment/docker/$image/Dockerfile" -t "$host_reg/$image:atls" . >/dev/null
 done
-# Built on every run: the admission charts are packaged from the checkout, and an archive of an earlier
-# state of them is refused below.
-helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true
-helm dependency build deployment/helm/ztd >/dev/null
+[ -f deployment/helm/ztd/charts/gatekeeper-3.23.1.tgz ] || { helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true; helm dependency build deployment/helm/ztd >/dev/null; }
 scripts/ci/verify-chart-dependencies.sh deployment/helm/ztd >/dev/null
 
 # --- 2. the PKIs of the run ------------------------------------------------------------------------
@@ -248,11 +287,11 @@ for z in "${zones[@]}"; do provision "$z"; done
 zone_file() {
   local z=$1 peer
   peer=$(peer_of "$z")
-  python3 - deployment/helm/ztd/ci/values.yaml "$work/zone-$z.yaml" "$z" "$peer" "$(node_ip "$peer")" "$ingress_node_port" "$kind_subnet" \
+  python3 - deployment/helm/ztd/ci/values.yaml "$work/zone-$z.yaml" "$z" "$peer" "$(peer_address "$z")" "$ingress_node_port" "$kind_subnet" \
     "$reg_name:5000/atls-gateway@$digest_gateway" "$reg_name:5000/cmcd@$digest_cmcd" "$pki/zone-ca.pem" "$pki/metadata-ca.pem" \
-    "$reg_name:5000/estserver@$digest_estserver" "$tcr_port" "$train_ttl" <<'PY'
+    "$reg_name:5000/estserver@$digest_estserver" "$tcr_port" "$train_ttl" "$(cluster_of "$z")-worker" <<'PY'
 import sys, yaml
-src, dst, z, peer, peer_ip, node_port, subnet, gw_image, cmcd_image, zone_ca, metadata_ca, est_image, tcr_port, train_ttl = sys.argv[1:]
+src, dst, z, peer, peer_ip, node_port, subnet, gw_image, cmcd_image, zone_ca, metadata_ca, est_image, tcr_port, train_ttl, worker = sys.argv[1:]
 zone = yaml.safe_load(open(src))
 zone["zone"]["name"] = f"zone-{z}"
 image = lambda ref: {"repository": ref.split("@")[0], "digest": ref.split("@")[1]}
@@ -265,7 +304,7 @@ zone["atlsGateway"] = {"install": True, "namespace": "ztd-data", "values": {
     "train": {"enabled": True, "tcr": f"http://tcr.ztd-mgmt.svc.cluster.local:{tcr_port}", "ttlSeconds": int(train_ttl), "resolveTimeoutSeconds": 5},
     # The entry on the zone's worker, its source address kept: the peer's egress leaves its node with
     # that node's address, and the lane admits the kind network the two zones share.
-    "nodeSelector": {"kubernetes.io/hostname": f"ztd-atls-{z}-worker"},
+    "nodeSelector": {"kubernetes.io/hostname": worker},
     "ingress": {"enabled": True, "peerIdentity": f"spiffe://zone-{peer}/gateway",
                 "upstream": {"name": "ztd-echo", "port": 8080},
                 "service": {"type": "NodePort", "port": 443, "nodePort": int(node_port), "externalTrafficPolicy": "Local"},
@@ -291,6 +330,8 @@ done
 # One pod in the management plane under the label and account the umbrella's lane atls-gateway-to-tcr
 # names: the TCR stand-in (port 8087, what the gateway asks) and, on the pod's loopback, the TSPA
 # stand-in whose list it reads. The list is the pod's memory, so a replaced pod starts empty.
+# It resolves both zones: the peer's, for each channel, and its own, which the zone's gateway asks for its
+# own measurement before it serves.
 train_secret=$(openssl rand -hex 16)
 tcr_up() {
   local z=$1
@@ -327,7 +368,7 @@ spec:
         - name: tcr
           image: $tcr_image
           env: [{name: POINTER, value: zone-$(peer_of "$z")}]
-          command: [python3, /srv/fake_tcr.py, --bind, 0.0.0.0, --port, "$tcr_port", --tspa, "http://127.0.0.1:16003/tspa-service", --pointer, "\$(POINTER)=$train_framework", --log, /tmp/tcr.jsonl]
+          command: [python3, /srv/fake_tcr.py, --bind, 0.0.0.0, --port, "$tcr_port", --tspa, "http://127.0.0.1:16003/tspa-service", --pointer, "\$(POINTER)=$train_framework", --pointer, "zone-$z=$train_framework", --log, /tmp/tcr.jsonl]
           ports: [{name: http, containerPort: $tcr_port}]
           readinessProbe: {httpGet: {path: /actuator/health, port: $tcr_port}}
           volumeMounts: [{name: srv, mountPath: /srv, readOnly: true}, {name: tmp, mountPath: /tmp}]
@@ -367,10 +408,11 @@ tspa_open() {
   fi
 }
 tspa_close() { kill "$tspa_pf" 2>/dev/null || true; wait "$tspa_pf" 2>/dev/null || true; tspa_pf=""; }
-# record ZONE FILE [VALUE]: the measurement record of ZONE's gateway, from the material the signing
-# step made of the zone file, or with VALUE in place of its template hash.
+# record ZONE FILE [VALUE] [MATERIAL]: the measurement record of ZONE's gateway, from the material the
+# signing step made of the zone file, or with VALUE in place of its template hash.
 record() {
-  jq -n --slurpfile m "$work/material/zone-$1/measurements.json" --slurpfile e "$work/material/zone-$1/expected.json" \
+  local material=${4:-$work/material}
+  jq -n --slurpfile m "$material/zone-$1/measurements.json" --slurpfile e "$material/zone-$1/expected.json" \
     --arg z "zone-$1" --arg img "$reg_name:5000/atls-gateway@$digest_gateway" --arg commit "$(git rev-parse HEAD)" --arg v "${3:-}" '
     ($m[0].events[] | select(.name == "atls-gateway") | .ctrData) as $c
     | {component: "atls-gateway", zone: $z, serviceTypeIdentifier: "spiffe://\($z)/gateway", image: $img,
@@ -389,27 +431,62 @@ train_write() {
   tspa_close
   return "$rc"
 }
-step "Each zone's TRAIN resolver (the TCR stand-in) and, published to it, the peer gateway's measurement"
+step "Each zone's TRAIN resolver (the TCR stand-in), its trust list empty"
 for z in "${zones[@]}"; do
   tcr_up "$z"
-  if train_write "$z" publish; then
-    pass "zone $z: the publisher wrote and read back zone $(peer_of "$z")'s gateway measurement ($(jq -r '.measurement.value[:12]' "$work/record.json")…) under $(jq -r .serviceTypeIdentifier "$work/record.json")"
-  else
-    fail "zone $z: the measurement was not published: $(tail -3 "$out/train-publish-$z.txt")"; exit "$failures"
-  fi
+  if tspa_open "$z"; then tspa_close; else fail "zone $z: no TSPA stand-in"; exit "$failures"; fi
 done
 
 # --- 6. the material, then the attester and the gateway ---------------------------------------------------
+# install_releases ZONE LOG RELEASE...: the installer, with the zone's file and the run's material and CA.
+material=$work/material config_dir=$root/deployment/attestation
+install_releases() {
+  local z=$1 log=$2; shift 2
+  ZONE_VALUES="$work/zone-$z.yaml" KUBE_CONTEXT="kind-$(cluster_of "$z")" KUBECONFIG="$work/kubeconfig-$z" \
+    ATTESTATION_MATERIAL="$material" ATTESTATION_CONFIG_DIR="$config_dir" ATTESTATION_CA="$pki/metadata-ca.pem" \
+    ATTESTATION_PROVISION="$work/bin/attestation-provision" scripts/install-zone/install.sh install "$@" >"$log" 2>&1
+}
+# install_gateway ZONE LOG: the gateway's release, its own measurement published by the same deployment
+# into the list that answers for it (list_of), before anything is rolled out.
+install_gateway() {
+  local z=$1 log=$2 rc=0 list
+  list=$(list_of "$z")
+  record "$z" "$out/record-$z.json" "" "$material"
+  # One TRAIN answers both zones; here each zone has a stand-in of its own, and the gateway asks its zone's
+  # for its own measurement before it serves, so that one holds the entry too.
+  if [ "$list" != "$z" ]; then
+    tspa_open "$z" || return 1
+    scripts/train-publish/publish.sh publish --record "$out/record-$z.json" --out "$work/train-own-$z" >>"$out/train-own-$z.txt" 2>&1 || rc=$?
+    tspa_close
+    [ "$rc" = 0 ] || return "$rc"
+  fi
+  tspa_open "$list" || return 1
+  LIFECYCLE_PUBLISH_RECORD="$out/record-$z.json" install_releases "$z" "$log" ztd-atls-gateway || rc=$?
+  tspa_close
+  # The publisher's evidence, in the form train_write keeps.
+  sed -nE 's/^TRAIN (publish|prune): /EVENT_JSON=/p' "$log" >>"$out/train-publish-$list.txt"
+  return "$rc"
+}
+if [ "$publication" = true ]; then
+  # shellcheck source=scripts/verify-atls-gateway/publication.sh disable=SC1091
+  . scripts/verify-atls-gateway/publication.sh
+  finish verify-train-publication
+fi
 step "Each zone's material verified and delivered, then the attester and the gateway, all through scripts/install-zone"
 for z in "${zones[@]}"; do
+  k "$z" create namespace ztd-publications >/dev/null   # the operator's, as on a zone: scripts/lifecycle.sh marks there
   k "$z" -n ztd-data create secret tls atls-gateway-tls --cert="$pki/gateway-$z.pem" --key="$pki/gateway-$z.key" >/dev/null
-  if ZONE_VALUES="$work/zone-$z.yaml" KUBE_CONTEXT="kind-$(cluster_of "$z")" KUBECONFIG="$work/kubeconfig-$z" \
-      ATTESTATION_MATERIAL="$work/material" ATTESTATION_CA="$pki/metadata-ca.pem" ATTESTATION_PROVISION="$work/bin/attestation-provision" \
-      scripts/install-zone/install.sh install ztd-estserver ztd-cmcd ztd-atls-gateway >"$out/install-gateway-$z.txt" 2>&1 &&
-      grep -q "^attestation-material: zone-$z -> " "$out/install-gateway-$z.txt"; then
+  if install_releases "$z" "$out/install-attester-$z.txt" ztd-estserver ztd-cmcd && install_gateway "$z" "$out/install-gateway-$z.txt" &&
+      grep -q "^attestation-material: zone-$z -> " "$out/install-attester-$z.txt"; then
     pass "zone $z: the signed material verified and delivered by the installer, then ztd-estserver and ztd-cmcd (management plane) and ztd-atls-gateway (data plane, both roles) installed from the zone file"
+    if sed -n 's/^TRAIN publish: //p' "$out/install-gateway-$z.txt" | jq -es --arg v "$(jq -r .measurement.value "$out/record-$z.json")" \
+        'length == 2 and all(.outcome == "published" and (.after | index($v) != null))' >/dev/null; then
+      pass "zone $z: the gateway's deployment published its measurement ($(jq -r '.measurement.value[:12]' "$out/record-$z.json")…) into zone $(list_of "$z")'s list, read back, before it rolled out, under $(jq -r .serviceTypeIdentifier "$out/record-$z.json")"
+    else
+      fail "zone $z: the gateway was deployed without its publication: $(grep '^TRAIN' "$out/install-gateway-$z.txt")"
+    fi
   else
-    fail "zone $z: the delivery of the material, the attester release or the gateway release: $(tail -3 "$out/install-gateway-$z.txt")"
+    fail "zone $z: the delivery of the material, the attester release or the gateway release: $(tail -3 "$out/install-attester-$z.txt" "$out/install-gateway-$z.txt" 2>/dev/null)"
     k "$z" -n ztd-data get pods -o wide >>"$out/install-gateway-$z.txt" 2>&1 || true
     k "$z" -n ztd-data describe pods -l app.kubernetes.io/name=atls-gateway >>"$out/install-gateway-$z.txt" 2>&1 || true
     k "$z" -n ztd-data logs -l app.kubernetes.io/name=atls-gateway --all-containers --prefix --tail=50 >>"$out/install-gateway-$z.txt" 2>&1 || true
@@ -863,18 +940,4 @@ for z in "${zones[@]}"; do
   k "$z" -n ztd-data get pods,svc,networkpolicy,ciliumnetworkpolicy,peerauthentication,authorizationpolicy -o wide >"$out/data-plane-$z.txt" 2>/dev/null || true
   k "$z" -n ztd-mgmt get pods,svc,networkpolicy -o wide >"$out/management-plane-$z.txt" 2>/dev/null || true
 done
-jq -n --arg started "$started" --arg ended "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg commit "$(git rev-parse HEAD)" \
-  --arg dirty "$([ -z "$(git status --porcelain)" ] && echo false || echo true)" --arg cmc "$cmc_version" \
-  --arg k8s "$(kubectl --kubeconfig "$work/kubeconfig-a" version -o json 2>/dev/null | jq -r .serverVersion.gitVersion)" \
-  --arg kind_node "$KIND_NODE_IMAGE" --arg go "$(go version | awk '{print $3}')" --argjson failures "$failures" \
-  --arg gateway "$digest_gateway" --arg cmcd "$digest_cmcd" --arg estserver "$digest_estserver" --arg platform "$platform" \
-  '{proof: "verify-atls-gateway", started: $started, ended: $ended, commit: $commit, dirty: ($dirty == "true"), cmc_version: $cmc,
-    kubernetes: $k8s, kind_node_image: $kind_node, go: $go, platform: $platform, images: {"atls-gateway": $gateway, cmcd: $cmcd, estserver: $estserver}, failures: $failures}' \
-  >"$out/environment.json"
-echo
-if [ "$failures" -eq 0 ]; then
-  echo "verdict: all checks passed" | tee -a "$out/verdict.txt"
-else
-  echo "verdict: $failures check(s) failed" | tee -a "$out/verdict.txt"
-fi
-exit "$failures"
+finish

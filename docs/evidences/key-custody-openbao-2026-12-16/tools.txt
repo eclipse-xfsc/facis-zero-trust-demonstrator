@@ -1,0 +1,7 @@
+cosign v2.6.2
+syft 1.52.0
+grype 0.119.0
+go version go1.27.1 darwin/arm64
+docker 28.5.1
+registry registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+base image docker.io/library/alpine:3.22@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764

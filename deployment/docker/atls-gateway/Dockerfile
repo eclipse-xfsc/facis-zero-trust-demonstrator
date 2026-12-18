@@ -6,7 +6,7 @@
 # in-process backend and the TEE drivers (one of them needs cgo) are left out
 # (docs/attested-channel.md, "Attester selection and builds"). The binary is /atls-gateway, the
 # path the zone's attestation configuration measures (deployment/attestation/<zone>.json).
-FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.3@sha256:f20d83a83e18dbd2a4714b8ffd4b30b287b6243962dd75608e86abcc63ba4efc AS build
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src

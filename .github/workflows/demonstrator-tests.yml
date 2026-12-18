@@ -5,14 +5,26 @@ on:
     paths:
       - 'flows/demonstrator/**'
       - 'ui/demonstrator/**'
+      - 'docs/ztd-demo-walkthrough.md'
       - 'tests/demonstrator/**'
+      - 'scripts/application/**'
+      - 'docs/contracts/fixtures/if01-*.v2/**'
+      - 'features/fixtures/oid4vp/**'
+      - 'features/annex/annex-a.json'
+      - 'features/fixtures/xfsc/**'
       - '.github/workflows/demonstrator-tests.yml'
   push:
     branches: [main]
     paths:
       - 'flows/demonstrator/**'
       - 'ui/demonstrator/**'
+      - 'docs/ztd-demo-walkthrough.md'
       - 'tests/demonstrator/**'
+      - 'scripts/application/**'
+      - 'docs/contracts/fixtures/if01-*.v2/**'
+      - 'features/fixtures/oid4vp/**'
+      - 'features/annex/annex-a.json'
+      - 'features/fixtures/xfsc/**'
       - '.github/workflows/demonstrator-tests.yml'
   workflow_dispatch:
 

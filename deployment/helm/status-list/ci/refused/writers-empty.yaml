@@ -1,0 +1,3 @@
+# No writer: nobody could set an entry, and the service refuses to start without one.
+# expect: writers must name
+writers: []

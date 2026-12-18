@@ -1,0 +1,22 @@
+# Zone A's zone gateway ztd-connector-gateway (deployment/helm/connector-gateway, egress role, channel mode
+# since the A -> B cutover), in zone A's ztd-data: what this file adds to the release, the trust-list tunnel
+# (docs/connector.md, "The proxy"; docs/environments/osc.md, "B -> A on the zones"). Its tunnel port 8081
+# carries the reads of zone A's entry ztd-edge, its one caller, as CONNECT tunnels for TRAIN's public entry
+# into the attested channel, to zone B's entry, which ends them at that public entry. The release's other
+# values (callers, peer, the client certificate) are the ones it runs with: the file is applied by an
+# upgrade that keeps them, over the new chart's defaults, which also pins the hop to zone B's entry to TLS
+# 1.3 only (before zone B's entry accepts TLS 1.3 only, never after: a zone gateway on TLS 1.3 only
+# negotiates it with an entry that still accepts 1.2, while an entry on TLS 1.3 only refuses a zone gateway
+# that is not). The tunnel port needs nothing of zone B's entry to install: it has no end there until that
+# entry's upgrade.
+#
+#   helm -n ztd-data upgrade ztd-connector-gateway deployment/helm/connector-gateway --reset-then-reuse-values \
+#     -f deployment/helm/connector-gateway/zones/zone-a.ztd-connector-gateway.yaml
+egress:
+  tunnel:
+    enabled: true
+    port: 8081
+    # TRAIN's public read-only entry, as the entry's reader asks for it (its tspaUrl), and nothing else.
+    authority: tspa.facis.cloud:443
+    caller: {serviceAccount: ztd-edge, podSelector: {app.kubernetes.io/name: ztd-edge}}
+    maxStreamDuration: 5m

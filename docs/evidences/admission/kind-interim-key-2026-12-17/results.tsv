@@ -1,0 +1,114 @@
+namespace	kind	image	answer	requests	result
+ztd-data (outside)	Deployment	unsigned	admitted	1	Running
+ztd-mgmt (outside)	Deployment	unsigned	admitted	1	Running
+ztd-adm-001	Pod	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-001	Deployment	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-001	StatefulSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-001	DaemonSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-001	Job	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-001	Pod	release	admitted	1	Running, Ready
+ztd-adm-001	Pod	control	admitted	4	Running, Ready
+ztd-adm-001	Deployment	release	admitted	1	Running, Ready
+ztd-adm-001	Deployment	control	admitted	1	Running, Ready
+ztd-adm-001	StatefulSet	release	admitted	1	Running, Ready
+ztd-adm-001	StatefulSet	control	admitted	1	Running, Ready
+ztd-adm-001	DaemonSet	release	admitted	1	Running, Ready
+ztd-adm-001	DaemonSet	control	admitted	1	Running, Ready
+ztd-adm-001	Job	release	admitted	1	Running, Ready
+ztd-adm-001	Job	control	admitted	1	Running, Ready
+ztd-adm-001	CronJob	release	admitted	1	Running, Ready
+ztd-adm-001	CronJob	control	admitted	1	Running, Ready
+ztd-adm-001	CronJob	unsigned	stored; its Job refused ADM-UNSIGNED	-	no Job, no pod
+ztd-adm-002	Pod	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-002	Deployment	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-002	StatefulSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-002	DaemonSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-002	Job	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-adm-002	Pod	release	admitted	2	Running, Ready
+ztd-adm-002	Pod	control	admitted	1	Running, Ready
+ztd-adm-002	Deployment	release	admitted	1	Running, Ready
+ztd-adm-002	Deployment	control	admitted	1	Running, Ready
+ztd-adm-002	StatefulSet	release	admitted	1	Running, Ready
+ztd-adm-002	StatefulSet	control	admitted	1	Running, Ready
+ztd-adm-002	DaemonSet	release	admitted	1	Running, Ready
+ztd-adm-002	DaemonSet	control	admitted	1	Running, Ready
+ztd-adm-002	Job	release	admitted	1	Running, Ready
+ztd-adm-002	Job	control	admitted	1	Running, Ready
+ztd-adm-002	CronJob	release	admitted	1	Running, Ready
+ztd-adm-002	CronJob	control	admitted	1	Running, Ready
+ztd-adm-002	CronJob	unsigned	stored; its Job refused ADM-UNSIGNED	-	no Job, no pod
+ztd-data	Pod	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-data	Deployment	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-data	StatefulSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-data	DaemonSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-data	Job	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-data	Pod	release	admitted	1	Running, Ready
+ztd-data	Pod	control	admitted	1	Running, Ready
+ztd-data	Deployment	release	admitted	1	Running, Ready
+ztd-data	Deployment	control	admitted	1	Running, Ready
+ztd-data	StatefulSet	release	admitted	1	Running, Ready
+ztd-data	StatefulSet	control	admitted	1	Running, Ready
+ztd-data	DaemonSet	release	admitted	1	Running, Ready
+ztd-data	DaemonSet	control	admitted	1	Running, Ready
+ztd-data	Job	release	admitted	1	Running, Ready
+ztd-data	Job	control	admitted	1	Running, Ready
+ztd-data	CronJob	release	admitted	1	Running, Ready
+ztd-data	CronJob	control	admitted	1	Running, Ready
+ztd-data	CronJob	unsigned	stored; its Job refused ADM-UNSIGNED	-	no Job, no pod
+tenant-a	Pod	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-a	Deployment	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-a	StatefulSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-a	DaemonSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-a	Job	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-a	Pod	release	admitted	1	Running, Ready
+tenant-a	Pod	control	admitted	1	Running, Ready
+tenant-a	Deployment	release	admitted	1	Running, Ready
+tenant-a	Deployment	control	admitted	1	Running, Ready
+tenant-a	StatefulSet	release	admitted	1	Running, Ready
+tenant-a	StatefulSet	control	admitted	1	Running, Ready
+tenant-a	DaemonSet	release	admitted	1	Running, Ready
+tenant-a	DaemonSet	control	admitted	1	Running, Ready
+tenant-a	Job	release	admitted	1	Running, Ready
+tenant-a	Job	control	admitted	1	Running, Ready
+tenant-a	CronJob	release	admitted	1	Running, Ready
+tenant-a	CronJob	control	admitted	1	Running, Ready
+tenant-a	CronJob	unsigned	stored; its Job refused ADM-UNSIGNED	-	no Job, no pod
+tenant-b	Pod	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-b	Deployment	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-b	StatefulSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-b	DaemonSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-b	Job	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+tenant-b	Pod	release	admitted	1	Running, Ready
+tenant-b	Pod	control	admitted	1	Running, Ready
+tenant-b	Deployment	release	admitted	1	Running, Ready
+tenant-b	Deployment	control	admitted	1	Running, Ready
+tenant-b	StatefulSet	release	admitted	1	Running, Ready
+tenant-b	StatefulSet	control	admitted	1	Running, Ready
+tenant-b	DaemonSet	release	admitted	1	Running, Ready
+tenant-b	DaemonSet	control	admitted	1	Running, Ready
+tenant-b	Job	release	admitted	1	Running, Ready
+tenant-b	Job	control	admitted	1	Running, Ready
+tenant-b	CronJob	release	admitted	1	Running, Ready
+tenant-b	CronJob	control	admitted	1	Running, Ready
+tenant-b	CronJob	unsigned	stored; its Job refused ADM-UNSIGNED	-	no Job, no pod
+ztd-m3-b	Pod	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-m3-b	Deployment	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-m3-b	StatefulSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-m3-b	DaemonSet	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-m3-b	Job	unsigned	refused ADM-UNSIGNED	1	no object, no pod
+ztd-m3-b	Pod	release	admitted	1	Running, Ready
+ztd-m3-b	Pod	control	admitted	1	Running, Ready
+ztd-m3-b	Deployment	release	admitted	1	Running, Ready
+ztd-m3-b	Deployment	control	admitted	1	Running, Ready
+ztd-m3-b	StatefulSet	release	admitted	1	Running, Ready
+ztd-m3-b	StatefulSet	control	admitted	1	Running, Ready
+ztd-m3-b	DaemonSet	release	admitted	1	Running, Ready
+ztd-m3-b	DaemonSet	control	admitted	1	Running, Ready
+ztd-m3-b	Job	release	admitted	1	Running, Ready
+ztd-m3-b	Job	control	admitted	1	Running, Ready
+ztd-m3-b	CronJob	release	admitted	1	Running, Ready
+ztd-m3-b	CronJob	control	admitted	1	Running, Ready
+ztd-m3-b	CronJob	unsigned	stored; its Job refused ADM-UNSIGNED	-	no Job, no pod
+ztd-m3-b	Pod, dry run	release + the zone's proxy runtime	admitted	6	-
+ztd-data	Pod, dry run	release + the upstream proxy	ADM-REGISTRY-DENIED	1	-
+ztd-mgmt (outside)	Deployment	unsigned	admitted	1	Running

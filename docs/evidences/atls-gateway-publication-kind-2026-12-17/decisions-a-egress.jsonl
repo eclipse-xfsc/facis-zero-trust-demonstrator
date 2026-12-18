@@ -1,0 +1,11 @@
+{"role":"egress","decision":"started","reason":"evidence_verified","train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false},"identity":"spiffe://zone-a/gateway"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"5fc85097eb124d9ec8895cb2d3e563514e37f0cc1036fe71254ec71577b6ccb7","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"egress","decision":"refused","reason":"atls: local attester unavailable"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"35bca2904f9691ed939a642fd4830969eecb18597e695c423add85f5c17cc547","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":true}}
+{"role":"egress","decision":"refused","reason":"atls: local attester unavailable"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"bbf04cdecc22c50ac971a41b2ab4c91c7555395c55595f94fa5a76ed3ea87c88","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"45b3213cb1061958eb58e495e89c69afc2016ff410e9b0f82d0229ca2ed4b53e","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}

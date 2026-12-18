@@ -155,49 +155,55 @@ type Expect struct {
 // data.json beside it (no data-config.json: the TSA would fetch data from wherever it names), and
 // data.bundle.revision equal to the expected revision.
 func Open(outer []byte, e Expect) error {
+	_, err := contents(outer, e)
+	return err
+}
+
+// contents is Open's check and, once it passed, the bundle's files by name.
+func contents(outer []byte, e Expect) (map[string][]byte, error) {
 	files, err := unzip(outer)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(files) != 2 || files[0].name != inner || files[1].name != signature {
-		return errors.New("bundle must hold policy_bundle.zip then signature.raw")
+		return nil, errors.New("bundle must hold policy_bundle.zip then signature.raw")
 	}
 	if !verify(files[0].body, files[1].body, e.Key) {
-		return errors.New("bundle signature does not verify with the trust root")
+		return nil, errors.New("bundle signature does not verify with the trust root")
 	}
 	parts, err := unzip(files[0].body)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(parts) == 0 || parts[0].name != "metadata.json" {
-		return errors.New("policy bundle must start with metadata.json")
+		return nil, errors.New("policy bundle must start with metadata.json")
 	}
 	seen := map[string][]byte{}
 	for _, p := range parts {
 		if _, dup := seen[p.name]; dup {
-			return fmt.Errorf("duplicate %s", p.name)
+			return nil, fmt.Errorf("duplicate %s", p.name)
 		}
 		switch p.name {
 		case "metadata.json", "policy.rego", "data.json":
 			seen[p.name] = p.body
 		default:
-			return fmt.Errorf("policy bundle must not contain %q", p.name)
+			return nil, fmt.Errorf("policy bundle must not contain %q", p.name)
 		}
 	}
 	var m metadata
 	if err := json.Unmarshal(seen["metadata.json"], &m); err != nil {
-		return errors.New("metadata.json invalid")
+		return nil, errors.New("metadata.json invalid")
 	}
 	got := Coordinates{m.Policy.Repository, m.Policy.Group, m.Policy.Name, m.Policy.Version}
 	switch {
 	case m.PublicKeyURL != KeyURL:
-		return errors.New("bundle names a key URL other than the pod-local trust root")
+		return nil, errors.New("bundle names a key URL other than the pod-local trust root")
 	case got != e.Coordinates.At(e.Revision):
-		return errors.New("bundle targets another policy")
+		return nil, errors.New("bundle targets another policy")
 	case m.Policy.Locked:
-		return errors.New("bundle is locked")
+		return nil, errors.New("bundle is locked")
 	case len(seen["policy.rego"]) == 0:
-		return errors.New("bundle has no policy.rego")
+		return nil, errors.New("bundle has no policy.rego")
 	}
 	var data struct {
 		Bundle struct {
@@ -205,12 +211,12 @@ func Open(outer []byte, e Expect) error {
 		} `json:"bundle"`
 	}
 	if json.Unmarshal(seen["data.json"], &data) != nil || data.Bundle.Revision == "" {
-		return errors.New("bundle data names no revision")
+		return nil, errors.New("bundle data names no revision")
 	}
 	if data.Bundle.Revision != e.Revision {
-		return fmt.Errorf("bundle revision %q is not the declared %q", data.Bundle.Revision, e.Revision)
+		return nil, fmt.Errorf("bundle revision %q is not the declared %q", data.Bundle.Revision, e.Revision)
 	}
-	return nil
+	return seen, nil
 }
 
 // JWKS is the trust root as the JWK set the TSA fetches from KeyURL; the TSA uses its first key.

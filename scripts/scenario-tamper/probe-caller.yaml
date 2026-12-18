@@ -1,0 +1,60 @@
+# The workload the tamper hook's probe sends its request from (probe-kubectl.sh, beside this file) on
+# a cluster whose attested egress admits a caller of its own, the two-zone test cluster: a pod with
+# curl in the data plane of the zone whose gateway verifies, in the mesh, with an account of its own.
+# It serves nothing and calls nothing by itself: the probe execs one curl in it, towards the attested
+# gateway's egress, and reads the gateway's own record of the channel that request opened.
+#
+#   kubectl -n ztd-data apply -f scripts/scenario-tamper/probe-caller.yaml
+#
+# The egress admits a caller by its account and its pod labels, so the egress's values name this one
+# (deployment/helm/atls-gateway, egress.callers), as the two-zone proof's do
+# (scripts/verify-atls-gateway/verify.sh):
+#
+#   - {serviceAccount: ztd-caller, podSelector: {app.kubernetes.io/name: ztd-caller}}
+#
+# Not on a participant zone. A zone file's egress.callers admits the Connector's zone gateway alone
+# (ZT-26; scripts/ci/check-policy-l7-owner.sh fails a zone file that names another account there), so
+# this file is not applied there: the probe's request goes through the zone gateway, from a workload
+# that gateway admits (README.md beside this file, "Not done here").
+#
+# Zone A from S6 is the exception, by the decision of 10 December 2026, to the sentence above and to
+# the opening lines' cluster and target: there the zone window applies it as a caller of zone A's zone
+# gateway (deployment/helm/connector-gateway, egress.callers; docs/environments/zone-window.md, "The
+# tamper probe's caller, from S6"), never of the attested egress, whose callers keep the zone gateway
+# alone, and the probe's curl goes to the zone gateway (TAMPER_PROBE_URL the zone gateway's).
+# On kind the composition also names it in the egress.callers of both zone gateways
+# (scripts/verify-connector-channel/kind.sh).
+#
+# The names are the probe's defaults (TAMPER_PROBE_CALLER deploy/ztd-caller, container caller) and
+# the ones of the two-zone proof's caller (scripts/verify-atls-gateway/verify.sh), which this file
+# repeats. The image is CURL_IMAGE of scripts/tools/pins.env, the curl the umbrella's hooks run;
+# scripts/verify-atls-gateway/train-tamper-by-hand.sh refuses to run when the two differ, and runs
+# its probes from the caller this file makes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ztd-caller
+  labels: {app.kubernetes.io/name: ztd-caller, app.kubernetes.io/part-of: facis-zero-trust-demonstrator}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ztd-caller
+  labels: {app.kubernetes.io/name: ztd-caller, app.kubernetes.io/part-of: facis-zero-trust-demonstrator}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: ztd-caller}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: ztd-caller, spiffe.io/spire-managed-identity: "true"}
+      annotations: {sidecar.istio.io/nativeSidecar: "true"}
+    spec:
+      serviceAccountName: ztd-caller
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: caller
+          image: docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b
+          command: [sleep, infinity]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

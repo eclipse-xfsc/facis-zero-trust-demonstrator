@@ -1,0 +1,141 @@
+static_resources:
+  listeners:
+    - name: egress
+      address: {socket_address: {address: <cluster-address>, port_value: 8080}}
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: egress
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        json_format:
+                          time: "%START_TIME%"
+                          role: "egress:zone-b"
+                          peer: "ztd-edge.ztd-m3-b.svc.cluster.local"
+                          method: "%REQ(:METHOD)%"
+                          path: "%REQ(:PATH)%"
+                          tls: "%UPSTREAM_TLS_VERSION%"
+                          status: "%RESPONSE_CODE%"
+                          flags: "%RESPONSE_FLAGS%"
+                          upstream: "%UPSTREAM_HOST%"
+                          user_agent: "%REQ(USER-AGENT)%"
+                          request_id: "%REQ(X-REQUEST-ID)%"
+                route_config:
+                  virtual_hosts:
+                    - name: "zone-b"
+                      domains: ["*"]
+                      routes:
+                        - match: {prefix: "/"}
+                          # One retry, only when the request never reached the entry: a channel
+                          # refused or not yet open (a connect failure), or a connection reset before
+                          # the request was sent. Never `reset`: a reset after the request was sent
+                          # (the channel cut at the end of the peer's evidence) would deliver it twice.
+                          # The retry policy is the route action's (Envoy has no such field on the route).
+                          route:
+                            cluster: peer
+                            timeout: 30s
+                            host_rewrite_literal: "ztd-edge.ztd-m3-b.svc.cluster.local"
+                            retry_policy: {retry_on: "connect-failure,reset-before-request", num_retries: 1}
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                      suppress_envoy_headers: true
+    # The trust-list tunnel (egress.tunnel): a CONNECT for the one authority, from the zone's entry,
+    # proxied to `peer` as it came (no connect_config: the tunnel is not ended here; no authority
+    # rewrite), so the reader's own TLS runs inside it to the public entry, where the peer zone's entry
+    # ends the tunnel. Any other authority, and any request that is not a CONNECT, finds no route (404).
+    # No route timeout (it would not end a tunnel); a tunnel ends after max_stream_duration, before the
+    # attested channel under it is cut.
+    - name: tunnel
+      address: {socket_address: {address: <cluster-address>, port_value: 8081}}
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: tunnel
+                upgrade_configs: [{upgrade_type: CONNECT}]
+                common_http_protocol_options: {max_stream_duration: 300s}
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        json_format:
+                          time: "%START_TIME%"
+                          role: "tunnel:zone-b"
+                          peer: "ztd-edge.ztd-m3-b.svc.cluster.local"
+                          method: "%REQ(:METHOD)%"
+                          authority: "%REQ(:AUTHORITY)%"
+                          path: "%REQ(:PATH)%"
+                          tls: "%UPSTREAM_TLS_VERSION%"
+                          status: "%RESPONSE_CODE%"
+                          flags: "%RESPONSE_FLAGS%"
+                          upstream: "%UPSTREAM_HOST%"
+                          user_agent: "%REQ(USER-AGENT)%"
+                          request_id: "%REQ(X-REQUEST-ID)%"
+                route_config:
+                  virtual_hosts:
+                    - name: tunnel
+                      domains: ["*"]
+                      routes:
+                        - match:
+                            connect_matcher: {}
+                            headers: [{name: ":authority", string_match: {exact: "tspa-public.kind.invalid:30444"}}]
+                          # The high priority gives the tunnels a connection pool of their own in `peer`:
+                          # on the default one a CONNECT would take an idle connection of the application
+                          # route (one attested channel) and end it with the tunnel.
+                          route: {cluster: peer, timeout: 0s, priority: HIGH}
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                      suppress_envoy_headers: true
+  clusters:
+    - name: peer
+      # The attested egress of this namespace, by name: it carries this TLS, unread, to the peer
+      # zone's attested ingress, which delivers it to the peer entry.
+      type: STRICT_DNS
+      connect_timeout: 15s
+      load_assignment:
+        cluster_name: peer
+        endpoints:
+          - lb_endpoints:
+              - endpoint: {address: {socket_address: {address: "ztd-atls-gateway-egress", port_value: 8080}}}
+      # At most this many connections to the attested egress, which accepts 128 per role (Envoy's default
+      # would be 1024); a request above it waits for a free connection instead of a stalled connect.
+      circuit_breakers:
+        thresholds:
+          - {priority: DEFAULT, max_connections: 60}
+          # The tunnels' pool: one connection, a read at a time (a second tunnel waits for it).
+          - {priority: HIGH, max_connections: 1}
+      # Each connection is closed after this duration (once idle; a request in flight finishes), so in
+      # the channel mode it ends before the attested channel under it is cut at 15 minutes.
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          common_http_protocol_options: {max_connection_duration: 840s}
+          explicit_http_config: {http_protocol_options: {}}
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: "ztd-edge.ztd-m3-b.svc.cluster.local"
+          common_tls_context:
+            # TLS 1.3 only, in every mode: the entry accepts nothing earlier. The maximum is stated because
+            # Envoy's upstream maximum is 1.2 unless set.
+            tls_params: {tls_minimum_protocol_version: TLSv1_3, tls_maximum_protocol_version: TLSv1_3}
+            tls_certificates:
+              - certificate_chain: {filename: /etc/client-tls/tls.crt}
+                private_key: {filename: /etc/client-tls/tls.key}
+            validation_context:
+              trusted_ca: {filename: /etc/gateway/peer-ca.crt}
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: {exact: "ztd-edge.ztd-m3-b.svc.cluster.local"}

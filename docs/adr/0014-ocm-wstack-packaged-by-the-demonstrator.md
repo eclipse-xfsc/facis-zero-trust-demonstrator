@@ -95,6 +95,20 @@ cert-manager and ExternalDNS, none of which the zones run.
   and `sign` and nothing else of the engine. This is accepted for the verified presentation and is
   not the end state: the ways out are a holder key of the store's own, published as a second
   verification method, or presentations signed by the W-Stack's own signer.
+- *Amended on 15 December 2026:* the W-Stack verifies presentations as well (SRS § 2.3.3,
+  credential verification). The wallet release can run the W-Stack's `sd-jwt-service` behind the
+  signer's `POST /v1/presentation/verify` (`presentationVerify.enabled`), and the verification
+  service calls it after its own policy: a presentation is verified only when both accept it
+  ([W-Stack second check](../verification-service.md#w-stack-second-check)). The W-Stack does not
+  replace the policy, because sd-jwt-service 1.2.14 trusts whichever key the credential's header
+  carries and does not verify the key-binding JWT's signature, its `sd_hash` or the requested
+  claims. For it to read our credentials, the demonstrator issuer and its status lists also write
+  the issuer's key as a `jwk` beside the `kid`, and the seeded credential can be bound to the
+  wallet's transit key. The signer 2.3.9 prints every presentation it verifies; it runs under a
+  first-party log redactor so that none reaches its log. A caller admitted to the signer's port
+  reaches its signing endpoints as well: the port is plain TCP to the mesh (`appProtocol: tcp`, for
+  the publisher's Host header), so neither the sidecar nor the network policy narrows it by path.
+
 
 ## Triggers to revisit
 
@@ -103,5 +117,7 @@ cert-manager and ExternalDNS, none of which the zones run.
 - Kubernetes auth is adopted for OpenBao: the service tokens become roles.
 - The store gets a holder key of its own, or the W-Stack's signer answers presentations: the store
   stops signing with the wallet's key.
+- An sd-jwt-service release verifies the key binding and the requested claims, or the signer stops
+  printing presentations: the second check, or the log redactor, is revisited.
 - The delegated DNS zone and a certificate issuer exist: the hosts move off the interim names and
   the test-CA seam closes.

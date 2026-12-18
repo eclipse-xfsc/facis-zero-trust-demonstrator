@@ -1,0 +1,3 @@
+resetCallers:
+- namespace: ztd-data
+  name: scenario-hooks

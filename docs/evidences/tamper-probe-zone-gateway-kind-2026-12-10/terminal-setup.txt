@@ -1,0 +1,6 @@
+setup started 2026-12-10T11:44:16Z, commit b65e45fe0e3274f820cec53f0d73bfeae100853d, dirty: 0 path(s), 58 GiB free
+kind.sh exit 0 at 2026-12-10T12:55:21Z
+train-tamper-by-hand.sh --prepare exit 0 at 2026-12-10T12:57:15Z
+2026-12-10T12:57:27Z ztd-caller directly at ztd-atls-gateway-egress:8080: status 000command terminated with exit code 52; egress records since: 1
+setup done 2026-12-10T12:57:27Z
+setup exit 0

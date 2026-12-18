@@ -153,7 +153,7 @@ func Verify(p Presentation, trusted if03.Issuers, acceptedVCT map[string]bool, w
 	}
 	var kid string
 	kidUnknown := false
-	_, _, err = jose.Verify(p.IssuerJWT, jose.HeaderPolicy{Typ: TypIssuer, KidNeeded: true}, func(h jose.Header) (*ecdsa.PublicKey, error) {
+	_, _, err = jose.Verify(p.IssuerJWT, jose.HeaderPolicy{Typ: TypIssuer, KidNeeded: true, JWKWithKid: true}, func(h jose.Header) (*ecdsa.PublicKey, error) {
 		kid = h.Kid
 		owner, k, ok := trusted.Key(h.Kid)
 		if !ok || owner != iss {

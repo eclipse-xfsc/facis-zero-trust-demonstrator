@@ -1,0 +1,13 @@
+spire fresh requests: PASS at 2026-12-17T23:37:20Z
+PASS  1 SVID lifetime 5m: the Participant's SVID expires 23:31:56 UTC, the guard's 23:31:56 UTC
+PASS  2 152 requests over 180 s, all served (an SVID rotated during it)
+PASS  3 SpireServerDown firing 20 s after SPIRE stopped
+PASS  3 SpireAgentDown firing 20 s after SPIRE stopped
+PASS  5 after the reset, 5 requests refused, none with the resource's data
+PASS  4 every one of the 68 requests from the first SVID expiry on refused, none with the resource's data
+PASS  4 first refusal 1.6 s after the first SVID expiry (fresh-233411-253, caller_svid_expired)
+PASS  6 served again 33 s after the restore started
+PASS  6 SpireServerDown and SpireAgentDown resolved by 2026-12-17T23:37:19Z
+PASS  every refused request has no record at the protected resource
+NOTE  refusals after the expiry, by the guard's decision (none: the request did not reach the guard): denied MESH-SVID-EXPIRED caller_svid_expired: 52; none: 22
+NOTE  the five requests after the reset, by the guard's decision: denied MESH-SVID-EXPIRED caller_svid_expired, denied MESH-SVID-EXPIRED caller_svid_expired, denied MESH-SVID-EXPIRED caller_svid_expired, denied MESH-SVID-EXPIRED caller_svid_expired, denied MESH-SVID-EXPIRED caller_svid_expired

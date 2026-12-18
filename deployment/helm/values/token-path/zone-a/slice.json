@@ -1,0 +1,29 @@
+{
+  "peer_zone": "zone-a",
+  "store": {
+    "signing_key": "ztd-token-store",
+    "kv_prefix": "ztd/token-store/upstream",
+    "outcome_key": "issuer-private.pem",
+    "validity_seconds": 90
+  },
+  "scope_map": [
+    {"role": "report-reader", "scopes": ["report:read"]},
+    {"role": "report-viewer", "scopes": ["report:summary"]}
+  ],
+  "routes": [
+    {"name": "report-read", "tenant": "report-read", "role": "report-reader", "scope": "report:read",
+     "client_name": "store-route-report-read", "client_secret_key": "client-secret-report-read"},
+    {"name": "report-summary", "tenant": "report-summary", "role": "report-viewer", "scope": "report:summary",
+     "client_name": "store-route-report-summary", "client_secret_key": "client-secret-report-summary"}
+  ],
+  "participant": {"client_name": "participant", "scope": "report:read"},
+  "revocation_route": {
+    "name": "participant-reader", "tenant": "participant-reader", "scope": "report:read",
+    "client_name": "store-route-participant-reader", "client_secret_key": "client-secret-participant-reader",
+    "scope_map": {"role": "participant", "entitlement": "read", "scopes": ["report:read"]},
+    "verification": {"url": "http://verification-service.ztd-mgmt.svc.cluster.local:8080", "issuer": "https://verification.zone-a.trust.facis.cloud", "timeout_seconds": 8},
+    "outcome_keys": {"configmap": "scenario-hooks-trust", "key": "outcome-keys.json"},
+    "holder_secret": "seeded-credential",
+    "runner": {"namespace": "ztd-data", "name": "scenario-hooks"}
+  }
+}

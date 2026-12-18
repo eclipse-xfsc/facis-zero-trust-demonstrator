@@ -1,0 +1,10 @@
+# proxy-takes-spire-socket on zerotrust-b, read once a second during the run (generation, number of validations, capture validation present)
+2026-12-04T09:28:57Z gen=27 n=4 capture=true
+2026-12-04T09:28:59Z gen=27 n=4 capture=true
+2026-12-04T09:29:01Z gen=28 n=3 capture=false
+2026-12-04T09:29:02Z gen=28 n=3 capture=false
+2026-12-04T09:29:04Z gen=28 n=3 capture=false
+2026-12-04T09:29:05Z gen=28 n=3 capture=false
+2026-12-04T09:29:07Z gen=28 n=3 capture=false
+2026-12-04T09:29:08Z gen=29 n=4 capture=true
+2026-12-04T09:29:10Z gen=29 n=4 capture=true

@@ -1,0 +1,10 @@
+HTTP/1.1 503 Service Unavailable
+content-type: application/json
+x-facis-reason-code: TOK-STORE-UNAVAILABLE
+x-request-id: 107e2cf8953d55c53c0f5caad1829238
+content-length: 65
+date: Fri, 11 Dec 2026 14:43:25 GMT
+server: envoy
+x-envoy-upstream-service-time: 2
+
+{"error":"request_refused","reason_code":"TOK-STORE-UNAVAILABLE"}

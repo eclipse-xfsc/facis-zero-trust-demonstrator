@@ -1,4 +1,5 @@
 {{- include "orce.validate" . -}}
+{{- $feed := .Values.feed | default dict -}}
 # ORCE itself: one replica, non-root, all capabilities dropped, RuntimeDefault seccomp.
 apiVersion: apps/v1
 kind: Deployment
@@ -39,6 +40,13 @@ spec:
           env:
             - name: LIFECYCLE_TIMEOUT
               value: {{ .Values.lifecycleTimeout | quote }}
+            {{- if $feed.baseUrl }}
+            # The IF-01 feed: its address for the flows, and its CA among those Node.js trusts.
+            - name: FACIS_IF01_BASE_URL
+              value: {{ $feed.baseUrl | quote }}
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/ztd/if01-feed/ca.crt
+            {{- end }}
           ports:
             - name: http
               containerPort: 1880
@@ -50,8 +58,24 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+          {{- if $feed.baseUrl }}
+          volumeMounts:
+            - name: if01-feed-ca
+              mountPath: /etc/ztd/if01-feed
+              readOnly: true
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      {{- if $feed.baseUrl }}
+      volumes:
+        # ca.crt only: a Secret that lacks it keeps the pod from starting.
+        - name: if01-feed-ca
+          secret:
+            secretName: {{ $feed.caSecret | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

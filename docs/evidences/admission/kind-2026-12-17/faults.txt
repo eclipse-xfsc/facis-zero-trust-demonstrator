@@ -1,0 +1,39 @@
+== 2026-12-17T15:12:38Z baseline (umbrella layout)
+data plane ztd-data not enforced
+PASS  signed image: admitted
+PASS  unsigned image: denied (ADM-UNSIGNED)
+== 2026-12-17T15:12:38Z ZT-13 mechanism (non-target evidence; the row stays pending)
+PASS  non-Linux image, signed and attested: denied (ADM-NOT-LINUX)
+PASS  image index, signed and attested: denied (ADM-INDEX-UNSUPPORTED)
+== 2026-12-17T15:12:38Z provider down
+PASS  signed image, provider down: denied (ADM-PROVIDER-DOWN)
+PASS  provider down: ztd-orce pod: admitted
+PASS  provider down: kube-system pod: admitted
+PASS  provider down: ztd-bdd-tdr-001 pod: admitted
+PASS  signed image, provider back: admitted
+== 2026-12-17T15:12:47Z Gatekeeper down
+PASS  signed image, Gatekeeper down: denied (failed calling webhook)
+PASS  Gatekeeper down: ztd-orce pod: admitted
+PASS  Gatekeeper down: kube-system pod: admitted
+PASS  Gatekeeper down: ztd-bdd-tdr-001 pod: admitted
+PASS  signed image, Gatekeeper back: admitted
+== 2026-12-17T15:13:10Z trusted key removed while the provider cache is warm
+PASS  signed image, verified into a fresh cache: admitted
+PASS  trusted key removed (reloaded 66s after the verdict was cached): next admission: denied (ADM-UNSIGNED)
+PASS  signed image, trusted key restored: admitted
+== 2026-12-17T15:15:51Z break-glass
+PASS  break-glass: unsigned image admitted while the webhook is removed: admitted
+PASS  break-glass: ztd-orce pod: admitted
+PASS  break-glass: kube-system pod: admitted
+PASS  break-glass: ztd-bdd-tdr-001 pod: admitted
+restoring (umbrella layout)
+PASS  after restore: unsigned image: denied (ADM-UNSIGNED)
+PASS  after restore: signed image: admitted
+== 2026-12-17T15:15:56Z admission latency
+PASS  warm-up: 20 consecutive admissions
+Gatekeeper validation requests during the load: p99 <= 0.004 s (200 observations for 200 admitted requests)
+PASS  admission p99 <= 0.004 s (< 1.5 s)
+== 2026-12-17T15:16:06Z after
+evidence: non-target cluster; interim signing key; not the client trust chain
+all fault cases passed
+== 2026-12-17T15:16:06Z restore (provider 1, Gatekeeper 1 replicas, trusted key, webhook)

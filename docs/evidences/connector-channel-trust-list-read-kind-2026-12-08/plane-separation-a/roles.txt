@@ -1,0 +1,4 @@
+pass  atls-gateway-to-cmcd: impostor (row labels, service account atls-gateway-to-cmcd-impostor) -> cmcd.ztd-mgmt.svc:9955: 403 RBAC: access denied (mesh)
+pass  atls-gateway-to-cmcd: unlabelled (service account atls-gateway, no row labels) -> cmcd.ztd-mgmt.svc:9955: denied(28) (network)
+pass  atls-gateway-to-tcr: impostor (row labels, service account atls-gateway-to-tcr-impostor) -> tcr.ztd-mgmt.svc:8087: 403 RBAC: access denied (mesh)
+pass  atls-gateway-to-tcr: unlabelled (service account atls-gateway, no row labels) -> tcr.ztd-mgmt.svc:8087: denied(28) (network)

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tspa-public
+description: TRAIN's public read-only entry (Caddy in front of the TSPA) and the did:web document of the release signing key it serves.
+type: application
+version: 0.1.0
+appVersion: 2.11.9

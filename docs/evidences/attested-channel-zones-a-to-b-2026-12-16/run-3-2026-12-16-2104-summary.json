@@ -1,0 +1,41 @@
+{
+  "run": "2026-12-16 21:04 UTC",
+  "source": "the collector's summary lines and its list of the bindings read at zone A, one per try in the order of the tries; the decision lines were not saved",
+  "clock": "the collecting host, UTC; each time is when the collector wrote the result of the try, after its reads",
+  "tries": [
+    {
+      "try": 1,
+      "loggedAt": "2026-12-16T21:04:32Z",
+      "zoneBPod": "ztd-atls-gateway-ingress-zlbnl"
+    },
+    {
+      "try": 2,
+      "loggedAt": "2026-12-16T21:04:46Z",
+      "zoneBPod": "ztd-atls-gateway-ingress-zlbnl"
+    },
+    {
+      "try": 3,
+      "loggedAt": "2026-12-16T21:05:01Z",
+      "zoneBPod": "ztd-atls-gateway-ingress-zlbnl"
+    },
+    {
+      "try": 4,
+      "loggedAt": "2026-12-16T21:05:15Z",
+      "zoneBPod": "ztd-atls-gateway-ingress-jgc7w"
+    },
+    {
+      "try": 5,
+      "loggedAt": "2026-12-16T21:05:29Z",
+      "zoneBPod": "ztd-atls-gateway-ingress-kcpp7"
+    }
+  ],
+  "result": "2026-12-16T21:05:29Z PASS A->B 3/3 ingress pods, 5 tries",
+  "bindingsAtZoneA": [
+    "b2a0dd4680e2724621c6d5408042fdd3ec093ca0991bd002f6680521c7337b6c",
+    "422f85ddddd50add3b726f4842fe29f2eb41dc846103254d2687d2aae2728de4",
+    "2a46c1062d5f009a14ff6c2f7e8ffc74e1a547d1b7238d370710b7419ef50caf",
+    "3d14d56398d575c3a7f86e3381915f56c6cf17a8b5012b6acd2ec4c19600f97b",
+    "bd96ebc55c919ef5cdac6ddf0151a8b767b5caa97653808a32be551427929173"
+  ],
+  "callerBytes": "one count kept, overwritten at each try: 0 bytes after the last try"
+}

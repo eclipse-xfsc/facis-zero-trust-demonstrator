@@ -1,0 +1,112 @@
+{
+    "apiVersion": "templates.gatekeeper.sh/v1",
+    "kind": "ConstraintTemplate",
+    "metadata": {
+        "annotations": {
+            "description": "Loaded from the TSA policy service; change it by publishing a bundle (docs/tsa-policy.md).",
+            "ztd.facis.io/tsa-bundle": "kind-registry-tsa-admission:5000/tsa-bundles@sha256:ea2c790d710f54b8479f321add50b5e971ea7e1ad15d0f62af9eaa16d0c11ed2",
+            "ztd.facis.io/tsa-confirmed": "{\"Bundle\":\"kind-registry-tsa-admission:5000/tsa-bundles@sha256:ea2c790d710f54b8479f321add50b5e971ea7e1ad15d0f62af9eaa16d0c11ed2\",\"Revision\":\"v2\",\"Rego\":\"# The admission policy Gatekeeper loads from the XFSC TSA policy service (docs/tsa-policy.md,\\n# \\\"Gatekeeper\\\"). One policy, read by both: the TSA evaluates it as it is (\\\"decision\\\"), and the loader\\n# gives Gatekeeper the same Rego and data as a ConstraintTemplate (\\\"violation\\\"). Input is the object\\n# Gatekeeper reviews, as input.review. data.config is the zone's configuration and\\n# data.bundle.revision the publisher's; the policy may read nothing else of data.\\n# OPA v0.58 (the TSA's), hence the future keywords.\\npackage facis.admission\\n\\nimport future.keywords.contains\\nimport future.keywords.if\\nimport future.keywords.in\\n\\nrevision := tsa_data.bundle.revision\\n\\n# The pod spec of a Pod or of a pod-template workload, and every container in it.\\npod_spec := input.review.object.spec if {\\n\\tinput.review.kind.kind == \\\"Pod\\\"\\n}\\n\\npod_spec := input.review.object.spec.template.spec if {\\n\\tinput.review.kind.kind in {\\\"Deployment\\\", \\\"ReplicaSet\\\", \\\"StatefulSet\\\", \\\"DaemonSet\\\", \\\"Job\\\"}\\n}\\n\\ncontainers contains c if {\\n\\tsome field in [\\\"containers\\\", \\\"initContainers\\\", \\\"ephemeralContainers\\\"]\\n\\tsome c in object.get(pod_spec, field, [])\\n}\\n\\nsetting(c, name) := object.get(object.get(c, \\\"securityContext\\\", {}), name, null)\\n\\nproblem contains sprintf(\\\"ADM-PRIVILEGED: container %q is privileged\\\", [c.name]) if {\\n\\tsome c in containers\\n\\tsetting(c, \\\"privileged\\\") == true\\n}\\n\\nproblem contains sprintf(\\\"ADM-HOST-NAMESPACE: the pod shares the node's %s\\\", [field]) if {\\n\\tsome field in [\\\"hostNetwork\\\", \\\"hostPID\\\", \\\"hostIPC\\\"]\\n\\tobject.get(pod_spec, field, false) == true\\n}\\n\\nproblem contains sprintf(\\\"ADM-HOST-PATH: volume %q mounts a path of the node\\\", [v.name]) if {\\n\\tsome v in object.get(pod_spec, \\\"volumes\\\", [])\\n\\tv.hostPath\\n}\\n\\n# The pod's setting counts for a container that does not set its own.\\nproblem contains sprintf(\\\"ADM-RUN-AS-ROOT: container %q may run as root\\\", [c.name]) if {\\n\\ttsa_data.config.require_run_as_non_root == true\\n\\tsome c in containers\\n\\tnot runs_as_non_root(c)\\n}\\n\\nruns_as_non_root(c) if {\\n\\tsetting(c, \\\"runAsNonRoot\\\") == true\\n}\\n\\nruns_as_non_root(c) if {\\n\\tsetting(c, \\\"runAsNonRoot\\\") == null\\n\\tsetting(pod_spec, \\\"runAsNonRoot\\\") == true\\n}\\n\\n# An object of another kind than the ones above is not this policy's to decide, so it is refused: the\\n# constraint selects exactly these kinds.\\nproblem contains \\\"ADM-KIND: not a kind this policy decides\\\" if {\\n\\tnot pod_spec\\n}\\n\\n# Gatekeeper's answer.\\nviolation contains {\\\"msg\\\": sprintf(\\\"%s (policy facis/admission, revision %s)\\\", [p, revision])} if {\\n\\tsome p in problem\\n}\\n\\n# The TSA's answer.\\ndecision := {\\n\\t\\\"allow\\\": count(problem) == 0,\\n\\t\\\"bundle_revision\\\": revision,\\n\\t\\\"violations\\\": [v.msg | some v in violation],\\n}\\n\\n# The bundle's data.\\ntsa_data := {\\\"bundle\\\":{\\\"revision\\\":\\\"v2\\\"},\\\"config\\\":{\\\"require_run_as_non_root\\\":true}}\\n\"}",
+            "ztd.facis.io/tsa-policy": "policies/facis/admission",
+            "ztd.facis.io/tsa-revision": "v2"
+        },
+        "creationTimestamp": "2026-12-18T00:48:11Z",
+        "generation": 6,
+        "managedFields": [
+            {
+                "apiVersion": "templates.gatekeeper.sh/v1",
+                "fieldsType": "FieldsV1",
+                "fieldsV1": {
+                    "f:metadata": {
+                        "f:annotations": {
+                            "f:description": {},
+                            "f:ztd.facis.io/tsa-bundle": {},
+                            "f:ztd.facis.io/tsa-confirmed": {},
+                            "f:ztd.facis.io/tsa-policy": {},
+                            "f:ztd.facis.io/tsa-revision": {}
+                        }
+                    },
+                    "f:spec": {
+                        "f:crd": {
+                            "f:spec": {
+                                "f:names": {
+                                    "f:kind": {}
+                                }
+                            }
+                        },
+                        "f:targets": {}
+                    }
+                },
+                "manager": "tsa-policy-loader",
+                "operation": "Apply",
+                "time": "2026-12-18T00:53:57Z"
+            },
+            {
+                "apiVersion": "templates.gatekeeper.sh/v1beta1",
+                "fieldsType": "FieldsV1",
+                "fieldsV1": {
+                    "f:status": {
+                        ".": {},
+                        "f:byPod": {},
+                        "f:created": {}
+                    }
+                },
+                "manager": "gatekeeper",
+                "operation": "Update",
+                "subresource": "status",
+                "time": "2026-12-18T00:53:57Z"
+            }
+        ],
+        "name": "tsafacisadmission",
+        "resourceVersion": "1765",
+        "uid": "dc6ad58e-d24a-4170-8a6f-f0aedbea919e"
+    },
+    "spec": {
+        "crd": {
+            "spec": {
+                "names": {
+                    "kind": "TsaFacisAdmission"
+                },
+                "validation": {
+                    "legacySchema": false
+                }
+            }
+        },
+        "targets": [
+            {
+                "rego": "# The admission policy Gatekeeper loads from the XFSC TSA policy service (docs/tsa-policy.md,\n# \"Gatekeeper\"). One policy, read by both: the TSA evaluates it as it is (\"decision\"), and the loader\n# gives Gatekeeper the same Rego and data as a ConstraintTemplate (\"violation\"). Input is the object\n# Gatekeeper reviews, as input.review. data.config is the zone's configuration and\n# data.bundle.revision the publisher's; the policy may read nothing else of data.\n# OPA v0.58 (the TSA's), hence the future keywords.\npackage facis.admission\n\nimport future.keywords.contains\nimport future.keywords.if\nimport future.keywords.in\n\nrevision := tsa_data.bundle.revision\n\n# The pod spec of a Pod or of a pod-template workload, and every container in it.\npod_spec := input.review.object.spec if {\n\tinput.review.kind.kind == \"Pod\"\n}\n\npod_spec := input.review.object.spec.template.spec if {\n\tinput.review.kind.kind in {\"Deployment\", \"ReplicaSet\", \"StatefulSet\", \"DaemonSet\", \"Job\"}\n}\n\ncontainers contains c if {\n\tsome field in [\"containers\", \"initContainers\", \"ephemeralContainers\"]\n\tsome c in object.get(pod_spec, field, [])\n}\n\nsetting(c, name) := object.get(object.get(c, \"securityContext\", {}), name, null)\n\nproblem contains sprintf(\"ADM-PRIVILEGED: container %q is privileged\", [c.name]) if {\n\tsome c in containers\n\tsetting(c, \"privileged\") == true\n}\n\nproblem contains sprintf(\"ADM-HOST-NAMESPACE: the pod shares the node's %s\", [field]) if {\n\tsome field in [\"hostNetwork\", \"hostPID\", \"hostIPC\"]\n\tobject.get(pod_spec, field, false) == true\n}\n\nproblem contains sprintf(\"ADM-HOST-PATH: volume %q mounts a path of the node\", [v.name]) if {\n\tsome v in object.get(pod_spec, \"volumes\", [])\n\tv.hostPath\n}\n\n# The pod's setting counts for a container that does not set its own.\nproblem contains sprintf(\"ADM-RUN-AS-ROOT: container %q may run as root\", [c.name]) if {\n\ttsa_data.config.require_run_as_non_root == true\n\tsome c in containers\n\tnot runs_as_non_root(c)\n}\n\nruns_as_non_root(c) if {\n\tsetting(c, \"runAsNonRoot\") == true\n}\n\nruns_as_non_root(c) if {\n\tsetting(c, \"runAsNonRoot\") == null\n\tsetting(pod_spec, \"runAsNonRoot\") == true\n}\n\n# An object of another kind than the ones above is not this policy's to decide, so it is refused: the\n# constraint selects exactly these kinds.\nproblem contains \"ADM-KIND: not a kind this policy decides\" if {\n\tnot pod_spec\n}\n\n# Gatekeeper's answer.\nviolation contains {\"msg\": sprintf(\"%s (policy facis/admission, revision %s)\", [p, revision])} if {\n\tsome p in problem\n}\n\n# The TSA's answer.\ndecision := {\n\t\"allow\": count(problem) == 0,\n\t\"bundle_revision\": revision,\n\t\"violations\": [v.msg | some v in violation],\n}\n\n# The bundle's data.\ntsa_data := {\"bundle\":{\"revision\":\"v2\"},\"config\":{\"require_run_as_non_root\":true}}\n",
+                "target": "admission.k8s.gatekeeper.sh"
+            }
+        ]
+    },
+    "status": {
+        "byPod": [
+            {
+                "id": "gatekeeper-audit-746fc7b4c8-x4xc2",
+                "observedGeneration": 6,
+                "operations": [
+                    "audit",
+                    "generate",
+                    "status"
+                ],
+                "templateUID": "dc6ad58e-d24a-4170-8a6f-f0aedbea919e"
+            },
+            {
+                "id": "gatekeeper-controller-manager-56fdb7fdf6-j4krh",
+                "observedGeneration": 6,
+                "operations": [
+                    "webhook"
+                ],
+                "templateUID": "dc6ad58e-d24a-4170-8a6f-f0aedbea919e"
+            },
+            {
+                "id": "gatekeeper-controller-manager-56fdb7fdf6-slzbp",
+                "observedGeneration": 6,
+                "operations": [
+                    "webhook"
+                ],
+                "templateUID": "dc6ad58e-d24a-4170-8a6f-f0aedbea919e"
+            }
+        ],
+        "created": true
+    }
+}

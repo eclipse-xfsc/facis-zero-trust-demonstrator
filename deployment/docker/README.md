@@ -12,9 +12,10 @@ Envoy 1.36.10 and updates its pinned OpenSSL and glibc packages. `postgres-runti
 retains the upstream Istio 1.31.5 binaries, keeps the APT packages pinned and updates its pinned
 glibc and D-Bus packages; selecting it for a workload does not update its control plane.
 
-The Ubuntu-based images (`envoy-runtime`, `proxy-runtime` and `tspa`) take a distribution security
-update by naming the package and its fixed version, never by a general upgrade: a new advisory against
-a package of the base is answered by a new pin here. `tspa` pins its glibc packages that way.
+The Ubuntu-based images (`envoy-runtime`, `proxy-runtime`, `tcr` and `tspa`) take a distribution
+security update by naming the package and its fixed version, never by a general upgrade: a new
+advisory against a package of the base is answered by a new pin here. `tcr` and `tspa` pin their
+glibc packages that way.
 
 The proxy's `vex.json` attributes nine alerts to their actual fixed release: four historical ones
 and five of the seven advisories of the security bulletin that 1.31.5 answers, the High ones, whose
@@ -22,12 +23,8 @@ fixes reached the main branch after the release was cut (the two Medium ones are
 threshold). It matches only the exact upstream Go module pseudo-version for release 1.31.5, not all
 Istio versions or any image directory. The source revision matches the upstream release tag and
 `pilot-agent version`.
-Each statement links the upstream fixed-version advisory. These are packaging-project statements, not
-upstream signatures. CI displays suppressed findings; other HIGH/CRITICAL findings still fail.
-Until 31 December 2026 that does not hold for `/usr/local/bin/pilot-agent`: the proxy's
-`scan-exception.json` leaves the whole file out of the scan, so a new finding in this binary does not
-fail it either, and the nine alerts above, all in the same file, are not displayed. Every other file
-of the image stays under the gate.
+Each statement links the upstream fixed-version advisory. CI displays suppressed findings; other
+HIGH/CRITICAL findings still fail. These are packaging-project statements, not upstream signatures.
 
 `atls-gateway/` builds the attested-channel gateway (`cmd/connector-gateway`), the binary at
 `/atls-gateway` under user 65532 as the zone attestation files measure it, with CMC's `nodefaults,grpc`
@@ -39,6 +36,10 @@ whose shared dependencies are raised to the repository's pinned versions, with t
 shared dependencies are raised to this repository's versions, CGO off. The one dependency that wants
 cgo, the SQLite driver of the TPM endorsement-key database, is never opened here (`verifyEkCert` is
 off) and builds as a stub.
+
+`log-redact/` builds `cmd/log-redact`, a static binary on `scratch` under user 65532. The wallet
+chart copies it into the signer's pod and runs the signer under it, so that the presentations the
+signer prints never reach its log ([OCM wallet chart](../helm/ocm-wallet/README.md#presentation-verification)).
 
 `trace-echo/` builds the observability proof's instrumented echo (`tools/trace-echo`), which is never
 part of a zone; it is built, scanned and signed with the others.

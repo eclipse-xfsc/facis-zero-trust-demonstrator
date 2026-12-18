@@ -1,5 +1,5 @@
-# Cluster-scoped access is read-only for both identities: the CRD set (row 04 asserts it is
-# unchanged) and the named namespaces (the pool, and kube-system whose UID identifies the cluster).
+# Access outside the pool. Cluster-scoped it is read-only for both identities: the CRD set (row 04 asserts it is
+# unchanged) and the named namespaces (the pool, kube-system whose UID identifies the cluster, and ztd-publications).
 {{- range $role := list (dict "name" "ztd-lifecycle-deployer" "sa" .Values.deployer.serviceAccount) (dict "name" "ztd-bdd-observer" "sa" .Values.observer.serviceAccount) }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -33,3 +33,34 @@ subjects:
     name: {{ $role.sa.name }}
     namespace: {{ include "pool.saNamespace" (dict "root" $ "sa" $role.sa) }}
 {{- end }}
+---
+# Deployer: the lifecycle script marks each TRAIN publication a deployment uses as a ConfigMap in ztd-publications
+# (scripts/lifecycle.sh). That namespace is made by the cluster's administrator before this chart, and is not the
+# chart's: an uninstall would take the marks with it. `create` cannot be held to a name by RBAC.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ztd-lifecycle-publications-{{ .Release.Name }}
+  namespace: ztd-publications
+  labels:
+    {{- include "pool.labels" $ | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ztd-lifecycle-publications-{{ .Release.Name }}
+  namespace: ztd-publications
+  labels:
+    {{- include "pool.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ztd-lifecycle-publications-{{ .Release.Name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.deployer.serviceAccount.name }}
+    namespace: {{ include "pool.saNamespace" (dict "root" $ "sa" .Values.deployer.serviceAccount) }}

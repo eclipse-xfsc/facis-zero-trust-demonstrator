@@ -1,0 +1,3 @@
+app <registry>/ztd/key-custody/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+unsigned <registry>/ztd/key-custody/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+otherkey <registry>/ztd/key-custody/wrongkey@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764

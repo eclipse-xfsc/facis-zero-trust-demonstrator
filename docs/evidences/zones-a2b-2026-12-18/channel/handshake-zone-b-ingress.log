@@ -1,0 +1,2 @@
+[pod/ztd-atls-gateway-ingress-kcpp7/atls-gateway] time="2026-12-17T23:53:51Z" level=info msg="Server-side aTLS connection complete" service=atls
+[pod/ztd-atls-gateway-ingress-kcpp7/atls-gateway] {"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a.trust.facis.cloud/gateway","binding":"a35917a8e8ea4fb78d0d4d1de4aba5ee8eae0439e356eb43b246edaed08c2134","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"https://tspa.facis.cloud/tspa-service/tspa/v1/trust.facis.c

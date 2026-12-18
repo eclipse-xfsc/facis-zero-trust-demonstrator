@@ -1,0 +1,15 @@
+apiVersion: v2
+name: status-list
+description: >-
+  The demonstrator issuer's status-list service (services/status-list): Token Status Lists signed
+  per request with a key held in OpenBao transit, readable by the zone's verifiers and writable by
+  the scenario-hook runner only, with its state kept in OpenBao KV.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - facis
+  - zero-trust
+  - status-list
+sources:
+  - https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator

@@ -1,0 +1,6 @@
+# expect: openbao.auth.mount must be a mount path
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-connector
+    mount: kubernetes/..

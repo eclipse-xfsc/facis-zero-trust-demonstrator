@@ -1,0 +1,27 @@
+# The public host name the entry answers for, e.g. tspa.example.org: the TSPA's did:web host.
+host: ""
+# The TSPA behind the entry: its Service in the release's namespace and its port.
+tspa: {service: tspa-service, port: 16003}
+tls:
+  # true: the certificate comes from ACME (TLS-ALPN challenge on the entry's own port), Caddy's own CA
+  # until it does. false: Caddy's own CA only (kind, where no public name points at the entry).
+  acme: true
+# The TSPA's own DID document, did:web:<host>, served at /.well-known/did.json: an existing ConfigMap
+# with the key did.json. It is the TSPA's, written when its key is; the chart only mounts it.
+rootDid: {configMap: tspa-did}
+# The did:web document of the release signing key (docs/ci-cd.md, Trust anchor): the release's
+# did.json, given with --set-file releaseKeys.document=did.json and served unchanged at
+# /<path>/did.json, which is where did:web:<host>:<path segments> resolves. Empty: no such route.
+releaseKeys:
+  path: ztd/release-keys
+  document: ""
+# Where Caddy keeps the certificate and its ACME account: an existing claim, so that a restart asks
+# for no new certificate. The chart creates neither it nor the Service in front of the pods
+# (app.kubernetes.io/name: tspa-public, port https): both carry state the release must not own, the
+# certificate and the public address.
+persistence: {existingClaim: tspa-public-data}
+# The tag names the version for the reader; the digest is what is pulled.
+image: {repository: docker.io/library/caddy, tag: "2.11.9", digest: "sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b"}
+resources:
+  requests: {cpu: 20m, memory: 32Mi}
+  limits: {memory: 128Mi}

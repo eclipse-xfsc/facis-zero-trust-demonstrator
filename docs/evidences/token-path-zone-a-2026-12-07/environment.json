@@ -1,0 +1,120 @@
+{
+  "cluster_uid": "3fbf9fda-5cd2-459a-87f0-769126697d9a",
+  "context": "zerotrust-a",
+  "trustDomain": "zone-a.trust.facis.cloud",
+  "kubernetes": "v1.34.7",
+  "commit": "1bb09a4c7a12ef48e832d7ca47065b3c4a88808f",
+  "tree": "dirty",
+  "served_id": "7544abc5787db6f110cf16a7efc1b2d8",
+  "route_clients": [
+    {
+      "name": "report-read",
+      "client_id": "bc4u8sb5hRIp8bYP4P2cJ6XaRZRPhFnNtt6JzsHE5y1DlAy2av2Nv0cCbZUOs1Vx"
+    },
+    {
+      "name": "report-summary",
+      "client_id": "b8sY8SHqG2fCL4w2BdyxSeKDTWajZ4V0eBIBZ0o8RHJgnU7pF30nVhXrBO2I314y"
+    }
+  ],
+  "participant_client": "7ulGHHLGWRrIX21evfhKAbWVtV4toDyXkDYggfBw00La9g9Kk9WLbLBYRlY2fIGV",
+  "pods_read": {
+    "ztd-connector": "ztd-connector-868b7849f4-gg2hm",
+    "ztd-token-store": "ztd-token-store-68d9fb9484-477hf",
+    "ztd-guard": "ztd-guard-67b8d86b9d-lsxfz",
+    "resource": "ztd-protected-resource-586fc5d75b-gjfwm"
+  },
+  "releases": [
+    {
+      "name": "ztd-postgres",
+      "chart": "ztd-postgres-0.1.0",
+      "revision": "1",
+      "updated": "2026-12-07 15:58:24.836546 -0100 -01",
+      "deployments": [
+        {
+          "deployment": "ztd-postgres",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/postgres-runtime@sha256:c1097dbc2cb405c32a7fdcab3ab5b79d9bc694e00d350d905ffc619399c0eca8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-connector",
+      "chart": "connector-0.2.0",
+      "revision": "1",
+      "updated": "2026-12-07 15:59:10.643404 -0100 -01",
+      "deployments": [
+        {
+          "deployment": "ztd-connector",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector@sha256:ef6ee90cdb82f4db855d5fce8327d4c9cb1e0ec1e163af7fc50bd8ff0e03c711"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-token-store",
+      "chart": "token-store-0.3.0",
+      "revision": "1",
+      "updated": "2026-12-07 16:00:46.944612 -0100 -01",
+      "deployments": [
+        {
+          "deployment": "ztd-token-store",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store@sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-resource",
+      "chart": "application-service-0.2.0",
+      "revision": "1",
+      "updated": "2026-12-07 16:01:24.593498 -0100 -01",
+      "deployments": [
+        {
+          "deployment": "ztd-protected-resource",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:71f274f0d978df1668e460e829eaa18be16674fa1bc4d439e1ebabaa9dab9dca"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-participant",
+      "chart": "application-service-0.2.0",
+      "revision": "1",
+      "updated": "2026-12-07 16:01:40.445128 -0100 -01",
+      "deployments": [
+        {
+          "deployment": "ztd-participant",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant@sha256:7480fc44520072e2c8f24a1254e4469e5efd84a9938b91b68099e7d16e3b4b62"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-guard",
+      "chart": "guard-0.1.0",
+      "revision": "4",
+      "updated": "2026-12-04 08:49:38.556347 -0100 -01",
+      "deployments": [
+        {
+          "deployment": "ztd-guard",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard@sha256:ee1f5ac6af2961b2284d68b4ad77009099daa3115915e9b2b4dd0fd0e1da320c",
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51"
+          ]
+        },
+        {
+          "deployment": "ztd-policy-evaluator",
+          "images": [
+            "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:52074a1aff1eb79172e248fb458e5690197e0972dafc3f1b2d70765e842de5ae"
+          ]
+        }
+      ]
+    }
+  ],
+  "releases_missing": []
+}

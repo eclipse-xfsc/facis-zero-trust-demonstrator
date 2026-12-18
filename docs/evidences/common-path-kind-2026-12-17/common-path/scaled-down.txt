@@ -1,0 +1,7 @@
+zone b ztd-m3-b/ztd-participant 0
+zone b ztd-data/ztd-caller 0
+zone b ztd-data/ztd-echo 0
+zone a ztd-data/ztd-caller 0
+zone a ztd-data/ztd-echo 0
+zone b ztd-train/tspa-refusals 0
+zone b ztd-train/keycloak 0

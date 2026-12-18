@@ -1,0 +1,15 @@
+apiVersion: v2
+name: train-writer
+description: >-
+  The single writer of one framework's TRAIN trust list (scripts/train-writer): one replica, replaced
+  never doubled, applying each upstream commit of the framework file pinned to itself, with its
+  checkpoint ConfigMap, a Role on that ConfigMap alone, and egress to what it calls and nothing else.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - facis
+  - zero-trust
+  - train
+sources:
+  - https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator

@@ -1,0 +1,18 @@
+=== RUN   TestRunnerAgainstKindAndKeycloak
+=== RUN   TestRunnerAgainstKindAndKeycloak/cluster-restart_changes_the_annotation_and_nothing_else
+=== RUN   TestRunnerAgainstKindAndKeycloak/cluster-logs_returns_the_pod's_log
+=== RUN   TestRunnerAgainstKindAndKeycloak/user-admin_lists,_disables_and_enables_a_plain_user
+=== RUN   TestRunnerAgainstKindAndKeycloak/refusals_change_nothing
+=== RUN   TestRunnerAgainstKindAndKeycloak/revocation_is_read_on_every_call
+=== RUN   TestRunnerAgainstKindAndKeycloak/a_grant_ends_at_its_time,_with_the_same_caller_token
+=== RUN   TestRunnerAgainstKindAndKeycloak/the_runner's_ServiceAccount_can_do_its_operations_and_nothing_else
+--- PASS: TestRunnerAgainstKindAndKeycloak (12.64s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/cluster-restart_changes_the_annotation_and_nothing_else (0.09s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/cluster-logs_returns_the_pod's_log (0.89s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/user-admin_lists,_disables_and_enables_a_plain_user (0.12s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/refusals_change_nothing (0.26s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/revocation_is_read_on_every_call (0.68s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/a_grant_ends_at_its_time,_with_the_same_caller_token (8.20s)
+    --- PASS: TestRunnerAgainstKindAndKeycloak/the_runner's_ServiceAccount_can_do_its_operations_and_nothing_else (0.30s)
+PASS
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/services/accessrunner	12.978s

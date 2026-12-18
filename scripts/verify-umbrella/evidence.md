@@ -1,6 +1,6 @@
-# Umbrella chart evidence (2026-12-09T13:21:26Z)
+# Umbrella chart evidence (2026-11-30T13:46:42Z)
 
-Commit `dae32497d66ed8d19158fcf18e32182c00e84beb`, tree dirty: false.
+Commit `ac9f3e9b4e159cac5154abab42c360e849cc7d17`, tree dirty: false.
 
 Cluster context `kind-ztd`, chart `deployment/helm/ztd` 0.4.0, zone file `deployment/helm/ztd/ci/values.yaml` (mesh mode sidecar, the installed baseline), excursion fixture `scripts/verify-umbrella/ambient-values.yaml`.
 
@@ -20,9 +20,8 @@ Probe results: `200` means the call went through; `denied(28)` means curl gave u
 
 ```
 NAME STATUS ROLES AGE VERSION INTERNAL-IP EXTERNAL-IP OS-IMAGE KERNEL-VERSION CONTAINER-RUNTIME
-ztd-control-plane Ready control-plane 98s v1.35.8 172.18.0.4 <none> Debian GNU/Linux 13 (trixie) 6.8.0-147-generic containerd://2.3.4
-ztd-worker Ready <none> 87s v1.35.8 172.18.0.3 <none> Debian GNU/Linux 13 (trixie) 6.8.0-147-generic containerd://2.3.4
-ztd-worker2 Ready <none> 87s v1.35.8 172.18.0.2 <none> Debian GNU/Linux 13 (trixie) 6.8.0-147-generic containerd://2.3.4
+ztd-control-plane Ready control-plane 5d15h v1.35.8 172.18.0.2 <none> Debian GNU/Linux 13 (trixie) 6.8.0-147-generic containerd://2.3.4
+ztd-worker Ready <none> 5d15h v1.35.8 172.18.0.3 <none> Debian GNU/Linux 13 (trixie) 6.8.0-147-generic containerd://2.3.4
 ```
 
 
@@ -33,7 +32,7 @@ ztd-worker2 Ready <none> 87s v1.35.8 172.18.0.2 <none> Debian GNU/Linux 13 (trix
 ## 2. Install from zero
 
 - PASS: helm upgrade --install from an empty cluster returns 0
-  9s
+  6s
 
 ```
 Release "ztd" does not exist. Installing it now.
@@ -69,58 +68,58 @@ The control-plane namespaces of the zone file (`spire-system istio-system ztd-ot
 
 ```
 NAME STATUS AGE PLANE DATAPLANE-MODE ISTIO-INJECTION
-ztd-mgmt Active 9s management enabled
-ztd-data Active 9s data enabled
-spire-system Active 9s management 
-istio-system Active 9s management 
-ztd-otel-node Active 9s management 
+ztd-mgmt Active 5s management enabled
+ztd-data Active 5s data enabled
+spire-system Active 5s management 
+istio-system Active 5s management 
+ztd-otel-node Active 5s management 
 ```
 
 
 ```
 NAMESPACE NAME POD-SELECTOR AGE
-istio-system allow-dns-egress <none> 9s
-istio-system allow-intra-plane <none> 9s
-istio-system allow-mesh-control-plane-ingress app=istiod 9s
-istio-system default-deny <none> 9s
-spire-system allow-dns-egress <none> 9s
-spire-system allow-intra-plane <none> 9s
-spire-system allow-observability-scrape-ingress app.kubernetes.io/name=server 9s
-spire-system default-deny <none> 9s
-ztd-data allow-atls-gateway-to-cmcd-egress app.kubernetes.io/name=atls-gateway 9s
-ztd-data allow-atls-gateway-to-tcr-egress app.kubernetes.io/name=atls-gateway 9s
-ztd-data allow-backend-to-verification-service-egress app.kubernetes.io/name=backend 9s
-ztd-data allow-dns-egress <none> 9s
-ztd-data allow-intra-plane <none> 9s
-ztd-data allow-mesh-control-plane-egress <none> 9s
-ztd-data allow-pdp-adapter-to-tsa-egress app.kubernetes.io/name=pdp-adapter 9s
-ztd-data allow-workloads-to-otel-collector-egress <none> 9s
-ztd-data default-deny <none> 9s
-ztd-mgmt allow-atls-gateway-to-cmcd-ingress app.kubernetes.io/name=cmcd 9s
-ztd-mgmt allow-atls-gateway-to-tcr-ingress app.kubernetes.io/name=tcr 9s
-ztd-mgmt allow-backend-to-verification-service-ingress app.kubernetes.io/name=verification-service 9s
-ztd-mgmt allow-dns-egress <none> 9s
-ztd-mgmt allow-intra-plane <none> 9s
-ztd-mgmt allow-mesh-control-plane-egress <none> 9s
-ztd-mgmt allow-observability-scrape-egress app.kubernetes.io/instance=otel-gateway,app.kubernetes.io/name=otel-collector 9s
-ztd-mgmt allow-pdp-adapter-to-tsa-ingress app.kubernetes.io/name=tsa-policy-engine 9s
-ztd-mgmt allow-telemetry-export-egress app.kubernetes.io/instance=otel-gateway,app.kubernetes.io/name=otel-collector 9s
-ztd-mgmt allow-workloads-to-otel-collector-ingress app.kubernetes.io/name=otel-collector 9s
-ztd-mgmt default-deny <none> 9s
-ztd-otel-node allow-dns-egress <none> 9s
-ztd-otel-node allow-intra-plane <none> 9s
-ztd-otel-node default-deny <none> 9s
+istio-system allow-dns-egress <none> 5s
+istio-system allow-intra-plane <none> 5s
+istio-system allow-mesh-control-plane-ingress app=istiod 5s
+istio-system default-deny <none> 5s
+spire-system allow-dns-egress <none> 5s
+spire-system allow-intra-plane <none> 5s
+spire-system allow-observability-scrape-ingress app.kubernetes.io/name=server 5s
+spire-system default-deny <none> 5s
+ztd-data allow-atls-gateway-to-cmcd-egress app.kubernetes.io/name=atls-gateway 5s
+ztd-data allow-atls-gateway-to-tcr-egress app.kubernetes.io/name=atls-gateway 5s
+ztd-data allow-backend-to-verification-service-egress app.kubernetes.io/name=backend 5s
+ztd-data allow-dns-egress <none> 5s
+ztd-data allow-intra-plane <none> 5s
+ztd-data allow-mesh-control-plane-egress <none> 5s
+ztd-data allow-pdp-adapter-to-tsa-egress app.kubernetes.io/name=pdp-adapter 5s
+ztd-data allow-workloads-to-otel-collector-egress <none> 5s
+ztd-data default-deny <none> 5s
+ztd-mgmt allow-atls-gateway-to-cmcd-ingress app.kubernetes.io/name=cmcd 5s
+ztd-mgmt allow-atls-gateway-to-tcr-ingress app.kubernetes.io/name=tcr 5s
+ztd-mgmt allow-backend-to-verification-service-ingress app.kubernetes.io/name=verification-service 5s
+ztd-mgmt allow-dns-egress <none> 5s
+ztd-mgmt allow-intra-plane <none> 5s
+ztd-mgmt allow-mesh-control-plane-egress <none> 5s
+ztd-mgmt allow-observability-scrape-egress app.kubernetes.io/instance=otel-gateway,app.kubernetes.io/name=otel-collector 5s
+ztd-mgmt allow-pdp-adapter-to-tsa-ingress app.kubernetes.io/name=tsa-policy-engine 5s
+ztd-mgmt allow-telemetry-export-egress app.kubernetes.io/instance=otel-gateway,app.kubernetes.io/name=otel-collector 5s
+ztd-mgmt allow-workloads-to-otel-collector-ingress app.kubernetes.io/name=otel-collector 5s
+ztd-mgmt default-deny <none> 5s
+ztd-otel-node allow-dns-egress <none> 5s
+ztd-otel-node allow-intra-plane <none> 5s
+ztd-otel-node default-deny <none> 5s
 ```
 
 
 ```
 NAMESPACE NAME AGE VALID
-istio-system allow-control-plane-openings 9s True
-istio-system allow-kube-api-egress 9s True
-spire-system allow-control-plane-openings 9s True
-spire-system allow-kube-api-egress 9s True
-ztd-mgmt allow-kube-api-egress 9s True
-ztd-otel-node allow-kube-api-egress 9s True
+istio-system allow-control-plane-openings 6s True
+istio-system allow-kube-api-egress 6s True
+spire-system allow-control-plane-openings 6s True
+spire-system allow-kube-api-egress 6s True
+ztd-mgmt allow-kube-api-egress 6s True
+ztd-otel-node allow-kube-api-egress 6s True
 ```
 
 - PASS: default-deny present in ztd-mgmt
@@ -162,7 +161,7 @@ Stand-in pods carry the matrix labels; nothing else about them is real. Targets 
 - PASS: management pod → data plane: DENIED (default deny is both directions)
   → denied(28)
 - PASS: DNS bypass: the denied pod still resolves names
-  Address: 10.96.91.8   
+  Name:	tsa-policy-engine.ztd-mgmt.svc.cluster.local Address: 10.96.7.221  
 
 ## 6. Mesh mode is one label: the excursion to the parked ambient mode, and back
 
@@ -172,8 +171,8 @@ Sidecar is the installed baseline (ADR-0009). The release is switched to ambient
 
 ```
 NAME STATUS AGE PLANE DATAPLANE-MODE ISTIO-INJECTION
-ztd-mgmt Active 57s management ambient 
-ztd-data Active 57s data ambient 
+ztd-mgmt Active 43s management ambient 
+ztd-data Active 43s data ambient 
 ```
 
 - PASS: ambient mode: istio.io/dataplane-mode=ambient on ztd-mgmt
@@ -188,8 +187,8 @@ ztd-data Active 57s data ambient
 
 ```
 NAME STATUS AGE PLANE DATAPLANE-MODE ISTIO-INJECTION
-ztd-mgmt Active 72s management enabled
-ztd-data Active 72s data enabled
+ztd-mgmt Active 56s management enabled
+ztd-data Active 56s data enabled
 ```
 
 - PASS: sidecar mode restored: istio-injection=enabled on ztd-mgmt
@@ -227,7 +226,7 @@ The CI job runs `helm lint` and then `helm template`. Schema violations fail bot
 
 - PASS: no zone file: lint refused by the schema
 - PASS: no zone file: render refused by the schema
-  at '/zone/storageClass': minLength: got 0, want 1
+  at '/zone/kubernetesVersion': '' does not match pattern '^v[0-9]+\\.[0-9]+\\.[0-9]+'
 - PASS: unknown mesh mode: lint refused by the schema
 - PASS: unknown mesh mode: render refused
   at '/mesh/mode': value must be one of 'ambient', 'sidecar', 'none'

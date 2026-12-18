@@ -1,0 +1,9 @@
+id: 0
+data: {"version":2,"run_id":"kind-guard-a","seq":0,"ts":"2026-12-04T09:00:00.000Z","source":"guard-a","kind":"decision","correlation_id":"corr-kind-guard-a-0","payload":{"state":"allowed","rule_id":"allow-reader","caller_spiffe_id":"spiffe://zone-a.trust.invalid/ns/ztd-data/sa/caller","token_subject":"not_evaluated","resource":"GET /demo","bundle_revision":"r1"}}
+
+id: 1
+data: {"version":2,"run_id":"kind-guard-a","seq":1,"ts":"2026-12-04T09:00:01.000Z","source":"guard-a","kind":"decision","correlation_id":"corr-kind-guard-a-1","payload":{"state":"allowed","rule_id":"allow-reader","caller_spiffe_id":"spiffe://zone-a.trust.invalid/ns/ztd-data/sa/caller","token_subject":"not_evaluated","resource":"GET /demo","bundle_revision":"r1"}}
+
+id: 2
+data: {"version":2,"run_id":"kind-guard-a","seq":2,"ts":"2026-12-04T09:00:02.000Z","source":"guard-a","kind":"decision","correlation_id":"corr-kind-guard-a-2","payload":{"state":"allowed","rule_id":"allow-reader","caller_spiffe_id":"spiffe://zone-a.trust.invalid/ns/ztd-data/sa/caller","token_subject":"not_evaluated","resource":"GET /demo","bundle_revision":"r1"}}
+

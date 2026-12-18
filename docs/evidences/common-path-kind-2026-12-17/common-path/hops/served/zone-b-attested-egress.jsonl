@@ -1,0 +1,4 @@
+{"ts":"2026-12-17T15:35:16.101364618Z","raw":"time=\"2026-12-17T15:35:16Z\" level=info msg=\"SUCCESS: Verification for Prover ztd-cmcd-5947dddf67-m6gbx (2026-12-17T15:35:16.100402526Z)\" service=ar"}
+{"ts":"2026-12-17T15:35:16.103238599Z","role":"egress","decision":"started","reason":"evidence_verified"}
+{"ts":"2026-12-17T15:35:23.297361970Z","role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"534b8b05475b3ddf771fd1fbb6a38a93d3b17235ba4e6bb3e28338272f2f4988","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"ts":"2026-12-17T15:35:23.297621393Z","raw":"time=\"2026-12-17T15:35:23Z\" level=info msg=\"Server-side aTLS connection complete\" service=atls"}

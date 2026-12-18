@@ -52,7 +52,13 @@ spec:
         - name: envoy
           image: "{{ $v.image.repository }}@{{ $v.image.digest }}"
           args: ["-c", "/etc/gateway/envoy.yaml", "--log-level", "warning", "--concurrency", "2"]
+          {{- if and $v.egress.enabled $v.egress.tunnel.enabled }}
+          ports:
+            - {name: {{ $portName }}, containerPort: {{ $port }}}
+            - {name: tcp-tunnel, containerPort: {{ $v.egress.tunnel.port }}}
+          {{- else }}
           ports: [{name: {{ $portName }}, containerPort: {{ $port }}}]
+          {{- end }}
           readinessProbe:
             tcpSocket: {port: {{ $portName }}}
           # A replaced pod keeps serving while the network drops its endpoint, so a rollout loses no call.
@@ -85,6 +91,9 @@ spec:
             - --refresh={{ $a.refresh }}
             {{- if $a.caCert }}
             - --trust-ca-file=/etc/gateway/trust-ca.crt
+            {{- end }}
+            {{- with $a.proxy }}
+            - --trust-proxy={{ . }}
             {{- end }}
           volumeMounts:
             - {name: config, mountPath: /etc/gateway, readOnly: true}
@@ -131,3 +140,11 @@ spec:
       port: {{ ternary $v.ingress.port (ternary $v.egress.port $v.ingress.service.port $v.egress.enabled) $behind }}
       targetPort: {{ $port }}
       protocol: TCP
+    {{- if and $v.egress.enabled $v.egress.tunnel.enabled }}
+    # The trust-list tunnel's port: named tcp-, so the sidecars carry it as opaque TCP (they answer a
+    # CONNECT on an http port themselves, with no route).
+    - name: tcp-tunnel
+      port: {{ $v.egress.tunnel.port }}
+      targetPort: {{ $v.egress.tunnel.port }}
+      protocol: TCP
+    {{- end }}

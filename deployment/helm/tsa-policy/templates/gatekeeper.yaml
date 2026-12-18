@@ -1,0 +1,156 @@
+{{- if .Values.gatekeeper.enabled }}
+{{- include "tsa.validate" . -}}
+{{- $kind := printf "tsa%s%s" .Values.policy.group .Values.policy.name }}
+# The loader: reads the active policy from tsa-policy-engine and writes it to the cluster as one
+# ConstraintTemplate and one constraint, which Gatekeeper enforces (cmd/tsa-bundle gatekeeper). A new
+# policy is first a template without a constraint, <kind>candidate.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tsa-policy-gatekeeper
+  namespace: {{ .Release.Namespace }}
+data:
+  config.json: {{ toJson (dict "source_url" (printf "http://tsa-policy-engine.%s:8080%s" .Release.Namespace (include "tsa.sourcePath" .)) "poll_seconds" (int .Values.gatekeeper.pollSeconds) "webhooks" (int .Values.gatekeeper.webhooks) "constraint" .Values.gatekeeper.constraint) | quote }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tsa-policy-gatekeeper
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: false
+---
+# This policy's template, the candidate a new policy is tried as, and the constraint, by name, and no
+# other. The loader creates them with a server-side apply, whose create the API server authorises under
+# the name in the request, and reads the last confirmed policy from the template. It removes nothing.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $kind }}-loader
+rules:
+  - apiGroups: [templates.gatekeeper.sh]
+    resources: [constrainttemplates]
+    resourceNames: [{{ $kind }}, {{ $kind }}candidate]
+    verbs: [get, patch, create]
+  - apiGroups: [constraints.gatekeeper.sh]
+    resources: [{{ $kind }}]
+    resourceNames: [tsa-{{ .Values.policy.group }}-{{ .Values.policy.name }}]
+    verbs: [patch, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $kind }}-loader
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ $kind }}-loader}
+subjects:
+  - {kind: ServiceAccount, name: tsa-policy-gatekeeper, namespace: {{ .Release.Namespace }}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tsa-policy-gatekeeper
+  namespace: {{ .Release.Namespace }}
+spec:
+  # One writer.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: tsa-policy-gatekeeper}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tsa-policy-gatekeeper
+        app.kubernetes.io/part-of: facis-zero-trust-demonstrator
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        checksum/config: {{ toJson .Values.gatekeeper | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: tsa-policy-gatekeeper
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: loader
+          image: "{{ .Values.images.bundle.repository }}@{{ .Values.images.bundle.digest }}"
+          args: ["gatekeeper", "-config", "/etc/tsa-gatekeeper/config.json"]
+          ports: [{name: http, containerPort: 8080}]
+          # Ready while Gatekeeper enforces the revision the TSA has active.
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: config, mountPath: /etc/tsa-gatekeeper, readOnly: true}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- include "tsa.securityContext" . | nindent 12 }}
+      volumes:
+        - name: config
+          configMap: {name: tsa-policy-gatekeeper}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tsa-policy-gatekeeper
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: tsa-policy-gatekeeper}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: tsa-policy-engine}
+      ports: [{protocol: TCP, port: 8080}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}, {protocol: UDP, port: 8053}, {protocol: TCP, port: 8053}]
+    {{- if .Values.networkPolicy.istiod.enabled }}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.networkPolicy.istiod.namespace }}}
+          podSelector:
+            matchLabels: {app: istiod}
+      ports: [{protocol: TCP, port: 15012}]
+    {{- end }}
+    {{- with .Values.gatekeeper.kubeApi.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- if .Values.gatekeeper.kubeApi.cilium }}
+---
+# Cilium does not match the API server by address, only as its kube-apiserver entity.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tsa-policy-gatekeeper-kube-api
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: tsa-policy-gatekeeper}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            {{- range .Values.gatekeeper.kubeApi.ports }}
+            - {port: {{ . | quote }}, protocol: TCP}
+            {{- end }}
+{{- end }}
+{{- end }}

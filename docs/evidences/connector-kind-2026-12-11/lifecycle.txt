@@ -1,0 +1,45 @@
+PASS  the transit key connector-at exists at version 1
+PASS  the chart's hook applied the schema to version 6 on an empty database
+PASS  the hook replaced the schema account made by hand with the chart's
+PASS  /readyz answers 200 with postgres, openbao, signing_key and registrar ok
+PASS  the response echoes the caller's x-request-id
+PASS  /healthz answers 200
+PASS  the API port publishes the ES256 signing key
+PASS  with migrations 5 to 6 reverted /readyz answers 503 with postgres schema_behind
+PASS  the upgrade's hook applied migration 6 and /readyz answers 200
+PASS  the registration pod registered and holds the credentials file
+PASS  the credentials file holds exactly client_id (64) and client_secret (32)
+PASS  register printed the client id and never the secret
+PASS  the refused registration exited 1 with the specific error
+PASS  from the client pod the registrar obtains a DPoP-bound token from the connector's pod
+PASS  postgres down: /readyz answers 503 with postgres unreachable; openbao, signing_key and registrar ok
+PASS  postgres down: /healthz stays 200
+PASS  postgres down: a token request answers 401 invalid_client, with no token
+PASS  postgres down: connector register is refused at its registrar token, exit 1
+PASS  postgres down: /readyz answers 200 again with every check ok, with no step in between
+PASS  postgres down: the same pod, never restarted (uid and restart count unchanged)
+PASS  postgres down: no token row and no client row written while it was cut off
+PASS  postgres down: a token is issued again, one token row
+PASS  openbao cut off: /readyz answers 503 with openbao and signing_key unreachable; postgres and registrar ok
+PASS  openbao cut off: /healthz stays 200
+PASS  openbao cut off: a token request answers 500 server_error, with no token
+PASS  openbao cut off: connector register is refused at its registrar token, exit 3
+PASS  openbao cut off: the Service's selector is restored exactly
+PASS  openbao cut off: /readyz answers 200 again with every check ok, with no step in between
+PASS  openbao cut off: the same pod, never restarted (uid and restart count unchanged)
+PASS  openbao cut off: no token row and no client row written while it was cut off
+PASS  openbao cut off: a token is issued again, one token row
+PASS  no secret and no token in the outage records
+PASS  two registration decisions in the audit trail
+PASS  the accepted row names the client, the registrar and the request
+PASS  the refused row names the registrar, the reason code and the rule
+PASS  the refusal left no client: registrar and one registered
+PASS  no secret in the audit trail
+PASS  every record the connector wrote is JSON
+PASS  two security-state events: registered then refused, in sequence, with the requests' correlation ids
+PASS  every request record carries a correlation_id
+PASS  no secret, token, proof or credential header in the records
+PASS  the pod runs as ServiceAccount ztd-connector with the identity label
+PASS  the container never restarted
+PASS  the connector drained and stopped on its own
+PASS  the uninstall left the schema in place, at version 6

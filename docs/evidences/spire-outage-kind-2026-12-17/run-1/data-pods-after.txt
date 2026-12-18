@@ -1,0 +1,10 @@
+NAME                                      READY   STATUS    RESTARTS   AGE   IP             NODE                NOMINATED NODE   READINESS GATES
+operator                                  2/2     Running   0          16m   10.244.0.81    ztd-control-plane   <none>           <none>
+participant-probe                         2/2     Running   0          13m   10.244.0.180   ztd-control-plane   <none>           <none>
+ztd-connector-56cc9c6445-f472n            2/2     Running   0          15m   10.244.0.25    ztd-control-plane   <none>           <none>
+ztd-guard-58d54b979-vtg7h                 3/3     Running   0          13m   10.244.0.171   ztd-control-plane   <none>           <none>
+ztd-participant-54b46b9575-pvvtn          2/2     Running   0          13m   10.244.0.113   ztd-control-plane   <none>           <none>
+ztd-policy-evaluator-f877db8cd-2w4pc      2/2     Running   0          13m   10.244.0.33    ztd-control-plane   <none>           <none>
+ztd-postgres-84794b89f4-6sqgq             2/2     Running   0          16m   10.244.0.133   ztd-control-plane   <none>           <none>
+ztd-protected-resource-6f77469cd6-wwg9b   2/2     Running   0          14m   10.244.0.170   ztd-control-plane   <none>           <none>
+ztd-token-store-7db777c8c9-sptz5          2/2     Running   0          14m   10.244.0.134   ztd-control-plane   <none>           <none>

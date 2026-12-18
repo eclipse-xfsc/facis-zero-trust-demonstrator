@@ -1,0 +1,30 @@
+2026-12-10T13:01:25Z warm: 4 calls, 0 channel(s) established at zone A's egress
+2026-12-10T13:01:25.408Z restart ztd-connector-gateway started
+2026-12-10T13:01:37.337Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:01:37.461Z by-hand A1-tamper-after-restart (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo) started
+2026-12-10T13:01:57.453Z by-hand A1-tamper-after-restart exit 0: {"status":200,"code":null}
+2026-12-10T13:01:57.576Z restart ztd-connector-gateway started
+2026-12-10T13:02:14.697Z restart ztd-connector-gateway ready (1 pod(s))
+B1-journey-after-restart-1: 503
+B1-journey-after-restart-2: 503
+B1-journey-after-restart-3: 503
+B1-journey-after-restart-4: 503
+B1-journey-after-restart-5: 503
+B1-journey-after-restart-6: 503
+B1-journey-after-restart-7: 503
+B1-journey-after-restart-8: 503
+B1-journey-after-restart-9: 503
+B1-journey-after-restart-10: 503
+2026-12-10T13:02:33Z B1-journey-after-restart: egress decisions since the first call: ["refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH","refused:CHAN-MEASUREMENT-MISMATCH"]
+2026-12-10T13:02:33.619Z probe B1-tampered-after-restart through ztd-connector-gateway
+2026-12-10T13:02:37.312Z probe B1-tampered-after-restart exit 0: {"role":"egress","decision":"refused","reason":"atls: peer rejected by verifier","peer":"spiffe://zone-b/gateway","code":"CHAN-MEASUREMENT-MISMATCH","detail":"the peer presented 1 measurement(s) [bd01a285e5fc...], TRAIN expects 1 value(s) [77e2e7310f19...]"}
+2026-12-10T13:02:37.321Z by-hand C1-restore-restarted (TAMPER_PROBE_URL=http://ztd-connector-gateway:8080/echo, TAMPER_TTL_SECONDS=60) started
+2026-12-10T13:02:41.450Z C1-restore-restarted: the restore's cache window started (after 9 polls); restarting ztd-connector-gateway
+2026-12-10T13:02:41.695Z restart ztd-connector-gateway started
+2026-12-10T13:02:53.932Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:03:45.053Z by-hand C1-restore-restarted exit 0: {"status":200,"code":null}; probe event at 2026-12-10T13:03:44Z
+C1-after-restore-1: 200
+C1-after-restore-2: 200
+C1-after-restore-3: 200
+2026-12-10T13:03:53Z C1-after-restore: egress decisions since the first call: ["established:mutual_attestation"]
+2026-12-10T13:04:06Z collected since 2026-12-10T13:01:17Z: egress-a established 3, refused 22; ingress-b 25; listed gateway records 4

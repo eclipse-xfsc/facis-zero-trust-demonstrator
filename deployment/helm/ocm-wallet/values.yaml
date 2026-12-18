@@ -16,7 +16,8 @@ tenant:
 # the client's registry host, the edge, the hook and the publisher images from Docker Hub (tags in
 # the comments). The edge image, nginx, also runs the signer's LIST translator under the mesh; its
 # probes need sh and nc in the image (the alpine variant has both). The publisher image is a
-# Python 3 (its script uses the standard library only).
+# Python 3 (its script uses the standard library only). The W-Stack's sd-jwt-service runs only with
+# presentationVerify.enabled, and its digest is required only then.
 images:
   signer:
     repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/signer                                    # 2.3.9
@@ -29,6 +30,13 @@ images:
     digest: ""
   retrieval:
     repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/credential-retrieval-service      # 1.1.7
+    digest: ""
+  sdjwt:
+    repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/common-services/sd-jwt-service              # 1.2.14
+    digest: ""
+  # The demonstrator's log redactor (cmd/log-redact), with presentation verification only.
+  logRedact:
+    repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/log-redact
     digest: ""
   edge:
     repository: docker.io/nginxinc/nginx-unprivileged                                                 # 1.29-alpine
@@ -156,6 +164,30 @@ networkPolicy:
     port: 443
     peers: []   # NetworkPolicyPeer objects, e.g. [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-wallet}}, podSelector: {matchLabels: {app.kubernetes.io/component: edge}}}]
 
+# Presentation verification, off by default: the signer's POST /v1/presentation/verify checks a
+# dc+sd-jwt presentation by forwarding it to the W-Stack's sd-jwt-service, which this release then
+# runs beside it (<release>-sdjwt, port 3000, reached by the signer only). `callers` are the pods
+# outside the release that may call the signer's port 8080 for it (a verifier of the zone), each by
+# its namespace, its ServiceAccount (its identity under the mesh) and the labels of its pods (its
+# NetworkPolicy peer): {namespace, serviceAccount, podLabels}. The port serves the signer's other
+# endpoints too, signing with the tenant's key included: it is plain TCP to the mesh (appProtocol
+# tcp), so neither layer can narrow it by path, and a caller is trusted with all of them. `statusListEgress` lists the NetworkPolicy egress rules
+# ({to, ports}) by which the sd-jwt-service fetches the status list a credential names
+# (status.status_list.uri); empty, the default, it reaches nothing but the cluster resolver, and a
+# presentation whose credential names a status list fails; the status list's release must admit it
+# too (ingress and, under the mesh, its readers). Under the mesh an https status list outside the
+# mesh also needs the zone's egress route, and one inside it an allow rule of its own release that
+# admits <trustDomain>/ns/<namespace>/sa/<release>-sdjwt. The signer 2.3.9 writes every presentation
+# it verifies to its output, so with this on it runs under the demonstrator's log redactor
+# (images.logRedact, copied in by an init container), which passes only the records of its log, with
+# only their level, ts, logger, caller, msg, error and operation fields written anew, and none that
+# holds a part of a credential (a JWS header or payload, a disclosure); it drops every other line,
+# counting them.
+presentationVerify:
+  enabled: false
+  callers: []   # e.g. [{namespace: ztd-mgmt, serviceAccount: verification-service, podLabels: {app.kubernetes.io/name: verification-service}}]
+  statusListEgress: []   # e.g. [{to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}}], ports: [{port: 8080, protocol: TCP}]}]
+
 # The release renews its own OpenBao token once a day (renew-self); the token's period is 768 h by
 # default, so a missed day or two is harmless.
 tokenRenewal:
@@ -180,6 +212,9 @@ resources:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { memory: 256Mi }
   retrieval:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  sdjwt:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { memory: 256Mi }
   edge:

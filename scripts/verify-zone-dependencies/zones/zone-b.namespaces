@@ -1,0 +1,13 @@
+# The namespaces of zone B that the umbrella does not label ztd.facis.io/plane, read by check.sh --zone
+# zone-b. The plane namespaces come from deployment/helm/ztd/zones/zone-b.yaml (planes) and the
+# umbrella's defaults. Each one must exist; a pod or release there is judged as the project's.
+ztd-system
+gatekeeper-system
+argocd
+ztd-adm-001
+ztd-adm-002
+ztd-train
+ztd-m3-b
+ztd-wallet
+# The source-ip-check DaemonSet (docs/evidences/connector-routing/network-check-2026-11-21.md).
+ztd-network-check

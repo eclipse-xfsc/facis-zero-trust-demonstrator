@@ -1,0 +1,2 @@
+list-off: the egress-role pod (account atls-gateway, no client certificate) -> ztd-edge:8443: status=200 curl-exit=0
+list-on: the egress-role pod (account atls-gateway, no client certificate) -> ztd-edge:8443: status=000 curl-exit=56

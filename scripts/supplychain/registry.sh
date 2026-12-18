@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The registry the images are pushed to and verified from, for $GITHUB_OUTPUT: this repository's GHCR
-# namespace by default, or a Harbor project once the repository variables HARBOR_HOST and HARBOR_PROJECT
-# name one. Prints kind=ghcr|harbor, host=<registry host> and path=<registry/path> for the images.
+# namespace by default, or a Harbor project once the environment's variables HARBOR_HOST and
+# HARBOR_PROJECT name one. Prints kind=ghcr|harbor, host=<registry host> and path=<registry/path> for the images.
 #
 #   [HARBOR_HOST=harbor.example.org HARBOR_PROJECT=facis-ztd] GITHUB_REPOSITORY=owner/repo \
 #     scripts/supplychain/registry.sh

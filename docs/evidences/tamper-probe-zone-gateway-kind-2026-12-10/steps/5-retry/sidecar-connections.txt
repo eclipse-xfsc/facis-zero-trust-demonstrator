@@ -1,0 +1,11 @@
+read 2026-12-10T13:20:24Z, after step 5 (the zone gateway's pod last replaced at 13:17:28, R1's restart), by pilot-agent request GET clusters in each istio-proxy
+-- zone gateway pod's sidecar, inbound to the zone gateway's Envoy (port 8080):
+inbound|8080||::<cluster-address>:8080::cx_active::2
+inbound|8080||::<cluster-address>:8080::cx_total::2
+inbound|8080||::<cluster-address>:8080::rq_total::15
+-- ztd-caller's sidecar, outbound to the zone gateway:
+outbound|8080||ztd-connector-gateway.ztd-data.svc.cluster.local::<cluster-address>:8080::cx_active::2
+outbound|8080||ztd-connector-gateway.ztd-data.svc.cluster.local::<cluster-address>:8080::cx_total::2
+outbound|8080||ztd-connector-gateway.ztd-data.svc.cluster.local::<cluster-address>:8080::rq_total::15
+-- the zone gateway's Envoy: --concurrency
+["-c","/etc/gateway/envoy.yaml","--log-level","warning","--concurrency","2"]

@@ -26,4 +26,15 @@ app.kubernetes.io/name: orce
 {{- if or (not .Values.ingress.clusterIssuer) (not .Values.ingress.tlsSecretName) -}}
 {{- fail "ingress.clusterIssuer and ingress.tlsSecretName are required: the endpoint is HTTPS only" -}}
 {{- end -}}
+{{- $feed := .Values.feed | default dict -}}
+{{- if or $feed.baseUrl $feed.caSecret -}}
+{{- $url := $feed.baseUrl | toString -}}
+{{- if or (not (regexMatch "^https://[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(/[A-Za-z0-9._~-]+)*$" $url)) (regexMatch "/[.]{1,2}(/|$)" $url) -}}
+{{- fail "feed.baseUrl must be the feed's address, https://<host>[:<port 1-65535>][/<path>] without a trailing slash or a '.' or '..' segment: the feed is read over TLS only" -}}
+{{- end -}}
+{{- $ca := $feed.caSecret | toString -}}
+{{- if or (gt (len $ca) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" $ca)) -}}
+{{- fail "feed.caSecret must name the Secret in the release namespace whose ca.crt is the feed's CA: the feed's certificate comes from a private CA" -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}

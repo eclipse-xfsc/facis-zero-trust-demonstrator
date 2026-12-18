@@ -1,0 +1,13 @@
+Release "ocm-backbone" does not exist. Installing it now.
+NAME: ocm-backbone
+LAST DEPLOYED: Thu Dec 10 09:35:32 2026
+NAMESPACE: ztd-mgmt
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+ocm-backbone 0.1.0 in ztd-mgmt: Cassandra at ocm-cassandra:9042
+(keyspace ocm, claim kept across uninstalls), NATS at ocm-nats:4222.
+mesh on: native sidecars, the keyspace Job's allow rule under kind.facis-ztd.local; no identity reaches NATS until an ocm-wallet with mesh.enabled brings its own rules.
+Install the ocm-wallet releases of this zone next.

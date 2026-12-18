@@ -23,7 +23,11 @@ data:
                   typed_config:
                     "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                     stat_prefix: egress
+                    {{- if $channel }}
+                    {{- include "gateway.accessLog" (dict "role" (printf "egress:%s" $p.name) "peer" $name "tls" "UPSTREAM") | nindent 20 }}
+                    {{- else }}
                     {{- include "gateway.accessLog" (dict "role" (printf "egress:%s" $p.name) "peer" $name) | nindent 20 }}
+                    {{- end }}
                     route_config:
                       virtual_hosts:
                         - name: {{ $p.name | quote }}
@@ -49,6 +53,43 @@ data:
                         typed_config:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
                           suppress_envoy_headers: true
+        {{- if $v.egress.tunnel.enabled }}
+        {{- $tn := $v.egress.tunnel }}
+        # The trust-list tunnel (egress.tunnel): a CONNECT for the one authority, from the zone's entry,
+        # proxied to `peer` as it came (no connect_config: the tunnel is not ended here; no authority
+        # rewrite), so the reader's own TLS runs inside it to the public entry, where the peer zone's entry
+        # ends the tunnel. Any other authority, and any request that is not a CONNECT, finds no route (404).
+        # No route timeout (it would not end a tunnel); a tunnel ends after max_stream_duration, before the
+        # attested channel under it is cut.
+        - name: tunnel
+          address: {socket_address: {address: 0.0.0.0, port_value: {{ $tn.port }}}}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: tunnel
+                    upgrade_configs: [{upgrade_type: CONNECT}]
+                    common_http_protocol_options: {max_stream_duration: {{ printf "%ss" (include "gateway.tunnelStreamSeconds" .) }}}
+                    {{- include "gateway.accessLog" (dict "role" (printf "tunnel:%s" $p.name) "peer" $name "authority" true "tls" "UPSTREAM") | nindent 20 }}
+                    route_config:
+                      virtual_hosts:
+                        - name: tunnel
+                          domains: ["*"]
+                          routes:
+                            - match:
+                                connect_matcher: {}
+                                headers: [{name: ":authority", string_match: {exact: {{ $tn.authority | quote }}}}]
+                              # The high priority gives the tunnels a connection pool of their own in `peer`:
+                              # on the default one a CONNECT would take an idle connection of the application
+                              # route (one attested channel) and end it with the tunnel.
+                              route: {cluster: peer, timeout: 0s, priority: HIGH}
+                    http_filters:
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                          suppress_envoy_headers: true
+        {{- end }}
       clusters:
         - name: peer
           {{- if $channel }}
@@ -66,6 +107,10 @@ data:
           circuit_breakers:
             thresholds:
               - {priority: DEFAULT, max_connections: {{ $v.egress.channel.maxConnections }}}
+              {{- if $v.egress.tunnel.enabled }}
+              # The tunnels' pool: one connection, a read at a time (a second tunnel waits for it).
+              - {priority: HIGH, max_connections: 1}
+              {{- end }}
           {{- else }}
           type: STATIC
           connect_timeout: {{ $p.connectTimeout | default "5s" }}
@@ -93,7 +138,9 @@ data:
               sni: {{ $name | quote }}
               {{- end }}
               common_tls_context:
-                tls_params: {tls_minimum_protocol_version: TLSv1_2}
+                # TLS 1.3 only, in every mode: the entry accepts nothing earlier. The maximum is stated because
+                # Envoy's upstream maximum is 1.2 unless set.
+                tls_params: {tls_minimum_protocol_version: TLSv1_3, tls_maximum_protocol_version: TLSv1_3}
                 {{- if $p.clientTlsSecret }}
                 tls_certificates:
                   - certificate_chain: {filename: /etc/client-tls/tls.crt}
@@ -128,7 +175,8 @@ data:
                   require_client_certificate: true
                   {{- end }}
                   common_tls_context:
-                    tls_params: {tls_minimum_protocol_version: TLSv1_2}
+                    # TLS 1.3 only, behind the channel and as a public entry.
+                    tls_params: {tls_minimum_protocol_version: TLSv1_3}
                     tls_certificates:
                       - certificate_chain: {filename: /etc/tls/tls.crt}
                         private_key: {filename: /etc/tls/tls.key}
@@ -142,12 +190,32 @@ data:
                     "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                     stat_prefix: ingress
                     use_remote_address: true
+                    {{- if $v.ingress.tunnel.enabled }}
+                    upgrade_configs: [{upgrade_type: CONNECT}]
+                    {{- end }}
+                    {{- if $v.ingress.behindChannel.enabled }}
+                    {{- include "gateway.accessLog" (dict "role" "ingress" "authority" $v.ingress.tunnel.enabled "tls" "DOWNSTREAM") | nindent 20 }}
+                    {{- else }}
                     {{- include "gateway.accessLog" (dict "role" "ingress") | nindent 20 }}
+                    {{- end }}
                     route_config:
                       virtual_hosts:
                         - name: upstream
                           domains: ["*"]
                           routes:
+                            {{- with $v.ingress.tunnel }}{{- if .enabled }}
+                            # The end of the trust-list tunnel (ingress.tunnel): a CONNECT for the one authority,
+                            # from a peer the allow list admitted, ended here (connect_config) at one fixed
+                            # cluster, TRAIN's public read-only entry, whatever the client asked for. Any other
+                            # authority finds no route: a CONNECT matches no other route.
+                            - match:
+                                connect_matcher: {}
+                                headers: [{name: ":authority", string_match: {exact: {{ .authority | quote }}}}]
+                              route:
+                                cluster: tunnel
+                                timeout: 0s
+                                upgrade_configs: [{upgrade_type: CONNECT, connect_config: {}}]
+                            {{- end }}{{- end }}
                             - match: {prefix: "/"}
                               route: {cluster: upstream, timeout: 30s, host_rewrite_literal: {{ printf "%s.%s.svc.cluster.local" $v.ingress.upstream.name .Release.Namespace | quote }}}
                     http_filters:
@@ -177,6 +245,17 @@ data:
             endpoints:
               - lb_endpoints:
                   - endpoint: {address: {socket_address: {address: {{ $v.ingress.upstream.name | quote }}, port_value: {{ $v.ingress.upstream.port }}}}}
+        {{- with $v.ingress.tunnel }}{{- if .enabled }}
+        # The tunnel's one destination, by its Service name and port.
+        - name: tunnel
+          type: STRICT_DNS
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: tunnel
+            endpoints:
+              - lb_endpoints:
+                  - endpoint: {address: {socket_address: {address: {{ printf "%s.%s.svc.cluster.local" .service .namespace | quote }}, port_value: {{ .port }}}}}
+        {{- end }}{{- end }}
         {{- if $a.enabled }}
         - name: admit-peers
           type: STATIC

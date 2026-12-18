@@ -55,7 +55,9 @@ go run ./cmd/bddreport --require-complete --rows features/annex-rows.txt --out b
 
 `features/annex/annex-a.json` is the one source: the 94 rows of Annex A v1.7, exported once from
 the client's workbook (its SHA-256 is recorded), each with its statement split into Given, When and
-Then, its family, runner, status (`implemented` or `pending`) and whether it runs on a cluster.
+Then, its family, runner, status (`implemented` or `pending`) and whether it runs on a cluster, and,
+on an implemented row, an optional one-line `note` that qualifies its status in the catalogue (what
+decides it, what stays open); the note is not Annex text.
 `go run ./cmd/bddpack` renders from it every feature file except the hand-written
 `features/js/lifecycle.feature`, the pending step definitions of both runners
 (`internal/bdd/pending_gen_test.go`, `features/js/steps/pending.gen.mjs`), `features/annex-rows.txt`
@@ -197,6 +199,19 @@ incomplete, because the demonstrator's claim is about what it refuses.
 
 A pair written `ZT-46/ZT-81` is one shared execution (one scenario, both rows).
 
+### Fail-secure behaviour (ZT-52)
+
+ZT-52 is one Annex scenario for every control-plane component its criterion names: the Policy
+Engine, TRAIN, SPIRE and OCM, each with access denied and the failure detected and alerted within
+30 seconds. A row is decided as a whole, so the scenario stays pending until each component has both:
+
+| Component | Access denied | Detected and alerted within 30 s |
+|---|---|---|
+| Policy Engine (with the guard's key set and token store) | `TestGuardFailsClosedPerDependency` (`services/token-store/internal/server`): `503 POL-PDP-UNAVAILABLE` from the real guard ([Fail-closed behaviour](fail-closed.md)); on kind, `scripts/verify-guard-catalogue` (`pdp-down`, and `tsa-down` with `--tsa`) | in the same test; and in the demonstrator's Prometheus, `ZtdGuardDependencyDown` from the zone gateway's scrape of the guard, on kind by `scripts/verify-fail-closed-alerts` ([record](evidences/zt-52-2026-12-17/README.md)) |
+| TRAIN | ZT-18's proof: an unavailable trust list refuses the peer `503 CHAN-TRUST-UNREACHABLE` | `TrainResolverDown` (the zone's resolver, Deployment `ztd-tcr`, without an available replica), measured on kind with the real resolver by `scripts/verify-fail-closed-alerts` ([record](evidences/zt-52-2026-12-17/README.md)); the resolution probe of [TRAIN DNS](train-dns.md#how-a-failure-stays-quiet-and-the-alert-that-does-not-let-it) is specified only |
+| SPIRE | `scripts/verify-spire-outage/fresh-requests.sh` on kind: the same caller over its open connections is served until the first SVID expiry on the guarded path and refused `MESH-SVID-EXPIRED` by the guard from it, within one request, on a reused or a resumed connection, with nothing at the protected resource; a new pod gets no SVID ([Fail-closed behaviour](fail-closed.md#spire), [record](evidences/zt-52-2026-12-17/spire-fresh/README.md)); refusal follows the SVID's expiry (2 to 4 h in the zones), not SPIRE's stop | `SpireServerDown`, `SpireAgentDown` within 30 s, same runs |
+| OCM (the status list and the verification service) | `scripts/verify-scenario-hooks`, on kind: with the status list away (its cache expired), then the verification service, its PostgreSQL or its OpenBao away, the acquisition is not activated and the resource is not reached (and, for the verification service, the connector issues no token) | the status list: `revocation-endpoint-alerts` of `scripts/verify-observability/verify.sh`; the verification service: `VerificationServiceDown`, measured on kind with the real service by `scripts/verify-fail-closed-alerts` ([record](evidences/zt-52-2026-12-17/README.md)) |
+
 ## The deployment-lifecycle pack
 
 `features/js/lifecycle.feature` covers TDR-BDD-01..04: deploy, invalid parameters (three
@@ -275,16 +290,41 @@ protocol the attempt offers, so an endpoint that speaks HTTP/2 only, or no HTTP,
 and does not belong in the list. A target that names no endpoints lists the scenario as not run.
 
 It does not cover the row. TDR-BDD-07 is about every relevant endpoint, and these are only the
-hosts a client outside the cluster reaches. Of the TLS listeners inside the cluster, the mesh's
-minimum (`meshMTLS.minProtocolVersion` in `deployment/helm/values/istiod.yaml`) is proven between
-workloads by `scripts/verify-mesh-identity/verify.sh`, and the admission provider accepts TLS 1.3
-only in its code. Nothing yet probes the listeners of istiod (xDS and its webhook), the SPIRE
-server and its controller-manager, or the Gatekeeper webhook, whose upstream defaults start at
-TLS 1.2; the row stays pending until something does.
+hosts a client outside the cluster reaches. The TLS listeners of
+a zone are probed by the script below.
 
 `scripts/verify-tls13/verify.sh` runs the scenario against a Traefik on kind, first as its chart
 installs it, where it fails on TLS 1.2, then with `deployment/ingress/traefik-tls-options.yaml`,
 where it passes.
+
+### TLS 1.3 on the endpoints of a zone
+
+`scripts/verify-tls-endpoints/verify.sh` attempts TLS 1.3, 1.2, 1.1 and 1.0 against every endpoint of
+an installed zone that `endpoints.yaml` beside it names: the API server, istiod, SPIRE, the admission
+webhook and its provider, Argo CD's API and repo servers, the enrolment server, the attested ingress, the zone entry and the public
+hosts. An operator runs it; it creates nothing in the cluster. It reaches a listener inside the cluster
+by a port-forward to each ready pod, so it shows what the listener accepts and says nothing about the
+network policies in front of it. A `LoadBalancer` Service or a webhook's Service outside
+`kube-system` that the list does not name fails the run; a listener on another kind of Service is found
+only if it is in the list. The kubelet and the provider's components in `kube-system` are not tested. Of the mesh it reads the installed minimum; that the proxies enforce it is proven by
+`scripts/verify-mesh-identity/verify.sh`.
+
+A zone's run passes only once everything the list names for that zone is installed, the attested channel,
+the enrolment server, the zone entry and Argo CD with its TLS minimum included
+([the rollout](environments/osc.md)); before that it fails and names what is missing.
+
+The row TDR-BDD-07 is pending until all of these hold:
+
+1. a passing record of zone A and one of zone B;
+2. the [deviation of the two endpoints that accept TLS 1.2](specifications.md#tls-1-2-endpoints) is recorded as approved;
+3. the public-ingress scenario above passes on IONOS;
+4. the kubelet and the provider's components in `kube-system` are measured, declared, or judged not relevant
+   to the row, and the decision is recorded.
+
+The decider (`internal/bdd/tls_records_test.go`) enforces the first two. It does not read the other
+two: whoever turns the row on checks them by hand. The other TLS listeners of the IONOS cluster (the admission
+webhooks, the feed bridge, the telemetry entry) are tested by neither check. Some have a TLS 1.2 refusal
+in their own proof; neither check here shows it on that cluster, and no approved deviation covers them.
 
 ### The release under test
 

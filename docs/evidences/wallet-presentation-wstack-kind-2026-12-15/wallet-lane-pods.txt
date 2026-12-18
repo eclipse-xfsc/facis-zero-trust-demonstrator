@@ -1,0 +1,49 @@
+# pods since the lane's install (2026-12-15T14:49:45Z), with their phase, restarts and last termination
+istio-system  istio-cni-node-nmsd2  Running  0    
+istio-system  istiod-55567fff7c-cqvks  Running  0    
+kube-system  cilium-envoy-2b29c  Running  0    
+kube-system  cilium-operator-5dcb99c57f-kbkdg  Running  0    
+kube-system  cilium-whvqc  Running  0    
+kube-system  coredns-7d764666f9-b6v8s  Running  0    
+kube-system  coredns-7d764666f9-l4tk2  Running  0    
+kube-system  etcd-ztd-wallet-presentation-control-plane  Running  0    
+kube-system  kube-apiserver-ztd-wallet-presentation-control-plane  Running  0    
+kube-system  kube-controller-manager-ztd-wallet-presentation-control-plane  Running  0    
+kube-system  kube-proxy-nht7s  Running  0    
+kube-system  kube-scheduler-ztd-wallet-presentation-control-plane  Running  0    
+local-path-storage  local-path-provisioner-67b778fdf6-2xwgx  Running  0    
+spire-system  spire-agent-dgvxp  Running  0    
+spire-system  spire-server-0  Running  0    
+spire-system  spire-spiffe-csi-driver-bx24g  Running  0    
+ztd-data  ztd-connector-5d89bf9787-fjd4g  Running  0    
+ztd-data  ztd-guard-6b956b6645-lz7j5  Running  0    
+ztd-data  ztd-participant-59d6757f7c-qj4zs  Running  0    
+ztd-data  ztd-policy-evaluator-5564d654cf-vk2zg  Running  0    
+ztd-data  ztd-postgres-85b9d5897-rlrdw  Running  0    
+ztd-data  ztd-protected-resource-6d57477459-v7pdf  Running  0    
+ztd-data  ztd-token-store-6fdfbd6fdb-gmt89  Running  0    
+ztd-mgmt  ocm-cassandra-0  Running  0    
+ztd-mgmt  ocm-nats-78f96b9649-7s96m  Running  0    
+ztd-mgmt  ocm-wallet-key-vknmx  Succeeded  0    
+ztd-mgmt  ocm-wallet-publisher-rw8w5  Succeeded  0    
+ztd-mgmt  ocm-wallet-retrieval-7dbdb58c99-vb44b  Running  0    
+ztd-mgmt  ocm-wallet-sdjwt-5fc8f9c978-rvhtr  Running  0    
+ztd-mgmt  ocm-wallet-signer-58d577f966-vmmfc  Running  0    
+ztd-mgmt  ocm-wallet-storage-547d9b8559-bf4s2  Running  2  Error  
+ztd-mgmt  verification-service-5ff8784476-kx6nq  Running  0    
+ztd-mgmt  ztd-openbao-0  Running  0    
+ztd-mgmt  ztd-openbao-bootstrap-36ccfc88-8l4hh  Succeeded  0    
+ztd-mgmt  ztd-postgres-85b9d5897-jlnwz  Running  0    
+ztd-mgmt  ztd-status-list-79966f656b-hfwkd  Running  0    
+ztd-mgmt  ztd-verify-openbao-t9qvf  Succeeded  0    
+ztd-wallet  ocm-wallet-edge-66bd4cf9c6-gwjpr  Running  0    
+
+# events of the lane's namespace (warnings)
+2026-12-15T14:50:11Z  ocm-cassandra-0  Unhealthy  Startup probe failed: Get "http://10.244.0.34:15021/healthz/ready": dial tcp 10.244.0.34:15021: connect: connection refused
+2026-12-15T14:51:09Z  ocm-cassandra-0  Unhealthy  Startup probe failed: Connection error: ('Unable to connect to any servers', {'127.0.0.1:9042': ConnectionRefusedError(111, "Tried connecting to [('127.0.0.1', 9042)]. Last error: Connection refused")
+2026-12-15T14:51:35Z  ocm-cassandra-keyspace-tgr44  Unhealthy  Startup probe failed: Get "http://10.244.0.137:15021/healthz/ready": dial tcp 10.244.0.137:15021: connect: connection refused
+2026-12-15T14:49:56Z  ocm-nats-78f96b9649-7s96m  Unhealthy  Startup probe failed: Get "http://10.244.0.218:15021/healthz/ready": dial tcp 10.244.0.218:15021: connect: connection refused
+2026-12-15T14:52:50Z  ocm-wallet-key-vknmx  Unhealthy  Startup probe failed: Get "http://10.244.0.199:15021/healthz/ready": dial tcp 10.244.0.199:15021: connect: connection refused
+2026-12-15T14:53:01Z  ocm-wallet-publisher-rw8w5  Unhealthy  Startup probe failed: Get "http://10.244.0.245:15021/healthz/ready": dial tcp 10.244.0.245:15021: connect: connection refused
+2026-12-15T14:52:32Z  ocm-wallet-storage-547d9b8559-bf4s2  BackOff  Back-off restarting failed container storage in pod ocm-wallet-storage-547d9b8559-bf4s2_ztd-mgmt(33a5cd93-acd0-426e-b1c5-292a91ceb27b)
+2026-12-15T14:49:25Z  ztd-status-list-79966f656b-hfwkd  Unhealthy  Startup probe failed: Get "http://10.244.0.215:15021/healthz/ready": dial tcp 10.244.0.215:15021: connect: connection refused

@@ -1,0 +1,1 @@
+{"ts":"2026-12-17T15:35:55.206905706Z","flags":"-","method":"POST","path":"/demo","peer":"ztd-edge.ztd-data.svc.cluster.local","request_id":"cp-4fd4cc25a81a48ef-unlisted","role":"egress:zone-a","status":403,"time":"2026-12-17T15:35:47.929Z","tls":"TLSv1.3","upstream":"10.96.168.141:8080","user_agent":"curl/8.10.1"}

@@ -1,0 +1,7 @@
+# pod ztd-token-store-migrate-tlkvn
+{"time":"2026-12-17T16:41:17.736559583Z","level":"INFO","msg":"migration applied","version":1,"name":"initial"}
+{"time":"2026-12-17T16:41:17.738263125Z","level":"INFO","msg":"migration applied","version":2,"name":"replay_epoch"}
+{"time":"2026-12-17T16:41:17.738289667Z","level":"INFO","msg":"migration applied","version":3,"name":"verified_presentation"}
+{"time":"2026-12-17T16:41:17.738292417Z","level":"INFO","msg":"migration applied","version":4,"name":"one_live_token_per_route"}
+{"time":"2026-12-17T16:41:17.738293708Z","level":"INFO","msg":"migration applied","version":5,"name":"one_active_signing_key_per_key"}
+{"time":"2026-12-17T16:41:17.740028083Z","level":"INFO","msg":"schema is current","version":5,"applied_now":5}

@@ -1,0 +1,79 @@
+global:
+  spire:
+    caSubject:
+      commonName: kind.facis-ztd.local
+      organization: FACIS ZTD
+    clusterName: kind
+    namespaces:
+      create: false
+    persistence:
+      storageClass: standard
+    recommendations:
+      enabled: false
+    trustDomain: kind.facis-ztd.local
+spiffe-csi-driver:
+  enabled: true
+  image:
+    tag: 0.2.7@sha256:9dfe4f0caff096164fd921aa7f15319804df2fc0325f1d90bc793ef3256ab1cd
+  nodeDriverRegistrar:
+    image:
+      tag: v2.15.0@sha256:11f199f6bec47403b03cb49c79a41f445884b213b382582a60710b8c6fdc316a
+spiffe-oidc-discovery-provider:
+  enabled: false
+spire-agent:
+  hostNetwork: auto
+  image:
+    tag: 1.15.5@sha256:3652c732b0f0d36f4dd78394230a1b1cd0ddcc29548a46c67a996b1a78c14481
+  kubeletAddress:
+    mode: auto
+  sds:
+    defaultAllBundlesName: ROOTCA
+    defaultBundleName: "null"
+    defaultSVIDName: default
+    enabled: true
+  telemetry:
+    prometheus:
+      enabled: true
+      host: 127.0.0.1
+spire-server:
+  caKeyType: ec-p256
+  chown:
+    image:
+      tag: 1.37.0-uclibc@sha256:31b72538c3019a20336b04c4cebcd47c36511d0b45aa76666804c2845055bbd3
+  controllerManager:
+    enabled: true
+    identities:
+      clusterSPIFFEIDs:
+        default:
+          enabled: false
+        oidc-discovery-provider:
+          enabled: false
+        test-keys:
+          enabled: false
+    image:
+      tag: 0.8.0@sha256:19e418e9d7f23fe82cbabccdc3e71861590f69a1fa8451bfdb267d7371b2b73e
+    tlsConfig:
+      minTLSVersion: VersionTLS13
+  defaultX509SvidTTL: 5m
+  experimental:
+    enabled: true
+    requirePQKEM: true
+  federation:
+    enabled: false
+  image:
+    tag: 1.15.5@sha256:584a9c5cc95b9457f5033e7e4488d603fffe5ec48a80c4dba14b05c5e1c2c384
+  ingress:
+    enabled: false
+  telemetry:
+    prometheus:
+      enabled: true
+  tools:
+    kubectl:
+      image:
+        tag: v1.35.5@sha256:ecc1c77b6d799dce39328a8622fc8ff9d089e8a85c982f264d17a7cbb85deed5
+  tornjak:
+    enabled: false
+tornjak-frontend:
+  enabled: false
+upstream:
+  enabled: false

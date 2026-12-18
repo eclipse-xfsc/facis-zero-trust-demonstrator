@@ -1,0 +1,4 @@
+trustDomain: kind.facis-ztd.local
+resetCallers:
+- namespace: ztd-data
+  name: scenario-hooks

@@ -1,0 +1,3 @@
+# expect: openbao.headerJWK must be true or false
+openbao:
+  headerJWK: "true"

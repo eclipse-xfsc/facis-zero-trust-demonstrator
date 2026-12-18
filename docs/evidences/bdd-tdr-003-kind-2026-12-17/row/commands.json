@@ -1,0 +1,44 @@
+[
+  {
+    "requestId": "ztd-bdd-tdr03-linha-2-03-20f46618",
+    "action": "deploy",
+    "status": 202,
+    "ack": {
+      "type": "result",
+      "ok": true,
+      "action": "deploy",
+      "requestId": "ztd-bdd-tdr03-linha-2-03-20f46618",
+      "data": {
+        "accepted": true
+      },
+      "ui": {
+        "toast": {
+          "kind": "success",
+          "message": "Request accepted."
+        }
+      },
+      "errors": null
+    }
+  },
+  {
+    "requestId": "ztd-bdd-tdr03-linha-2-03-7cf38dbe",
+    "action": "deploy",
+    "status": 202,
+    "ack": {
+      "type": "result",
+      "ok": true,
+      "action": "deploy",
+      "requestId": "ztd-bdd-tdr03-linha-2-03-7cf38dbe",
+      "data": {
+        "accepted": true
+      },
+      "ui": {
+        "toast": {
+          "kind": "success",
+          "message": "Request accepted."
+        }
+      },
+      "errors": null
+    }
+  }
+]

@@ -1,0 +1,1 @@
+{"address":"10.244.1.248","authority":"ztd-protected-resource:8080","code":403,"destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-protected-resource","detail":"rbac_access_denied_matched_policy[none]","flags":"-","source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","termination":null,"time":"2026-12-17T15:33:34.039Z"}

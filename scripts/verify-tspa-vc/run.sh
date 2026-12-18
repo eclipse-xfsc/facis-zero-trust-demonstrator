@@ -7,9 +7,19 @@
 # that a second publication renews it. The private key is generated into a temporary directory
 # and removed with it; it is never printed.
 #
+# The did-configuration the image serves is written to --out too and verified by ./didconfig, which
+# shares no code with the TSPA: its window is the configured period from its issuance, its proof
+# and its JWT verify against the DID document's key, and the proof covers the date. A second TSPA
+# with a short period shows the document issued again once half of the period has passed; with its
+# store full, the renewal fails and the stored document stays served while its window is open,
+# then is removed once the window has ended, and each time the store has room again the next
+# attempt issues one, with no restart. Two more, one without the period and one with a period that
+# is no duration, serve none and remove the one an earlier start left in the store, while the one
+# without the period still signs a list.
+#
 #   scripts/verify-tspa-vc/run.sh [--out DIR] [--image IMAGE]   default .dev/tspa-vc, ztd-tspa:local
 #
-# Needs docker, curl, jq and OpenSSL 3 (Ed25519; set OPENSSL when the first openssl on PATH is
+# Needs docker, curl, jq, go and OpenSSL 3 (Ed25519; set OPENSSL when the first openssl on PATH is
 # not). The DID is did:web:tspa.local.test: a local name, served by nothing; the verifier's tests
 # serve the DID document themselves.
 # pass and fail always succeed, so `check && pass || fail` is an if-then-else here.
@@ -27,7 +37,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-for tool in docker curl jq; do command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 2; }; done
+for tool in docker curl jq go; do command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 2; }; done
 openssl=${OPENSSL:-openssl}
 "$openssl" genpkey -algorithm ed25519 >/dev/null 2>&1 || { echo "$openssl cannot generate Ed25519 keys; set OPENSSL to an OpenSSL 3" >&2; exit 2; }
 mkdir -p "$out"
@@ -42,13 +52,20 @@ did=did:web:tspa.local.test
 key_id=trust-list-1
 framework=facis-ztd.local
 validity=P30D
+origin=https://tspa.local.test
+# The did-configuration's period, as an ISO-8601 duration for the TSPA and in seconds for the checks;
+# the short one is the second TSPA's, which is read on both sides of half of it.
+wk_validity=P30D
+wk_seconds=$((30 * 86400))
+wk_short=PT60S
+wk_short_seconds=60
 net=tspa-vc-$$
 work="$(mktemp -d)"
 failures=0
 pass() { echo "PASS  $*" | tee -a "$out/run.txt"; }
 fail() { echo "FAIL  $*" | tee -a "$out/run.txt"; failures=$((failures + 1)); }
 cleanup() {
-  docker rm -f "$net-tspa" "$net-nokey" "$net-keycloak" >/dev/null 2>&1 || true
+  docker rm -f "$net-tspa" "$net-nokey" "$net-short" "$net-unset" "$net-malformed" "$net-keycloak" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
@@ -76,17 +93,37 @@ docker run -d --name "$net-keycloak" --network "$net" --network-alias keycloak \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD="$(openssl rand -hex 12)" \
   -v "$work/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro" \
   "$keycloak_image" start-dev --import-realm >/dev/null
-props=$(jq -nc --arg did "$did" --arg key "$key_id" --arg validity "$validity" '{
+props=$(jq -nc --arg did "$did" --arg key "$key_id" --arg validity "$validity" --arg origin "$origin" --arg wk "$wk_validity" '{
   spring: {cloud: {kubernetes: {config: {enabled: false}, reload: {enabled: false}}},
            security: {oauth2: {resourceserver: {jwt: {"issuer-uri": "http://keycloak:8080/realms/gxfs-dev-test"}}}}},
   zonemanager: {query: {status: false}},
   tspa: {"signing-key-file": "/var/run/tspa/signing-key.jwk"},
   trustlist: {vc: {issuer: $did, validity: $validity, signer: {type: "INTERNAL", key: $key}}},
-  "well-known": {signer: {type: "INTERNAL", key: $key}},
+  "well-known": {issuer: $did, validity: $wk, credentialSubject: {origin: $origin}, jwt: {kid: ($did + "#" + $key)},
+                 signer: {type: "INTERNAL", key: $key}},
   storage: {type: {trustlist: "INTERNAL"}},
   request: {get: {mapping: "http://tspa:16003/tspa-service/tspa/v1/"}}}')
 docker run -d --name "$net-tspa" --network "$net" --network-alias tspa -e SPRING_APPLICATION_JSON="$props" \
   -v "$work/secret:/var/run/tspa:ro" "$image" >/dev/null
+# Three more TSPAs for the did-configuration, started now so that they are up when their turn comes:
+# one with the short period, its store a small tmpfs that a later step fills, and two whose store
+# already holds a document (a marker, as an earlier start or an earlier image would have left one),
+# one without the period and one with a period that is no ISO-8601 duration (a month is a calendar
+# period, not a duration).
+docker run -d --name "$net-short" --network "$net" --network-alias tspa-short --tmpfs /tmp/train-tspa:rw,size=256k \
+  -e SPRING_APPLICATION_JSON="$(jq -c --arg wk "$wk_short" '."well-known".validity = $wk' <<<"$props")" \
+  -v "$work/secret:/var/run/tspa:ro" "$image" >/dev/null
+mkdir -p "$work/store/well-known"
+echo '{"left":"by an earlier start"}' > "$work/store/well-known/did-configuration.json"
+# seeded NAME FILTER: a TSPA with FILTER applied to the settings, its store copied in before it starts.
+seeded() {
+  docker create --name "$net-$1" --network "$net" --network-alias "tspa-$1" \
+    -e SPRING_APPLICATION_JSON="$(jq -c "$2" <<<"$props")" -v "$work/secret:/var/run/tspa:ro" "$image" >/dev/null
+  docker cp "$work/store/." "$net-$1:/tmp/train-tspa/" >/dev/null
+  docker start "$net-$1" >/dev/null
+}
+seeded unset 'del(."well-known".validity) | .request.get.mapping = "http://tspa-unset:16003/tspa-service/tspa/v1/"'
+seeded malformed '."well-known".validity = "P1M"'
 
 # In-network calls: Keycloak's iss and TSPA's request.get.mapping are the network names.
 in_net() { docker run --rm --network "$net" "$curl_image" "$@"; }
@@ -139,6 +176,151 @@ else
   pass "the private key is in no stored file, no Tomcat log and not on stdout"
 fi
 
+# The did-configuration: the document as served, then ./didconfig on it. verify_wk LABEL ARGS runs
+# the verifier and counts its lines as this run's (read from a file: a pipe would count the
+# failures in a subshell and lose them).
+go build -o "$work/didconfig" ./scripts/verify-tspa-vc/didconfig
+verify_wk() {
+  local label="$1" line status=0
+  shift
+  "$work/didconfig" "$@" > "$work/didconfig.out" 2>&1 || status=$?
+  while IFS= read -r line; do
+    case "$line" in
+      "ok  "*) pass "did-configuration $label: ${line#ok  }" ;;
+      *) fail "did-configuration $label: ${line#not ok  }" ;;
+    esac
+  done < "$work/didconfig.out"
+  [ "$status" -eq 0 ] || grep -q '^not ok  ' "$work/didconfig.out" || fail "did-configuration $label: the verifier ended with status $status"
+}
+wait_up() {
+  for _ in $(seq 1 90); do
+    in_net -fs -o /dev/null "http://$1:16003/tspa-service/api/docs" 2>/dev/null && return 0
+    sleep 2
+  done
+  return 1
+}
+wk_path=tspa-service/.well-known/did-configuration.json
+# wk_read FILE: one read of the short-lived TSPA's document into FILE; prints the status.
+wk_read() {
+  in_net -s -w '\n%{http_code}' "http://tspa-short:16003/$wk_path" > "$work/read.txt" 2>/dev/null || true
+  sed '$d' "$work/read.txt" > "$1"
+  tail -n 1 "$work/read.txt"
+}
+# Its store filled to the last block, so that nothing more can be written there, and given room again.
+store_fill() { docker exec "$net-short" sh -c 'dd if=/dev/zero of=/tmp/train-tspa/fill bs=4k 2>/dev/null; :'; }
+store_free() { docker exec "$net-short" rm -f /tmp/train-tspa/fill; }
+in_net -fs "http://tspa:16003/$wk_path" > "$out/did-configuration.json" || true
+verify_wk "($wk_validity)" -document "$out/did-configuration.json" -did "$out/did.json" -origin "$origin" \
+  -validity "${wk_seconds}s" -issued-within 15m
+
+# Issued again while served: the short-lived one is read twice at once, then after half its period.
+wait_up tspa-short || true
+in_net -fs "http://tspa-short:16003/$wk_path" > "$work/wk1.json" || true
+in_net -fs "http://tspa-short:16003/$wk_path" > "$work/wk1b.json" || true
+first=$(jq -r '.linked_dids[0].issuanceDate // empty' "$work/wk1.json")
+again=$(jq -r '.linked_dids[0].issuanceDate // empty' "$work/wk1b.json")
+half=$((wk_short_seconds / 2))
+if [ -z "$first" ]; then
+  fail "did-configuration ($wk_short): none served"
+else
+  due=$(( $(to_epoch "$first") + half ))
+  # The two reads are one document unless half of the period ended between them.
+  if [ "$again" = "$first" ] || [ "$(date -u +%s)" -ge "$due" ]; then
+    pass "did-configuration ($wk_short): two reads before half of the period are one document, issued $first"
+  else
+    fail "did-configuration ($wk_short): read twice, issued $first then ${again:-none}"
+  fi
+  while [ "$(date -u +%s)" -le "$due" ]; do sleep 1; done
+  in_net -fs "http://tspa-short:16003/$wk_path" > "$work/wk2.json" || true
+  renewed=$(jq -r '.linked_dids[0].issuanceDate // empty' "$work/wk2.json")
+  if [ -n "$renewed" ] && [ "$(to_epoch "$renewed")" -ge "$due" ]; then
+    pass "did-configuration ($wk_short): read after half of the period, it was issued again ($first, then $renewed)"
+  else
+    fail "did-configuration ($wk_short): after half of the period it is still the one issued ${renewed:-none}"
+  fi
+  verify_wk "($wk_short, issued again)" -document "$work/wk2.json" -did "$out/did.json" -origin "$origin" \
+    -validity "${wk_short_seconds}s" -issued-within 1m
+fi
+
+# A renewal that fails: with the store full the new document cannot be written. The stored one stays
+# served while its window is open, and the next attempt (a twentieth of the period later, on a read)
+# issues it again once the store has room.
+retry=$((wk_short_seconds / 20 + 1))
+healed=
+if [ -n "${renewed:-}" ]; then
+  due=$(( $(to_epoch "$renewed") + half ))
+  store_fill
+  while [ "$(date -u +%s)" -le "$due" ]; do sleep 1; done
+  code=$(wk_read "$work/wk3.json")
+  kept=$(jq -r '.linked_dids[0].issuanceDate // empty' "$work/wk3.json" 2>/dev/null || true)
+  docker logs "$net-short" > "$work/short.log" 2>&1 || true
+  if [ "$code" = 200 ] && [ "$kept" = "$renewed" ] && grep -q 'could not be issued again' "$work/short.log"; then
+    pass "did-configuration ($wk_short, store full): the renewal failed and the one issued $kept stays served, its window open"
+  else
+    fail "did-configuration ($wk_short, store full): GET answered $code with the one issued ${kept:-none}; expected 200, the one issued $renewed and the failed renewal in the log"
+  fi
+  store_free
+  sleep "$retry"
+  code=$(wk_read "$work/wk4.json")
+  healed=$(jq -r '.linked_dids[0].issuanceDate // empty' "$work/wk4.json" 2>/dev/null || true)
+  if [ "$code" = 200 ] && [ -n "$healed" ] && [ "$(to_epoch "$healed")" -gt "$due" ]; then
+    pass "did-configuration ($wk_short, store has room again): the next attempt issued it again ($healed)"
+  else
+    fail "did-configuration ($wk_short, store has room again): GET answered $code with the one issued ${healed:-none}"
+  fi
+fi
+# Full past the window: the expired document is removed and none is served, and once the store has
+# room the next attempt issues one, with no restart.
+if [ -n "$healed" ]; then
+  end=$(( $(to_epoch "$healed") + wk_short_seconds ))
+  store_fill
+  while [ "$(date -u +%s)" -le "$end" ]; do sleep 1; done
+  code=$(wk_read "$work/wk5.json")
+  stored=gone
+  docker exec "$net-short" test -e /tmp/train-tspa/well-known/did-configuration.json && stored="still there"
+  if [ "$code" = 500 ] && [ "$stored" = gone ]; then
+    pass "did-configuration ($wk_short, store full past the window): none served (GET answered $code) and the expired one was removed"
+  else
+    fail "did-configuration ($wk_short, store full past the window): GET answered $code and the stored one is $stored"
+  fi
+  store_free
+  sleep "$retry"
+  code=$(wk_read "$work/wk6.json")
+  back=$(jq -r '.linked_dids[0].issuanceDate // empty' "$work/wk6.json" 2>/dev/null || true)
+  if [ "$code" = 200 ] && [ -n "$back" ] && [ "$(to_epoch "$back")" -gt "$end" ]; then
+    pass "did-configuration ($wk_short, store has room again): issued with no restart ($back)"
+  else
+    fail "did-configuration ($wk_short, store has room again): GET answered $code with the one issued ${back:-none}"
+  fi
+fi
+
+# Without a usable period none is issued, and the one the store held is gone: the TSPA is up and
+# answers 500 for this document only.
+for period in unset malformed; do
+  wait_up "tspa-$period" || true
+  code=$(in_net -s -o /dev/null -w '%{http_code}' "http://tspa-$period:16003/$wk_path" || true)
+  docker logs "$net-$period" > "$work/$period.log" 2>&1 || true
+  stored=gone
+  docker exec "$net-$period" test -e /tmp/train-tspa/well-known/did-configuration.json && stored="still there"
+  if [ "$code" = 500 ] && [ "$stored" = gone ] && grep -q 'No did-configuration is served' "$work/$period.log"; then
+    pass "did-configuration (period $period): none served (GET answered $code) and the stored one was removed"
+  else
+    fail "did-configuration (period $period): GET answered $code and the stored one is $stored"
+  fi
+done
+# Only that document is withheld: the TSPA without the period still creates a list and signs its VC.
+new_token
+unset_api=http://tspa-unset:16003/tspa-service/tspa/v1
+code=$(docker run --rm -i --network "$net" "$curl_image" -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $token" \
+  -H 'Content-Type: application/json' --data-binary @- "$unset_api/init/json/$framework/trust-list" < scripts/verify-tspa-api/payloads/trustlist-init.json)
+vc_code=$(in_net -s -o /dev/null -w '%{http_code}' "$unset_api/$framework/vc/trust-list" || true)
+if [ "$code" = 201 ] && [ "$vc_code" = 200 ]; then
+  pass "did-configuration (period unset): the trust list is not affected (create answered $code, VC $vc_code)"
+else
+  fail "did-configuration (period unset): create answered $code, VC $vc_code"
+fi
+docker rm -f "$net-short" "$net-unset" "$net-malformed" >/dev/null 2>&1 || true
+
 # Re-publication renews the window.
 sleep 2
 uuid=$(jq -r .TrustServiceProvider.UUID scripts/verify-tspa-api/payloads/tsp-v2.json)
@@ -167,10 +349,11 @@ nokey=http://tspa-nokey:16003/tspa-service/tspa/v1
 code=$(docker run --rm -i --network "$net" "$curl_image" -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $token" \
   -H 'Content-Type: application/json' --data-binary @- "$nokey/init/json/$framework/trust-list" < scripts/verify-tspa-api/payloads/trustlist-init.json)
 vc_code=$(in_net -s -o /dev/null -w '%{http_code}' "$nokey/$framework/vc/trust-list" || true)
-if [ "$code" != 201 ] && [ "$vc_code" != 200 ]; then
-  pass "without its key file nothing is signed (create answered $code, VC $vc_code)"
+wk_code=$(in_net -s -o /dev/null -w '%{http_code}' "http://tspa-nokey:16003/$wk_path" || true)
+if [ "$code" != 201 ] && [ "$vc_code" != 200 ] && [ "$wk_code" = 500 ]; then
+  pass "without its key file nothing is signed (create answered $code, VC $vc_code, did-configuration $wk_code)"
 else
-  fail "without its key file: create $code, VC $vc_code"
+  fail "without its key file: create $code, VC $vc_code, did-configuration $wk_code"
 fi
 
 echo "image $image" >> "$out/run.txt"

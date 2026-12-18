@@ -1,0 +1,4 @@
+# The sd-jwt-service runs by digest like every image of the wallet, once it runs at all.
+# expect: images.sdjwt.digest must be a sha256 digest
+presentationVerify: {enabled: true}
+images: {sdjwt: {digest: ""}}

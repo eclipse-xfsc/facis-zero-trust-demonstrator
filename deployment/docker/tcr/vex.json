@@ -1,0 +1,51 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/vex/tcr-1.0.5",
+  "author": "FACIS Zero Trust Demonstrator",
+  "timestamp": "2026-12-02T15:00:00+00:00",
+  "version": 2,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47884"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webmvc@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published, and Spring Framework 7 needs Spring Boot 4, whose API changes (the actuator's health contract among them) the unmodified TCR 1.0.5 source does not compile against. The flaw is in XsltView, reached through view rendering under a /** mapping without an explicit view name. The TCR (upstream source at 61392c46 and its generated OpenAPI controllers) renders no views: its controllers are REST endpoints returning JSON bodies, and no XsltView or view resolver for one is configured."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47890"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webmvc@6.2.19"
+        },
+        {
+          "@id": "pkg:maven/org.springframework/spring-webflux@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published, and Spring Framework 7 needs Spring Boot 4, whose API changes (the actuator's health contract among them) the unmodified TCR 1.0.5 source does not compile against. The flaw corrupts Server-Sent Event streams that render view fragments. The TCR serves no Server-Sent Events and renders no views or fragments; WebFlux is on the classpath only through upstream's Java client library (its WebClient), which the server does not call."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47892"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webflux@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published, and Spring Framework 7 needs Spring Boot 4, whose API changes (the actuator's health contract among them) the unmodified TCR 1.0.5 source does not compile against. The flaw bypasses header predicates of WebFlux functional endpoints. The TCR declares no functional endpoints (no RouterFunction): its API is Spring MVC annotated controllers on Tomcat, and WebFlux is on the classpath only through upstream's Java client library (its WebClient)."
+    }
+  ]
+}

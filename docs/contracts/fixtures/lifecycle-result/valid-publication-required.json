@@ -1,0 +1,1 @@
+{"events":[{"action":"deploy","step":"validate","status":"running"},{"action":"deploy","step":"deploy","status":"failed"}],"result":{"type":"result","ok":false,"action":"deploy","requestId":"fx-req-5","data":{"clusterId":"8f0c7c7e-1b2e-4d3a-9c1d-000000000001","output":""},"errors":{"action":"publicationRequired"}}}

@@ -34,14 +34,27 @@ app.kubernetes.io/component: server
 {{- if not (regexMatch "^https?://(\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9.-]+)(:[0-9]{1,5})?/?$" (.Values.openbao.address | toString)) -}}
 {{- fail "openbao.address must be the key-value store's base URL, http(s)://host[:port] with a DNS name or an IP, nothing more" -}}
 {{- end -}}
+{{- if not (kindIs "bool" .Values.runtime.holderKeyInSecret) -}}
+{{- fail "runtime.holderKeyInSecret must be true or false" -}}
+{{- end -}}
 {{- if and (eq .Values.openbao.auth.method "kubernetes") (not .Values.openbao.auth.role) -}}
 {{- fail "openbao.auth.method kubernetes needs openbao.auth.role" -}}
 {{- end -}}
 {{- if not (has .Values.openbao.auth.method (list "token" "kubernetes")) -}}
 {{- fail "openbao.auth.method must be token or kubernetes" -}}
 {{- end -}}
-{{- if lt (int .Values.openbao.auth.expirationSeconds) 600 -}}
-{{- fail "openbao.auth.expirationSeconds must be 600 or more (the kubelet's minimum)" -}}
+{{- if eq .Values.openbao.auth.method "kubernetes" -}}
+{{- $mount := .Values.openbao.auth.mount | toString -}}
+{{- if or (not (regexMatch "^[A-Za-z0-9._-]{1,128}(/[A-Za-z0-9._-]{1,128})*$" $mount)) (regexMatch "(^|/)[.]{1,2}(/|$)" $mount) -}}
+{{- fail "openbao.auth.mount must be a mount path: segments of 1-128 characters from A-Z, a-z, 0-9, '.', '_' and '-', joined by '/', none of them '.' or '..'" -}}
+{{- end -}}
+{{- if not (and (kindIs "string" .Values.openbao.auth.audience) (regexMatch "^[!-~]{1,256}$" (.Values.openbao.auth.audience | toString))) -}}
+{{- fail "openbao.auth.audience must be 1-256 printable characters without spaces" -}}
+{{- end -}}
+{{- $exp := int .Values.openbao.auth.expirationSeconds -}}
+{{- if or (lt $exp 600) (gt $exp 86400) -}}
+{{- fail "openbao.auth.expirationSeconds must be 600 or more (the kubelet's minimum) and at most 86400 (a day: the login token stays short-lived)" -}}
+{{- end -}}
 {{- end -}}
 {{- if not .Values.serviceAccount.name -}}
 {{- fail "serviceAccount.name must name the ServiceAccount the service runs as; it is the last segment of the store's SPIFFE ID" -}}

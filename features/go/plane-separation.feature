@@ -2,13 +2,13 @@
 Feature: Management and data plane separation
   Annex A rows for Management and data plane separation, worded exactly as in the Annex.
 
-  @ZT-49 @BDD-ZT-049 @pending
+  @ZT-49 @BDD-ZT-049 @cluster
   Scenario: Micro-Segmentation
     Given workloads in separate policy-defined trust zones
     When authorized and unauthorized east-west connections are attempted
     Then permitted zone-to-zone traffic is inspected and authorized AND unauthorized lateral movement is blocked and logged.
 
-  @ZT-53 @BDD-ZT-053 @pending
+  @ZT-53 @BDD-ZT-053 @cluster
   Scenario: Multi-Tenancy and Tenant Isolation
     Given two organizational tenants represented by separate Kubernetes namespaces
     When each tenant accesses its own and the other tenant's data, credentials or policy configuration

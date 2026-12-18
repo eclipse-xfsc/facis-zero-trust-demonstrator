@@ -1,0 +1,24 @@
+# ztd-status-list (deployment/helm/application-service) in ztd-mgmt: sdjwt-fixture serve-status, the
+# status lists of the fixture issuer for http://ztd-status-list.ztd-mgmt.svc:8080/participant.jwt. Before the install: the ConfigMap
+# ztd-status-lists (participant.jwt, the list the credential names; health.jwt, the probes' file).
+name: ztd-status-list
+image: {repository: kind-registry-wallet-presentation:5000/status-list, digest: "sha256:4531905dd98f0c387acc5891f0f66eff7f9ee56080eec418a2ba2fcbfb39c52a"}
+port: 8080
+healthPath: /health.jwt
+serviceAccount: {create: true, name: ztd-status-list}
+identity: {spireManagedIdentity: true}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+trustDomain: kind.facis-ztd.local
+callers:
+  - {namespace: ztd-mgmt, name: verification-service}   # the one caller: the verifier's status check
+configMapMounts:
+  - {name: lists, configMapName: ztd-status-lists, mountPath: /lists}
+resources:
+  requests: {cpu: 10m, memory: 16Mi}
+  limits: {memory: 64Mi}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: verification-service}}
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

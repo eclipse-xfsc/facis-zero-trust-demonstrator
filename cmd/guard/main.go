@@ -71,6 +71,7 @@ func run() error {
 	defer cancel()
 	probing := make(chan struct{})
 	go func() { prober.Run(ctx); close(probing) }()
+	go runtime.RunSVID(ctx)
 	failures := make(chan error, 2)
 	go func() { failures <- server.Serve(listener) }()
 	go func() { failures <- ops.ListenAndServe() }()

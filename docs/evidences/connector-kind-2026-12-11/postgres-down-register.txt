@@ -1,0 +1,1 @@
+connector register: registrar token refused: invalid_client (401): Client authentication failed (e.g., unknown client, no client authentication included, or unsupported authentication method). The required credentials were not found, used an unknown method, could not be parsed, were otherwise malformed, or were otherwise 

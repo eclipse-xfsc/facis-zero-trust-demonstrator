@@ -1,0 +1,5 @@
+# One rule written as a map, not a list of them, would render a policy the API server refuses.
+# expect: presentationVerify.statusListEgress must be a list
+presentationVerify:
+  enabled: true
+  statusListEgress: {to: [{podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}}], ports: [{port: 8080}]}

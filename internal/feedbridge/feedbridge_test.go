@@ -273,3 +273,23 @@ func TestArchivedEvidenceValidatesInBothVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestHealthAndIngestNameTheInstance(t *testing.T) {
+	b, other := bridge(t), bridge(t)
+	srv := httptest.NewServer(b)
+	defer srv.Close()
+	health, err := http.Get(srv.URL + "/healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = health.Body.Close()
+	ingest, err := http.Post(srv.URL+"/ingest", "application/x-ndjson", strings.NewReader(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = ingest.Body.Close()
+	id := health.Header.Get(InstanceHeader)
+	if id == "" || ingest.Header.Get(InstanceHeader) != id || id == other.instance {
+		t.Fatalf("instance %q, ingest %q, another bridge %q", id, ingest.Header.Get(InstanceHeader), other.instance)
+	}
+}

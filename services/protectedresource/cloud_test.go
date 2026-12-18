@@ -23,7 +23,7 @@ func cloudStandIn(t *testing.T, handler http.HandlerFunc) (string, string) {
 	if err := os.WriteFile(ca, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: upstream.Certificate().Raw}), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return upstream.URL + "/cloudapi/v6", ca
+	return upstream.URL + "/api", ca
 }
 
 // cloudTestConfig loads the cloud adapter's configuration from the environment, as the binary does.
@@ -51,22 +51,30 @@ func TestCloudDock(t *testing.T) {
 		status       int
 		body, reason string
 	}{
-		{"success", 200, `{"id":"datacenters","type":"collection","items":[{"id":"1","type":"datacenter","metadata":{"secret":"cloud-test-canary"},"properties":{"name":"cloud-test-canary"}}],"offset":0,"limit":100}`, ReasonReportReturned},
-		{"empty", 200, `{"type":"collection","items":[]}`, ReasonReportReturned},
+		{"success", 200, `[{"number":78,"state":"open","html_url":"https://github.com/o/r/pull/78","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"title":"cloud-test-canary","user":{"login":"cloud-test-canary"}},{"number":77,"state":"open","html_url":"https://github.com/o/r/pull/77","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}]`, ReasonReportReturned},
+		{"empty", 200, `[]`, ReasonReportReturned},
 		{"unauthorized", 401, "cloud-test-canary", "CLOUD_ACCESS_DENIED"},
 		{"forbidden", 403, "cloud-test-canary", "CLOUD_ACCESS_DENIED"},
 		{"unavailable", 503, "cloud-test-canary", "CLOUD_UPSTREAM_UNAVAILABLE"},
 		{"redirect", 302, "cloud-test-canary", "CLOUD_UPSTREAM_UNAVAILABLE"},
 		{"malformed", 200, "cloud-test-canary", "CLOUD_RESPONSE_INVALID"},
-		{"wrong interface", 200, `{"type":"collection","items":[{"type":"server"}]}`, "CLOUD_RESPONSE_INVALID"},
-		{"missing items", 200, `{"type":"collection"}`, "CLOUD_RESPONSE_INVALID"},
+		{"wrong interface", 200, `[{"name":"cloud-test-canary"}]`, "CLOUD_RESPONSE_INVALID"},
+		{"closed pull request", 200, `[{"number":5,"state":"closed","html_url":"https://github.com/o/r/pull/5","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}]`, "CLOUD_RESPONSE_INVALID"},
+		{"a list of tickets", 200, `[{"number":1,"state":"open","type":"ticket"}]`, "CLOUD_RESPONSE_INVALID"},
+		{"another pull request's url", 200, `[{"number":5,"state":"open","html_url":"https://github.com/o/r/pull/6","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}]`, "CLOUD_RESPONSE_INVALID"},
+		{"short head sha", 200, `[{"number":5,"state":"open","html_url":"https://github.com/o/r/pull/5","head":{"sha":"abc"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}]`, "CLOUD_RESPONSE_INVALID"},
+		{"an object, not a list", 200, `{"items":[{"number":5,"state":"open"}]}`, "CLOUD_RESPONSE_INVALID"},
+		{"null", 200, `null`, "CLOUD_RESPONSE_INVALID"},
+		{"more than a page", 200, "[" + strings.TrimSuffix(strings.Repeat(`{"number":1,"state":"open","html_url":"https://github.com/o/r/pull/1","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},`, 101), ",") + "]", "CLOUD_RESPONSE_INVALID"},
 		{"oversized", 200, strings.Repeat("x", 1048577), "CLOUD_RESPONSE_INVALID"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
 			apiURL, ca := cloudStandIn(t, func(w http.ResponseWriter, r *http.Request) {
 				calls++
-				if r.Method != "GET" || r.URL.RequestURI() != "/cloudapi/v6/datacenters?depth=0&limit=100" || r.Header.Get("Authorization") != "Bearer cloud-test-canary" {
+				if r.Method != "GET" || r.URL.RequestURI() != "/api/repos/eclipse-xfsc/facis-zero-trust-demonstrator/pulls?state=open&per_page=100" ||
+					r.Header.Get("Authorization") != "Bearer cloud-test-canary" || r.Header.Get("Accept") != "application/vnd.github+json" ||
+					r.Header.Get("X-GitHub-Api-Version") != "2022-11-28" || r.Header.Get("User-Agent") == "" {
 					t.Error("incorrect upstream contract")
 				}
 				w.Header().Set("Location", "https://unexpected.invalid/")
@@ -81,7 +89,7 @@ func TestCloudDock(t *testing.T) {
 			if !strings.Contains(response.Body.String(), tc.reason) || !strings.Contains(logs.String(), `"reasonCode":"`+tc.reason+`","adapter":"cloud-api"`) {
 				t.Fatalf("missing result or recorded event %s: %s", tc.reason, logs.String())
 			}
-			if success := tc.reason == ReasonReportReturned; success != strings.Contains(response.Body.String(), `"id":"CLOUD-DATACENTERS"`) {
+			if success := tc.reason == ReasonReportReturned; success != strings.Contains(response.Body.String(), `"id":"CLOUD-PULL-REQUESTS"`) {
 				t.Fatalf("cloud report present = %v, want %v", !success, success)
 			}
 			if calls != 1 {
@@ -132,6 +140,13 @@ func TestCloudCredentialAndCancellation(t *testing.T) {
 			t.Fatal("invalid credential accepted")
 		}
 	}
+	// A GitHub fine-grained token carries underscores.
+	if err := os.WriteFile(cfg.CloudTokenFile, []byte("github_pat_11ABCDEFG0_canary\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadConfig(); err != nil {
+		t.Fatalf("GitHub token refused: %v", err)
+	}
 	if err := os.WriteFile(cfg.CloudTokenFile, []byte("cloud-test-canary"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -176,8 +191,8 @@ func TestCloudInterfaceCheck(t *testing.T) {
 		body   string
 		cause  string
 	}{
-		{"documented interface", 200, `{"id":"datacenters","type":"collection","items":[{"id":"1","type":"datacenter"}]}`, ""},
-		{"another collection", 200, `{"type":"collection","items":[{"type":"server"}]}`, "CLOUD_RESPONSE_INVALID"},
+		{"documented interface", 200, `[{"number":78,"state":"open","html_url":"https://github.com/o/r/pull/78","head":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"base":{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}]`, ""},
+		{"another list", 200, `[{"id":"1","type":"datacenter"}]`, "CLOUD_RESPONSE_INVALID"},
 		{"not the API", 200, `<html>cloud-test-canary</html>`, "CLOUD_RESPONSE_INVALID"},
 		{"no such operation", 404, `{}`, "CLOUD_UPSTREAM_UNAVAILABLE"},
 		{"credential refused", 401, `{}`, "CLOUD_ACCESS_DENIED"},

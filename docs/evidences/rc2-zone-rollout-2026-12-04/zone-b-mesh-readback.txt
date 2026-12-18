@@ -1,0 +1,19 @@
+zone-b, context zerotrust-b, read 2026-12-04T10:05:11Z
+nodes: 3 (3 Ready)
+istio-system/istio-cni-node: desired 3, ready 3
+spire-system/spire-agent: desired 3, ready 3
+mesh mTLS mode: istio-system/default=STRICT ztd-m3-b/ztd-connector=STRICT ztd-m3-b/ztd-edge-tls=STRICT ztd-m3-b/ztd-guard-strict=STRICT ztd-m3-b/ztd-namespace-strict=STRICT ztd-m3-b/ztd-policy-evaluator-strict=STRICT ztd-m3-b/ztd-protected-resource-strict=STRICT ztd-m3-b/ztd-token-store=STRICT ztd-mgmt/ztd-tcr=STRICT ztd-partner/ztd-namespace-strict=STRICT
+SPIRE bundle: subject=C=ARPA, O=FACIS ZTD, CN=zone-b.trust.facis.cloud, serialNumber=142374985970564616818728582307168889726
+namespace/pod | node | native sidecar | certificate SPIFFE ID | expected | verifies against the SPIRE bundle
+ztd-m3-b/ztd-connector-7f5b8cf56d-gzdbj | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-connector | same | yes
+ztd-m3-b/ztd-edge-56454f547b-g585n | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-edge | same | yes
+ztd-m3-b/ztd-guard-69ffdd4ff5-vxz9h | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-guard | same | yes
+ztd-m3-b/ztd-participant-bfcfb4ff8-zkrr9 | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-participant | same | yes
+ztd-m3-b/ztd-policy-evaluator-6d6d497645-dct4r | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-policy-evaluator | same | yes
+ztd-m3-b/ztd-postgres-554f6b8fc8-sflff | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-postgres | same | yes
+ztd-m3-b/ztd-protected-resource-688bd9f4f7-wk8hg | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-protected-resource | same | yes
+ztd-m3-b/ztd-token-store-5ddfcd477f-mjf9q | rspf6 | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-m3-b/sa/ztd-token-store | same | yes
+ztd-mgmt/ztd-openbao-0 | 9vdlz | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-mgmt/sa/ztd-openbao | same | yes
+ztd-mgmt/ztd-tcr-5b5c6598c-t4pks | hfmqg | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-mgmt/sa/tcr | same | yes
+ztd-train-writer/train-writer-6c75b78cb9-mnqlc | 9vdlz | yes | spiffe://zone-b.trust.facis.cloud/ns/ztd-train-writer/sa/train-writer | same | yes
+meshed pods read: 11; own SPIFFE ID and verified: 11; native sidecar: 11; nodes with such a pod: 3

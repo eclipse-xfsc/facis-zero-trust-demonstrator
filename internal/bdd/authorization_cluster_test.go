@@ -43,11 +43,15 @@ type servicesProof struct {
 
 var servicesInputs = []string{"TOKEN_STORE_TEST_DATABASE_URL", "TRANSIT_TEST_ADDR", "TRANSIT_TEST_TOKEN", "BDD_TARGET", "BDD_RUN_ID"}
 
-func (p *servicesProof) setUp(row string) error {
+func (p *servicesProof) setUp(row string) error { return p.setUpWith(row, servicesInputs...) }
+
+// setUpWith is setUp for a row whose tests need the named inputs only. A row that needs none runs
+// in the strict mode too, where BDD_TARGET and BDD_RUN_ID may be unset: its evidence is then local.
+func (p *servicesProof) setUpWith(row string, inputs ...string) error {
 	if p.dryRun {
 		return godog.ErrSkip
 	}
-	for _, name := range servicesInputs {
+	for _, name := range inputs {
 		if os.Getenv(name) == "" {
 			return fmt.Errorf("the %s proof needs %s", row, name)
 		}
@@ -55,7 +59,7 @@ func (p *servicesProof) setUp(row string) error {
 	safe := regexp.MustCompile(`[^a-zA-Z0-9._-]`)
 	p.row = row
 	p.evidence = repoPath(filepath.Join("bundles/bdd/evidence", row,
-		safe.ReplaceAllString(os.Getenv("BDD_TARGET"), "-"), safe.ReplaceAllString(os.Getenv("BDD_RUN_ID"), "-")))
+		safe.ReplaceAllString(envOr("BDD_TARGET", "local"), "-"), safe.ReplaceAllString(envOr("BDD_RUN_ID", "local"), "-")))
 	p.results = map[string]string{}
 	if err := os.RemoveAll(p.evidence); err != nil {
 		return err

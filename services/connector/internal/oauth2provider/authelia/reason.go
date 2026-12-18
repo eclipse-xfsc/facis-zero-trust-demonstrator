@@ -33,6 +33,14 @@ func noteReplay(ctx context.Context) {
 	}
 }
 
+// asServerError keeps an OAuth 2.0 error as it is and turns any other error into server_error. An
+// error from below the library, such as a signer that failed or did not answer, reaches the
+// handlers unwrapped: written as it is, it would carry the error name "error" and be classified as
+// the client's fault.
+func asServerError(err error) error {
+	return oauth2.ErrorToRFC6749ErrorFallback(err, oauth2.ErrServerError)
+}
+
 // classify maps a library error to a reason code by its OAuth 2.0 error
 // name, never by its message text.
 func classify(err error, o *outcome) oauth2provider.Code {

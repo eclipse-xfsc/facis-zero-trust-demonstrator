@@ -1,0 +1,3 @@
+# Render-only. Never deploy this placeholder digest. The resolver is a documentation address (RFC 5737).
+image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+dns: {hosts: [192.0.2.53]}

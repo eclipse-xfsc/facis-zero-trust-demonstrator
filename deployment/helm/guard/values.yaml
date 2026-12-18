@@ -33,6 +33,16 @@ config:
   allowed_callers: []
   scope_tenants: {"report:read": report-read, "report:summary": report-summary}
 policyRevision: m3-v1
+# ZT-52: refuse a request MESH-SVID-EXPIRED once the caller's certificate (as the sidecar forwards it,
+# zone-policy's xfcc-sanitize-set with Cert) or this pod's own SVID (its sidecar's admin /certs on the
+# loopback) has expired, also on a reused or resumed connection while SPIRE renews none; with it, the
+# EnvoyFilter ztd-guard-connection-age. A guard binary older than the check refuses its configuration
+# key at startup, so the chart renders it only for the image named here: guardDigest must equal
+# images.guard.digest, and changing either alone fails the render.
+svidFreshness:
+  enabled: false
+  guardDigest: ""
+  ownCertsURL: http://127.0.0.1:15000/certs
 # Tenant mode (ZT-53): the release is a tenant's guard, installed in the tenant's namespace. Its
 # route belongs to that namespace (config target_tenant, from where it is installed, never from a
 # request) and its policy evaluator admits only that namespace's Participant as a member

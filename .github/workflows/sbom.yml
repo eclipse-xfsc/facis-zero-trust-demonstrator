@@ -41,11 +41,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # This job names no environment, so it sees only what is set on the repository or its organisation.
+      - name: Refuse a selector or destination set on the repository
+        env:
+          ON_REPOSITORY: >-
+            ${{ vars.SIGNING_KEY_SOURCE != '' && 'SIGNING_KEY_SOURCE' || '' }}
+            ${{ vars.SIGNING_TRANSIT_KEY != '' && 'SIGNING_TRANSIT_KEY' || '' }}
+            ${{ vars.SIGNING_TRANSIT_PATH != '' && 'SIGNING_TRANSIT_PATH' || '' }}
+            ${{ vars.SIGNING_VAULT_ADDR != '' && 'SIGNING_VAULT_ADDR' || '' }}
+        run: scripts/supplychain/signing-target.sh repository
+
       - name: Check the runner labels
         id: labels
         env:
           SIGNING_RUNNER: ${{ vars.SIGNING_RUNNER }}
-        run: echo "labels=$(scripts/supplychain/runner-labels.sh)" >> "$GITHUB_OUTPUT"
+        # Assigned first: inside the echo a refusal would not fail the step.
+        run: |
+          labels="$(scripts/supplychain/runner-labels.sh)"
+          echo "labels=$labels" | tee -a "$GITHUB_OUTPUT"
 
   sbom:
     name: Generate, sign and attach the SBOM
@@ -62,6 +75,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # every tag has to be reachable
+
+      # Before the first credential: the runner this job is on, and the hosts its credentials go to.
+      - name: Show and check where this job runs
+        env:
+          LABELS: ${{ needs.signing-runner.outputs.labels }}
+          SIGNING_KEY_SOURCE: ${{ vars.SIGNING_KEY_SOURCE }}
+          SIGNING_TRANSIT_KEY: ${{ vars.SIGNING_TRANSIT_KEY }}
+          SIGNING_TRANSIT_PATH: ${{ vars.SIGNING_TRANSIT_PATH }}
+          SIGNING_VAULT_ADDR: ${{ vars.SIGNING_VAULT_ADDR }}
+        run: scripts/supplychain/signing-target.sh job
 
       - name: Look for a Go module
         id: go-mod

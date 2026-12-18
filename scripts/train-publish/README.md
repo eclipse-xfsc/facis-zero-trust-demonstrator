@@ -25,7 +25,13 @@ The entry's UUID is a UUID v5 of the zone and the component, the same on every r
 publication is a `PUT`, every later one a `PATCH` of that entry. The measurement rides in
 `TSPInformation.TSPCertificationList.TSPCertification` as `{Type: TEEM-sha256, Value: <64 hex>}`,
 one pair per value in force, next to `{Type: image-digest, Value: sha256:...}` pairs that follow the
-same rule (both images run during a rolling update, so both digests are listed until `prune`); the
+same rule (both images run during a rolling update, so both digests are listed until `prune`). A record
+that names its `publication` adds one pair `{Type: publication, Value:
+<uuid>;image-digest=sha256:<64 hex>;TEEM-sha256=<64 hex>}`, the id with the image and the measurement the record is
+of. It takes the place of the one before, and `verify` and every read-back then look for that whole value: the
+measurement can be there since an earlier publication, and during an upgrade the entry holds two versions, but the
+pair is of one publication of one version. An id the entry holds for another version is refused, before any write. A
+record without one leaves the entry's pair as it is. The
 connector's identifier goes into `ServiceTypeIdentifier`, the field the TCR matches. Everything
 else in the entry comes from `entry.tmpl.json`, which satisfies the TSPA's entry schema
 (`tsp-schema.json`, a copy of upstream's `TSPSchema.json` at the verified commit).
@@ -67,9 +73,10 @@ printed to stdout as `EVENT_JSON=<json>`, the line form `scripts/lifecycle.sh` r
 
 | Field | Meaning |
 |---|---|
-| `action`, `outcome` | `publish`/`prune`/`verify`/`remove`; `published`, `pruned`, `verified`, `removed`, or why not: `list-missing` (no trust list), `token-failed`, `write-rejected` (400, 401, 403), `write-unconfirmed` (200 with an empty body: the TSPA did not run the write), `target-missing` (404 on the write), `transport-failure`, `tspa-error`, `duplicate-entry` (the list needs repair), `not-published` (the read-back differs), `not-removed` (the entry is still read back), `lease-deadline` (`TRAIN_WRITE_DEADLINE`, epoch seconds the train-writer sets from its lease, has passed: no write was started) |
+| `action`, `outcome` | `publish`/`prune`/`verify`/`remove`; `published`, `pruned`, `verified`, `removed`, or why not: `list-missing` (no trust list), `token-failed`, `write-rejected` (400, 401, 403), `write-unconfirmed` (200 with an empty body: the TSPA did not run the write), `target-missing` (404 on the write), `transport-failure`, `tspa-error`, `duplicate-entry` (the list needs repair), `not-published` (the read-back differs), `not-published-for-this-deployment` (the measurement is in the list and the record's `publication` is not, as one is written for a version: this publication never happened, or the entry holds its id in another form, which the message shows), `publication-of-another-version` (the list holds the record's `publication` for another image or measurement, which the message names), `not-removed` (the entry is still read back), `lease-deadline` (`TRAIN_WRITE_DEADLINE`, epoch seconds the train-writer sets from its lease, has passed: no write was started) |
 | `uuid`, `serviceTypeIdentifier`, `image` | the entry, its lookup key and the image the value was measured for |
 | `before`, `after` | the `TEEM-sha256` values found before and written (or expected) after |
+| `publication.record`, `publication.before`, `publication.listed` | the record's publication as the entry holds one, its id with the version it is for (`null` when it names none), the ones the entry held before, and the ones read back (`null` when nothing was) |
 | `tspa.method`, `tspa.status`, `tspa.bodySha256` | the write as the TSPA answered it |
 | `readBack.listSha256`, `readBack.vcHash` | the list read back and, when served, the hash inside the signed VC the TCR consumes |
 
@@ -89,7 +96,9 @@ constrains), create-only `PUT`, `PATCH` with a matching UUID, `404` without a li
 token, `401` malformed, `403` without `enrolltf`, and a token endpoint that hands out a token with
 the role, one without it, and one the write side ignores. The cases cover each outcome above, the stable
 UUID, the old version still verifying during a rollout, a new image during a rollout, re-publishing
-the same record (with a good token, and with one the TSPA ignores), a token already obtained, a
+the same record (with a good token, and with one the TSPA ignores), a new publication of the same measurement,
+one never made and one answered `200` and not stored, one made for another image or measurement (to `verify`,
+`publish` and `prune`), an entry with the id alone, in another form or twice, a token already obtained, a
 writer racing the publisher each way, a template the schema refuses, an unreachable TSPA, records
 and configuration refused before any call, and that no secret or token reaches any output, the
 stand-in's request log included. Not covered: a transport failure on the write itself. Needs bash 5, curl, jq, python3 and sha256sum; seconds, no
@@ -97,5 +106,6 @@ cluster, no network beyond localhost.
 
 The proof against the real TSPA on kind, the publisher gating the rollouts of a stand-in component
 through the days of the story, is [`scripts/verify-train-publish/`](../verify-train-publish/README.md);
-its `evidence.md` is the last local run. `scripts/lifecycle.sh` runs the two steps around a deploy when
-`LIFECYCLE_PUBLISH_RECORD` names a record ([docs/train-publish.md](../../docs/train-publish.md)).
+its `evidence.md` is the last local run. `scripts/lifecycle.sh` runs `publish` and `prune` around a deploy
+when `LIFECYCLE_PUBLISH_RECORD` names a record, and `verify` before it when `LIFECYCLE_VERIFY_RECORD` does;
+an attested endpoint is not deployed without one of them ([docs/train-publish.md](../../docs/train-publish.md)).

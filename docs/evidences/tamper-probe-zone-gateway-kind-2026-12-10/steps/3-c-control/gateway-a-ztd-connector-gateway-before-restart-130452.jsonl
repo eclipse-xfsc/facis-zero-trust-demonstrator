@@ -1,0 +1,1 @@
+{"flags":"-","method":"GET","path":"/echo?msg=scenario-probe-1796907876-6851","peer":"ztd-edge.ztd-m3-b.svc.cluster.local","request_id":"90a42192-a5a7-42f3-9170-96a7c603fb27","role":"egress:zone-b","status":200,"time":"2026-12-10T13:04:37.034Z","tls":"TLSv1.3","upstream":"<cluster-address>:8080","user_agent":"curl/8.10.1","ts":"2026-12-10T13:04:37.165431317Z"}

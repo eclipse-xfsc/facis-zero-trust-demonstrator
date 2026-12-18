@@ -54,7 +54,9 @@ attestation:
 # evidence verified, its measurement must equal a TEEM-sha256 value TRAIN publishes under the
 # peer's identity, resolved through the zone's Trust Content Resolver over the umbrella's lane
 # atls-gateway-to-tcr; a peer TRAIN does not vouch for is refused, with its reason code recorded.
-# Off for a zone or a render without a resolver; on, every field is honoured strictly.
+# Off for a zone or a render without a resolver; on, every field is honoured strictly, and each role also
+# asks for its own measurement, under the identity of its own certificate, before it serves: it refuses to
+# serve while TRAIN does not hold it. That needs the startup check (attestation.enabled).
 train:
   enabled: false
   # The resolver's origin, scheme and host only, by Service name: inside the mesh an http origin

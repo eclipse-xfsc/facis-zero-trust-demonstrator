@@ -1,0 +1,4 @@
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE                NOMINATED NODE   READINESS GATES
+spire-agent-ggvdc               1/1     Running   0          68s   172.19.0.2     ztd-control-plane   <none>           <none>
+spire-server-0                  2/2     Running   0          68s   10.244.0.156   ztd-control-plane   <none>           <none>
+spire-spiffe-csi-driver-pcqx2   2/2     Running   0          20m   10.244.0.150   ztd-control-plane   <none>           <none>

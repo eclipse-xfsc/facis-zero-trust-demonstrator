@@ -1,0 +1,31 @@
+{{- if .Values.mesh.trustDomain }}
+{{- /*
+The service's pair to the zone's OpenBao server on 8200 (its outcome key in transit): the zone denies
+every mesh request by default and OpenBao's own release admits only its bootstrap and verification
+identities, so the caller's chart brings its rule. Identity and port only; the L7 owner is OpenBao's
+sidecar.
+*/ -}}
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ printf "allow-%s-to-openbao" .Values.serviceAccount.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "verification-service.labels" . | nindent 4 }}
+  annotations:
+    ztd.facis.io/pair: {{ printf "%s-to-openbao" .Values.serviceAccount.name }}
+    ztd.facis.io/l7-owner: sidecar
+spec:
+  selector:
+    matchLabels:
+      {{- toYaml .Values.mesh.openbaoSelector | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ printf "%s/ns/%s/sa/%s" .Values.mesh.trustDomain .Release.Namespace .Values.serviceAccount.name | quote }}
+      to:
+        - operation:
+            ports: ["8200"]
+{{- end }}

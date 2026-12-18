@@ -77,7 +77,11 @@ pod without an SVID.
   timestamps and IF-01 fields, so the records of one request are found by `correlation_id`. That is
   what the sources ask for logs: ZT-27 requires events exported from the cluster in OTel format, and
   names retention only for metrics and a backend only for traces; IF-04 and ADR 006 fix the JSON
-  record format. No source asks for a log query service, so none is installed: Loki is excluded by
+  record format. The records the node collectors read from the pods' log files are stamped
+  `ztd.source=collector` (their namespace, pod and container come from the file's path); the gateway's
+  OTLP logs pipeline removes every `ztd.source` the client sent and sets `workload`, so the IF-01 feed
+  forwarder (`internal/feedforward`), which takes events only from records stamped `collector`, never
+  takes one a workload pushed. No source asks for a log query service, so none is installed: Loki is excluded by
   licence, and OpenSearch would add a store and its operation for no stated need. The proof's
   `logs-exported` check reads the files.
 - **Authentication** (default of an open point): mutual TLS 1.3. A cert-manager root on the

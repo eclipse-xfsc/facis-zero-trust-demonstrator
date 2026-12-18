@@ -1,0 +1,16 @@
+Release "ztd-connector-gateway" has been upgraded. Happy Helming!
+NAME: ztd-connector-gateway
+LAST DEPLOYED: Thu Dec 10 12:20:35 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+Release "ztd-connector-gateway" has been upgraded. Happy Helming!
+NAME: ztd-connector-gateway
+LAST DEPLOYED: Thu Dec 10 12:29:09 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 3
+DESCRIPTION: Upgrade complete
+TEST SUITE: None

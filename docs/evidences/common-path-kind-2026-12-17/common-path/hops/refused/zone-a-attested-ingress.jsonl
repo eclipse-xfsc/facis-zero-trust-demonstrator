@@ -1,0 +1,2 @@
+{"ts":"2026-12-17T15:35:48.750635062Z","raw":"time=\"2026-12-17T15:35:48Z\" level=info msg=\"Server-side aTLS connection complete\" service=atls"}
+{"ts":"2026-12-17T15:35:48.755538246Z","role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"dc0a82e96af94c2242b2556bf8db5669b306b28ee8e9c0645c3951433b1536d2","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}

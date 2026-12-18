@@ -148,10 +148,7 @@ EOF
     --set cni.exclusive=false --set ipam.mode=kubernetes --set image.pullPolicy=IfNotPresent \
     --set hubble.enabled=true --set operator.replicas=1 --wait --timeout 10m > "$out/cilium-install.txt" 2>&1 || { fail "cilium: $(tail -2 "$out/cilium-install.txt")"; exit "$failures"; }
   kubectl wait --for=condition=Ready nodes --all --timeout=5m >/dev/null
-  # Built on every run: the admission charts are packaged from the checkout, and an archive of an earlier
-  # state of them is refused below.
-  helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true
-  helm dependency build deployment/helm/ztd >/dev/null
+  [ -f deployment/helm/ztd/charts/gatekeeper-3.23.1.tgz ] || { helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true; helm dependency build deployment/helm/ztd >/dev/null; }
   scripts/ci/verify-chart-dependencies.sh deployment/helm/ztd >/dev/null
   issuer=https://issuer.tenants.invalid
   openssl ecparam -name prime256v1 -genkey -noout -out "$work/issuer.pem" 2>/dev/null

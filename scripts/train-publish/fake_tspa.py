@@ -11,9 +11,12 @@ are public; a write without a usable token is answered 200 with an empty body an
 
 Tokens the token endpoint hands out, by client id: `publisher` with the secret in FAKE_TSPA_SECRET
 gets a token with enrolltf; `weak` gets a token without it; `ghost` gets a token the write side
-ignores as if absent. Anything else is 401. Three hooks exist for the test alone: POST /__fake/duplicate clones an
+ignores as if absent. Anything else is 401. Five hooks exist for the test alone: POST /__fake/duplicate clones an
 entry, POST /__fake/after-next-get removes or adds an entry right after the next GET (a writer racing
-the publisher), and a framework named error-500* answers 500. PUT /trustframework/{name} stores the
+the publisher), POST /__fake/stale-reads {"on": true|false} makes every GET of a list answer with the list as
+it was at that moment, whatever is written after it (a read that diverges from the write),
+POST /__fake/drop-writes {"on": true|false} makes every write of an entry answer as if it were stored, body
+included, and stores nothing (a publication that never happens), and a framework named error-500* answers 500. PUT /trustframework/{name} stores the
 scheme claim it is given (the name is the PTR's owner, the schemes its targets, as upstream has it)
 and answers 500 when the name starts with nozone (a zone manager the TSPA cannot reach, or a name
 outside the DNS zone it serves). State lives in memory; every request is
@@ -72,6 +75,8 @@ def schema_errors(node, data, at="$", out=None):
 pending_after_get = []   # test hook: list mutations applied right after the next GET of a trust list
 claims = {}     # PTR owner name -> the schemes PUT /trustframework/{name} received
 lists = {}      # framework -> {"FrameworkInformation": {...}, "TrustServiceProviderList": {"TrustServiceProvider": [...]}}
+dropping = set()   # test hook: not empty while an entry's write is answered and not stored
+stale = {}      # test hook: framework -> the list every read answers with while the writes go on
 log_path = None
 
 
@@ -122,14 +127,24 @@ class Handler(BaseHTTPRequestHandler):
              "auth": "present" if self.headers.get("Authorization") else "absent", "status": code})
 
     def _list_doc(self, fw):
-        return {"TrustServiceStatusList": lists[fw]}
+        return {"TrustServiceStatusList": stale.get(fw, lists[fw])}
 
-    # ---- token endpoint, and two test hooks the API alone cannot produce -------------------
+    # ---- token endpoint, and the test hooks the API alone cannot produce -------------------
     def do_POST(self):
+        if self.path == "/__fake/drop-writes":        # the write is answered and never stored
+            dropping.clear()
+            if json.loads(self._body())["on"]:
+                dropping.add("entries")
+            return self._end(200, {"dropping": len(dropping)})
         if self.path == "/__fake/after-next-get":     # a writer racing the publisher between its read and its write
             req = json.loads(self._body())
             pending_after_get.append(req)
             return self._end(200, {"pending": len(pending_after_get)})
+        if self.path == "/__fake/stale-reads":        # the read diverges from what the write stored
+            stale.clear()
+            if json.loads(self._body())["on"]:
+                stale.update(json.loads(json.dumps(lists)))
+            return self._end(200, {"stale": len(stale)})
         if self.path == "/__fake/duplicate":          # clone one entry: the duplicate-entry outcome
             req = json.loads(self._body())
             entries = lists[req["framework"]]["TrustServiceProviderList"]["TrustServiceProvider"]
@@ -242,7 +257,8 @@ class Handler(BaseHTTPRequestHandler):
             entries = lists[fw].setdefault("TrustServiceProviderList", {"TrustServiceProvider": []})["TrustServiceProvider"]
             if any(e["UUID"] == tsp["UUID"] for e in entries):
                 return self._end(400, {"message": f"TSP with UUID {tsp['UUID']} already exists", "status": 400})
-            entries.append(tsp)
+            if not dropping:
+                entries.append(tsp)
             return self._end(201, {"MapN": {"message": f"TSP published for {fw}.", "status": 201}})
         self._end(404, {"message": "not found"})
 
@@ -265,7 +281,8 @@ class Handler(BaseHTTPRequestHandler):
             entries = lists[fw].get("TrustServiceProviderList", {}).get("TrustServiceProvider", [])
             for i, e in enumerate(entries):
                 if e["UUID"] == uid:
-                    entries[i] = tsp
+                    if not dropping:
+                        entries[i] = tsp
                     return self._end(200, {"MapN": {"message": f"TSP update for {fw} with UUID :{uid}", "status": 200}})
             return self._end(404, {"message": f"TSP {uid} not found", "status": 404})
         self._end(404, {"message": "not found"})

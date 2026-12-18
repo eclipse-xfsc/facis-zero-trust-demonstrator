@@ -136,7 +136,8 @@ SIGNING_PATTERNS = {
     "pemPrivateKey": re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
     "cosignKeyMarker": re.compile(r"ENCRYPTED (?:SIGSTORE|COSIGN) PRIVATE KEY|nacl/secretbox"),
     # A variable that holds a password or token, printed with a value: GitHub prints *** for a secret.
-    "secretValue": re.compile(r"\b(?:COSIGN_(?:INTERIM_|CLIENT_)?PASSWORD|VAULT_TOKEN|SIGNING_VAULT_TOKEN|HARBOR_\w*PASSWORD)"
+    "secretValue": re.compile(r"\b(?:COSIGN_(?:INTERIM_|CLIENT_)?PASSWORD|VAULT_TOKEN|SIGNING_VAULT_TOKEN|HARBOR_\w*PASSWORD"
+                              r"|(?:POLICY_|CHART_)?REGISTRY_PASSWORD|IMAGEVERIFY_PASSWORD)"
                               r"[ \t]*[:=][ \t]*(?!\*\*\*)[^\s*]\S*"),
     "vaultToken": re.compile(r"(?<![\w.])(?:hvs|hvb|s)\.[A-Za-z0-9_-]{24,}"),
 }

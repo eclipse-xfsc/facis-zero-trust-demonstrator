@@ -1,0 +1,74 @@
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event WHERE event_id > 0 ORDER BY event_id
+read    SELECT token_id || ' ' || state || ' ' || to_char(expires_at, 'HH24:MI:SS') || ' ' || to_char(renew_after, 'HH24:MI:SS') || ' ' || coalesce(claimed_by, '-') FROM upstream_token ORDER BY created_at
+read    SELECT token_id FROM upstream_token WHERE state IN ('active', 'renewing') AND expires_at > now() ORDER BY created_at DESC LIMIT 1
+read    SELECT token_id FROM upstream_token WHERE state IN ('active', 'renewing') AND expires_at > now() ORDER BY created_at DESC LIMIT 1
+read    SELECT extract(epoch FROM renew_after)::bigint FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT extract(epoch FROM renew_after)::bigint FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event WHERE event_id > 1 ORDER BY event_id
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event WHERE event_id > 5 ORDER BY event_id
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event WHERE event_id > 6 ORDER BY event_id
+read    SELECT token_id || ' ' || state || ' ' || to_char(expires_at, 'HH24:MI:SS') || ' ' || to_char(renew_after, 'HH24:MI:SS') || ' ' || coalesce(claimed_by, '-') FROM upstream_token ORDER BY created_at
+read    SELECT token_id FROM upstream_token WHERE state IN ('active', 'renewing') AND expires_at > now() ORDER BY created_at DESC LIMIT 1
+read    SELECT state FROM upstream_token WHERE token_id::text = 'c084fa59-6e61-4a01-883d-b7ac1288bbff'
+read    SELECT token_id FROM upstream_token WHERE state IN ('active', 'renewing') AND expires_at > now() ORDER BY created_at DESC LIMIT 1
+induce  UPDATE upstream_token SET expires_at = now() - interval '1 second', renew_after = now() - interval '1 second' WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT token_id || ' ' || state || ' ' || to_char(expires_at, 'HH24:MI:SS') || ' ' || to_char(renew_after, 'HH24:MI:SS') || ' ' || coalesce(claimed_by, '-') FROM upstream_token ORDER BY created_at
+read    SELECT state FROM upstream_token WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT state FROM upstream_token WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT state FROM upstream_token WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT state FROM upstream_token WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT state FROM upstream_token WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event WHERE event_id > 12 ORDER BY event_id
+read    SELECT token_id || ' ' || state || ' ' || to_char(expires_at, 'HH24:MI:SS') || ' ' || to_char(renew_after, 'HH24:MI:SS') || ' ' || coalesce(claimed_by, '-') FROM upstream_token ORDER BY created_at
+read    SELECT state FROM upstream_token WHERE token_id::text = '19c6a52a-02ac-4f3a-8b57-4932fdd27d55'
+read    SELECT token_id FROM upstream_token WHERE state IN ('active', 'renewing') AND expires_at > now() ORDER BY created_at DESC LIMIT 1
+read    SELECT token_id FROM upstream_token WHERE state IN ('active', 'renewing') AND expires_at > now() ORDER BY created_at DESC LIMIT 1
+read    SELECT coalesce(max(event_id), 0) FROM audit_event
+induce  UPDATE upstream_token SET state = 'renewing', claimed_by = 'worker-that-died', claimed_at = now() - interval '6 minutes' WHERE token_id::text = '456b0294-9c44-4b77-b14c-b43bff6a915a'
+read    SELECT coalesce(claimed_by, '-') FROM upstream_token WHERE token_id::text = '456b0294-9c44-4b77-b14c-b43bff6a915a'
+read    SELECT coalesce(claimed_by, '-') FROM upstream_token WHERE token_id::text = '456b0294-9c44-4b77-b14c-b43bff6a915a'
+read    SELECT coalesce(claimed_by, '-') FROM upstream_token WHERE token_id::text = '456b0294-9c44-4b77-b14c-b43bff6a915a'
+read    SELECT coalesce(claimed_by, '-') FROM upstream_token WHERE token_id::text = '456b0294-9c44-4b77-b14c-b43bff6a915a'
+read    SELECT coalesce(claimed_by, '-') FROM upstream_token WHERE token_id::text = '456b0294-9c44-4b77-b14c-b43bff6a915a'
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event WHERE event_id > 14 ORDER BY event_id
+read    SELECT token_id || ' ' || state || ' ' || to_char(expires_at, 'HH24:MI:SS') || ' ' || to_char(renew_after, 'HH24:MI:SS') || ' ' || coalesce(claimed_by, '-') FROM upstream_token ORDER BY created_at
+read    SELECT event_id || ' ' || kind || ' ' || coalesce(reason_code, '-') || ' ' || coalesce(token_id::text, '-') FROM audit_event ORDER BY event_id

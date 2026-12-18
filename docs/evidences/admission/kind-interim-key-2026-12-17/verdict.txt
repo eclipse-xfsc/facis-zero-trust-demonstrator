@@ -1,0 +1,227 @@
+== The admission release, from zone A's file
+PASS  scripts/install-zone/install.sh install gatekeeper
+PASS  the two zone files have the same admission settings, so one install stands for both
+PASS  the one trusted key is docs/contracts/keys/interim-cosign.pub
+PASS  the trusted repository is the zone file's, and no digest is allow-listed, as in the zone file
+PASS  the provider runs the image and the replicas of the zone file
+PASS  constraint ztd-allowed-repositories: the committed one, with the zone file's repository
+PASS  constraint ztd-image-digest: the committed one
+PASS  constraint ztd-naming: the committed one
+PASS  constraint ztd-verified-images: the committed one
+== The zone file as committed: the data plane and the management plane are outside
+PASS  under the policy: ztd-adm-001, ztd-adm-002, and no other namespace
+PASS  ztd-data, outside the policy: the unsigned image is admitted and runs
+PASS  ztd-mgmt, outside the policy: the unsigned image is admitted and runs
+== The release's images and the zone files' images, as the policy answers for each (server-side dry run)
+PASS  release v0.1.0-rc.5: 28 of 28 images admitted
+NOTE  zone-a.yaml: 12 of 14 images admitted; not: guard ADM-UNSIGNED; policy-evaluator ADM-UNSIGNED
+NOTE  zone-b.yaml: 6 of 6 images admitted
+== The data plane under the policy: the zone file's switch, admission.enforceDataPlane
+PASS  under the policy now: tenant-a, tenant-b, ztd-adm-001, ztd-adm-002, ztd-data, ztd-m3-b
+PASS  ztd-data: the unsigned pod that was there before the switch goes on running
+PASS  ztd-data: once that pod is deleted, its replacement is refused
+== ztd-adm-001
+PASS  ztd-adm-001 Pod release: admitted
+PASS  ztd-adm-001 Pod control: admitted
+PASS  ztd-adm-001 Pod unsigned: refused with ADM-UNSIGNED; no Pod and no pod
+PASS  ztd-adm-001 Deployment release: admitted
+PASS  ztd-adm-001 Deployment control: admitted
+PASS  ztd-adm-001 Deployment unsigned: refused with ADM-UNSIGNED; no Deployment and no pod
+PASS  ztd-adm-001 StatefulSet release: admitted
+PASS  ztd-adm-001 StatefulSet control: admitted
+PASS  ztd-adm-001 StatefulSet unsigned: refused with ADM-UNSIGNED; no StatefulSet and no pod
+PASS  ztd-adm-001 DaemonSet release: admitted
+PASS  ztd-adm-001 DaemonSet control: admitted
+PASS  ztd-adm-001 DaemonSet unsigned: refused with ADM-UNSIGNED; no DaemonSet and no pod
+PASS  ztd-adm-001 Job release: admitted
+PASS  ztd-adm-001 Job control: admitted
+PASS  ztd-adm-001 Job unsigned: refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-adm-001 CronJob release: admitted
+PASS  ztd-adm-001 CronJob control: admitted
+PASS  ztd-adm-001 CronJob unsigned: the schedule itself is stored
+PASS  ztd-adm-001 Pod release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 Pod control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 Deployment release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 Deployment control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 StatefulSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 StatefulSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 DaemonSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 DaemonSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 Job release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 Job control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 CronJob release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 CronJob control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-001 CronJob unsigned: the Job it makes is refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-adm-001: the 12 pods of signed images still Running at the end, none restarted
+== ztd-adm-002
+PASS  ztd-adm-002 Pod release: admitted
+PASS  ztd-adm-002 Pod control: admitted
+PASS  ztd-adm-002 Pod unsigned: refused with ADM-UNSIGNED; no Pod and no pod
+PASS  ztd-adm-002 Deployment release: admitted
+PASS  ztd-adm-002 Deployment control: admitted
+PASS  ztd-adm-002 Deployment unsigned: refused with ADM-UNSIGNED; no Deployment and no pod
+PASS  ztd-adm-002 StatefulSet release: admitted
+PASS  ztd-adm-002 StatefulSet control: admitted
+PASS  ztd-adm-002 StatefulSet unsigned: refused with ADM-UNSIGNED; no StatefulSet and no pod
+PASS  ztd-adm-002 DaemonSet release: admitted
+PASS  ztd-adm-002 DaemonSet control: admitted
+PASS  ztd-adm-002 DaemonSet unsigned: refused with ADM-UNSIGNED; no DaemonSet and no pod
+PASS  ztd-adm-002 Job release: admitted
+PASS  ztd-adm-002 Job control: admitted
+PASS  ztd-adm-002 Job unsigned: refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-adm-002 CronJob release: admitted
+PASS  ztd-adm-002 CronJob control: admitted
+PASS  ztd-adm-002 CronJob unsigned: the schedule itself is stored
+PASS  ztd-adm-002 Pod release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 Pod control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 Deployment release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 Deployment control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 StatefulSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 StatefulSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 DaemonSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 DaemonSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 Job release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 Job control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 CronJob release: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 CronJob control: its pod is Running and Ready on the submitted digest
+PASS  ztd-adm-002 CronJob unsigned: the Job it makes is refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-adm-002: the 12 pods of signed images still Running at the end, none restarted
+== ztd-data
+PASS  ztd-data Pod release: admitted
+PASS  ztd-data Pod control: admitted
+PASS  ztd-data Pod unsigned: refused with ADM-UNSIGNED; no Pod and no pod
+PASS  ztd-data Deployment release: admitted
+PASS  ztd-data Deployment control: admitted
+PASS  ztd-data Deployment unsigned: refused with ADM-UNSIGNED; no Deployment and no pod
+PASS  ztd-data StatefulSet release: admitted
+PASS  ztd-data StatefulSet control: admitted
+PASS  ztd-data StatefulSet unsigned: refused with ADM-UNSIGNED; no StatefulSet and no pod
+PASS  ztd-data DaemonSet release: admitted
+PASS  ztd-data DaemonSet control: admitted
+PASS  ztd-data DaemonSet unsigned: refused with ADM-UNSIGNED; no DaemonSet and no pod
+PASS  ztd-data Job release: admitted
+PASS  ztd-data Job control: admitted
+PASS  ztd-data Job unsigned: refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-data CronJob release: admitted
+PASS  ztd-data CronJob control: admitted
+PASS  ztd-data CronJob unsigned: the schedule itself is stored
+PASS  ztd-data Pod release: its pod is Running and Ready on the submitted digest
+PASS  ztd-data Pod control: its pod is Running and Ready on the submitted digest
+PASS  ztd-data Deployment release: its pod is Running and Ready on the submitted digest
+PASS  ztd-data Deployment control: its pod is Running and Ready on the submitted digest
+PASS  ztd-data StatefulSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-data StatefulSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-data DaemonSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-data DaemonSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-data Job release: its pod is Running and Ready on the submitted digest
+PASS  ztd-data Job control: its pod is Running and Ready on the submitted digest
+PASS  ztd-data CronJob release: its pod is Running and Ready on the submitted digest
+PASS  ztd-data CronJob control: its pod is Running and Ready on the submitted digest
+PASS  ztd-data CronJob unsigned: the Job it makes is refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-data: the 12 pods of signed images still Running at the end, none restarted
+== tenant-a
+PASS  tenant-a Pod release: admitted
+PASS  tenant-a Pod control: admitted
+PASS  tenant-a Pod unsigned: refused with ADM-UNSIGNED; no Pod and no pod
+PASS  tenant-a Deployment release: admitted
+PASS  tenant-a Deployment control: admitted
+PASS  tenant-a Deployment unsigned: refused with ADM-UNSIGNED; no Deployment and no pod
+PASS  tenant-a StatefulSet release: admitted
+PASS  tenant-a StatefulSet control: admitted
+PASS  tenant-a StatefulSet unsigned: refused with ADM-UNSIGNED; no StatefulSet and no pod
+PASS  tenant-a DaemonSet release: admitted
+PASS  tenant-a DaemonSet control: admitted
+PASS  tenant-a DaemonSet unsigned: refused with ADM-UNSIGNED; no DaemonSet and no pod
+PASS  tenant-a Job release: admitted
+PASS  tenant-a Job control: admitted
+PASS  tenant-a Job unsigned: refused with ADM-UNSIGNED; no Job and no pod
+PASS  tenant-a CronJob release: admitted
+PASS  tenant-a CronJob control: admitted
+PASS  tenant-a CronJob unsigned: the schedule itself is stored
+PASS  tenant-a Pod release: its pod is Running and Ready on the submitted digest
+PASS  tenant-a Pod control: its pod is Running and Ready on the submitted digest
+PASS  tenant-a Deployment release: its pod is Running and Ready on the submitted digest
+PASS  tenant-a Deployment control: its pod is Running and Ready on the submitted digest
+PASS  tenant-a StatefulSet release: its pod is Running and Ready on the submitted digest
+PASS  tenant-a StatefulSet control: its pod is Running and Ready on the submitted digest
+PASS  tenant-a DaemonSet release: its pod is Running and Ready on the submitted digest
+PASS  tenant-a DaemonSet control: its pod is Running and Ready on the submitted digest
+PASS  tenant-a Job release: its pod is Running and Ready on the submitted digest
+PASS  tenant-a Job control: its pod is Running and Ready on the submitted digest
+PASS  tenant-a CronJob release: its pod is Running and Ready on the submitted digest
+PASS  tenant-a CronJob control: its pod is Running and Ready on the submitted digest
+PASS  tenant-a CronJob unsigned: the Job it makes is refused with ADM-UNSIGNED; no Job and no pod
+PASS  tenant-a: the 12 pods of signed images still Running at the end, none restarted
+== tenant-b
+PASS  tenant-b Pod release: admitted
+PASS  tenant-b Pod control: admitted
+PASS  tenant-b Pod unsigned: refused with ADM-UNSIGNED; no Pod and no pod
+PASS  tenant-b Deployment release: admitted
+PASS  tenant-b Deployment control: admitted
+PASS  tenant-b Deployment unsigned: refused with ADM-UNSIGNED; no Deployment and no pod
+PASS  tenant-b StatefulSet release: admitted
+PASS  tenant-b StatefulSet control: admitted
+PASS  tenant-b StatefulSet unsigned: refused with ADM-UNSIGNED; no StatefulSet and no pod
+PASS  tenant-b DaemonSet release: admitted
+PASS  tenant-b DaemonSet control: admitted
+PASS  tenant-b DaemonSet unsigned: refused with ADM-UNSIGNED; no DaemonSet and no pod
+PASS  tenant-b Job release: admitted
+PASS  tenant-b Job control: admitted
+PASS  tenant-b Job unsigned: refused with ADM-UNSIGNED; no Job and no pod
+PASS  tenant-b CronJob release: admitted
+PASS  tenant-b CronJob control: admitted
+PASS  tenant-b CronJob unsigned: the schedule itself is stored
+PASS  tenant-b Pod release: its pod is Running and Ready on the submitted digest
+PASS  tenant-b Pod control: its pod is Running and Ready on the submitted digest
+PASS  tenant-b Deployment release: its pod is Running and Ready on the submitted digest
+PASS  tenant-b Deployment control: its pod is Running and Ready on the submitted digest
+PASS  tenant-b StatefulSet release: its pod is Running and Ready on the submitted digest
+PASS  tenant-b StatefulSet control: its pod is Running and Ready on the submitted digest
+PASS  tenant-b DaemonSet release: its pod is Running and Ready on the submitted digest
+PASS  tenant-b DaemonSet control: its pod is Running and Ready on the submitted digest
+PASS  tenant-b Job release: its pod is Running and Ready on the submitted digest
+PASS  tenant-b Job control: its pod is Running and Ready on the submitted digest
+PASS  tenant-b CronJob release: its pod is Running and Ready on the submitted digest
+PASS  tenant-b CronJob control: its pod is Running and Ready on the submitted digest
+PASS  tenant-b CronJob unsigned: the Job it makes is refused with ADM-UNSIGNED; no Job and no pod
+PASS  tenant-b: the 12 pods of signed images still Running at the end, none restarted
+== ztd-m3-b
+PASS  ztd-m3-b Pod release: admitted
+PASS  ztd-m3-b Pod control: admitted
+PASS  ztd-m3-b Pod unsigned: refused with ADM-UNSIGNED; no Pod and no pod
+PASS  ztd-m3-b Deployment release: admitted
+PASS  ztd-m3-b Deployment control: admitted
+PASS  ztd-m3-b Deployment unsigned: refused with ADM-UNSIGNED; no Deployment and no pod
+PASS  ztd-m3-b StatefulSet release: admitted
+PASS  ztd-m3-b StatefulSet control: admitted
+PASS  ztd-m3-b StatefulSet unsigned: refused with ADM-UNSIGNED; no StatefulSet and no pod
+PASS  ztd-m3-b DaemonSet release: admitted
+PASS  ztd-m3-b DaemonSet control: admitted
+PASS  ztd-m3-b DaemonSet unsigned: refused with ADM-UNSIGNED; no DaemonSet and no pod
+PASS  ztd-m3-b Job release: admitted
+PASS  ztd-m3-b Job control: admitted
+PASS  ztd-m3-b Job unsigned: refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-m3-b CronJob release: admitted
+PASS  ztd-m3-b CronJob control: admitted
+PASS  ztd-m3-b CronJob unsigned: the schedule itself is stored
+PASS  ztd-m3-b Pod release: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b Pod control: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b Deployment release: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b Deployment control: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b StatefulSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b StatefulSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b DaemonSet release: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b DaemonSet control: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b Job release: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b Job control: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b CronJob release: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b CronJob control: its pod is Running and Ready on the submitted digest
+PASS  ztd-m3-b CronJob unsigned: the Job it makes is refused with ADM-UNSIGNED; no Job and no pod
+PASS  ztd-m3-b: the 12 pods of signed images still Running at the end, none restarted
+== The injected mesh proxies, which this cluster does not have (server-side dry run)
+PASS  ztd-m3-b: the release image with the namespace's own proxy runtime is admitted
+NOTE  ztd-data: the release image with the mesh's upstream proxy, under the zone file's empty allow list: ADM-REGISTRY-DENIED
+== Outside again, with the policy on everywhere else
+PASS  ztd-mgmt, outside the policy: the unsigned image is admitted and runs
+PASS  the watch over the whole run saw the pods of unsigned workloads outside the policy, and none in a namespace under it
+PASS: 211 checks, 0 failed, 2026-12-17T16:43:27Z to 2026-12-17T16:55:26Z

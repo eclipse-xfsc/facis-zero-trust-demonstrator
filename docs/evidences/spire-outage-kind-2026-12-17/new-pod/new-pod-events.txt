@@ -1,0 +1,11 @@
+Events:
+  Type     Reason     Age                   From               Message
+  ----     ------     ----                  ----               -------
+  Normal   Scheduled  2m14s                 default-scheduler  Successfully assigned ztd-data/ztd-participant-54b46b9575-k2bms to ztd-control-plane
+  Normal   Pulled     2m12s                 kubelet            spec.initContainers{istio-validation}: Container image "docker.io/istio/proxyv2@sha256:3a859d99ee5716a74a858769ea458c8324fa4f4b284ed34dacb4ea57393edeef" already present on machine and can be accessed by the pod
+  Normal   Created    2m12s                 kubelet            spec.initContainers{istio-validation}: Container created
+  Normal   Started    2m12s                 kubelet            spec.initContainers{istio-validation}: Container started
+  Normal   Pulled     2m11s                 kubelet            spec.initContainers{istio-proxy}: Container image "docker.io/istio/proxyv2@sha256:3a859d99ee5716a74a858769ea458c8324fa4f4b284ed34dacb4ea57393edeef" already present on machine and can be accessed by the pod
+  Normal   Created    2m11s                 kubelet            spec.initContainers{istio-proxy}: Container created
+  Normal   Started    2m11s                 kubelet            spec.initContainers{istio-proxy}: Container started
+  Warning  Unhealthy  105s (x25 over 2m9s)  kubelet            spec.initContainers{istio-proxy}: Startup probe failed: Get "http://10.244.0.132:15021/healthz/ready": dial tcp 10.244.0.132:15021: connect: connection refused

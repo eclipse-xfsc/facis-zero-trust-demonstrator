@@ -5,9 +5,10 @@ name: Deploy to IONOS
 # release's signed manifest is verified against the committed interim key; the chart package and the
 # ORCE image are taken from it, the chart by its SHA-256 and the image by its digest after its
 # signature is verified. The deploy is one `helm upgrade --install --rollback-on-failure` (Helm 4's
-# name for --atomic) with the namespaced deployer identity of the protected environment `ionos`,
-# then a smoke test: the rollout completes, the running image is the release's digest, and the
-# public host answers 2xx over HTTPS with a certificate curl accepts.
+# name for --atomic) with the namespaced deployer identity of the environment `ionos` (deployment
+# branch `main` only, no required reviewers), then a smoke test: the rollout completes, the running
+# image is the release's digest, and the public host answers 2xx over HTTPS with a certificate curl
+# accepts.
 #
 # Off until the repository variable IONOS_DEPLOY_ENABLED is "true" and the environment secret
 # IONOS_DEPLOY_KUBECONFIG is set (docs/environments/ionos.md, "Deploying from the pipeline"); until
@@ -161,8 +162,7 @@ jobs:
           else
             echo "::error::the ORCE image is on $host, neither GHCR nor the Harbor host HARBOR_HOST"; exit 1
           fi
-          cosign verify --key "$key" --insecure-ignore-tlog=true "$repository@$digest" >/dev/null
-          echo "cosign verified $repository@$digest"
+          scripts/supplychain/verify-image.sh "$key" "$repository@$digest"
           {
             echo "chart=$dir/orce-$version.tgz"
             echo "repository=$repository"
@@ -175,11 +175,12 @@ jobs:
           CHART: ${{ steps.verify.outputs.chart }}
           REPOSITORY: ${{ steps.verify.outputs.repository }}
           DIGEST: ${{ steps.verify.outputs.digest }}
-          TAKE_OWNERSHIP: ${{ inputs.take_ownership && '--take-ownership' || '' }}
+          TAKE_OWNERSHIP: ${{ inputs.take_ownership && '--take-ownership --force-conflicts' || '' }}
         run: |
           # --reset-then-reuse-values keeps site values set at install (imagePullSecrets, ingress.host)
           # while the verified image below replaces the previous one.
-          # shellcheck disable=SC2086 # TAKE_OWNERSHIP is one flag or nothing
+          # shellcheck disable=SC2086 # TAKE_OWNERSHIP is the adoption flags or nothing: the hand-applied
+          # fields belong to kubectl, so server-side apply must force them over to Helm once
           helm upgrade --install orce "$CHART" --namespace "$NAMESPACE" \
             --rollback-on-failure --wait --timeout 10m --reset-then-reuse-values \
             --set-string image.repository="$REPOSITORY" --set-string image.digest="$DIGEST" $TAKE_OWNERSHIP

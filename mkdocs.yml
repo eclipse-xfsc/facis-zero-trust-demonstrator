@@ -23,6 +23,7 @@ nav:
   - Environments:
       - Overview: environments/index.md
       - T-Systems OSC: environments/osc.md
+      - The zone window: environments/zone-window.md
       - IONOS Cloud: environments/ionos.md
       - Application workloads: environments/application-workloads.md
       - Capability sheets: environments/capabilities/index.md
@@ -31,6 +32,18 @@ nav:
   - Application service verification: application-services-verification.md
   - Orchestrated flows: flows.md
   - Scenario decisions: scenarios.md
+  - Scenario-hook runner: scenario-hooks.md
+  - Seeded credential: seed-credential.md
+  - Status-list service: status-list.md
+  - Demonstrator delivery:
+      - Integration checklist: ztd-integration-checklist.md
+      - Operator guide: ztd-operator-guide.md
+      - Demo walkthrough: ztd-demo-walkthrough.md
+      - Runtime preparation: ztd-runtime-setup.md
+      - Security feed: application-security-feed.md
+      - Governed changes: governed-config.md
+      - Acceptance evidence: ztd-acceptance-matrix.md
+      - ORCE image review: orce-image-review.md
   - Keycloak integration: keycloak.md
   - Demonstrator UI and identity: demonstrator-handoff.md
   - Identity model: identity-model.md
@@ -45,6 +58,7 @@ nav:
   - Attested channel control: attested-channel.md
   - Attestation evidence provisioning: attestation-provisioning.md
   - Attested-channel gateway: atls-gateway.md
+  - The channel's certificates: channel-certificates.md
   - TRAIN trust-list publishing: tspa-publish-api.md
   - TRAIN publication step: train-publish.md
   - TRAIN trust lists: train-trust-lists.md
@@ -68,10 +82,49 @@ nav:
       - "Mesh mode, upstream state: record": evidences/mesh-mode-upstream-state/upstream-state.md
       - "Admission pack: zone A, 21 Nov": evidences/admission/zone-a-2026-11-21.md
       - "Admission pack: IONOS, 21 Nov": evidences/admission/ionos-2026-11-21.md
+      - "Admission, secure pod startup (ZT-72): kind, 17 Dec": evidences/admission/kind-2026-12-17/README.md
+      - "Admission with the interim key, each namespace under the policy (ZT-72): kind, 17 Dec": evidences/admission/kind-interim-key-2026-12-17/README.md
+      - "The release deployed twice (TDR-BDD-03): kind, 17 Dec": evidences/bdd-tdr-003-kind-2026-12-17/README.md
+      - "The six M3 releases deployed twice, with the migration hook: kind, 17 Dec": evidences/m3-releases-redeploy-kind-2026-12-17/README.md
       - "Attested channel binding: about": evidences/cmc-atls-channel-binding/README.md
       - "Attested channel binding: session-loss findings": evidences/cmc-atls-channel-binding/session-loss/reconnect-findings.md
-      - "Ambient mesh, demonstrator cluster: 2026-11-23": evidences/ambient-mesh-demonstrator/2026-11-23.md
       - "Connector gateway in the attested channel: kind, 30 Nov and 1 Dec": evidences/connector-channel-kind-2026-11-30/README.md
+      - "Connector gateway in the attested channel, both directions with the allow list: kind, 7 Dec": evidences/connector-channel-kind-2026-12-07/README.md
+      - "Zone A's trust-list read through the attested channel: kind, 8 Dec": evidences/connector-channel-trust-list-read-kind-2026-12-08/README.md
+      - "Attestation error message on the wire: 8 Dec, before the dialer's fix": evidences/atls-error-message-2026-12-08/README.md
+      - "Attestation error message on the wire: 8 Dec, after the dialer's fix": evidences/atls-error-message-close-2026-12-08/README.md
+      - "Attestation error message: the racing response, 8 Dec": evidences/atls-error-message-race-2026-12-08/README.md
+      - "Attested channel gateway on kind with the fixed dialer: 8 Dec": evidences/atls-gateway-kind-2026-12-08/README.md
+      - "Attested channel gateway on kind, each deployment publishing its measurement: 17 Dec": evidences/atls-gateway-publication-kind-2026-12-17/README.md
+      - "The gateway deployed only with its measurement in TRAIN, on kind: 17 Dec": evidences/atls-train-publication-kind-2026-12-17/README.md
+      - "Attested channel from zone A to zone B on the zones: 15 and 16 Dec": evidences/attested-channel-zones-a-to-b-2026-12-16/README.md
+      - "Install-time values file on kind: 9 Dec": evidences/install-values-kind-2026-12-09/README.md
+      - "BDD row ZT-33: 8 Dec": evidences/bdd-zt-033-2026-12-08/README.md
+      - "Image-signing trust anchor served and linked: kind, 9 Dec": evidences/trust-anchor-kind-2026-12-09/README.md
+      - "Image-signing trust anchor, install step rehearsed: zone B, 9 Dec": evidences/trust-anchor-zone-b-dry-run-2026-12-09/README.md
+      - "Tamper probe through the zone gateway, the pooled channel: kind, 10 Dec": evidences/tamper-probe-zone-gateway-kind-2026-12-10/README.md
+      - "Ambient mesh, demonstrator cluster: 2026-11-23": evidences/ambient-mesh-demonstrator/2026-11-23.md
+      - "SPIRE upgraded to the pin and rolled back with the same CA: kind, 9 Dec": evidences/spire-upgrade-kind-2026-12-09/README.md
+      - "Fail closed, the guard's catalogue with each dependency away: kind, 11 Dec": evidences/guard-catalogue-kind-2026-12-11/README.md
+      - "Fail closed, guarding through the TSA and the TSA away: kind, 11 Dec": evidences/guard-catalogue-tsa-kind-2026-12-11/README.md
+      - "Fail closed, the guard's Go test with the alerts: 11 Dec": evidences/guard-fail-closed-go-2026-12-11/README.md
+      - "Proof record, ZT-33 Error Message: 17 Dec": evidences/proofs-2026-12-17/ZT-33.md
+      - "Fail closed, the token store's failure catalogue: kind, 11 Dec": evidences/token-store-failures-kind-2026-12-11/README.md
+      - "Fail closed, revocation and the verification service behind the token store: kind, 11 Dec": evidences/scenario-hooks-kind-2026-12-11/README.md
+      - "Fail closed, the verification service without OpenBao or PostgreSQL: kind, 11 Dec": evidences/verification-service-kind-2026-12-11/README.md
+      - "Fail closed, the connector without PostgreSQL or OpenBao: kind, 11 Dec": evidences/connector-kind-2026-12-11/README.md
+      - "Published release verified again from its set, with a control: v0.1.0-rc.5, 11 Dec": evidences/release-verified-2026-12-11/README.md
+      - "Admission policy package published to the client registry, read back and verified: 15 Dec": evidences/policy-package-published-2026-12-15/README.md
+      - "The delivery pipeline's own controls, read on both repositories: 16 Dec": evidences/pipeline-security-2026-12-16/README.md
+      - "The signing chain with the client's key, rehearsed with a throwaway key: 16 Dec": evidences/client-key-rehearsal-2026-12-16/README.md
+      - "BDD row ZT-48, privileged access and the participants' roles: 17 Dec": evidences/bdd-zt-048-2026-12-17/README.md
+      - "A release's images verified with the key its did:web document gives: v0.1.0-rc.5, 17 Dec": evidences/release-images-did-web-2026-12-17/README.md
+      - "The common path across two zones with one request id, and refused without authorization: kind, 17 Dec": evidences/common-path-kind-2026-12-17/README.md
+      - "Gatekeeper enforcing the policy the TSA policy service holds: kind, 18 Dec": evidences/gatekeeper-tsa-policy-kind-2026-12-18/README.md
+      - "SPIRE unavailable under a protected request: kind, 17 Dec": evidences/spire-outage-kind-2026-12-17/README.md
+      - "ZT-52 deployed alerts and the policy engine's refusal: kind, 17 Dec": evidences/zt-52-2026-12-17/README.md
+      - "ZT-52 SPIRE: fresh requests on an established session, kind, 18 Dec": evidences/zt-52-2026-12-17/spire-fresh/README.md
+      - "Attested channel gateway on kind, the record of BDD row ZT-31 (local): 17 Dec": evidences/atls-gateway-kind-2026-12-17/README.md
   - Architecture decisions:
       - Overview: adr/index.md
       - Decision ledger: adr/decision-ledger.md

@@ -1,0 +1,17 @@
+{
+  "commit": "2da4ae41e7acd009041d863290c7ffa41af26a5d",
+  "tree": "clean",
+  "host_kind": "local",
+  "date": "2026-12-11T15:16:09Z",
+  "helm": "v4.3.1+gc0d08d0",
+  "kind": "v0.33.0",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "postgres_image": "postgres:16.10-alpine@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+  "openbao_image": "openbao/openbao:2.7.0@sha256:71156a1c6623a5fa3f5e61b0c6a8ead0faf0df29a778339188443551995d1315",
+  "registry_image": "registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373",
+  "token_store_image": "kind-registry-token-store-failures:5000/token-store@sha256:a5c865be64243f98e7b7dba11dc37af0e7fd21553951ae8151eb7eae80cd0f7e",
+  "connector_image": "kind-registry-token-store-failures:5000/connector@sha256:63ffa95f2d8349b3d3a55cd1db2fe3aba260fb8f782fb187dbd2903feca348ac",
+  "access_token_lifespan": "120s",
+  "renewal_defaults": "cycle 15s, stale claim after 5m, three attempts",
+  "istio_crds_version": "1.31.5"
+}

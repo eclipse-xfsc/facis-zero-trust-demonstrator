@@ -73,11 +73,12 @@ contract with the component charts:
 |---|---|---|---|
 | `pdp-adapter-to-tsa` | `app.kubernetes.io/name=ztd-policy-evaluator` (the guard chart's PDP adapter) | `ztd-policy-evaluator` | `tsa-policy-engine` |
 | `atls-gateway-to-cmcd` | `atls-gateway` (the attested-channel gateway, [deployment/helm/atls-gateway](../deployment/helm/atls-gateway/README.md); IF-07 v0) | `atls-gateway` | `cmcd` (the attester, [deployment/helm/cmcd](../deployment/helm/cmcd/README.md)) |
-| `atls-gateway-to-tcr` | `atls-gateway` (as above) | `atls-gateway` | `tcr` (the gateway's `train` check reaches the Trust Content Resolver here; the TCR has no chart yet) |
+| `atls-gateway-to-tcr` | `atls-gateway` (as above) | `atls-gateway` | `tcr` (the gateway's `train` check reaches the Trust Content Resolver here; [deployment/helm/tcr](../deployment/helm/tcr/README.md)) |
 | `workloads-to-otel-collector` | every data-plane pod | none: the whole plane (the namespace) | `otel-collector`, ports 4317 and 4318 only |
 | `token-store-to-verification-service` | `ztd-token-store` (`app.kubernetes.io/component=server`) | `ztd-token-store` | `verification-service`, port 8080 only |
 | `connector-to-openbao` | `ztd-connector` | `ztd-connector` | `openbao` (`component=server`), port 8200 only |
 | `token-store-to-openbao` | `ztd-token-store` (`app.kubernetes.io/component=server`) | `ztd-token-store` | `openbao` (`component=server`), port 8200 only |
+| `train-writer-to-openbao` | `train-writer`, in `trainWriter.namespace` (`namespaceOf: trainWriter`; no row rendered when the zone does not set it) | `train-writer` | `openbao` (`component=server`), port 8200 only |
 
 The two `atls-gateway` lanes start in the gateway's namespace (`namespaceOf: atlsGateway`): the data
 plane, or the namespace the zone file gives in `atlsGateway.namespace` (zone B: `ztd-m3-b`, beside its
@@ -85,11 +86,11 @@ entry); the umbrella, the installer's copy to zone-policy and its pairs check re
 
 `intraPlanePairs` takes entries of the same shape for a pair inside one plane namespace between
 components of different releases. The chart renders nothing for them, as `allow-intra-plane` already
-opens the namespace at L3/L4, and refuses one whose endpoints are not in one namespace. The list is
-empty; the component task that brings a same-plane caller adds its pair there. Two kinds of pair are
-declared by the release itself instead, in its own chart: those between its own pods, and those from
-a release whose service accounts carry its release name to another release's pods
-([Workload identity](workload-identity.md#mesh-authorization)).
+opens the namespace at L3/L4, and refuses one whose endpoints are not in one namespace. The list
+holds one entry, `cmcd-to-estserver`; the component task that brings a same-plane caller adds its
+pair there. Two kinds of pair are declared by the release itself instead, in its own chart: those
+between its own pods, and those from a release whose service accounts carry its release name to
+another release's pods ([Workload identity](workload-identity.md#mesh-authorization)).
 
 The identity provider's token endpoint is not a lane. No data-plane workload calls it: the
 participant backend obtains its authorization from the connector, and Keycloak serves the viewer's
@@ -97,7 +98,7 @@ login and the pipeline ([Keycloak integration](keycloak.md#connector-boundary)).
 without a caller would only widen what the matrix exists to limit.
 
 Every row records its single L7 enforcement owner in `l7Owner`, `sidecar` (the destination's Envoy
-sidecar) or `none`, required by the schema; the five shipped rows are `sidecar`. `cilium` is not a
+sidecar) or `none`, required by the schema; every shipped row is `sidecar`. `cilium` is not a
 value: under the mesh-wide STRICT mTLS Cilium sees only ciphertext on these paths, and the
 `zone-policy` release refuses, in plane namespaces, Cilium policies that send traffic to Cilium's L7 proxy and Cilium Envoy configurations (`l7-owner-is-the-mesh`). Both
 NetworkPolicies of a row and its mesh rule `allow-<name>` carry the owner as the annotation
@@ -202,8 +203,7 @@ proxy and `istio-validation` init container included. They run Istio's own `prox
 project does not sign; [istiod.yaml](../deployment/helm/values/istiod.yaml) references it by digest
 only, and that exact reference must be on the admission digest allow-list
 (`admissionProvider.trust.allowedDigests` in the zone file for the admission release below, or
-`ALLOWED_DIGESTS` of `scripts/admission/install.sh`). The ambient path injects no proxy, so on the IONOS
-cluster there is no such image to list. Where Helm owns the policy (standalone, or
+`ALLOWED_DIGESTS` of `scripts/admission/install.sh`). Where Helm owns the policy (standalone, or
 `admission.policy.managedBy: helm`), that one list reaches both the provider's `trust.allowedDigests`
 and the `ztd-allowed-repositories` constraint. Where Argo CD keeps the policy (zone A and zone B,
 `managedBy: argocd`) the zone file reaches the provider only: the same digests must be added to the
@@ -318,9 +318,7 @@ the policy from outside the release; the run checks no policy object gets a Helm
    `gatekeeper.replicas`. If the zone enforces its data plane (`admission.enforceDataPlane`), run
    `scripts/admission/preflight-data-plane.sh <data-plane namespace>`; it must exit 0.
 2. **Build and render.** `helm dependency build deployment/helm/ztd`; set `admission.install: true`
-   in the zone file (on IONOS the operator's local copy, with the addresses the committed file leaves
-   empty: [IONOS, stage 7](environments/ionos.md#7-the-service-mesh-ambient-no-spire));
-   `ZONE_VALUES=<zone file> RENDER_DIR=<dir> scripts/install-zone/install.sh render gatekeeper`
+   in the zone file; `ZONE_VALUES=<zone file> RENDER_DIR=<dir> scripts/install-zone/install.sh render gatekeeper`
    writes the manifest and the values it was rendered with.
 3. **Dry run against the cluster** (read-only), with the rendered values of stage 4:
    `helm upgrade gatekeeper deployment/helm/ztd -n gatekeeper-system -f <RENDER_DIR>/gatekeeper.values.yaml

@@ -1,0 +1,7 @@
+# A prefix of zeros is still every address.
+# expect: ipBlock must name the status list's own range
+presentationVerify:
+  enabled: true
+  statusListEgress:
+    - to: [{ipBlock: {cidr: "::/00"}}]
+      ports: [{port: 443}]

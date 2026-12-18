@@ -1,0 +1,181 @@
+scripts/scenario-tamper/tamper_test.sh at commit 7a66c744, inside the ORCE image built from that commit (linux/amd64): the runtime the worker ships in
+
+## bad input: refused before anything is read
+PASS  an uppercase measurement: 400
+PASS  a 63-character measurement: 400
+PASS  gateway-a is not in the allowed list: 400
+PASS  no operator name: 400
+PASS  a requestId with a space: 400
+PASS  an unknown action: 400
+PASS  an unknown argument: 400
+## missing configuration: 503, nothing read
+PASS  without a probe the hook does not act: 503
+PASS  without the TSPA address: 503
+PASS  without the gateway's measurement record: 503
+PASS  a cache window that is not a number: 503
+## the baseline: 409 before anything changes
+PASS  no published value: 409
+PASS  the refusal is recorded with the operator, the input and the baseline it found
+PASS  two published values (a rollout): 409
+PASS  the refusal names the rollout
+PASS  one value, but not the gateway's record: 409
+PASS  the verifier refuses the running gateway under the published value: 409
+PASS  the refusal carries the verifier's record
+PASS  the verifier recorded nothing for the gateway: 409
+PASS  a probe that could not run is the hook's fault, not a refusing verifier: 503
+PASS  the refusal says what the probe said
+PASS  a measurement already in the published set: 400
+PASS  the set is still the baseline alone
+## an accepted tamper
+PASS  status before: no lock
+PASS  accepted: exit 0, status 200
+PASS  the steps in the contract's order
+PASS  the whole set is the given measurement, read back from the public list
+PASS  the result carries the baseline it replaced
+PASS  without TAMPER_LEASE the result says no other writer is excluded
+PASS  the call is recorded: operator, input, baseline, outcome, read-back
+PASS  status: locked, by whom, ready
+PASS  the verifier now refuses the gateway
+## a second tamper before the restore
+PASS  refused 409 with the holder, nothing written, the first tamper's lock kept
+## the restore
+PASS  restored: exit 0, the baseline alone in the public list
+PASS  the steps: publish, cache window, then the verifier's positive check
+PASS  the verifier accepted the gateway under the baseline
+PASS  the lock is gone and the run is archived
+PASS  a restore with nothing recorded: ok, nothing written
+## a restore over an entry someone else changed
+PASS  refused 409, the entry left as it is, the lock kept as restore-failed
+## a restore the verifier does not confirm blocks
+PASS  the baseline is there but the gateway is not accepted: 502, the lock kept
+PASS  a probe that could not run does not confirm the restore either: 502, the lock kept, no write
+PASS  it says the probe could not run
+PASS  the next restore finds the baseline, writes nothing and succeeds
+PASS  the lock is gone
+## a restore beside a tamper that is still at work
+PASS  refused 409 while the tamper waits out its cache window; the tampered value stays
+PASS  once the tamper has ended the restore goes through
+PASS  a restore whose process is gone does not block the next one
+## the trust-list writer's Lease
+PASS  a Lease without a holder is taken at once, for the scenario's length
+PASS  the restore takes the Lease again from a live writer, waits the quiet period, then writes
+PASS  the Lease is released after the restore: no holder
+PASS  a swap that loses to a renewal is tried again on the new version, never forced
+PASS  restored and released
+PASS  an expired holder is replaced without the quiet period
+PASS  a Lease that cannot be read: 502, nothing written, no lock
+PASS  a Lease name without its namespace: 503
+## the call record holds calls of the hook, not reads of the lock
+PASS  a status read answers and is not recorded
+## who restored: the holder, or another operator taking the lock over
+PASS  the holder's own restore is not a takeover
+PASS  another operator's restore is recorded as a takeover, with both names
+## a list that cannot be read after the write is reported as not read, not as an old entry
+PASS  the tamper is not proven, the read-back is null and the answer says the list could not be read
+PASS  it does not say the list holds something else
+PASS  the restore puts the baseline back
+## a record that was lost: the state directory did not outlive a restart
+PASS  a restore with no record, over an entry a tamper left: 409 TAMPER-STATE-LOST, nothing written
+PASS  the answer shows the record's value beside the published one
+PASS  and a tamper is refused there too: the published value is not the record's
+PASS  once the record is published again, a restore with no record is ok and says what it read
+PASS  a Lease that still names a scenario nobody recorded: 409 TAMPER-STATE-LOST, the Lease left as it is
+PASS  the writer's own Lease and the record published: nothing to restore
+PASS  a rollout in progress is not what a tamper leaves: ok
+## a recorded process number that now belongs to another process
+PASS  a live process that is not the hook's worker does not block the restore
+## nothing secret in any output
+PASS  no secret and no token in stdout, stderr or the state directory
+
+all checks passed
+
+The same on the workstation (macOS, bash 5.3): one case needs /proc and is skipped there
+
+## bad input: refused before anything is read
+PASS  an uppercase measurement: 400
+PASS  a 63-character measurement: 400
+PASS  gateway-a is not in the allowed list: 400
+PASS  no operator name: 400
+PASS  a requestId with a space: 400
+PASS  an unknown action: 400
+PASS  an unknown argument: 400
+## missing configuration: 503, nothing read
+PASS  without a probe the hook does not act: 503
+PASS  without the TSPA address: 503
+PASS  without the gateway's measurement record: 503
+PASS  a cache window that is not a number: 503
+## the baseline: 409 before anything changes
+PASS  no published value: 409
+PASS  the refusal is recorded with the operator, the input and the baseline it found
+PASS  two published values (a rollout): 409
+PASS  the refusal names the rollout
+PASS  one value, but not the gateway's record: 409
+PASS  the verifier refuses the running gateway under the published value: 409
+PASS  the refusal carries the verifier's record
+PASS  the verifier recorded nothing for the gateway: 409
+PASS  a probe that could not run is the hook's fault, not a refusing verifier: 503
+PASS  the refusal says what the probe said
+PASS  a measurement already in the published set: 400
+PASS  the set is still the baseline alone
+## an accepted tamper
+PASS  status before: no lock
+PASS  accepted: exit 0, status 200
+PASS  the steps in the contract's order
+PASS  the whole set is the given measurement, read back from the public list
+PASS  the result carries the baseline it replaced
+PASS  without TAMPER_LEASE the result says no other writer is excluded
+PASS  the call is recorded: operator, input, baseline, outcome, read-back
+PASS  status: locked, by whom, ready
+PASS  the verifier now refuses the gateway
+## a second tamper before the restore
+PASS  refused 409 with the holder, nothing written, the first tamper's lock kept
+## the restore
+PASS  restored: exit 0, the baseline alone in the public list
+PASS  the steps: publish, cache window, then the verifier's positive check
+PASS  the verifier accepted the gateway under the baseline
+PASS  the lock is gone and the run is archived
+PASS  a restore with nothing recorded: ok, nothing written
+## a restore over an entry someone else changed
+PASS  refused 409, the entry left as it is, the lock kept as restore-failed
+## a restore the verifier does not confirm blocks
+PASS  the baseline is there but the gateway is not accepted: 502, the lock kept
+PASS  a probe that could not run does not confirm the restore either: 502, the lock kept, no write
+PASS  it says the probe could not run
+PASS  the next restore finds the baseline, writes nothing and succeeds
+PASS  the lock is gone
+## a restore beside a tamper that is still at work
+PASS  refused 409 while the tamper waits out its cache window; the tampered value stays
+PASS  once the tamper has ended the restore goes through
+PASS  a restore whose process is gone does not block the next one
+## the trust-list writer's Lease
+PASS  a Lease without a holder is taken at once, for the scenario's length
+PASS  the restore takes the Lease again from a live writer, waits the quiet period, then writes
+PASS  the Lease is released after the restore: no holder
+PASS  a swap that loses to a renewal is tried again on the new version, never forced
+PASS  restored and released
+PASS  an expired holder is replaced without the quiet period
+PASS  a Lease that cannot be read: 502, nothing written, no lock
+PASS  a Lease name without its namespace: 503
+## the call record holds calls of the hook, not reads of the lock
+PASS  a status read answers and is not recorded
+## who restored: the holder, or another operator taking the lock over
+PASS  the holder's own restore is not a takeover
+PASS  another operator's restore is recorded as a takeover, with both names
+## a list that cannot be read after the write is reported as not read, not as an old entry
+PASS  the tamper is not proven, the read-back is null and the answer says the list could not be read
+PASS  it does not say the list holds something else
+PASS  the restore puts the baseline back
+## a record that was lost: the state directory did not outlive a restart
+PASS  a restore with no record, over an entry a tamper left: 409 TAMPER-STATE-LOST, nothing written
+PASS  the answer shows the record's value beside the published one
+PASS  and a tamper is refused there too: the published value is not the record's
+PASS  once the record is published again, a restore with no record is ok and says what it read
+PASS  a Lease that still names a scenario nobody recorded: 409 TAMPER-STATE-LOST, the Lease left as it is
+PASS  the writer's own Lease and the record published: nothing to restore
+PASS  a rollout in progress is not what a tamper leaves: ok
+## a recorded process number that now belongs to another process
+SKIP  needs /proc (Linux): the recorded process number is compared with the process's command line there
+## nothing secret in any output
+PASS  no secret and no token in stdout, stderr or the state directory
+
+all checks passed

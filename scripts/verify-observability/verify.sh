@@ -5,8 +5,27 @@
 # demonstrator cluster. Expects both roles installed with scripts/install-zone/install.sh (see
 # README.md next to this file); installs only its own fixtures (fixtures/), and removes them at the end.
 # It stops and restores components of the zone to inject failures (the SPIRE server, one agent, one
-# node collector, the zone gateway's egress, the status list, the entry); every change is undone on
-# exit, interrupted or not.
+# node collector, the zone gateway's egress, the entry) and its own status list, status-list-probe;
+# every change is undone on exit, interrupted or not (a further INT or TERM during the cleanup is
+# ignored), and a refused start changes nothing. A restore that fails is tried again, and one still
+# failing is named in the final result and counted as a failed check.
+#
+# The status list it stops is never the zone's: the revocation checks stop and restore the proof's own
+# static list (Deployment and Service status-list-probe in the management namespace, with a label of
+# their own). Where the zone gateway probes another URL (a zone whose status list is installed), the
+# proof points the probe at http://status-list-probe.<management namespace>.svc.cluster.local:8080/status/1
+# for the run (the key relay of the ConfigMap otel-gateway, then new gateway pods) and puts the
+# configuration back, byte for byte, on exit; the configuration it found is also kept in the run
+# directory (otel-gateway-relay.before.yaml). Both changes are JSON patches that first test that the
+# key still holds what the proof expects, so a concurrent edit is never overwritten: a third
+# configuration found at the end is left as it is, kept (otel-gateway-relay.found-at-restore.yaml)
+# and reported; a refused switch with the proof's URL already in force (another writer's), or an
+# interruption while the switch's patch is in flight, leaves the configuration in force too (exit
+# 125). The recovery commands printed change only the probe's target of the configuration in
+# force. While the URL is not confirmed back, the proof's status list and its pair stay installed
+# and are reported. On kind the zone file already names that URL. A start is refused when
+# objects of an earlier version of the proof (status-list with the proof's label, the pair
+# proof-gateway-to-status-list) are in the management namespace; the proof never deletes them.
 #
 # Checks, each named by what it proves:
 #   pod-logs-collected          a pod's log lines, JSON and plain text, reach the zone's exported file
@@ -21,7 +40,7 @@
 #   correlated-trace            one trace holds the proxy's span and the echo's child span
 #   silent-component-is-a-gap   a caller that hands on a span and emits no telemetry is the one
 #                               missing parent of the stored trace; with its span exported, none
-#   revocation-probe-reports    the probe reports the status list up, and down when it stops
+#   revocation-probe-reports    the probe reports the proof's status list up, and down when it stops
 #   export-buffered-while-down  telemetry of a 60 s outage of the entry arrives afterwards; a full
 #                               queue counts what it refuses and no workload restarts
 #   unknown-client-refused      the entry refuses no certificate, a foreign CA, another zone's
@@ -38,14 +57,15 @@
 #   missing-target-alerts       the SPIRE server, then one agent, stop: an alert within 30 s, resolved
 #   vanished-agent-alerts       a node collector stops with its agent's series: an alert within 30 s
 #   silent-zone-alerts          the gateway's egress is cut: a silent-zone alert within 30 s, resolved
-#   revocation-endpoint-alerts  the status list stops: an alert within 30 s, resolved
+#   revocation-endpoint-alerts  the proof's status list stops: an alert for its URL within 30 s, resolved
 #   no-private-key-in-records   no private-key material in the rendered manifests or the record
 #   logs-exported               the records of one request are found by correlation_id in the exported
 #                               file of their zone, with zone, pod and timestamp, and in no other
 #                               zone's file; a record claiming another zone lands in the listener's
 #                               zone's file; the files survive a restart of the receiving collector
 #
-# Writes evidence.md and record.json to a run directory outside the repository and prints it last.
+# Writes evidence.md and record.json to a new run directory outside the repository and prints it
+# last, after the final result (the failure count), which comes only once the cleanup has finished.
 # The record names the clusters, the transport in use (telemetryExport.entry.transport) and the
 # measured detection time of each alert; a detection over 30 s fails its check. An alert is a
 # Prometheus rule in the firing state, read from the alerts API (/api/v1/alerts) and confirmed in the
@@ -56,7 +76,8 @@
 #   scripts/verify-observability/verify.sh --help    this text
 #
 # Exit status: 0 every check passed (pending checks are listed, not counted); 1-124 the number of
-# failed checks; 125 refused or not run.
+# failed checks and restores not done; 125 refused or not run, or the gateway's probe URL not
+# confirmed back (an interrupted run otherwise keeps 130 or 143).
 #
 # Environment:
 #   KUBE_CONTEXT          kind mode: the kind context holding both roles (default kind-ztd)
@@ -70,7 +91,9 @@
 #                         built from deployment/docker/trace-echo and loaded into kind)
 #   VERIFY_INJECT_FAULT   spire-lane-is-narrow | other-egress-refused: open the path that check must
 #                         find closed, so that it fails (proof that the check can fail)
-#   ZTD_EVIDENCE_DIR      the run directory (default ~/.local/state/ztd/verify-observability/<context>/<UTC>)
+#   ZTD_EVIDENCE_DIR      the run directory, refused when it holds a run.log, which a run reserves by an
+#                         exclusive create (default: a new directory
+#                         ~/.local/state/ztd/verify-observability/<context>/<UTC>)
 # shellcheck disable=SC2016,SC2317,SC2015,SC2129
 set -uo pipefail
 usage() { sed -n '2,/^# shellcheck disable=SC2016,SC2317,SC2015,SC2129$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
@@ -151,15 +174,38 @@ CLIENT_IMAGE=$(fact "$CHART/values.yaml" verification.image)
 ECHO_IMAGE=${ECHO_IMAGE:-ztd-proof/trace-echo:dev}
 RUN_ID=obs-$(date -u +%Y%m%dT%H%M%SZ)-$RANDOM
 NS_SCRATCH=ztd-obs-scratch
+# The proof's own status list (fixtures/status-list-probe.yaml) and the URL the zone gateway probes
+# during the proof. The zone's status list (Deployment and Service status-list) is never named here.
+PROBE_LIST=status-list-probe
+PROBE_URL=http://$PROBE_LIST.$NSM.svc.cluster.local:8080/status/1
+ZONE_URL=$(fact "$ZONE_VALUES" telemetryExport.revocationStatusListUrl)
 
 STARTED=$(date -u +%Y%m%dT%H%M%SZ)
+# Each run writes its records to a directory of its own: a new one under the state directory, or
+# ZTD_EVIDENCE_DIR, which may exist (CI keeps its install logs there) but must hold no run's records.
 EVIDENCE=${ZTD_EVIDENCE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/ztd/verify-observability/$ZCTX/$STARTED}
 case $EVIDENCE/ in "$REPO"/*) refuse "the run directory $EVIDENCE is inside the repository";; esac
-mkdir -p "$EVIDENCE" || refuse "cannot create $EVIDENCE"
+if [ -n "${ZTD_EVIDENCE_DIR:-}" ]; then
+  mkdir -p "$EVIDENCE" || refuse "cannot create $EVIDENCE"
+  # run.log is written only once the start was not refused, so a refused start can be retried.
+  [ ! -e "$EVIDENCE/run.log" ] || refuse "$EVIDENCE holds the records of an earlier run (run.log): give each run a new directory"
+else
+  mkdir -p "$(dirname "$EVIDENCE")" && mkdir "$EVIDENCE" || refuse "cannot create a new run directory $EVIDENCE"
+fi
 work=$(umask 077; mktemp -d)
-LOG=$EVIDENCE/run.log
+# Until the proof changes anything (refuse_old_proof_objects and probe_url_plan below may still
+# refuse), exiting only removes the work directory; the full cleanup is armed once the plan is made.
+trap 'rm -rf "$work"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# Until the start is past its refusals the log is in the work directory: a refused start leaves no
+# run.log, and the same run directory can be used again.
+LOG=$work/start.log
 : >"$LOG"
-say() { printf '%s\n' "$*" | tee -a "$LOG"; }
+# say writes to the log and to the run's own stdout (fd 3): a trap that runs while a command's
+# output goes to the log (the cleanup after a TERM during a patch) still reaches the operator.
+exec 3>&1
+say() { printf '%s\n' "$*" | tee -a "$LOG" >&3; }
 
 # ---- results
 declare -a NAMES STATUS DETAIL
@@ -171,28 +217,20 @@ record() { # record <name> <passed|failed|pending> <detail>
 }
 declare -A DETECT
 
-# ---- restoration of everything the proof changes
-RESTORE=()
-pop_restore() { RESTORE=("${RESTORE[@]:0:${#RESTORE[@]}-1}"); }
-restore_all() {
-  local i
-  for (( i=${#RESTORE[@]}-1; i>=0; i-- )); do eval "${RESTORE[$i]}" >>"$LOG" 2>&1 || true; done
-  RESTORE=()
-}
-cleanup() {
-  restore_all
-  kz -n "$NSD" delete pod obs-client --ignore-not-found --wait=false >/dev/null 2>&1
-  kz -n "$NSD" delete deploy,svc,authorizationpolicy,serviceaccount -l app.kubernetes.io/part-of=verify-observability --ignore-not-found --wait=false >/dev/null 2>&1
-  kz -n "$NSM" delete pod obs-gateway-standin --ignore-not-found --wait=false >/dev/null 2>&1
-  kz -n "$NSM" delete deploy,svc,authorizationpolicy -l app.kubernetes.io/part-of=verify-observability --ignore-not-found --wait=false >/dev/null 2>&1
-  kz -n "$NSM" delete configmap status-list-fixture --ignore-not-found >/dev/null 2>&1
-  kd -n "$NSB" delete pod obs-demonstrator-probe log-export-reader --ignore-not-found --wait=false >/dev/null 2>&1
-  kz delete namespace "$NS_SCRATCH" --ignore-not-found --wait=false >/dev/null 2>&1
-  rm -rf "$work"
-}
+# The undoing of every change, the revocation probe's URL, the refusals and the cleanup (restore.sh).
+# shellcheck source-path=SCRIPTDIR source=restore.sh
+. "$HERE/restore.sh"
+
+# The plan, and any refusal, come before the cleanup is armed: a refused start deletes nothing.
+say "verify-observability $RUN_ID: mode $MODE, zone $ZONE on $ZCTX, demonstrator on $DCTX, transport $TRANSPORT"
+refuse_old_proof_objects
+probe_url_plan
+# run.log is reserved by an exclusive create (noclobber, O_EXCL), so of two runs given the same
+# directory only one writes its records there; the other refuses before it changes anything.
+( set -o noclobber; cat "$LOG" >"$EVIDENCE/run.log" ) 2>/dev/null \
+  || refuse "$EVIDENCE/run.log exists (another run uses $EVIDENCE) or cannot be written: give each run a new directory"
+LOG=$EVIDENCE/run.log
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
 
 # ---- fixtures
 TRUST_DOMAIN=$(fact "$ZONE_VALUES" zone.trustDomain)
@@ -202,19 +240,20 @@ fixture() { # fixture <file>: the fixture with its placeholders filled
       -e "s|\${ECHO_IMAGE}|$ECHO_IMAGE|g; s|\${CLIENT_IMAGE}|$CLIENT_IMAGE|g; s|\${RUN_ID}|$RUN_ID|g" \
       "$HERE/fixtures/$1"
 }
-say "verify-observability $RUN_ID: mode $MODE, zone $ZONE on $ZCTX, demonstrator on $DCTX, transport $TRANSPORT"
 jq -r '.output.statusListCredential' "$REPO/features/fixtures/xfsc/status/allow.json" >"$work/status-list.json"
 kz -n "$NSM" create configmap status-list-fixture --from-file=status-list.json="$work/status-list.json" \
   --dry-run=client -o yaml | kz apply -f - >>"$LOG"
 kz create namespace "$NS_SCRATCH" --dry-run=client -o yaml | kz apply -f - >>"$LOG"
 # The proof's own pairs first (fixtures/mesh-pairs.yaml): under the mesh default deny they let the
-# client call the echo and the zone gateway probe the status list.
-for f in mesh-pairs.yaml status-list.yaml trace-echo.yaml client.yaml gateway-standin.yaml node-address-probe.yaml; do
+# client call the echo and the zone gateway probe the proof's status list.
+for f in mesh-pairs.yaml status-list-probe.yaml trace-echo.yaml client.yaml gateway-standin.yaml node-address-probe.yaml; do
   fixture "$f" | kz apply -f - >>"$LOG" || { say "fixture $f could not be applied"; exit 125; }
 done
 fixture demonstrator-probe.yaml | kd apply -f - >>"$LOG"
 fixture log-export-reader.yaml | kd apply -f - >>"$LOG"
-kz -n "$NSM" rollout status deploy/status-list --timeout=180s >>"$LOG" 2>&1
+kz -n "$NSM" rollout status "deploy/$PROBE_LIST" --timeout=180s >>"$LOG" 2>&1 || { say "the proof's status list ($PROBE_LIST) is not available"; exit 125; }
+# Only now, with the proof's list serving, does the gateway's probe move to it.
+switch_probe_url || { say "the revocation probe could not be pointed at $PROBE_URL"; exit 125; }
 kz -n "$NSD" rollout status deploy/trace-echo --timeout=180s >>"$LOG" 2>&1
 for p in "$NSD/obs-client" "$NSM/obs-gateway-standin" "$NS_SCRATCH/obs-node-address-probe"; do
   kz -n "${p%/*}" wait --for=condition=Ready "pod/${p#*/}" --timeout=180s >>"$LOG" 2>&1 || { say "fixture $p not Ready"; exit 125; }
@@ -295,18 +334,18 @@ alert_check() {
   rc=0; t=$(wait_alert 60 "$filter" "$t0") || rc=$?
   if [ "$rc" = 2 ]; then
     DETECT["$name/$label"]="failure at $at UTC, alert firing at $(clock $((t0 + t))) UTC in the alerts API (absent from ALERTS), difference ${t} s"
-    eval "$restore" >>"$LOG" 2>&1; pop_restore
+    undo_last
     record "$name" failed "$label: firing after ${t}s in the alerts API but not in the ALERTS series"; return 1
   fi
   if [ "$rc" = 0 ]; then
     DETECT["$name/$label"]="failure at $at UTC, alert firing at $(clock $((t0 + t))) UTC, difference ${t} s"
-    eval "$restore" >>"$LOG" 2>&1; pop_restore
+    undo_last
     if [ "$t" -gt 30 ]; then record "$name" failed "$label: alert after ${t}s, over 30 s"; return 1; fi
     if ! wait_resolved 180 "$filter"; then record "$name" failed "$label: alert after ${t}s, not resolved on recovery"; return 1; fi
     ALERT_T=$t; return 0
   fi
   DETECT["$name/$label"]="failure at $at UTC, no alert within 60 s"
-  eval "$restore" >>"$LOG" 2>&1; pop_restore
+  undo_last
   record "$name" failed "$label: no alert within 60 s"; return 1
 }
 
@@ -411,6 +450,8 @@ else record gateway-holds-svid failed "entries for $gw_id: ${entry:-0}; ready co
 # ---------------------------------------------------------------- declared lanes
 server_ip=$(kz -n spire-system get pod spire-server-0 -o jsonpath='{.status.podIP}')
 if [ "${VERIFY_INJECT_FAULT:-}" = spire-lane-is-narrow ]; then
+  # The removal is registered before the apply, so the cleanup removes the policies whatever happens.
+  RESTORE+=("kz -n $NSM delete networkpolicy obs-injected-fault-egress --ignore-not-found && kz -n spire-system delete networkpolicy obs-injected-fault-ingress --ignore-not-found")
   kz apply -f - >>"$LOG" <<EOF
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -428,7 +469,6 @@ spec:
   policyTypes: [Ingress]
   ingress: [{ from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: $NSM } } }], ports: [{ port: 8081 }] }]
 EOF
-  RESTORE+=("kz -n $NSM delete networkpolicy obs-injected-fault-egress --ignore-not-found; kz -n spire-system delete networkpolicy obs-injected-fault-ingress --ignore-not-found")
   sleep 5
 fi
 c9988=$(standin curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$server_ip:9988/metrics")
@@ -491,18 +531,20 @@ if [ "$ecode" = 200 ] && until_true 60 gap_is "$gap_tid" "$gap_psid" && [ "$ccod
 else record silent-component-is-a-gap failed "trace $gap_tid (silent caller, span $gap_psid): missing parents '$(missing_parents "$gap_tid")'; trace $tid (caller's span exported, HTTP $ccode, echo HTTP $ecode2): missing parents '$(missing_parents "$tid")'"; fi
 
 # ---------------------------------------------------------------- revocation probe
-probe_up() { [ "$(pqv "max(last_over_time(httpcheck_status{zone=\"$ZONE\",http_status_class=\"2xx\",ztd_source=\"collector\"}[10s]))")" = 1 ] && [ -z "$(pqv "max(last_over_time(httpcheck_error{zone=\"$ZONE\",ztd_source=\"collector\"}[10s])) > 0")" ]; }
-probe_down() { [ -n "$(pqv "max(last_over_time(httpcheck_error{zone=\"$ZONE\",ztd_source=\"collector\"}[10s])) > 0")" ] || [ "$(pqv "max(last_over_time(httpcheck_status{zone=\"$ZONE\",http_status_class=\"2xx\",ztd_source=\"collector\"}[10s]))")" = 0 ]; }
+# Only the series of the proof's URL (http_url): another target the probe may still report never counts.
+REV_SEL="zone=\"$ZONE\",http_url=\"$PROBE_URL\",ztd_source=\"collector\""
+probe_up() { [ "$(pqv "max(last_over_time(httpcheck_status{$REV_SEL,http_status_class=\"2xx\"}[10s]))")" = 1 ] && [ -z "$(pqv "max(last_over_time(httpcheck_error{$REV_SEL}[10s])) > 0")" ]; }
+probe_down() { [ -n "$(pqv "max(last_over_time(httpcheck_error{$REV_SEL}[10s])) > 0")" ] || [ "$(pqv "max(last_over_time(httpcheck_status{$REV_SEL,http_status_class=\"2xx\"}[10s]))")" = 0 ]; }
 if until_true 60 probe_up; then
-  RESTORE+=("kz -n $NSM scale deploy/status-list --replicas=1")
-  kz -n "$NSM" scale deploy/status-list --replicas=0 >>"$LOG"; t0=$(date +%s)
+  RESTORE+=("kz -n $NSM scale deploy/$PROBE_LIST --replicas=1")
+  kz -n "$NSM" scale "deploy/$PROBE_LIST" --replicas=0 >>"$LOG"; t0=$(date +%s)
   if until_true 40 probe_down; then t=$(( $(date +%s) - t0 ))
-    kz -n "$NSM" scale deploy/status-list --replicas=1 >>"$LOG"; pop_restore
-    kz -n "$NSM" rollout status deploy/status-list --timeout=120s >>"$LOG" 2>&1
-    if until_true 60 probe_up; then record revocation-probe-reports passed "status list up, then down ${t}s after it stopped (probe every 5 s, seen at the backends), up again"
+    undo_last
+    kz -n "$NSM" rollout status "deploy/$PROBE_LIST" --timeout=120s >>"$LOG" 2>&1
+    if until_true 60 probe_up; then record revocation-probe-reports passed "the proof's status list ($PROBE_URL) up, then down ${t}s after it stopped (probe every 5 s, seen at the backends), up again"
     else record revocation-probe-reports failed "down after ${t}s, not up again"; fi
-  else record revocation-probe-reports failed "the stopped status list is not reported down within 40 s"; restore_all; fi
-else record revocation-probe-reports failed "the status list is not reported up"; fi
+  else record revocation-probe-reports failed "the stopped status list ($PROBE_LIST) is not reported down within 40 s"; restore_all; fi
+else record revocation-probe-reports failed "the proof's status list ($PROBE_URL) is not reported up"; fi
 
 # ---------------------------------------------------------------- buffering
 entry_scale() { kd -n "$NSB" scale deploy/otel-entry --replicas="$1" >>"$LOG"; }
@@ -514,7 +556,7 @@ if [ "$MODE" = kind ] || [ "$DCTX" != "$ZCTX" ]; then
   bcode=$(span_json "$tid" "$(hex 8)" verify-observability-buffered | post_otlp traces)
   sleep $(( 60 - ($(date +%s) - down_start) ))
   down_end=$(date +%s)
-  entry_scale 1; pop_restore
+  undo_last
   kd -n "$NSB" rollout status deploy/otel-entry --timeout=120s >>"$LOG" 2>&1
   if until_true 120 trace_has_zone "$tid" "$ZONE"; then span_ok=yes; else span_ok=no; fi
   # The gateway's metrics of the outage, scraped every 5 s. Each signal has its own gRPC connection
@@ -531,8 +573,8 @@ if [ "$MODE" = kind ] || [ "$DCTX" != "$ZCTX" ]; then
   gw_pod=$(kz -n "$NSM" get pod -l $GW_PODS -o jsonpath='{.items[0].metadata.name}')
   # The gateway's own metrics on its loopback, through a port-forward on a free local port.
   # kubectl itself in the background (not the kz function, whose subshell would outlive a kill).
-  kubectl --context "$ZCTX" -n "$NSM" port-forward "pod/$gw_pod" :8888 >"$work/pf.log" 2>&1 & pf=$!
-  RESTORE+=("kill $pf 2>/dev/null; wait $pf 2>/dev/null")
+  kubectl --context "$ZCTX" -n "$NSM" port-forward "pod/$gw_pod" :8888 >"$work/pf.log" 2>&1 3>&- & pf=$!
+  RESTORE+=("kill $pf 2>/dev/null; wait $pf 2>/dev/null; true")
   pf_port=""
   for _ in $(seq 1 20); do
     pf_port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) .*/\1/p' "$work/pf.log" | head -1)
@@ -557,8 +599,8 @@ PY
   after=$(refused)
   after_read=no
   curl -sf --max-time 5 "http://127.0.0.1:$pf_port/metrics" >/dev/null && after_read=yes
-  kill "$pf" 2>/dev/null; wait "$pf" 2>/dev/null; pop_restore
-  entry_scale 1; pop_restore
+  undo_last
+  undo_last
   kd -n "$NSB" rollout status deploy/otel-entry --timeout=120s >>"$LOG" 2>&1
   restarts_after=$( (kz -n "$NSM" get pods -o json; kz -n "$NSD" get pods -o json; kz -n ztd-otel-node get pods -o json) | jq -s '[.[].items[].status.containerStatuses[]?.restartCount] | add')
   detail="span sent at the start of a 60 s outage (HTTP $bcode) stored afterwards: $span_ok; spire-server samples of the outage stored: ${samples:-0}; full queue: refused spans $before -> $after, the gateway's metrics read before/after: $metrics_read/$after_read (OTLP answers:$codes); container restarts $restarts_before -> $restarts_after"
@@ -573,6 +615,12 @@ tls_try() { # tls_try <extra curl args...>: curl's exit status of a TLS handshak
     --connect-to "$SERVER_NAME:$ZPORT:$ENTRY_HOST:$ZPORT" "https://$SERVER_NAME:$ZPORT/" "$@" </dev/null
   echo $?
 }
+# The entry may still be coming back from export-buffered-while-down (or any earlier stop): the
+# refusals below mean something only once it accepts the zone's own certificate, so wait for that
+# first (up to 120 s), whatever ran before.
+own_cert_accepted() { [ "$(tls_try --cert /etc/ztd-telemetry/tls.crt --key /etc/ztd-telemetry/tls.key)" = 0 ]; }
+entry_back=yes
+until_true 120 own_cert_accepted || entry_back=no
 ok_cert=$(tls_try --cert /etc/ztd-telemetry/tls.crt --key /etc/ztd-telemetry/tls.key)
 no_cert=$(tls_try)
 tls12=$(tls_try --cert /etc/ztd-telemetry/tls.crt --key /etc/ztd-telemetry/tls.key --tls-max 1.2)
@@ -593,7 +641,9 @@ if [ -n "$OTHER_ZONE" ] && [ "$MODE" = kind ]; then
 fi
 # 0: handshake done (any HTTP answer); 35/56: refused in the handshake.
 refused_code() { [ "$1" != 0 ] && [ "$1" != 28 ] && [ "$1" != 7 ]; }
-if [ "$ok_cert" = 0 ] && refused_code "$no_cert" && refused_code "$foreign" && refused_code "$tls12" && { [ "$other" = skipped ] || refused_code "$other"; }; then
+if [ "$entry_back" = no ]; then
+  record unknown-client-refused failed "the entry did not accept the zone's own certificate within 120 s (curl exit $ok_cert), so its refusals prove nothing: no certificate $no_cert, foreign CA $foreign, other zone $other, TLS 1.2 $tls12"
+elif [ "$ok_cert" = 0 ] && refused_code "$no_cert" && refused_code "$foreign" && refused_code "$tls12" && { [ "$other" = skipped ] || refused_code "$other"; }; then
   record unknown-client-refused passed "listener $ZPORT: own certificate accepted; refused (curl exit): no certificate $no_cert, foreign CA $foreign, ${OTHER_ZONE:+certificate of ${OTHER_ZONE%%:*} $other, }TLS 1.2 $tls12"
 else record unknown-client-refused failed "own certificate $ok_cert, no certificate $no_cert, foreign CA $foreign, other zone $other, TLS 1.2 $tls12"; fi
 
@@ -620,6 +670,8 @@ else record zone-taken-from-listener failed "metric stored with zone '$szone', s
 
 # ---------------------------------------------------------------- egress, reverse direction, exposure
 if [ "${VERIFY_INJECT_FAULT:-}" = other-egress-refused ]; then
+  # The removal is registered before the apply, so the cleanup removes the policy whatever happens.
+  RESTORE+=("kz -n $NSM delete networkpolicy obs-injected-fault-world --ignore-not-found")
   kz apply -f - >>"$LOG" <<EOF
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -629,7 +681,6 @@ spec:
   policyTypes: [Egress]
   egress: [{ to: [{ ipBlock: { cidr: 0.0.0.0/0 } }] }]
 EOF
-  RESTORE+=("kz -n $NSM delete networkpolicy obs-injected-fault-world --ignore-not-found")
   sleep 5
 fi
 world=$(standin curl -sk -o /dev/null -w '%{http_code}' --max-time 8 https://1.1.1.1/)
@@ -663,13 +714,13 @@ else record query-surfaces-not-public failed "services $svc; Prometheus's alert 
 f_server=".labels.alertname == \"SpireServerDown\" and .labels.zone == \"$ZONE\""
 if alert_check missing-target-alerts spire-server "$f_server" \
       "kz -n spire-system scale statefulset spire-server --replicas=0" \
-      "kz -n spire-system scale statefulset spire-server --replicas=1; kz -n spire-system rollout status statefulset/spire-server --timeout=180s"; then
+      "kz -n spire-system scale statefulset spire-server --replicas=1 && kz -n spire-system rollout status statefulset/spire-server --timeout=180s"; then
   t1=$ALERT_T
   agent_node=${agent_nodes%%,*}
   f_agent=".labels.alertname == \"SpireAgentDown\" and .labels.zone == \"$ZONE\" and .labels.node == \"$agent_node\""
   if alert_check missing-target-alerts "spire-agent on $agent_node" "$f_agent" \
         "kz -n spire-system patch ds spire-agent --type=merge -p '{\"spec\":{\"template\":{\"spec\":{\"nodeSelector\":{\"ztd.facis.io/verify-observability\":\"no-agent\"}}}}}'" \
-        "kz -n spire-system patch ds spire-agent --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/template/spec/nodeSelector/ztd.facis.io~1verify-observability\"}]'; kz -n spire-system rollout status ds/spire-agent --timeout=180s"; then
+        "kz -n spire-system patch ds spire-agent --type=merge -p '{\"spec\":{\"template\":{\"spec\":{\"nodeSelector\":{\"ztd.facis.io/verify-observability\":null}}}}}' && kz -n spire-system rollout status ds/spire-agent --timeout=180s"; then
     t2=$ALERT_T
     record missing-target-alerts passed "SpireServerDown for $ZONE after ${t1}s, SpireAgentDown for $ZONE node $agent_node after ${t2}s; both resolved on recovery"
   fi
@@ -678,27 +729,30 @@ fi
 f_vanish=".labels.alertname == \"SpireAgentsMissing\" and .labels.zone == \"$ZONE\""
 if alert_check vanished-agent-alerts "node collector on ${agent_nodes%%,*}" "$f_vanish" \
       "kz -n ztd-otel-node patch ds otel-node-agent --type=merge -p '{\"spec\":{\"template\":{\"spec\":{\"nodeSelector\":{\"ztd.facis.io/verify-observability\":\"no-collector\"}}}}}'" \
-      "kz -n ztd-otel-node patch ds otel-node-agent --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/template/spec/nodeSelector/ztd.facis.io~1verify-observability\"}]'; kz -n ztd-otel-node rollout status ds/otel-node-agent --timeout=180s"; then
+      "kz -n ztd-otel-node patch ds otel-node-agent --type=merge -p '{\"spec\":{\"template\":{\"spec\":{\"nodeSelector\":{\"ztd.facis.io/verify-observability\":null}}}}}' && kz -n ztd-otel-node rollout status ds/otel-node-agent --timeout=180s"; then
   t=$ALERT_T
   record vanished-agent-alerts passed "SpireAgentsMissing for $ZONE after ${t}s; resolved on recovery"
 fi
 
-kz -n "$NSM" get networkpolicy allow-telemetry-export-egress -o json \
-  | jq 'del(.metadata.resourceVersion, .metadata.uid, .metadata.creationTimestamp, .metadata.generation, .metadata.managedFields, .status)' >"$work/egress.json"
+# The policy is deleted only once its snapshot, kept in the run directory (so that a restore left to
+# be done by hand still finds it), was read, written and verified (kind, namespace and name).
+egress_q=$(printf %q "$EVIDENCE/allow-telemetry-export-egress.json")
 f_silent=".labels.alertname == \"ZoneSilent\" and .labels.zone == \"$ZONE\""
-if alert_check silent-zone-alerts "egress of $ZONE's gateway cut" "$f_silent" \
+if ! snapshot_object NetworkPolicy "$NSM" allow-telemetry-export-egress "$EVIDENCE/allow-telemetry-export-egress.json"; then
+  record silent-zone-alerts failed "the snapshot of networkpolicy $NSM/allow-telemetry-export-egress could not be taken and verified; the egress was not cut"
+elif alert_check silent-zone-alerts "egress of $ZONE's gateway cut" "$f_silent" \
       "kz -n $NSM delete networkpolicy allow-telemetry-export-egress; kz -n $NSM delete pod -l $GW_PODS" \
-      "kz create -f $work/egress.json; kz -n $NSM delete pod -l $GW_PODS; kz -n $NSM rollout status deploy/otel-gateway --timeout=180s"; then
+      "{ kz get -f $egress_q >/dev/null 2>&1 || kz create -f $egress_q; } && kz -n $NSM delete pod -l $GW_PODS && kz -n $NSM rollout status deploy/otel-gateway --timeout=180s"; then
   t=$ALERT_T
   record silent-zone-alerts passed "ZoneSilent for $ZONE after ${t}s; resolved when the egress returned"
 fi
 
-f_rev=".labels.alertname == \"RevocationEndpointDown\" and .labels.zone == \"$ZONE\""
+f_rev=".labels.alertname == \"RevocationEndpointDown\" and .labels.zone == \"$ZONE\" and .labels.http_url == \"$PROBE_URL\""
 if alert_check revocation-endpoint-alerts "status list stopped" "$f_rev" \
-      "kz -n $NSM scale deploy/status-list --replicas=0" \
-      "kz -n $NSM scale deploy/status-list --replicas=1; kz -n $NSM rollout status deploy/status-list --timeout=120s"; then
+      "kz -n $NSM scale deploy/$PROBE_LIST --replicas=0" \
+      "kz -n $NSM scale deploy/$PROBE_LIST --replicas=1 && kz -n $NSM rollout status deploy/$PROBE_LIST --timeout=120s"; then
   t=$ALERT_T
-  record revocation-endpoint-alerts passed "RevocationEndpointDown for $ZONE and its status-list URL after ${t}s; resolved when it answered again"
+  record revocation-endpoint-alerts passed "RevocationEndpointDown for $ZONE and the probed URL ($PROBE_URL, the proof's status list) after ${t}s; resolved when it answered again"
 fi
 
 # ---------------------------------------------------------------- no scrape into a zone
@@ -802,6 +856,8 @@ else record logs-exported failed "${lx_why%; }"; fi
   echo "- Zone: $ZONE on context \`$ZCTX\` ($(kz version -o json 2>/dev/null | jq -r .serverVersion.gitVersion))"
   echo "- Demonstrator: context \`$DCTX\` ($(kd version -o json 2>/dev/null | jq -r .serverVersion.gitVersion)), backends in \`$NSB\`"
   echo "- Transport in use: **$TRANSPORT** (telemetryExport.entry.transport), entry $ENTRY_HOST:$ZPORT"
+  if [ "$ORIG_URL" = "$PROBE_URL" ]; then echo "- Revocation probe: \`$PROBE_URL\`, the proof's own status list (the URL the zone file names)"
+  else echo "- Revocation probe: \`$PROBE_URL\`, the proof's own status list, for the run only; before it: \`$ORIG_URL\` (whether it was put back is appended at the end by the cleanup)"; fi
   echo "- Started: $STARTED, finished: $(date -u +%Y%m%dT%H%M%SZ)"
   echo
   echo "| Check | Result | Detail |"
@@ -824,7 +880,7 @@ else record logs-exported failed "${lx_why%; }"; fi
     --argjson detect "$(for k in "${!DETECT[@]}"; do jq -nc --arg k "$k" --arg v "${DETECT[$k]}" '{($k): $v}'; done | jq -s 'add // {}')" \
     '{run: $run, mode: $mode, zone: $zone, zoneContext: $zctx, demonstratorContext: $dctx, transport: $transport, detection: $detect, checks: .}' \
     >"$EVIDENCE/record.json"
-say "failed: $FAILED"
-echo "$EVIDENCE"
-[ "$FAILED" -le 124 ] || FAILED=124
-exit "$FAILED"
+# The final result (the failed checks and any restore not done) is published by the cleanup, after it
+# has undone everything; the run directory is the last line.
+RUN_COMPLETE=yes
+exit 0

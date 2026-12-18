@@ -1,0 +1,116 @@
+{{- include "tspa-public.validate" . }}
+{{- /*
+The entry as it runs on zone B since 21 November 2026 (docs/architecture.md, Public ingress, TRAIN
+publication): Caddy, TLS 1.3 only, GET and HEAD of the TSPA's public documents and 404 for everything
+else. Names, labels and the pod's shape are the running ones, so the release takes the existing
+objects over (helm --take-ownership) and changes only what serves the release document. Every
+object is kept when the release is uninstalled or stops rendering it (helm.sh/resource-policy): the
+entry is the one public read path of TRAIN, and no Helm operation may take it down.
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tspa-public
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: tspa-public
+    app.kubernetes.io/part-of: tspa
+  annotations:
+    helm.sh/resource-policy: keep
+data:
+  Caddyfile: |
+    {{- include "tspa-public.caddyfile" . | nindent 4 }}
+{{- if .Values.releaseKeys.document }}
+---
+# The release's did.json, byte for byte: mounted as a directory, so a new document (a new signing
+# key) reaches the pod without a restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tspa-public-release-keys
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: tspa-public
+    app.kubernetes.io/part-of: tspa
+  annotations:
+    helm.sh/resource-policy: keep
+    ztd.facis.io/did: {{ include "tspa-public.releaseKeysDid" . | quote }}
+data:
+  did.json: {{ .Values.releaseKeys.document | toJson }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tspa-public
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: tspa-public
+    app.kubernetes.io/part-of: tspa
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  replicas: 1
+  # One pod at a time: the claim is ReadWriteOnce and holds the certificate.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tspa-public
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tspa-public
+        app.kubernetes.io/part-of: tspa
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: caddy
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}@{{ .Values.image.digest }}"
+          # --watch: Caddy loads a changed Caddyfile itself, in place, and keeps the one it runs when
+          # the new one is refused. A new route therefore needs no new pod, whatever order the
+          # ConfigMap and the Deployment were written in; only a change of the pod itself (a new
+          # mount) starts one.
+          args: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile, --watch]
+          env:
+            - {name: XDG_CONFIG_HOME, value: /config}
+          ports:
+            - {name: https, containerPort: 8443}
+          readinessProbe:
+            tcpSocket: {port: https}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: caddyfile, mountPath: /etc/caddy, readOnly: true}
+            - {name: did, mountPath: /srv/.well-known, readOnly: true}
+            {{- if .Values.releaseKeys.document }}
+            - {name: release-keys, mountPath: /srv/{{ .Values.releaseKeys.path }}, readOnly: true}
+            {{- end }}
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config}
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: tspa-public
+            items: [{key: Caddyfile, path: Caddyfile}]
+        - name: did
+          configMap: {name: {{ .Values.rootDid.configMap }}}
+        {{- if .Values.releaseKeys.document }}
+        - name: release-keys
+          configMap:
+            name: tspa-public-release-keys
+            items: [{key: did.json, path: did.json}]
+        {{- end }}
+        - name: data
+          persistentVolumeClaim: {claimName: {{ .Values.persistence.existingClaim }}}
+        - name: config
+          emptyDir: {}

@@ -2,8 +2,9 @@
 # OpenBao Kubernetes auth on a throwaway kind cluster (docs/secrets.md#kubernetes-auth): the
 # ztd-openbao release, installed with kubernetesAuth on, has its bootstrap enable auth/kubernetes/
 # against the cluster's API server (the server's own CA and rotating service-account token review the
-# logins through the auth-delegator binding) and write one narrow role; a pod with an audience-bound
-# projected token logs in; then the Go client's token source (internal/transit, the one the connector
+# logins through the auth-delegator binding), create one signing key and write one narrow role; a
+# pod with an audience-bound projected token logs in, and another reads that key and signs with it
+# and is refused a write to it and a second key; then the Go client's token source (internal/transit, the one the connector
 # and the token store use) is run against the real server and API server with a short token ttl:
 # least privilege, renewal at half the lease with a rotated token, a fresh login after the token
 # expired, a restarted client, and refusals of a wrong ServiceAccount, namespace and audience. Last,
@@ -77,6 +78,7 @@ openbao:
     authDelegator: {enabled: true}
 kubernetesAuth:
   enabled: true
+  signingKeys: [kubeauth-signing]
   roles:
     - name: $role
       namespace: $app_ns
@@ -85,7 +87,10 @@ kubernetesAuth:
       ttl: $ttl
       policy: |
         path "transit/keys/kubeauth-test" { capabilities = ["read", "update"] }
+        path "transit/keys/kubeauth-signing" { capabilities = ["read"] }
+        path "transit/sign/kubeauth-signing" { capabilities = ["update"] }
 EOF
+helm repo add openbao https://openbao.github.io/openbao-helm >/dev/null 2>&1 || true
 helm dependency build deployment/helm/ztd-openbao >/dev/null
 scripts/ci/verify-chart-dependencies.sh deployment/helm/ztd-openbao
 helm install ztd-openbao deployment/helm/ztd-openbao -n "$ns" -f deployment/helm/ztd-openbao/ci/values.yaml \
@@ -130,6 +135,53 @@ EOF
 kubectl -n "$app_ns" wait --for=jsonpath='{.status.phase}'=Succeeded pod/login --timeout=120s >/dev/null || true
 code=$(kubectl -n "$app_ns" logs login)
 if [ "$code" = 200 ]; then pass "a pod of $app_ns/$role logs in with its projected token (HTTP 200)"; else fail "pod login answered $code"; fi
+
+step "The role's signing key, created by the bootstrap"
+if grep -q "signing key kubeauth-signing created" "$out/bootstrap.log"; then
+  pass "the bootstrap created the signing key kubeauth-signing with the roles"
+else
+  fail "bootstrap log names no signing key: $(grep -i 'signing key' "$out/bootstrap.log" | tr '\n' ';')"
+fi
+# The role reads its key and signs with it; it may not change the key (a write to its path) nor
+# create another: read 200 with the stated type, sign 200, the two writes 403.
+kubectl -n "$app_ns" apply -f - >/dev/null <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: sign}
+spec:
+  serviceAccountName: $role
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  containers:
+    - name: sign
+      image: $curl_image
+      command: [sh, -c]
+      args:
+        - |
+          B=http://ztd-openbao.$ns.svc:8200/v1
+          printf '{"role":"$role","jwt":"%s"}' "\$(cat /var/run/secrets/openbao/token)" > /tmp/b
+          t=\$(curl -s -X POST --data-binary @/tmp/b \$B/auth/kubernetes/login | tr -d '\n' | sed -n 's/.*"client_token": *"\([^"]*\)".*/\1/p')
+          [ -n "\$t" ] || { echo "login failed"; exit 0; }
+          read=\$(curl -s -o /tmp/k -w '%{http_code}' -H "X-Vault-Token: \$t" \$B/transit/keys/kubeauth-signing)
+          type=\$(tr -d '\n ' < /tmp/k | sed -n 's/.*"type":"\([^"]*\)".*/\1/p')
+          exportable=\$(tr -d '\n ' < /tmp/k | sed -n 's/.*"exportable":\([a-z]*\).*/\1/p')
+          sign=\$(curl -s -o /dev/null -w '%{http_code}' -H "X-Vault-Token: \$t" -X POST -d '{"input":"cHJvb2Y="}' \$B/transit/sign/kubeauth-signing)
+          change=\$(curl -s -o /dev/null -w '%{http_code}' -H "X-Vault-Token: \$t" -X POST -d '{}' \$B/transit/keys/kubeauth-signing)
+          other=\$(curl -s -o /dev/null -w '%{http_code}' -H "X-Vault-Token: \$t" -X POST -d '{"type":"ecdsa-p256"}' \$B/transit/keys/kubeauth-other)
+          echo "\$read \$type \$exportable \$sign \$change \$other"
+      volumeMounts: [{name: t, mountPath: /var/run/secrets/openbao, readOnly: true}]
+  volumes:
+    - name: t
+      projected:
+        sources: [{serviceAccountToken: {audience: openbao, expirationSeconds: 600, path: token}}]
+EOF
+kubectl -n "$app_ns" wait --for=jsonpath='{.status.phase}'=Succeeded pod/sign --timeout=120s >/dev/null || true
+got=$(kubectl -n "$app_ns" logs sign 2>&1) || true
+if [ "$got" = "200 ecdsa-p256 false 200 403 403" ]; then
+  pass "the role reads its key (ecdsa-p256, not exportable) and signs with it, and may neither write to it nor create another (403, 403)"
+else
+  fail "signing key through the role (read type exportable sign change other): $got"
+fi
 
 step "The token source against the real server (ttl $ttl)"
 jwts="$work/jwts"; mkdir -m 700 "$jwts"

@@ -1,0 +1,20 @@
+{
+  "commit": "d244f2cc09969b9241bf8c542be1637304819dc2",
+  "tree": "clean",
+  "cluster_uid": "4bc55e98-f3bc-4375-a507-6d1f7d31065f",
+  "trustDomain": "kind.facis-ztd.local",
+  "kubernetes": "v1.35.8",
+  "revocation_images_from_tree": {
+    "verification-service": "sha256:ebcea7196fb9cdf72417384f22c4d18f3bb605f8b1e8c7a577ffc599b204422c",
+    "scenario-hooks": "sha256:2a5c725276aa044e2c4b53cac7159957fdeffcaebd41d9cef56ae9a5f15a6a3e",
+    "seed-credential": "sha256:6d05b9b4e9ca20b438c048c13ce5da607b8eadbdd3e9bcae57ab339f286debdb",
+    "status-list": "sha256:0213f34d37c79cbbaafeed3ca7740f18af2325725ab70826f69adc7c679172e3"
+  },
+  "release_images_in_kind_registry": {
+    "token-store-rc2": "sha256:f32a9b336240d991bdfffb743bbd5ce1f60766202b2f4acc8b4af5b7eeaacd3e",
+    "token-store-rc5": "sha256:eee47c784bbbc00d7642f5e4f5b76a1f9670bb9bf87c2d22cd63cf3f41d9cf64",
+    "connector-rc2": "sha256:9b015fd3c7799fc63162e24d526f194141b8dc2ba4fca805483cf6dbd42ea160",
+    "participant-rc2": "sha256:de368dbbdba8abdf576fbff47aebe25593a875068702b30e4c1c2a2b61b5fd60",
+    "protected-resource-rc2": "sha256:104e959d169a402e2141ac9d8b84f6bb6852450344cf65c2864cde62c9df0fbd"
+  }
+}

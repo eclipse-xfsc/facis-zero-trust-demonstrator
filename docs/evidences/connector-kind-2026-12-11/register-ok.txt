@@ -1,0 +1,2 @@
+registered client_id=vJR2kLM5uLhULD8ijxq5AfyAGlBoIzxPMBFZlnYfohuPiJtOTOF8x3KSZpG68Ozw credentials=/out/credentials.json
+client_id: vJR2kLM5uLhULD8ijxq5AfyAGlBoIzxPMBFZlnYfohuPiJtOTOF8x3KSZpG68Ozw

@@ -27,3 +27,6 @@ kubernetesAuth:
         path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"] }
         path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
         path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read", "list", "delete"] }
+  signingKeys:
+    - connector-at
+    - ztd-token-store

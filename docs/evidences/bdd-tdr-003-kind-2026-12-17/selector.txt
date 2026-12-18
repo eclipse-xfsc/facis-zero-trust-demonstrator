@@ -1,0 +1,14 @@
+namespace/geracao created
+networkpolicy.networking.k8s.io/labels-vazias serverside-applied
+1 {"podSelector":{},"policyTypes":["Egress"]}
+networkpolicy.networking.k8s.io/labels-vazias serverside-applied
+2 {"podSelector":{},"policyTypes":["Egress"]}
+networkpolicy.networking.k8s.io/labels-vazias serverside-applied
+3 {"podSelector":{},"policyTypes":["Egress"]}
+networkpolicy.networking.k8s.io/vazio serverside-applied
+1 {"podSelector":{},"policyTypes":["Egress"]}
+networkpolicy.networking.k8s.io/vazio serverside-applied
+1 {"podSelector":{},"policyTypes":["Egress"]}
+networkpolicy.networking.k8s.io/vazio serverside-applied
+1 {"podSelector":{},"policyTypes":["Egress"]}
+namespace "geracao" deleted

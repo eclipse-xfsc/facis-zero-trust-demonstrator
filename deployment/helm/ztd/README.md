@@ -15,7 +15,7 @@ helm upgrade --install ztd deployment/helm/ztd -n ztd-system --create-namespace 
   -f deployment/helm/ztd/zones/<zone>.yaml --wait
 ```
 
-A zone that sets `admission.install: true` gets one more release from the installer, the last: this chart
+A zone that sets `admission.install: true` gets a ninth release from the installer: this chart
 again, as release `gatekeeper` in `gatekeeper-system` (the admission release), rendering only the
 admission stack - Gatekeeper, the image-verification provider, the admission policy and the
 admission pool. Why a second release, its four install stages and the migration from
@@ -66,7 +66,7 @@ object is rendered.
 | `zone.storageClass` | none, required | Storage class the zone provides to persistent components |
 | `zone.loadBalancer.type` | none, required | `cloud`, `metallb` or `none` |
 | `zone.role` | `participant` | `participant` (a zone: planes, mesh, collectors) or `demonstrator` (the demonstrator cluster: the backends' namespace, and with `mesh.mode: ambient` (IONOS, ADR-0018) also the planes of the ambient mesh; with `mesh.mode: none` (the kind demonstrator) the backends' namespace only; never sidecar mode); `scripts/install-zone/install.sh` chooses the releases by it. Any other value is refused |
-| `zone.trustDomain` | none; required where `mesh.mode` is not `none` | The zone's SPIFFE trust domain: a name under the DNS zone delegated to the trust framework, one per zone (`kind.facis-ztd.local` on kind; `zone-a.trust.invalid` and `zone-b.trust.invalid`, interim, on the participant clusters). Read by the installer for SPIRE and the mesh; fixed at the first SPIRE install |
+| `zone.trustDomain` | none; required where `mesh.mode` is not `none` | The zone's SPIFFE trust domain: a name under the DNS zone delegated to the trust framework, one per zone (`kind.facis-ztd.local` on kind; `zone-a.trust.facis.cloud` and `zone-b.trust.facis.cloud` on the participant clusters). Read by the installer for SPIRE and the mesh; fixed at the first SPIRE install |
 | `planes.management.namespace` | `ztd-mgmt` | Management-plane namespace |
 | `planes.data.namespace` | `ztd-data` | Data-plane namespace |
 | `planes.extra` | `[]` | Further `{name, plane, mesh}` namespaces: the control planes `spire-system` and `istio-system` (management, `mesh: false`) and any a component task adds. `mesh: false` leaves out the mesh label |
@@ -104,6 +104,7 @@ object is rendered.
 | `cmcd.install`, `cmcd.namespace`, `cmcd.values` | `false`, `""`, `{}` | The zone installer installs the attester release `ztd-cmcd` ([deployment/helm/cmcd](../cmcd/README.md)) into `cmcd.namespace` (the management plane) with `cmcd.values`; the umbrella renders nothing from the block |
 | `atlsGateway.install`, `atlsGateway.namespace`, `atlsGateway.values` | `false`, `""`, `{}` | The zone installer installs the attested-channel gateway release `ztd-atls-gateway` ([deployment/helm/atls-gateway](../atls-gateway/README.md)) into `atlsGateway.namespace` (the data plane) with `atlsGateway.values`, `zone.trustDomain` and the zone's attestation configuration from Git; the umbrella renders nothing from the block |
 | `openbao.*`, `openbaoBootstrap`, `openbaoExternal` | unset | Refused by the schema: the chart installs no OpenBao (below), and no zone file places the release `ztd-openbao` on a node |
+| `openbaoKubernetesAuth` | off, no key, no role | Not rendered here: the installer passes it to `ztd-openbao` as `kubernetesAuth` and turns on that release's auth-delegator binding with `enabled`: the workloads that log in to OpenBao with their own service-account identity (`roles`) and the transit keys they sign with (`signingKeys`); applied at the store's first install; see [Secrets, Kubernetes auth](../../../docs/secrets.md#kubernetes-auth) |
 | `openbaoServiceTokens[]` | `[]` | Not rendered here: the installer passes it to `ztd-openbao` as `bootstrap.serviceTokens`, the components that sign with OpenBao transit (`name`, `transitMount`, `period`); see [Secrets, service tokens](../../../docs/secrets.md#service-tokens) |
 
 The chart installs no OpenBao. The secret store is the release `ztd-openbao`, the last of a zone,
@@ -171,8 +172,8 @@ row either way.
 
 `l7Owner` (required) is the place of record of the row's single L7 enforcement owner, the one
 component that may take an L7 decision on the path (SRS Table 4: never both the mesh and Cilium;
-ADR-0009, point 2). It takes `sidecar` (the destination's Envoy sidecar, the value of the five shipped
-rows) or `none` (no component decides at L7); the schema refuses a row without it and any other
+ADR-0009, point 2). It takes `sidecar` (the destination's Envoy sidecar, the value of every shipped
+row) or `none` (no component decides at L7); the schema refuses a row without it and any other
 value. `cilium` is not a value: every row joins two injected plane namespaces under the mesh-wide
 STRICT `PeerAuthentication`, so Cilium sees only mTLS ciphertext on the path, and the `zone-policy`
 release refuses, in plane namespaces, Cilium policies that send traffic to Cilium's L7 proxy and Cilium Envoy configurations

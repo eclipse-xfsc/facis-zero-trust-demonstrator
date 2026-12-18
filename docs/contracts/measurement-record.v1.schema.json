@@ -52,6 +52,11 @@
         }
       }
     },
+    "publication": {
+      "description": "The one publication this record is for, a UUID made new for each deployment. The publisher writes it into the entry together with the record's image digest and measurement, and the lifecycle step deploys only on the publication of its own record, for that image and that measurement, once: a measurement that is in the list since an earlier publication does not pass for a publication that was never made. Optional: a record without it only says what is published.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+    },
     "source": {
       "type": "object",
       "additionalProperties": false,

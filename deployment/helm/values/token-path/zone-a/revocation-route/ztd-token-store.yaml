@@ -1,0 +1,30 @@
+# Zone A: what `scripts/install-token-path/install.sh revocation-route` adds to ztd-token-store, applied
+# over ../ztd-token-store.yaml (helm -f base -f this). The rc.2 store has no POST /internal/retire or
+# /internal/acquire, so the image is the token store of release v0.1.0-rc.5 (verified 11 December
+# 2026, docs/evidences/release-verified-2026-12-11); its one schema change is the additive table
+# route_generation, which the rc.2 image ignores after a rollback. Lists replace the base's whole.
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store, digest: "sha256:ad9bc67673f04a025957f760be1068605a7ee988878cc7f4fbf647ecd0d2b5f9"}
+runtime:
+  # The base's three keys and the route participant-reader's client secret (slice.json revocation_route).
+  credentialKeys: [client-secret-report-read, client-secret-report-summary, issuer-private.pem, client-secret-participant-reader]
+  # The seed Job's Secret: the credential the route presents and its holder key, nothing else.
+  holderSecret: seeded-credential
+  retireCallers: [{namespace: ztd-data, name: scenario-hooks}]
+  acquireCallers: [{namespace: ztd-data, name: scenario-hooks}]
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: scenario-hooks}}
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]
+    # The presentation hook (the umbrella's lane token-store-to-verification-service).
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: verification-service}}}]
+      ports: [{port: 8080, protocol: TCP}]

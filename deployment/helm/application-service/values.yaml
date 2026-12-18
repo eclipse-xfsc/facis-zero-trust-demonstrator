@@ -29,6 +29,10 @@ identity:
 # every caller.
 trustDomain: ""
 callers: []   # - {namespace: ztd-data, name: ztd-edge}
+# The scenario-hook runner, the only caller of POST /reset (docs/scenario-hooks.md): each
+# {namespace, name} of its service account, also its pods' app.kubernetes.io/name for the
+# NetworkPolicy. <name>-callers and <name>-entry exclude /reset, so empty means no caller reaches it.
+resetCallers: []   # - {namespace: ztd-data, name: scenario-hooks}
 # The Connector route hop this service is the upstream of (docs/architecture.md, Zero Trust Connector
 # routing); off while hop is empty. Set, it renders two more policies, both named <name>-entry and
 # annotated with the route, the hop and the hop's L7 owner (derived from the hop, never a value): a
@@ -67,6 +71,17 @@ networkPolicy:
   ingressFrom: []
   # NetworkPolicyEgressRules besides DNS, which is always allowed. Empty denies all other egress.
   egress: []
+# HTTPS to named external hosts (a docked real-world API), off while hosts is empty. Renders a
+# CiliumNetworkPolicy (DNS through Cilium's proxy on dns.ports, toFQDNs on 443) and an Istio
+# ServiceEntry with a REGISTRY_ONLY Sidecar, so the TLS server name is held to the same hosts.
+# endpoints: in-cluster pods to open as well ({namespace, podSelector, port}).
+egressHttps:
+  hosts: []
+  endpoints: []
+  dns:
+    namespace: kube-system
+    podSelector: {k8s-app: kube-dns}
+    ports: [53]
 ingress:
   enabled: false
   className: nginx

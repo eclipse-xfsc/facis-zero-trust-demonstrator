@@ -1,8 +1,7 @@
-const PARTICIPANT_STATES = ['idle','presenting','acquiring_token','ready','failed_registration','failed_presentation','failed_token','failed_connector_unreachable'];
+const PARTICIPANT_STATES = ['idle','registering','registered','presenting','acquiring_token','ready','failed_registration','failed_presentation','failed_token','failed_connector_unreachable'];
 const participantObject = value => value && typeof value === 'object' && !Array.isArray(value);
 const participantText = (value,max=200) => typeof value==='string' && value.length<=max;
 const participantDate = value => typeof value==='string' && value.length<=40 && Number.isFinite(Date.parse(value));
-const participantId = value => typeof value==='string' && /^[A-Za-z0-9._:-]{1,128}$/.test(value);
 function validateParticipantState(value) {
   if(!participantObject(value)||value.mode!=='token'||!PARTICIPANT_STATES.includes(value.state)||!Number.isSafeInteger(value.attempt)||value.attempt<0||!participantText(value.lastErrorCode)||!Array.isArray(value.history)||value.history.length>500) throw new Error('PARTICIPANT_STATE_INVALID');
   const history=value.history.map(item=>{

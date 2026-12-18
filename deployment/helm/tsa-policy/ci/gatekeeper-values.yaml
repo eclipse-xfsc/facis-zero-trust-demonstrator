@@ -1,0 +1,6 @@
+# The admission policy's release: the loader for OPA Gatekeeper beside the TSA, and no IF-05 adapter.
+policy: {repository: policies, group: facis, name: admission, version: "1.0"}
+callers: []
+gatekeeper:
+  enabled: true
+  kubeApi: {cilium: true}

@@ -75,6 +75,16 @@ spec:
             {{- end }}
             - name: TOKEN_STORE_REPLAY_CALLERS
               value: {{ join "," .Values.runtime.replayCallers | quote }}
+            {{- with .Values.runtime.retireCallers }}
+            {{- if not $.Values.trustDomain }}{{ fail "trustDomain is required with runtime.retireCallers" }}{{ end }}
+            - name: TOKEN_STORE_RETIRE_CALLERS
+              value: {{ include "token-store.retireIDs" (dict "td" $.Values.trustDomain "callers" .) | quote }}
+            {{- end }}
+            {{- with .Values.runtime.acquireCallers }}
+            {{- if not $.Values.trustDomain }}{{ fail "trustDomain is required with runtime.acquireCallers" }}{{ end }}
+            - name: TOKEN_STORE_ACQUIRE_CALLERS
+              value: {{ include "token-store.retireIDs" (dict "td" $.Values.trustDomain "callers" .) | quote }}
+            {{- end }}
             {{- end }}
           {{- if .Values.runtime.enabled }}
           volumeMounts:
@@ -84,6 +94,9 @@ spec:
             {{- end }}
             {{- if eq .Values.openbao.auth.method "kubernetes" }}
             - {name: openbao-sa-token, mountPath: /var/run/secrets/openbao, readOnly: true}
+            {{- end }}
+            {{- if .Values.runtime.holderSecret }}
+            - {name: holder, mountPath: /var/run/token-store/holder, readOnly: true}
             {{- end }}
           {{- end }}
           ports:
@@ -141,5 +154,16 @@ spec:
                   audience: {{ .Values.openbao.auth.audience | quote }}
                   expirationSeconds: {{ int .Values.openbao.auth.expirationSeconds }}
                   path: token
+        {{- end }}
+        {{- with .Values.runtime.holderSecret }}
+        - name: holder
+          secret:
+            secretName: {{ . | quote }}
+            defaultMode: 0440
+            items:
+              - {key: credential.sdjwt, path: credential.sdjwt}
+              {{- if $.Values.runtime.holderKeyInSecret }}
+              - {key: holder-key.pem, path: holder-key.pem}
+              {{- end }}
         {{- end }}
       {{- end }}

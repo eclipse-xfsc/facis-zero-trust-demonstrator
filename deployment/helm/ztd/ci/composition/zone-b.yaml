@@ -1,7 +1,8 @@
 # The composition's zone B, render-only (scripts/ci/render-zones.sh, render_composition): layered on
-# deployment/helm/ztd/ci/values.yaml, with the attested gateway's ingress beside the zone's entry in
-# ztd-m3-b, and the entry behind the channel (zone-b.ztd-edge.yaml, same namespace). Documentation
-# addresses and placeholder material only; never deploy it.
+# deployment/helm/ztd/ci/values.yaml, with the attested gateway's two roles in ztd-m3-b: the ingress
+# (A -> B) beside the zone's entry behind the channel (zone-b.ztd-edge.yaml), and the egress (B -> A) with
+# the Connector's zone gateway in its channel mode beside it (zone-b.ztd-connector-gateway.yaml), all in one
+# namespace. Documentation addresses and placeholder material only; never deploy it.
 zone:
   name: zone-b
 atlsGateway:
@@ -21,9 +22,14 @@ atlsGateway:
         -----END CERTIFICATE-----
     ingress:
       enabled: true
-      peerIdentity: spiffe://zone-a/gateway
+      peerIdentity: spiffe://zone-a.trust.facis.cloud/gateway
       upstream: {name: ztd-edge, port: 8443, protocol: tls}
       # Zone B's intended setting: Local, one ingress pod on every node.
       service: {type: LoadBalancer, port: 443, externalTrafficPolicy: Local}
       perNode: true
       sourceRanges: [192.0.2.0/24]
+    egress:
+      enabled: true
+      callers:
+        - { serviceAccount: ztd-connector-gateway, podSelector: { app.kubernetes.io/name: ztd-connector-gateway } }
+      peer: {name: zone-a, address: 203.0.113.10, identity: spiffe://zone-a.trust.facis.cloud/gateway}

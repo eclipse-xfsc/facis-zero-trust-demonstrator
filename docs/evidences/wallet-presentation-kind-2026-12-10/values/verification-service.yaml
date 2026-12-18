@@ -1,0 +1,33 @@
+# verification-service (deployment/helm/verification-service) in ztd-mgmt, with Kubernetes auth: no
+# OpenBao token is issued to it or held for it. Before the install: the Secret
+# verification-service-database (url), the ConfigMap verification-service-trust (issuer-keys.json:
+# the fixture issuer's keys; trust-list.fixture.json: a FIXTURE trust list naming it), and in
+# OpenBao the role verification-service and the key verification-service-outcome (zone-extra.yaml).
+image: {repository: kind-registry-wallet-presentation:5000/verification-service, digest: "sha256:e59787ce48f4c6ac3e7609fe3410f83707f122321e839d8ec70a6222a407ac16"}
+issuer: https://verification.zone-a.invalid
+callers: ["spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store"]
+database: {existingSecret: verification-service-database, secretKey: url, podSelector: {app.kubernetes.io/name: ztd-postgres}}
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  existingSecret: ""
+  auth: {method: kubernetes, role: verification-service}
+trust:
+  existingConfigMap: verification-service-trust
+  issuerKeysKey: issuer-keys.json
+  fixtureTrustListKey: trust-list.fixture.json
+acceptedVCT: ["https://facis.example/credentials/participant"]
+statusPrefixes: ["http://ztd-status-list.ztd-mgmt.svc:8080/"]
+mesh: {trustDomain: kind.facis-ztd.local}
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-data}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store}}
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-status-list}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

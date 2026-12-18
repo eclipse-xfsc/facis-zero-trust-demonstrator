@@ -183,15 +183,10 @@ setup() {
 		}
 	[ -f "$fixtures/fixtures.json" ] || die "fixture generation wrote nothing"
 	trust=(--ca "$fixtures/zone-a/ca.pem" --ca "$fixtures/zone-b/ca.pem")
-	zone_args
-
-	write_environment
-}
-
-# zone_args: the probe arguments of each zone, from the address its cmcd listens on.
-zone_args() {
 	zone_a=(--cmcd "$cmcd_a" --cert "$fixtures/zone-a/cert.pem" --key "$fixtures/zone-a/key.pem" "${trust[@]}" --peer-id "$ZONE_B_ID")
 	zone_b=(--cmcd "$cmcd_b" --cert "$fixtures/zone-b/cert.pem" --key "$fixtures/zone-b/key.pem" "${trust[@]}" --peer-id "$ZONE_A_ID")
+
+	write_environment
 }
 
 # prepare_out empties the output folder. It refuses a non-empty folder that does not look like
@@ -227,9 +222,7 @@ write_environment() {
 
 # --- processes ------------------------------------------------------------------------------
 
-# free_port prints a TCP port on 127.0.0.1 nothing listens on. Another process can take the port
-# before the caller binds it, so a caller must check that its own process is the one listening:
-# start_listening and start_cmcds do, and try another port when it is not.
+# free_port prints a TCP port on 127.0.0.1 nothing listens on.
 free_port() {
 	local port
 	for _ in $(seq 1 200); do
@@ -242,77 +235,32 @@ free_port() {
 	die "no free port found"
 }
 
-# port_open ADDR: true when something accepts connections on ADDR.
-port_open() { (exec 3<>"/dev/tcp/${1%:*}/${1##*:}") 2>/dev/null; }
-
-# wait_port ADDR SECONDS [PID]: until something accepts connections on ADDR. With PID it gives up
-# as soon as that process has ended, and ADDR counts only while the process runs.
+# wait_port ADDR SECONDS: until something accepts connections on ADDR.
 wait_port() {
-	local deadline=$(($(date +%s) + $2)) pid=${3:-}
-	until port_open "$1"; do
-		[ -z "$pid" ] || kill -0 "$pid" 2>/dev/null || return 1
+	local host=${1%:*} port=${1##*:} deadline=$(($(date +%s) + $2))
+	until (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; do
 		[ "$(date +%s)" -lt "$deadline" ] || return 1
 		sleep 0.1
 	done
-	[ -z "$pid" ] || kill -0 "$pid" 2>/dev/null
 }
 
-# cmcd_up ZONE: run the zone's cmcd from its generated configuration. It returns 1, with the
-# process gone, when this cmcd is not the one listening on its address: the address was already
-# taken, the process ended, or it did not listen in time.
-cmcd_up() {
-	local zone=$1 addr pid
-	addr=$(jq -r .cmcAddr "$fixtures/zone-$zone/cmcd.json")
-	if port_open "$addr"; then
-		say "cmcd of zone $zone: another process already listens on $addr" >>"$work/logs/cmcd-$zone.log"
-		return 1
-	fi
-	(cd "$work" && exec "$work/bin/cmcd" --config "$fixtures/zone-$zone/cmcd.json") >>"$work/logs/cmcd-$zone.log" 2>&1 &
-	pid=$!
-	pids[cmcd-$zone]=$pid
-	# A cmcd that lost its port to another process ends; give it the time to, then look again.
-	if wait_port "$addr" 30 "$pid" && sleep 0.3 && kill -0 "$pid" 2>/dev/null; then
-		return 0
-	fi
-	kill -KILL "$pid" 2>/dev/null || true
-	wait "$pid" 2>/dev/null || true
-	unset "pids[cmcd-$zone]"
-	return 1
-}
-
-# start_cmcd ZONE: run the zone's cmcd on the address it already has (a restart: the probes hold
-# that address).
+# start_cmcd ZONE: run the zone's cmcd from its generated configuration.
 start_cmcd() {
-	cmcd_up "$1" || {
-		cat "$work/logs/cmcd-$1.log" >&2
-		die "cmcd of zone $1 did not start"
+	local zone=$1 addr
+	addr=$(jq -r .cmcAddr "$fixtures/zone-$zone/cmcd.json")
+	(cd "$work" && exec "$work/bin/cmcd" --config "$fixtures/zone-$zone/cmcd.json") >>"$work/logs/cmcd-$zone.log" 2>&1 &
+	pids[cmcd-$zone]=$!
+	wait_port "$addr" 30 || {
+		cat "$work/logs/cmcd-$zone.log" >&2
+		die "cmcd of zone $zone did not start"
 	}
-}
-
-# first_cmcd ZONE: start the zone's cmcd for the first time. When it cannot listen on its address
-# it gets another free port, in its configuration and in the zone's probe arguments.
-first_cmcd() {
-	local zone=$1 attempt addr
-	for attempt in 1 2 3 4 5; do
-		cmcd_up "$zone" && return 0
-		[ "$attempt" -lt 5 ] || break
-		addr=127.0.0.1:$(free_port)
-		say "cmcd of zone $zone could not listen; trying $addr"
-		jq --arg addr "$addr" '.cmcAddr = $addr' "$fixtures/zone-$zone/cmcd.json" >"$fixtures/zone-$zone/cmcd.json.new" ||
-			die "cannot rewrite the cmcd configuration of zone $zone"
-		mv "$fixtures/zone-$zone/cmcd.json.new" "$fixtures/zone-$zone/cmcd.json"
-		if [ "$zone" = a ]; then cmcd_a=$addr; else cmcd_b=$addr; fi
-		zone_args
-	done
-	cat "$work/logs/cmcd-$zone.log" >&2
-	die "cmcd of zone $zone did not start"
 }
 
 # start_cmcds: both zones, then check that each produces reports with metadata which both verify.
 start_cmcds() {
-	first_cmcd a
-	first_cmcd b
-	say "cmcd for zone a ($cmcd_a) and zone b ($cmcd_b) are listening"
+	say "starting cmcd for zone a ($cmcd_a) and zone b ($cmcd_b)"
+	start_cmcd a
+	start_cmcd b
 	if ! ATLS_FIXTURE_CMCD_CHECK=$cmcd_a,$cmcd_b \
 		go test -count=1 -v -run '^TestCmcdReports$' ./internal/atls/atlstest/ >"$work/logs/cmcd-check.log" 2>&1; then
 		cat "$work/logs/cmcd-check.log" >&2
@@ -376,57 +324,9 @@ wait_record() {
 	done
 }
 
-# wait_listening RECORD SECONDS [NAME]: until the probe that writes RECORD listens. Its port is
-# not probed: the server would count that as a handshake. The probe
-# states its listen address in the record also when it could not bind it, with outcome
-# config-error, so the address alone does not mean it listens. Status 2: the probe (NAME, when
-# given) ended or reported a configuration error; status 1: nothing within SECONDS.
-wait_listening() {
-	local deadline=$(($(date +%s) + $2)) name=${3:-}
-	while :; do
-		if [ -f "$1" ]; then
-			if jq -e '.outcome == "config-error"' "$1" >/dev/null 2>&1; then return 2; fi
-			if jq -e '(.listen_addr // "") != ""' "$1" >/dev/null 2>&1; then return 0; fi
-		fi
-		if [ -n "$name" ] && ! kill -0 "${pids[$name]:-0}" 2>/dev/null; then
-			# It ended: one last look at what it wrote.
-			if [ -f "$1" ] && jq -e '(.listen_addr // "") != "" and .outcome != "config-error"' "$1" >/dev/null 2>&1; then return 0; fi
-			return 2
-		fi
-		[ "$(date +%s)" -lt "$deadline" ] || return 1
-		sleep 0.1
-	done
-}
-
-# start_listening VAR NAME RECORD COMMAND...: run COMMAND as NAME on a free port and wait until it
-# listens. In COMMAND the argument @addr@ stands for the listen address. When the probe could not
-# bind the port (another process took it after free_port looked), the next attempt uses another
-# port, five at most. The address it listens on is left in the variable named VAR.
-start_listening() {
-	local var=$1 name=$2 record=$3 attempt addr arg status
-	local -a cmd
-	shift 3
-	for attempt in 1 2 3 4 5; do
-		addr=127.0.0.1:$(free_port)
-		cmd=()
-		for arg in "$@"; do
-			[ "$arg" != "@addr@" ] || arg=$addr
-			cmd+=("$arg")
-		done
-		rm -f "$record"
-		spawn "$name" "${cmd[@]}"
-		status=0
-		wait_listening "$record" 30 "$name" || status=$?
-		if [ "$status" -eq 0 ]; then
-			printf -v "$var" '%s' "$addr"
-			return 0
-		fi
-		reap "$name" 5
-		[ "$status" -eq 2 ] || return 1
-		say "$name could not listen on $addr$(jq -r '": " + (.config_error // "it ended")' "$record" 2>/dev/null || true)"
-	done
-	return 1
-}
+# wait_listening RECORD SECONDS: until a probe server or relay has written its record, which it
+# does once it listens. Its port is not probed: the server would count that as a handshake.
+wait_listening() { wait_record "$1" '(.listen_addr // "") != ""' "$2"; }
 
 # --- evidence -------------------------------------------------------------------------------
 

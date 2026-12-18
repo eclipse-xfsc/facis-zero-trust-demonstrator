@@ -16,7 +16,7 @@ protected resource, every hop inside the SPIRE-backed mesh. The scenario runs
 | Evidence | `bundles/bdd/evidence/bdd-zt-073/zone-b/zt73-20261123T140237Z/` (git-ignored, delivered with the submission) |
 
 ```bash
-KUBECONFIG=<zone B> KUBE_CONTEXT=zerotrust-b BDD_UPSTREAM_NAMESPACE=ztd-m3-b BDD_UPSTREAM_URL=https://203.0.113.5 \
+KUBECONFIG=<zone B> KUBE_CONTEXT=zerotrust-b BDD_UPSTREAM_NAMESPACE=ztd-m3-b BDD_UPSTREAM_URL=https://160.44.12.245 \
 BDD_UPSTREAM_CA=<CA of the edge certificate> BDD_PROBE_IMAGE=<admitted image with bash> \
 BDD_TARGET=zone-b BDD_RUN_ID=<run> BDD_MODE=cluster GODOG_CUCUMBER_OUT=bundles/bdd/zt73-cluster-report-<run>.json \
   go test ./internal/bdd -godog.tags=@ZT-73
@@ -90,6 +90,3 @@ invalid YAML when `--node` was omitted; that is fixed.
   admits; it is never ready, so never a Service endpoint, and is deleted on exit.
 - The connector and token store on zone B run on OpenBao tokens that expire on 28 Nov; a rerun after that
   fails at the Participant's reset until they are reissued.
-
-The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737,
-`203.0.113.0/24`), the same address always by the same one; nothing else is changed.

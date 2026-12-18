@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"io"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -19,7 +20,6 @@ import (
 	"time"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/policyhook/hook"
-	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/trustlist"
 )
 
 // The trust-list VC, list and DID document our TSPA image signed (scripts/verify-tspa-vc/run.sh),
@@ -87,9 +87,12 @@ func TestPeersAreAdmittedFromTheVerifiedTrustListOnly(t *testing.T) {
 	}}
 	clock := issued.Add(time.Hour)
 	var out bytes.Buffer
-	a := &peerAdmitter{lists: &trustlist.Verifier{HTTP: &http.Client{Transport: tspa}, Now: func() time.Time { return clock }},
+	// The documents are served by a fake transport, under the fixture's own locations (the https guard
+	// of admitPeers' client is tested in admit_reader_test.go).
+	a := &peerAdmitter{http: &http.Client{Transport: tspa}, now: func() time.Time { return clock },
 		did: fixtureDID, vcURL: "http://tspa.test/tspa/v1/facis-ztd.local/vc/trust-list", framework: "facis-ztd.local",
-		refresh: time.Minute, events: newEventSink(&out, "b")}
+		refresh: time.Minute, events: newEventSink(&out, "b"), log: slog.New(slog.NewJSONHandler(io.Discard, nil)),
+		readTimeout: 10 * time.Second}
 	// check asks for one decision and returns it with the event it wrote.
 	check := func(cert string) (hook.Outcome, if01Event) {
 		t.Helper()
@@ -116,6 +119,14 @@ func TestPeersAreAdmittedFromTheVerifiedTrustListOnly(t *testing.T) {
 	}
 	listed, unlisted := forwardedCert(t, listedPeer), forwardedCert(t, "did:web:connector-x.facis-ztd.local")
 
+	// Nothing is held before the first read: refused at once, without a fetch.
+	refused("no list yet", listed, http.StatusServiceUnavailable, reasonTrustUnreachable)
+	if tspa.gets != 0 {
+		t.Fatalf("a request fetched the list: %d fetches", tspa.gets)
+	}
+	if err := a.refreshOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	got, ev := check(listed)
 	if !got.Allowed || ev.Payload.State != "allowed" || !strings.Contains(ev.Payload.Detail, "peer="+listedPeer) ||
 		!strings.Contains(ev.Payload.Detail, expires.UTC().Format(time.RFC3339)) {
@@ -124,21 +135,32 @@ func TestPeersAreAdmittedFromTheVerifiedTrustListOnly(t *testing.T) {
 	refused("unlisted peer", unlisted, http.StatusForbidden, reasonPeerNotListed)
 	refused("no certificate", "", http.StatusForbidden, reasonPeerNotListed)
 
-	// The verified list is kept for the refresh interval: no fetch, and an outage is not seen yet.
+	// The verified list is kept for the refresh interval: requests fetch nothing, and an outage of
+	// the source is not seen yet.
 	fetched := tspa.gets
 	tspa.down = true
 	if got, _ := check(listed); !got.Allowed || tspa.gets != fetched {
 		t.Errorf("inside the refresh interval: %+v after %d more fetches", got, tspa.gets-fetched)
 	}
-	// Past it the list is retrieved again; unavailable, every peer is refused.
+	if err := a.refreshOnce(context.Background()); err == nil {
+		t.Fatal("a refresh with the source down succeeded")
+	}
+	// Past it, with the refreshes failing, every peer is refused.
 	clock = clock.Add(2 * time.Minute)
 	refused("list unavailable", listed, http.StatusServiceUnavailable, reasonTrustUnreachable)
 	tspa.down = false
+	if err := a.refreshOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if got, _ := check(listed); !got.Allowed {
 		t.Errorf("list back: %+v", got)
 	}
 	// The kept list ends with its VC, whatever the refresh interval.
 	a.refresh = 365 * 24 * time.Hour
+	clock = expires.Add(-2 * time.Second)
+	if err := a.refreshOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	clock = expires.Add(-time.Second)
 	if got, _ := check(listed); !got.Allowed {
 		t.Fatalf("a second before the VC expires: %+v", got)

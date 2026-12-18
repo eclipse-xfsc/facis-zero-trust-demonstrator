@@ -1,0 +1,60 @@
+# Facts of the workflow runs, read from the GitHub API of the fork on 2026-12-04T22:42Z (gh api, gh run view --log).
+
+## Release run 47233314780 (tag v0.1.0-rc.2, commit 005164e5faa8969de9e1d0e4297e39a91bf49de1): attempt, started, ended, conclusion
+1	2026-12-04T00:06:01Z	2026-12-04T00:51:35Z	failure	push	v0.1.0-rc.2
+2	2026-12-04T09:37:57Z	2026-12-04T09:38:11Z	success	push	v0.1.0-rc.2
+
+## Deploy to IONOS runs: id, event, conclusion, started, ended, commit of the workflow, attempt
+47166208475	workflow_run	success	2026-12-03T17:46:23Z	2026-12-03T17:46:37Z	677779bf	1
+47166447047	workflow_dispatch	failure	2026-12-03T17:47:39Z	2026-12-03T17:48:12Z	677779bf	1
+47166812197	workflow_dispatch	failure	2026-12-03T17:49:36Z	2026-12-03T17:50:11Z	677779bf	1
+47167173788	workflow_dispatch	success	2026-12-03T17:51:32Z	2026-12-03T17:52:43Z	3b3f03df	1
+47308377013	workflow_run	success	2026-12-04T09:38:15Z	2026-12-04T09:39:19Z	3b3f03df	1
+
+## Run 47308377013, job "Deploy ORCE to IONOS": the job, then each step: conclusion, started, ended
+Deploy ORCE to IONOS	success	2026-12-04T09:38:25Z	2026-12-04T09:39:19Z
+Set up job	success	2026-12-04T09:38:26Z	2026-12-04T09:38:26Z
+Write the deployer kubeconfig	success	2026-12-04T09:38:26Z	2026-12-04T09:38:26Z
+Checkout repository	success	2026-12-04T09:38:26Z	2026-12-04T09:38:27Z
+Set up Helm	success	2026-12-04T09:38:27Z	2026-12-04T09:38:28Z
+Install the pinned tools	success	2026-12-04T09:38:28Z	2026-12-04T09:38:29Z
+Verify the release and the ORCE image	success	2026-12-04T09:38:29Z	2026-12-04T09:38:35Z
+Deploy	success	2026-12-04T09:38:35Z	2026-12-04T09:39:14Z
+Smoke test	success	2026-12-04T09:39:14Z	2026-12-04T09:39:17Z
+Post Checkout repository	success	2026-12-04T09:39:17Z	2026-12-04T09:39:17Z
+Complete job	success	2026-12-04T09:39:17Z	2026-12-04T09:39:17Z
+
+## Environment ionos: protection rules and deployment branch policy
+{"deployment_branch_policy":{"custom_branch_policies":true,"protected_branches":false},"protection_rules":["branch_policy"]}
+["main"]
+
+## The adoption of 3 Dec (v0.1.0-rc.1): the lines that decide each run
+# run 47166208475
+2026-12-03T17:46:36.0852283Z ##[notice]The ionos environment has no IONOS_DEPLOY_KUBECONFIG secret; v0.1.0-rc.1 not deployed
+# run 47166447047
+2026-12-03T17:48:03.3696076Z Verified OK
+2026-12-03T17:48:03.3713690Z manifest verified with docs/contracts/keys/interim-cosign.pub
+2026-12-03T17:48:03.3815377Z /home/runner/work/_temp/release/orce-0.1.0-rc.1.tgz: OK
+2026-12-03T17:48:04.1654177Z cosign verified ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:d365173a8edc683ebdb1fe634ce87b7494dea947ef649005ceb8ddd0e74ff4cc
+2026-12-03T17:48:04.1761715Z   TAKE_OWNERSHIP: --take-ownership
+2026-12-03T17:48:04.7546361Z Release "orce" does not exist. Installing it now.
+2026-12-03T17:48:10.0166807Z Error: release orce failed, and has been uninstalled due to rollback-on-failure being set: conflict occurred while applying object ztd-orce/orce-ingress networking.k8s.io/v1, Kind=NetworkPolicy: Apply failed with 1 conflict: conflict with "kubectl-client-side-apply" using networking.k8s.io/v1: .spec.ingress && conflict occurred while applying object ztd-orce/orce apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with "kubectl-client-side-apply" using apps/v1: .spec.template.spec.containers[name="orce"].image
+# run 47166812197
+2026-12-03T17:49:58.3894534Z Verified OK
+2026-12-03T17:49:58.3908855Z manifest verified with docs/contracts/keys/interim-cosign.pub
+2026-12-03T17:49:58.4002854Z /home/runner/work/_temp/release/orce-0.1.0-rc.1.tgz: OK
+2026-12-03T17:49:59.5777904Z cosign verified ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:d365173a8edc683ebdb1fe634ce87b7494dea947ef649005ceb8ddd0e74ff4cc
+2026-12-03T17:49:59.5877612Z   TAKE_OWNERSHIP: --take-ownership
+2026-12-03T17:50:00.4575772Z Release "orce" does not exist. Installing it now.
+2026-12-03T17:50:07.9978858Z Error: release orce failed, and has been uninstalled due to rollback-on-failure being set: conflict occurred while applying object ztd-orce/orce-ingress networking.k8s.io/v1, Kind=NetworkPolicy: Apply failed with 1 conflict: conflict with "before-first-apply" using networking.k8s.io/v1: .spec.ingress && conflict occurred while applying object ztd-orce/orce apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with "before-first-apply" using apps/v1: .spec.template.spec.containers[name="orce"].image
+# run 47167173788
+2026-12-03T17:51:56.5684708Z Verified OK
+2026-12-03T17:51:56.5701082Z manifest verified with docs/contracts/keys/interim-cosign.pub
+2026-12-03T17:51:56.5792287Z /home/runner/work/_temp/release/orce-0.1.0-rc.1.tgz: OK
+2026-12-03T17:51:59.4202915Z cosign verified ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:d365173a8edc683ebdb1fe634ce87b7494dea947ef649005ceb8ddd0e74ff4cc
+2026-12-03T17:51:59.4300889Z   TAKE_OWNERSHIP: --take-ownership --force-conflicts
+2026-12-03T17:52:00.2423629Z Release "orce" does not exist. Installing it now.
+2026-12-03T17:52:36.2480829Z LAST DEPLOYED: Thu Dec  3 17:52:01 2026
+2026-12-03T17:52:36.2482221Z STATUS: deployed
+2026-12-03T17:52:36.2482894Z REVISION: 1
+2026-12-03T17:52:37.1028301Z deployment "orce" successfully rolled out

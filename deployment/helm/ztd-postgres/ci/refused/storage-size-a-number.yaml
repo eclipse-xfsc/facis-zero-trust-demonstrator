@@ -1,0 +1,3 @@
+# A bare number is a size in bytes.
+# expect: /storage/size
+storage: {size: 2}

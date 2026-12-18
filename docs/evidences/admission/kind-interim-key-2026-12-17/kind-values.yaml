@@ -1,0 +1,11 @@
+# What this run sets over deployment/helm/ztd/zones/zone-a.yaml (ZONE_VALUES_EXTRA of the installer).
+# Everything else of the admission block is the zone file's own: the trusted key, the trusted repository,
+# the provider's image by digest, two replicas of Gatekeeper and two of the provider.
+admission:
+  # The zone file keeps this off until the zone moves its admission stack into this release
+  # (docs/umbrella-chart.md, "Admission in the umbrella"). On an empty cluster it is the install.
+  install: true
+  policy:
+    # On the zones Argo CD keeps the same policy files of deployment/admission; there is none here, so the
+    # release renders them from the same files.
+    managedBy: helm

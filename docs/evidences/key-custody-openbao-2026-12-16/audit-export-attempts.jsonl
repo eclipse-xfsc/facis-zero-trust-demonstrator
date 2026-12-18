@@ -1,0 +1,4 @@
+{"path":"transit/export/signing-key/release-signing","policies":["release-signer"],"refused":true,"key_returned":false}
+{"path":"transit/backup/release-signing","policies":["release-signer"],"refused":true,"key_returned":false}
+{"path":"transit/export/signing-key/release-signing","policies":["root"],"refused":true,"key_returned":false}
+{"path":"transit/backup/release-signing","policies":["root"],"refused":true,"key_returned":false}

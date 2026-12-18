@@ -2,13 +2,13 @@
 
 ORCE (the first-party image built from `deployment/docker/orce`) on the IONOS visualization
 cluster. It replaces the interim `orce.yaml` manifest and keeps its names and its selector, so a
-release can adopt the hand-installed objects (`--take-ownership`, once). `deploy-ionos.yml`
+release can adopt the hand-installed objects (`--take-ownership --force-conflicts`, once). `deploy-ionos.yml`
 installs it from each release; the steps are in
 [docs/environments/ionos.md](../../../docs/environments/ionos.md#3-orce).
 
 | Renders | Contents |
 |---|---|
-| `Deployment/orce` | one replica, non-root, all capabilities dropped, RuntimeDefault seccomp; credentials from the existing Secret; runs as the existing ServiceAccount `orce` |
+| `Deployment/orce` | one replica, non-root, all capabilities dropped, RuntimeDefault seccomp; credentials from the existing Secret; runs as the existing ServiceAccount `orce`; with `feed.*`, `FACIS_IF01_BASE_URL`, `NODE_EXTRA_CA_CERTS` and a read-only mount of the CA Secret's `ca.crt` |
 | `Service/orce` | port 1880 |
 | `NetworkPolicy/orce-ingress` | admits port 1880 from pods of the release namespace and from the ingress controller's pods only |
 | `Ingress/orce` | HTTPS on `ingress.host`, certificate from cert-manager (`ingress.clusterIssuer`) |
@@ -25,6 +25,8 @@ installs it from each release; the steps are in
 | `ingress.clusterIssuer` | `ztd-public-acme` | cert-manager ClusterIssuer |
 | `ingress.tlsSecretName` | `orce-public-tls` | where cert-manager writes the certificate |
 | `ingressController.namespace`, `.podLabels` | `ztd-edge`, `app.kubernetes.io/name: traefik` | the only pods outside the namespace that may reach ORCE |
+| `feed.baseUrl` | `""` | the IF-01 feed's HTTPS address without a trailing slash, given to the flows as `FACIS_IF01_BASE_URL`; on IONOS `https://ztd-feed-bridge.ztd-observability.svc:8443` |
+| `feed.caSecret` | `""` | a Secret in the release namespace, created outside the chart, whose `ca.crt` is the feed's CA; mounted at `/etc/ztd/if01-feed/ca.crt` and named in `NODE_EXTRA_CA_CERTS`. Required with `feed.baseUrl`, and refused without `feed.baseUrl` |
 
 **TLS 1.3.** The Ingress names no TLSOption, so Traefik applies its `default` TLSOption, which
 `deployment/ingress/traefik-tls-options.yaml` sets to a TLS 1.3 minimum for every host it

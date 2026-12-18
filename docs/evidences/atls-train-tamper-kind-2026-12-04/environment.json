@@ -1,0 +1,11 @@
+{
+  "proof": "verify-atls-gateway/train-tamper",
+  "started": "2026-12-03T20:01:30Z",
+  "ended": "2026-12-03T20:03:20Z",
+  "commit": "be4188638282a1e1b8a4fe44eafe7175f7e4d1ba",
+  "dirty": false,
+  "python_image": "docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+  "gateway_image": "kind-registry-atls:5000/atls-gateway@sha256:4002e3c46afbf2796142ae416f327be6c8c35d4ec107b29a6ff612f9b46ae8ba",
+  "ttl_seconds": 10,
+  "failures": 0
+}

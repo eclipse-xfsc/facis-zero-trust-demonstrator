@@ -1,0 +1,4 @@
+2 upstream.failed ACQ-CHALLENGE-FAILED -
+3 upstream.failed ACQ-CHALLENGE-FAILED -
+4 upstream.failed ACQ-CHALLENGE-FAILED -
+5 renewal.failed ACQ-CHALLENGE-FAILED c084fa59-6e61-4a01-883d-b7ac1288bbff

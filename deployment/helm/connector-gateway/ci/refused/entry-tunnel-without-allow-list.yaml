@@ -1,0 +1,17 @@
+# The entry ends a tunnel only for a peer its allow list admitted: without the list it is refused.
+# expect: ingress.tunnel needs ingress.peerAllowList.enabled
+name: ztd-edge
+trustDomain: kind.facis-ztd.local
+egress: {enabled: false}
+ingress:
+  enabled: true
+  tlsSecret: ztd-edge-tls
+  service: {type: ClusterIP}
+  upstream: {name: ztd-participant}
+  behindChannel: {enabled: true}
+  tunnel:
+    enabled: true
+    authority: tspa.example:443
+    service: tspa-public
+    namespace: ztd-train
+    port: 443

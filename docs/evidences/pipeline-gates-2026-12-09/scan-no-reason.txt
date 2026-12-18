@@ -1,0 +1,1 @@
+::error::scan-no-reason/scan-exception.json gives no reason

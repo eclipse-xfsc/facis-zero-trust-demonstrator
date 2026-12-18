@@ -89,6 +89,26 @@ the AuthorizationPolicy do not match. The Protected Resource sample service serv
 service's `Check` in token mode (`PROTECTED_RESOURCE_GRPC_ADDRESS`, chart value `grpcPort`). The
 503 refusal over gRPC is not exercised.
 
+## SPIRE credentials on every request (ZT-52)
+
+With `svidFreshness.enabled` (off by default; see below) the guard refuses a request `503 MESH-SVID-EXPIRED` once
+the caller's certificate, as its sidecar forwards it in `X-Forwarded-Client-Cert` (`Cert`, set by
+zone-policy's `xfcc-sanitize-set`), or this pod's own SVID, read every 5 s from its sidecar's admin
+`/certs` on the loopback, has expired, or when its own SVID has not been read for 15 s. The decision
+event names both expiries. A proxy checks certificates only when a connection is set up; this check
+holds on every request that reaches the guard, on a connection set up before the expiry or after it (the kind runs saw refusals consistent with a resumed session). With it the chart renders the
+`EnvoyFilter` `ztd-guard-connection-age`: Envoy starts draining each of the guard sidecar's inbound
+HTTP connections 30 s after it opened (max_connection_duration) and closes it once its requests are
+answered or the drain period ends, so that after SPIRE is back the caller's proxy sets up a new
+connection, with its renewed SVID, on a later request; when it does depends on the caller (33 s after
+SPIRE's restore began on kind). Without zone-policy's `Cert` the guard refuses every request
+`MESH-PAIR-DENIED`: the two go out together, zone-policy first.
+
+The check is off by default (`svidFreshness.enabled`). A guard binary older than the check refuses the
+`svid_freshness` key at startup, so the chart renders it only with `svidFreshness.guardDigest` equal to
+`images.guard.digest`: set both to the digest of a guard that has the check, in one change. [Fail-closed behaviour](../../../docs/fail-closed.md#spire)
+has the bound and the record.
+
 ## Dependencies
 
 The guard reports its dependencies (policy engine, key set, token store) on its ops port, and the
@@ -99,6 +119,14 @@ and pod labels: the chart then admits that identity alone to `GET /metrics` on p
 that is not ready. The scraper must be in the mesh, scrape every 5 s with a 1 s timeout and evaluate
 the rules every 5 s; [Fail-closed behaviour](../../../docs/fail-closed.md) has the timing, what each
 outage does to a request, and what is proven.
+
+The demonstrator's Prometheus (`deployment/helm/values/prometheus.yaml`) does not load this file as
+it is: it scrapes nothing in a zone and reads only what the zone collectors send with
+`ztd_source="collector"`. It carries the dependency rule as `ZtdGuardDependencyDown`, over the zone
+gateway's scrape of `ztd-guard-metrics` (every 5 s, 1 s timeout; the installer sets the target when the
+zone installs the guard), with `for: 5s`: the guard's check (5 s, 2 s timeout) plus scrape, batch,
+export and evaluation is 26 s. The zone must set `metrics.scraper` to the gateway's identity
+(zone A's file does). The scrape-failing, series-missing and target-absent rules are not carried there.
 
 ## Audience boundary
 

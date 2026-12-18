@@ -257,18 +257,14 @@ func TestSlowVerifierTimesOut(t *testing.T) {
 			if d := time.Since(start); d > deadline+time.Second {
 				t.Fatalf("Dial returned after %v, handshake timeout %v", d, deadline)
 			}
+			// The verifier runs before the dialer's handshake-complete message, so the server is
+			// told the attestation failed once the verifier returns, and keeps no channel.
 			srv := <-acc
-			if srv.err != nil {
-				t.Fatalf("accept: %v", srv.err)
+			if srv.conn != nil {
+				_ = srv.conn.Close()
+				t.Fatal("the server got a channel from a client whose verifier timed out")
 			}
-			defer func() { _ = srv.conn.Close() }()
-			// The dialer closes its end at the deadline, not when the verifier returns.
-			_ = srv.conn.SetReadDeadline(start.Add(deadline + time.Second))
-			if _, err := srv.conn.Read(make([]byte, 1)); err == nil {
-				t.Fatal("the dialer sent data")
-			} else if ne, ok := err.(net.Error); ok && ne.Timeout() {
-				t.Fatal("the dialer did not close the connection at the deadline")
-			}
+			assertAnyRefusal(t, srv.err)
 		})
 		t.Run("listener, verifier "+name, func(t *testing.T) {
 			sc := f.b.Config(t, f.a)
@@ -278,21 +274,19 @@ func TestSlowVerifierTimesOut(t *testing.T) {
 			acc := acceptOne(ln, 15*time.Second)
 			start := time.Now()
 			cli, err := dial(t, ln.Addr().String(), f.a.Config(t, f.b))
-			if err != nil {
-				t.Fatalf("dial: %v", err)
+			if cli != nil {
+				_ = cli.Close()
+				t.Fatal("the client got a channel from a server whose verifier timed out")
 			}
-			defer func() { _ = cli.Close() }()
+			assertAnyRefusal(t, err)
 			// The listener closes the connection at the deadline, not when the verifier returns.
-			_ = cli.SetReadDeadline(start.Add(deadline + time.Second))
-			if _, err := cli.Read(make([]byte, 1)); err == nil {
-				t.Fatal("the listener sent data")
-			} else if ne, ok := err.(net.Error); ok && ne.Timeout() {
-				t.Fatal("the listener did not close the connection at the deadline")
+			if d := time.Since(start); d > deadline+time.Second {
+				t.Fatalf("the client was refused after %v, handshake timeout %v", d, deadline)
 			}
 			err = (<-acc).err
 			assertRefusal(t, err, atls.ErrHandshakeTimeout)
-			if ae := refusalError(t, err); ae.Peer == nil || ae.Peer.String() != cli.LocalAddr().String() {
-				t.Fatalf("refusal names peer %v, want %s", ae.Peer, cli.LocalAddr())
+			if ae := refusalError(t, err); ae.Peer == nil {
+				t.Fatal("the refusal names no peer")
 			}
 		})
 	}

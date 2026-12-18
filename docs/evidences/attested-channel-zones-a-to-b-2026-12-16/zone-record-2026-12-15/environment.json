@@ -1,0 +1,11 @@
+{
+  "proof": "attested-channel-zones",
+  "started": "2026-12-15T16:56:44Z",
+  "ended": "2026-12-15T16:56:45Z",
+  "cmc_version": "v0.9.15",
+  "images": {
+    "zone-a": "sha256:f012deeab39d12bfa721594bd2cc0c34681a2814fd78a874d1f8e7d6d3468ce2",
+    "zone-b": "sha256:f012deeab39d12bfa721594bd2cc0c34681a2814fd78a874d1f8e7d6d3468ce2"
+  },
+  "failures": 0
+}

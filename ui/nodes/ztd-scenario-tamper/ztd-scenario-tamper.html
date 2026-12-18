@@ -1,0 +1,63 @@
+<script type="text/javascript">
+  RED.nodes.registerType('ztd-scenario-tamper', {
+    category: 'FACIS ZTD',
+    color: '#e9c0c0',
+    defaults: {
+      name: { value: '' },
+      operation: { value: 'tamper' },
+      script: { value: '' }
+    },
+    inputs: 1,
+    outputs: 1,
+    icon: 'bridge.svg',
+    label: function () { return this.name || ('scenario ' + this.operation) }
+  })
+</script>
+
+<script type="text/html" data-template-name="ztd-scenario-tamper">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="scenario tamper">
+  </div>
+  <div class="form-row">
+    <label for="node-input-operation"><i class="fa fa-cog"></i> Operation</label>
+    <select id="node-input-operation">
+      <option value="tamper">tamper</option>
+      <option value="restore">restore</option>
+      <option value="status">status</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="node-input-script"><i class="fa fa-file-code-o"></i> Script</label>
+    <input type="text" id="node-input-script" placeholder="/opt/ztd/scripts/scenario-tamper/tamper.sh">
+  </div>
+</script>
+
+<script type="text/html" data-help-name="ztd-scenario-tamper">
+  <p>The tamper scenario hook: replaces the published measurement of one gateway by a value outside its
+    set, and restores the baseline.</p>
+  <h3>Inputs</h3>
+  <dl class="message-properties">
+    <dt>req.headers <span class="property-type">object</span></dt>
+    <dd><code>x-forwarded-access-token</code>: the viewer's access token, forwarded by the UI backend. It is
+      verified against the realm's keys; tamper and restore need the <code>ztd-operator</code> role.</dd>
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd>tamper: <code>{requestId, gateway, measurement}</code>; restore: <code>{requestId}</code>. status reads
+      <code>req.query.requestId</code>.</dd>
+  </dl>
+  <h3>Outputs</h3>
+  <dl class="message-properties">
+    <dt>statusCode <span class="property-type">number</span></dt>
+    <dd><code>202</code> once the baseline is accepted, <code>200</code> for status and for a restore with nothing
+      to restore, <code>400</code> for a malformed call or a measurement in the published set, <code>401</code>
+      without a valid token, <code>403</code> without the operator role, <code>409</code> when the baseline
+      does not hold or a tamper is already recorded.</dd>
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd><code>{type: "result", ok, action, requestId, data, errors}</code>; a refusal names its reason code in
+      <code>errors.action</code>.</dd>
+  </dl>
+  <h3>Details</h3>
+  <p>An accepted call goes on in the background. Its progress and final result are kept in the flow
+    context under <code>scenarioTamper.jobs[requestId]</code>; calls refused before the script are under
+    <code>scenarioTamper.refused</code>. No token is logged or stored.</p>
+</script>

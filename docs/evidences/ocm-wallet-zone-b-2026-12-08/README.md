@@ -41,26 +41,33 @@ two more.
 
 ## The zone's public routes, afterwards
 
-From 17:09 to 17:15 UTC the zone's public-route proof (`scripts/verify-connector-routing/verify.sh`,
-role ingress, the entry `ztd-m3-b/ztd-edge`, `declared/zone-b.txt`, the trust framework
-`trust.facis.cloud` and the five services of `ztd-m3-b` as direct targets) ran with the zone's
-owner's agreement: 41 checks passed, none failed ([`route-check.md`](route-check.md), addresses
-masked). What is exposed outside the cluster is exactly the entry and the three declared entries
-(TRAIN's DNS, `tspa-public`, `ocm-wallet-edge`); the wallet's entry held its declared scope in its
-six probes; the five services were not reachable directly, each drop seen in Hubble; and the
-stand-ins the proof created were removed, the zone's pods, service accounts and network policies (Kubernetes and Cilium) the same
-before and after ([`route-check-objects-before.txt`](route-check-objects-before.txt),
-[`route-check-objects-after.txt`](route-check-objects-after.txt): 338 names each, identical).
+The zone's public-route proof (`scripts/verify-connector-routing/verify.sh`, role ingress, the entry
+`ztd-m3-b/ztd-edge`, `declared/zone-b.txt`, the trust framework `trust.facis.cloud` and the five
+services of `ztd-m3-b` as direct targets) first ran on 8 December, after the install, from a working
+tree with changes (41 checks passed; that record is in this folder's history at `73ca187e`). It was
+run again on 11 December from 11:28 to 11:34 UTC, with the zone's owner's agreement, from a clean
+checkout of the published integration candidate `73ca187e`; this record is that run's: 41 checks
+passed, none failed ([`route-check.md`](route-check.md), addresses masked). What is exposed outside
+the cluster is exactly the entry and the three declared entries (TRAIN's DNS, `tspa-public`,
+`ocm-wallet-edge`); the wallet's entry held its declared scope in its six probes; and the five
+services were not reachable directly, each drop seen in Hubble.
 
-It ran from a working tree with changes that are not part of this record (work in progress on the
-presentation, none of it deployed on the zone), at a local merge commit of `d20501ca` (the wallet
-lane's record) and the published integration candidate `ba0181ae`. That merge is not published, but
-`git merge-tree --write-tree d20501ca ba0181ae` gives its tree without a conflict.
-[`route-check-environment.json`](route-check-environment.json) names the commit, its two parents and
-the tree, the inputs, and the paths that were modified or new in the working tree when it started;
-the proof's own files and the zone file were not among them, and their blob ids at the commit are
-listed. The branch that carries this record has a later `verify.sh` and `zone-b.yaml`, from the
-integration candidate it is built on: a run from it is not the run recorded here.
+The proof removed the seven objects it created (named at the end of its record): none of its pods
+and service accounts is among the zone's pods, service accounts and network policies (Kubernetes and
+Cilium) listed after it ([`route-check-objects-after.txt`](route-check-objects-after.txt), 339
+names), and its Service in `ztd-mgmt` was read by name after it: not found. No list was taken before
+this run. Against the list after the 8 December run, the only differences are Job pods: a run of the
+wallet's renewal CronJob on 11 December, and the hook Jobs of an upgrade of the `ztd-openbao` release
+on 8 December at 23:33 UTC, after this record's install; the proof reads neither.
+That upgrade was the zone owner's administration window of that night: by the owner's account, the
+server's pod did not change, the wallet's token was renewed, and the release's verify hook passed (its
+pod, `ztd-verify-openbao`, created at 23:33:14 UTC, reads `Succeeded`).
+
+The TRAIN writer's pod held its Lease when read before and after the run, and had held it without a
+break since 8 December, so no tamper of the trust list held it while the proof read the list.
+[`route-check-environment.json`](route-check-environment.json) names the commit and its tree, the
+inputs, the clean working tree, the two Lease reads, and the blob ids of the proof's script,
+fixtures and libraries, the declared file, the umbrella's values and the zone file at that commit.
 
 ## What it does not show
 

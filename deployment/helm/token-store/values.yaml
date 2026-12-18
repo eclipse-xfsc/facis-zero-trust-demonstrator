@@ -30,7 +30,7 @@ openbao:
   address: http://ztd-openbao.ztd-mgmt.svc:8200
   # How the service authenticates to OpenBao. token (the default): the token file from the
   # credentials Secret. kubernetes: OpenBao's Kubernetes auth method with a projected service-account
-  # token for `audience`, which the kubelet rotates (expirationSeconds, 600 at least) and the service
+  # token for `audience`, which the kubelet rotates (expirationSeconds, 600 to 86400) and the service
   # rereads at every login; the service logs in again at half its OpenBao token's lease and before it
   # expires, so no token is held in a Secret and none expires under the service
   # (docs/secrets.md#kubernetes-auth). role names the OpenBao role, which must bind this namespace,
@@ -57,9 +57,24 @@ runtime:
   credentialKeys: []
   replayCallers: []
   # The mesh callers of the store's API (AuthorizationPolicy ztd-token-store-callers): the guard, on
-  # POST /internal/substitute and /internal/replay-check of port 8080, by namespace and service
-  # account in trustDomain. Empty: no rule, and the mesh default deny refuses every caller.
+  # POST /internal/substitute and /internal/replay-check of port 8080 and on GET /readyz there (its
+  # own readiness depends on the store's), by namespace and service account in trustDomain. Empty: no rule, and the mesh default deny refuses every caller.
   callers: []      # - {namespace: ztd-data, name: ztd-guard}
+  # The callers of POST /internal/retire (the scenario-hook runner), by namespace and service account
+  # in trustDomain: the store's own allow-list (TOKEN_STORE_RETIRE_CALLERS) and a mesh rule for that
+  # path only. Empty: the endpoint refuses every caller and no rule is rendered.
+  retireCallers: []  # - {namespace: ztd-data, name: scenario-hooks}
+  # Callers of POST /internal/acquire (the revocation run's explicit acquisition of a named route), as
+  # retireCallers: the store's allow-list (TOKEN_STORE_ACQUIRE_CALLERS) and a mesh rule for that path only.
+  acquireCallers: []  # - {namespace: ztd-data, name: scenario-hooks}
+  # A second Secret holding a presentation holder's files (the seed Job's keys credential.sdjwt and
+  # holder-key.pem), mounted read-only at /var/run/token-store/holder, those two keys only; a route's
+  # holder {kind: file} names them there. Empty: nothing mounted.
+  holderSecret: ""
+  # false for a credential bound to the organisational wallet's transit key (seed-credential's
+  # holder.transitKey): that Secret carries no holder key, so only credential.sdjwt is mounted, and
+  # a route's holder {kind: transit} presents it with the wallet key.
+  holderKeyInSecret: true
 
 # The zone's trust domain: the callers' SPIFFE IDs are spiffe://<trustDomain>/ns/<namespace>/sa/<name>.
 trustDomain: ""

@@ -1,0 +1,12 @@
+# Render-only: the egress role in the channel mode with the trust-list tunnel (zone A's zone gateway: its
+# tunnel port carries the zone entry's reads of the trust list into the attested channel), layered on
+# ci/values.yaml.
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+    clientTlsSecret: ztd-connector-gateway-client-tls
+  tunnel:
+    enabled: true
+    authority: tspa.example:443

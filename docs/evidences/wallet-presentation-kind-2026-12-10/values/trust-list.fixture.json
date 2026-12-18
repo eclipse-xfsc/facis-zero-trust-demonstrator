@@ -1,0 +1,23 @@
+{
+  "TrustServiceStatusList": {
+    "FrameworkInformation": {
+      "FrameworkName": {
+        "Name": "FIXTURE pinned trust list"
+      }
+    },
+    "TrustServiceProviderList": {
+      "TrustServiceProvider": [
+        {
+          "TSPServices": {
+            "TSPService": [
+              {
+                "ServiceTypeIdentifier": "https://issuer.fixture.invalid",
+                "ServiceCurrentStatus": "active"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

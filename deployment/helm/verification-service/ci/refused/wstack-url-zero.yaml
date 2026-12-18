@@ -1,0 +1,4 @@
+# A number, which the template would read as unset when 0.
+# expect: wstack.url must be
+wstack:
+  url: 0

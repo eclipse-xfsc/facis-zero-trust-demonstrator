@@ -1,0 +1,43 @@
+# What the rehearsal adds to the kind zone at OpenBao's first install (merged by
+# scripts/verify-token-path-zone/verify.sh, TOKEN_PATH_ZONE_EXTRA).
+openbaoKubernetesAuth:
+  # As zone A's file: the verification service's outcome key and its role.
+  signingKeys: [verification-service-outcome]
+  roles:
+    - name: ztd-verification-service
+      namespace: ztd-mgmt
+      serviceAccount: verification-service
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/verification-service-outcome" { capabilities = ["read"] }
+        path "transit/sign/verification-service-outcome" { capabilities = ["update"] }
+    # kind only, in place of the store's owner on the zone: three accounts that only this rehearsal
+    # logs in with (kubectl create token), for the provisioning's STATUS_LIST_TOKEN_FILE and
+    # SEED_TOKEN_FILE (the policies of deployment/zone-a/openbao-status-list.hcl and
+    # openbao-seed-credential.hcl) and its BAO_TOKEN_FILE (the two public keys, read only).
+    - name: kind-status-list
+      namespace: ztd-mgmt
+      serviceAccount: kind-status-list
+      audience: openbao
+      ttl: 8h
+      policy: |
+        path "transit/keys/demonstrator-issuer" { capabilities = ["read", "update"] }
+        path "transit/sign/demonstrator-issuer" { capabilities = ["update"] }
+        path "secret/data/status-list/*" { capabilities = ["create", "read", "update"] }
+    - name: kind-seed-credential
+      namespace: ztd-mgmt
+      serviceAccount: kind-seed-credential
+      audience: openbao
+      ttl: 8h
+      policy: |
+        path "transit/keys/demonstrator-issuer" { capabilities = ["read"] }
+        path "transit/sign/demonstrator-issuer" { capabilities = ["update"] }
+    - name: kind-key-reader
+      namespace: ztd-mgmt
+      serviceAccount: kind-key-reader
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/demonstrator-issuer" { capabilities = ["read"] }
+        path "transit/keys/verification-service-outcome" { capabilities = ["read"] }

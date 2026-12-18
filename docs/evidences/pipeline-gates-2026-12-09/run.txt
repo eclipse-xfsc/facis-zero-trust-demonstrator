@@ -1,0 +1,10 @@
+run: e014ef
+commit: cc19906793cd97aa3e454472423fe5085ac74ad3
+docker: 28.5.1 arm64
+cosign: v2.6.2
+interim key: docs/contracts/keys/interim-cosign.pub sha256:6b196a621b6a922a69b26a40ca8c6999fcc87608cade0fe91bcfd7ec0c5409f0
+registry image: registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+trivy image: aquasec/trivy:0.74.0 (aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969), database from ghcr.io/aquasecurity/trivy-db:2
+fixture image: sha256:70273e3ca0597bd9cb1c04e5c118016be2f403777e755d89add775ecd725bbf6 linux/amd64
+unsigned: 127.0.0.1:65378/pipelinegates/unsigned@sha256:70273e3ca0597bd9cb1c04e5c118016be2f403777e755d89add775ecd725bbf6
+signed: 127.0.0.1:65378/pipelinegates/signed@sha256:70273e3ca0597bd9cb1c04e5c118016be2f403777e755d89add775ecd725bbf6

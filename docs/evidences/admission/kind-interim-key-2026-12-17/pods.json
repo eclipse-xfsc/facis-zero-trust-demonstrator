@@ -1,0 +1,1766 @@
+[
+  {
+    "namespace": "ztd-data",
+    "kind": "Deployment",
+    "role": "unsigned",
+    "pod": "ztd-before-the-switch-6b645f5b7-jz6vx",
+    "uid": "bfb2d9c5-3aa2-472f-9803-a5e34f26d748",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+  },
+  {
+    "namespace": "ztd-mgmt",
+    "kind": "Deployment",
+    "role": "unsigned",
+    "pod": "ztd-outside-before-69b6f5c6bd-mmk4v",
+    "uid": "7ea5ab98-d927-47b0-a776-1d23fb75cee2",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "Pod",
+    "role": "release",
+    "name": "ztd-release-pod",
+    "pod": "ztd-release-pod",
+    "uid": "515a26fd-1f37-46b3-bcda-6fbec8c7ef75",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-pod",
+        "uid": "515a26fd-1f37-46b3-bcda-6fbec8c7ef75",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "Pod",
+    "role": "control",
+    "name": "ztd-control-pod",
+    "pod": "ztd-control-pod",
+    "uid": "263acc52-1d50-4497-99c8-f27980227084",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-pod",
+        "uid": "263acc52-1d50-4497-99c8-f27980227084",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "Deployment",
+    "role": "release",
+    "name": "ztd-release-deployment",
+    "pod": "ztd-release-deployment-667c7d6cdf-tnp8q",
+    "uid": "e32f3982-222a-46a8-b8ca-4bbed809aa48",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-deployment-667c7d6cdf-tnp8q",
+        "uid": "e32f3982-222a-46a8-b8ca-4bbed809aa48",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "Deployment",
+    "role": "control",
+    "name": "ztd-control-deployment",
+    "pod": "ztd-control-deployment-58dd5cf444-rl8n7",
+    "uid": "c8b6287f-7a8b-480d-8189-55ea0177bef7",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-deployment-58dd5cf444-rl8n7",
+        "uid": "c8b6287f-7a8b-480d-8189-55ea0177bef7",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "StatefulSet",
+    "role": "release",
+    "name": "ztd-release-statefulset",
+    "pod": "ztd-release-statefulset-0",
+    "uid": "cacaf9a4-0cb5-464c-943e-d6400ae6c6a9",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-statefulset-0",
+        "uid": "cacaf9a4-0cb5-464c-943e-d6400ae6c6a9",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "StatefulSet",
+    "role": "control",
+    "name": "ztd-control-statefulset",
+    "pod": "ztd-control-statefulset-0",
+    "uid": "ca7f37ea-235f-4750-abd8-8eafa8f6b48f",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-statefulset-0",
+        "uid": "ca7f37ea-235f-4750-abd8-8eafa8f6b48f",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "DaemonSet",
+    "role": "release",
+    "name": "ztd-release-daemonset",
+    "pod": "ztd-release-daemonset-76575",
+    "uid": "809d2aa7-5c3b-435a-9aba-3f6b98b4a74d",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-daemonset-76575",
+        "uid": "809d2aa7-5c3b-435a-9aba-3f6b98b4a74d",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "DaemonSet",
+    "role": "control",
+    "name": "ztd-control-daemonset",
+    "pod": "ztd-control-daemonset-dnmwq",
+    "uid": "8a00e100-0e6f-4ce8-90eb-8f8fb03eb689",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-daemonset-dnmwq",
+        "uid": "8a00e100-0e6f-4ce8-90eb-8f8fb03eb689",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "Job",
+    "role": "release",
+    "name": "ztd-release-job",
+    "pod": "ztd-release-job-gqjns",
+    "uid": "a6613632-ac69-4720-bc57-de806824734a",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-job-gqjns",
+        "uid": "a6613632-ac69-4720-bc57-de806824734a",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "Job",
+    "role": "control",
+    "name": "ztd-control-job",
+    "pod": "ztd-control-job-m8lln",
+    "uid": "5c3d8cba-3525-4a77-87f6-12819ebf8f66",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-job-m8lln",
+        "uid": "5c3d8cba-3525-4a77-87f6-12819ebf8f66",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "CronJob",
+    "role": "release",
+    "name": "ztd-release-cronjob",
+    "pod": "ztd-release-cronjob-29958770-gx6h6",
+    "uid": "e93c3f79-68bb-41b5-b88a-04dd1c83923d",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-cronjob-29958770-gx6h6",
+        "uid": "e93c3f79-68bb-41b5-b88a-04dd1c83923d",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-001",
+    "kind": "CronJob",
+    "role": "control",
+    "name": "ztd-control-cronjob",
+    "pod": "ztd-control-cronjob-29958770-sln8s",
+    "uid": "a830778a-fd8b-4db4-8c57-39ebd8616055",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-cronjob-29958770-sln8s",
+        "uid": "a830778a-fd8b-4db4-8c57-39ebd8616055",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "Pod",
+    "role": "release",
+    "name": "ztd-release-pod",
+    "pod": "ztd-release-pod",
+    "uid": "e5b13ac7-0311-4624-af0f-97ed4189db8b",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-pod",
+        "uid": "e5b13ac7-0311-4624-af0f-97ed4189db8b",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "Pod",
+    "role": "control",
+    "name": "ztd-control-pod",
+    "pod": "ztd-control-pod",
+    "uid": "45937af1-9833-4dae-8a26-641ed384607c",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-pod",
+        "uid": "45937af1-9833-4dae-8a26-641ed384607c",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "Deployment",
+    "role": "release",
+    "name": "ztd-release-deployment",
+    "pod": "ztd-release-deployment-667c7d6cdf-prv7c",
+    "uid": "883c7dd6-2f45-4e60-a6a6-3c1ec9bfcb68",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-deployment-667c7d6cdf-prv7c",
+        "uid": "883c7dd6-2f45-4e60-a6a6-3c1ec9bfcb68",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "Deployment",
+    "role": "control",
+    "name": "ztd-control-deployment",
+    "pod": "ztd-control-deployment-58dd5cf444-g2gpg",
+    "uid": "986502d8-520d-41d3-b4cd-3deec53a1cd5",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-deployment-58dd5cf444-g2gpg",
+        "uid": "986502d8-520d-41d3-b4cd-3deec53a1cd5",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "StatefulSet",
+    "role": "release",
+    "name": "ztd-release-statefulset",
+    "pod": "ztd-release-statefulset-0",
+    "uid": "aac830ea-2022-4bd5-88bb-ac0d4fb4b666",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-statefulset-0",
+        "uid": "aac830ea-2022-4bd5-88bb-ac0d4fb4b666",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "StatefulSet",
+    "role": "control",
+    "name": "ztd-control-statefulset",
+    "pod": "ztd-control-statefulset-0",
+    "uid": "87bb9c49-4144-4d72-9eb4-a58b0259197c",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-statefulset-0",
+        "uid": "87bb9c49-4144-4d72-9eb4-a58b0259197c",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "DaemonSet",
+    "role": "release",
+    "name": "ztd-release-daemonset",
+    "pod": "ztd-release-daemonset-d5kj8",
+    "uid": "6ab23dc4-b6ce-4464-adb1-7ae1a476e31f",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-daemonset-d5kj8",
+        "uid": "6ab23dc4-b6ce-4464-adb1-7ae1a476e31f",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "DaemonSet",
+    "role": "control",
+    "name": "ztd-control-daemonset",
+    "pod": "ztd-control-daemonset-h2g5m",
+    "uid": "00868af1-93c6-4054-99d4-5da162dc914c",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-daemonset-h2g5m",
+        "uid": "00868af1-93c6-4054-99d4-5da162dc914c",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "Job",
+    "role": "release",
+    "name": "ztd-release-job",
+    "pod": "ztd-release-job-xkkjr",
+    "uid": "3ff58ff2-8be1-49fe-9230-b647ffd3ba79",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-job-xkkjr",
+        "uid": "3ff58ff2-8be1-49fe-9230-b647ffd3ba79",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "Job",
+    "role": "control",
+    "name": "ztd-control-job",
+    "pod": "ztd-control-job-d2lf7",
+    "uid": "b982e0d8-58f3-4484-accd-42973ac985c9",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-job-d2lf7",
+        "uid": "b982e0d8-58f3-4484-accd-42973ac985c9",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "CronJob",
+    "role": "release",
+    "name": "ztd-release-cronjob",
+    "pod": "ztd-release-cronjob-29958771-k4gdz",
+    "uid": "a16986c2-cab4-44c5-84e6-3e928516bf5f",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-cronjob-29958771-k4gdz",
+        "uid": "a16986c2-cab4-44c5-84e6-3e928516bf5f",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-adm-002",
+    "kind": "CronJob",
+    "role": "control",
+    "name": "ztd-control-cronjob",
+    "pod": "ztd-control-cronjob-29958771-6cjsn",
+    "uid": "7a12bea8-ae61-4b6f-854b-0b5ec30a596c",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-cronjob-29958771-6cjsn",
+        "uid": "7a12bea8-ae61-4b6f-854b-0b5ec30a596c",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "Pod",
+    "role": "release",
+    "name": "ztd-release-pod",
+    "pod": "ztd-release-pod",
+    "uid": "14ca2260-b645-4566-8cf0-52dc92035287",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-pod",
+        "uid": "14ca2260-b645-4566-8cf0-52dc92035287",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "Pod",
+    "role": "control",
+    "name": "ztd-control-pod",
+    "pod": "ztd-control-pod",
+    "uid": "cca37a7a-a4ca-41e9-8485-90b28ac7c351",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-pod",
+        "uid": "cca37a7a-a4ca-41e9-8485-90b28ac7c351",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "Deployment",
+    "role": "release",
+    "name": "ztd-release-deployment",
+    "pod": "ztd-release-deployment-667c7d6cdf-t6jnl",
+    "uid": "acc5ee98-5ef0-4bc0-b77e-194fd0b91ff8",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-deployment-667c7d6cdf-t6jnl",
+        "uid": "acc5ee98-5ef0-4bc0-b77e-194fd0b91ff8",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "Deployment",
+    "role": "control",
+    "name": "ztd-control-deployment",
+    "pod": "ztd-control-deployment-58dd5cf444-9slvd",
+    "uid": "1f293936-2d3a-4d77-b005-0c013d1549cb",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-deployment-58dd5cf444-9slvd",
+        "uid": "1f293936-2d3a-4d77-b005-0c013d1549cb",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "StatefulSet",
+    "role": "release",
+    "name": "ztd-release-statefulset",
+    "pod": "ztd-release-statefulset-0",
+    "uid": "fe258b9e-29c5-4b41-a49c-42ea3d5cb49e",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-statefulset-0",
+        "uid": "fe258b9e-29c5-4b41-a49c-42ea3d5cb49e",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "StatefulSet",
+    "role": "control",
+    "name": "ztd-control-statefulset",
+    "pod": "ztd-control-statefulset-0",
+    "uid": "cbf0df90-c0a0-40ae-8f57-40b8d1f4168c",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-statefulset-0",
+        "uid": "cbf0df90-c0a0-40ae-8f57-40b8d1f4168c",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "DaemonSet",
+    "role": "release",
+    "name": "ztd-release-daemonset",
+    "pod": "ztd-release-daemonset-drx78",
+    "uid": "52bb4b03-23ff-4ca0-9135-0a63168aaa17",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-daemonset-drx78",
+        "uid": "52bb4b03-23ff-4ca0-9135-0a63168aaa17",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "DaemonSet",
+    "role": "control",
+    "name": "ztd-control-daemonset",
+    "pod": "ztd-control-daemonset-grbzr",
+    "uid": "3fcb4846-c0d0-411a-8525-5a243ec901a4",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-daemonset-grbzr",
+        "uid": "3fcb4846-c0d0-411a-8525-5a243ec901a4",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "Job",
+    "role": "release",
+    "name": "ztd-release-job",
+    "pod": "ztd-release-job-wwvw8",
+    "uid": "74b12e2d-a78a-4691-a4e8-0534edd1b05e",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-job-wwvw8",
+        "uid": "74b12e2d-a78a-4691-a4e8-0534edd1b05e",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "Job",
+    "role": "control",
+    "name": "ztd-control-job",
+    "pod": "ztd-control-job-dfkmr",
+    "uid": "a24ea964-2ed1-41ff-808d-9e682f4fc695",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-job-dfkmr",
+        "uid": "a24ea964-2ed1-41ff-808d-9e682f4fc695",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "CronJob",
+    "role": "release",
+    "name": "ztd-release-cronjob",
+    "pod": "ztd-release-cronjob-29958772-gdrg8",
+    "uid": "2af2c64c-2dee-4fa4-91c3-79806c90bb79",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-cronjob-29958772-gdrg8",
+        "uid": "2af2c64c-2dee-4fa4-91c3-79806c90bb79",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-data",
+    "kind": "CronJob",
+    "role": "control",
+    "name": "ztd-control-cronjob",
+    "pod": "ztd-control-cronjob-29958772-mq8vh",
+    "uid": "c0be0d22-c6d1-45fc-8546-81559e0d88d9",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-cronjob-29958772-mq8vh",
+        "uid": "c0be0d22-c6d1-45fc-8546-81559e0d88d9",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "Pod",
+    "role": "release",
+    "name": "ztd-release-pod",
+    "pod": "ztd-release-pod",
+    "uid": "86330a7b-9f3e-4bbf-a4e8-6bd478e48777",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-pod",
+        "uid": "86330a7b-9f3e-4bbf-a4e8-6bd478e48777",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "Pod",
+    "role": "control",
+    "name": "ztd-control-pod",
+    "pod": "ztd-control-pod",
+    "uid": "fc31f858-b46f-4be6-b15d-abc8fd7802be",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-pod",
+        "uid": "fc31f858-b46f-4be6-b15d-abc8fd7802be",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "Deployment",
+    "role": "release",
+    "name": "ztd-release-deployment",
+    "pod": "ztd-release-deployment-667c7d6cdf-2bl6v",
+    "uid": "75464251-63ef-4289-8f6c-5286dac98816",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-deployment-667c7d6cdf-2bl6v",
+        "uid": "75464251-63ef-4289-8f6c-5286dac98816",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "Deployment",
+    "role": "control",
+    "name": "ztd-control-deployment",
+    "pod": "ztd-control-deployment-58dd5cf444-225rs",
+    "uid": "b56fd1be-18c3-4cad-be07-529b47270e1a",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-deployment-58dd5cf444-225rs",
+        "uid": "b56fd1be-18c3-4cad-be07-529b47270e1a",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "StatefulSet",
+    "role": "release",
+    "name": "ztd-release-statefulset",
+    "pod": "ztd-release-statefulset-0",
+    "uid": "762496ac-7d6c-44bf-b457-563e85a35d75",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-statefulset-0",
+        "uid": "762496ac-7d6c-44bf-b457-563e85a35d75",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "StatefulSet",
+    "role": "control",
+    "name": "ztd-control-statefulset",
+    "pod": "ztd-control-statefulset-0",
+    "uid": "4b770952-a9fd-403d-aaa6-cfbf3a5da49c",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-statefulset-0",
+        "uid": "4b770952-a9fd-403d-aaa6-cfbf3a5da49c",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "DaemonSet",
+    "role": "release",
+    "name": "ztd-release-daemonset",
+    "pod": "ztd-release-daemonset-vvr2p",
+    "uid": "ff92df29-0a83-4019-b5c9-1578b2b69665",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-daemonset-vvr2p",
+        "uid": "ff92df29-0a83-4019-b5c9-1578b2b69665",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "DaemonSet",
+    "role": "control",
+    "name": "ztd-control-daemonset",
+    "pod": "ztd-control-daemonset-5n4hj",
+    "uid": "c99e8773-560f-462d-852c-f025dfa4d333",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-daemonset-5n4hj",
+        "uid": "c99e8773-560f-462d-852c-f025dfa4d333",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "Job",
+    "role": "release",
+    "name": "ztd-release-job",
+    "pod": "ztd-release-job-77xjh",
+    "uid": "d3c9c356-3130-490d-a57e-4ca4c600122e",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-job-77xjh",
+        "uid": "d3c9c356-3130-490d-a57e-4ca4c600122e",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "Job",
+    "role": "control",
+    "name": "ztd-control-job",
+    "pod": "ztd-control-job-d9jx7",
+    "uid": "48abbc2a-709e-48af-8034-61a526253b8a",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-job-d9jx7",
+        "uid": "48abbc2a-709e-48af-8034-61a526253b8a",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "CronJob",
+    "role": "release",
+    "name": "ztd-release-cronjob",
+    "pod": "ztd-release-cronjob-29958773-s8wzz",
+    "uid": "0a5d4b4e-c762-483b-819e-866447ed749f",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-cronjob-29958773-s8wzz",
+        "uid": "0a5d4b4e-c762-483b-819e-866447ed749f",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-a",
+    "kind": "CronJob",
+    "role": "control",
+    "name": "ztd-control-cronjob",
+    "pod": "ztd-control-cronjob-29958773-fkdbg",
+    "uid": "a19444bc-816a-4998-9ddd-1a5c4a81193e",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-cronjob-29958773-fkdbg",
+        "uid": "a19444bc-816a-4998-9ddd-1a5c4a81193e",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "Pod",
+    "role": "release",
+    "name": "ztd-release-pod",
+    "pod": "ztd-release-pod",
+    "uid": "a8964cb9-34b5-4448-b034-91fe1f7b78cd",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-pod",
+        "uid": "a8964cb9-34b5-4448-b034-91fe1f7b78cd",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "Pod",
+    "role": "control",
+    "name": "ztd-control-pod",
+    "pod": "ztd-control-pod",
+    "uid": "922b031b-3620-4ffc-8b0f-f527b207931b",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-pod",
+        "uid": "922b031b-3620-4ffc-8b0f-f527b207931b",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "Deployment",
+    "role": "release",
+    "name": "ztd-release-deployment",
+    "pod": "ztd-release-deployment-667c7d6cdf-h8pgw",
+    "uid": "99ec6de9-14b8-4316-8c00-3f6c6ae93857",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-deployment-667c7d6cdf-h8pgw",
+        "uid": "99ec6de9-14b8-4316-8c00-3f6c6ae93857",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "Deployment",
+    "role": "control",
+    "name": "ztd-control-deployment",
+    "pod": "ztd-control-deployment-58dd5cf444-45bmz",
+    "uid": "45da4b8a-972c-4500-bc19-6eff5ee3aa41",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-deployment-58dd5cf444-45bmz",
+        "uid": "45da4b8a-972c-4500-bc19-6eff5ee3aa41",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "StatefulSet",
+    "role": "release",
+    "name": "ztd-release-statefulset",
+    "pod": "ztd-release-statefulset-0",
+    "uid": "a723c890-beed-4c1b-af00-ca0cc918b266",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-statefulset-0",
+        "uid": "a723c890-beed-4c1b-af00-ca0cc918b266",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "StatefulSet",
+    "role": "control",
+    "name": "ztd-control-statefulset",
+    "pod": "ztd-control-statefulset-0",
+    "uid": "436fa333-7c9d-4bce-9509-33fc3fff2389",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-statefulset-0",
+        "uid": "436fa333-7c9d-4bce-9509-33fc3fff2389",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "DaemonSet",
+    "role": "release",
+    "name": "ztd-release-daemonset",
+    "pod": "ztd-release-daemonset-x92vw",
+    "uid": "9f5d5dff-b9a2-4a34-b415-cc3b624fa35a",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-daemonset-x92vw",
+        "uid": "9f5d5dff-b9a2-4a34-b415-cc3b624fa35a",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "DaemonSet",
+    "role": "control",
+    "name": "ztd-control-daemonset",
+    "pod": "ztd-control-daemonset-zjqvz",
+    "uid": "8c3093d1-bb25-4df4-9e90-0eeaa5b1e354",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-daemonset-zjqvz",
+        "uid": "8c3093d1-bb25-4df4-9e90-0eeaa5b1e354",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "Job",
+    "role": "release",
+    "name": "ztd-release-job",
+    "pod": "ztd-release-job-rgqxs",
+    "uid": "1128ea20-cac0-46d2-b3ef-0605f933b64e",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-job-rgqxs",
+        "uid": "1128ea20-cac0-46d2-b3ef-0605f933b64e",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "Job",
+    "role": "control",
+    "name": "ztd-control-job",
+    "pod": "ztd-control-job-k96kg",
+    "uid": "32e85a4a-f998-47d6-92b4-8fc26373f7c7",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-job-k96kg",
+        "uid": "32e85a4a-f998-47d6-92b4-8fc26373f7c7",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "CronJob",
+    "role": "release",
+    "name": "ztd-release-cronjob",
+    "pod": "ztd-release-cronjob-29958774-qsbx7",
+    "uid": "078149a0-8d13-4a18-9240-236e0f03f9a3",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-cronjob-29958774-qsbx7",
+        "uid": "078149a0-8d13-4a18-9240-236e0f03f9a3",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "tenant-b",
+    "kind": "CronJob",
+    "role": "control",
+    "name": "ztd-control-cronjob",
+    "pod": "ztd-control-cronjob-29958774-nkg9r",
+    "uid": "524b1f34-a4d9-44aa-ab31-9b9d3c598234",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-cronjob-29958774-nkg9r",
+        "uid": "524b1f34-a4d9-44aa-ab31-9b9d3c598234",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "Pod",
+    "role": "release",
+    "name": "ztd-release-pod",
+    "pod": "ztd-release-pod",
+    "uid": "b59bf572-cfdd-4458-aa04-d798d2f1fc38",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-pod",
+        "uid": "b59bf572-cfdd-4458-aa04-d798d2f1fc38",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "Pod",
+    "role": "control",
+    "name": "ztd-control-pod",
+    "pod": "ztd-control-pod",
+    "uid": "e60af5ce-e150-402a-96fd-e1b3e4a01f46",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-pod",
+        "uid": "e60af5ce-e150-402a-96fd-e1b3e4a01f46",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "Deployment",
+    "role": "release",
+    "name": "ztd-release-deployment",
+    "pod": "ztd-release-deployment-667c7d6cdf-lzxt5",
+    "uid": "a3f61014-d3d0-4b65-b728-f9bf06e77dbf",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-deployment-667c7d6cdf-lzxt5",
+        "uid": "a3f61014-d3d0-4b65-b728-f9bf06e77dbf",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "Deployment",
+    "role": "control",
+    "name": "ztd-control-deployment",
+    "pod": "ztd-control-deployment-58dd5cf444-rtt4r",
+    "uid": "f80ca7b3-e480-4e32-9d5f-30d0bddc5b0d",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-deployment-58dd5cf444-rtt4r",
+        "uid": "f80ca7b3-e480-4e32-9d5f-30d0bddc5b0d",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "StatefulSet",
+    "role": "release",
+    "name": "ztd-release-statefulset",
+    "pod": "ztd-release-statefulset-0",
+    "uid": "2e0dfe5f-5274-4a11-a75a-a4e114aa5d77",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-statefulset-0",
+        "uid": "2e0dfe5f-5274-4a11-a75a-a4e114aa5d77",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "StatefulSet",
+    "role": "control",
+    "name": "ztd-control-statefulset",
+    "pod": "ztd-control-statefulset-0",
+    "uid": "10fda538-b946-4d1e-b838-7c69f39e5a6a",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-statefulset-0",
+        "uid": "10fda538-b946-4d1e-b838-7c69f39e5a6a",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "DaemonSet",
+    "role": "release",
+    "name": "ztd-release-daemonset",
+    "pod": "ztd-release-daemonset-6c5tl",
+    "uid": "b3767d25-bbba-4b0b-83bb-ad5e373ac8e2",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-daemonset-6c5tl",
+        "uid": "b3767d25-bbba-4b0b-83bb-ad5e373ac8e2",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "DaemonSet",
+    "role": "control",
+    "name": "ztd-control-daemonset",
+    "pod": "ztd-control-daemonset-vqbz7",
+    "uid": "82ae70cc-f5d8-4346-ad5d-f12554fb43d0",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-daemonset-vqbz7",
+        "uid": "82ae70cc-f5d8-4346-ad5d-f12554fb43d0",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "Job",
+    "role": "release",
+    "name": "ztd-release-job",
+    "pod": "ztd-release-job-stzw5",
+    "uid": "6103a798-6e33-4b8e-9343-af5a29a82b33",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-job-stzw5",
+        "uid": "6103a798-6e33-4b8e-9343-af5a29a82b33",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "Job",
+    "role": "control",
+    "name": "ztd-control-job",
+    "pod": "ztd-control-job-98ltt",
+    "uid": "1a97c949-4a67-40bc-8257-d0eb979961ae",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-job-98ltt",
+        "uid": "1a97c949-4a67-40bc-8257-d0eb979961ae",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "CronJob",
+    "role": "release",
+    "name": "ztd-release-cronjob",
+    "pod": "ztd-release-cronjob-29958775-bfv6n",
+    "uid": "8b2c0711-f16e-415d-9987-f21a50f3ac6b",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+    "atTheEnd": [
+      {
+        "pod": "ztd-release-cronjob-29958775-bfv6n",
+        "uid": "8b2c0711-f16e-415d-9987-f21a50f3ac6b",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-m3-b",
+    "kind": "CronJob",
+    "role": "control",
+    "name": "ztd-control-cronjob",
+    "pod": "ztd-control-cronjob-29958775-8dwnx",
+    "uid": "d31b78d3-6681-4371-b8b4-0dd6af06a1e7",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "atTheEnd": [
+      {
+        "pod": "ztd-control-cronjob-29958775-8dwnx",
+        "uid": "d31b78d3-6681-4371-b8b4-0dd6af06a1e7",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+        "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+      }
+    ]
+  },
+  {
+    "namespace": "ztd-mgmt",
+    "kind": "Deployment",
+    "role": "unsigned",
+    "pod": "ztd-outside-after-6c65cfc559-k4p5w",
+    "uid": "30eaf27c-d6f9-4f0c-83a3-e3a0e8fc8242",
+    "phase": "Running",
+    "ready": true,
+    "restarts": 0,
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764",
+    "imageID": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764"
+  }
+]

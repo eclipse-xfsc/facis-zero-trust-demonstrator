@@ -1,0 +1,349 @@
+zone:
+  name: zone-a
+  kubernetesVersion: v1.34.7
+  storageClass: default
+  loadBalancer:
+    type: cloud
+  trustDomain: cluster.local
+mesh:
+  mode: sidecar
+cni:
+  cilium:
+    enabled: true
+    version: 1.19.6
+planes:
+  extra:
+  - name: spire-system
+    plane: management
+    mesh: false
+  - name: istio-system
+    plane: management
+    mesh: false
+  - name: ztd-otel-node
+    plane: management
+    mesh: false
+  - name: tenant-a
+    plane: data
+    tenant: true
+  - name: tenant-b
+    plane: data
+    tenant: true
+  namespaceLabels:
+    apiserver-proxy.networking.gardener.cloud/inject: disable
+networkPolicy:
+  dns:
+    ports:
+    - 8053
+  kubeApi:
+    enabled: true
+    cidrs: []
+    ports:
+    - 443
+  meshControlPlane:
+    enabled: true
+  controlPlaneWebhooks:
+    enabled: true
+    fromEndpoints:
+    - k8s:io.kubernetes.pod.namespace: kube-system
+      app: vpn-shoot
+      type: tunnel
+  identityServer:
+    enabled: true
+  observabilityScrape:
+    enabled: true
+admission:
+  install: false
+  policy:
+    managedBy: argocd
+gatekeeper:
+  replicas: 2
+admissionProvider:
+  replicas: 2
+  image:
+    repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider
+    digest: sha256:fd7227229be96e2c5fb5c43bfa46b70b9974821af1f12d40c316938c864c176d
+  trust:
+    repositories:
+    - ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator
+    publicKeys: '-----BEGIN PUBLIC KEY-----
+
+      MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0lFmUtbg0hz8DzhKG9mz6lKqU1Zf
+
+      ZGTwuAuoCwoIlaVI5RbLNt9Hiwe4/39DPyX+2qZonfl9p16mexhlc+vltw==
+
+      -----END PUBLIC KEY-----
+
+      '
+telemetryExport:
+  entry:
+    address: ''
+    port: 4317
+    transport: contingency-public-transit
+  revocationStatusListUrl: ''
+guard:
+  install: true
+  namespace: ztd-data
+  values:
+    zone: a
+    images:
+      guard:
+        repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard
+        digest: sha256:ee1f5ac6af2961b2284d68b4ad77009099daa3115915e9b2b4dd0fd0e1da320c
+      policy:
+        repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator
+        digest: sha256:52074a1aff1eb79172e248fb458e5690197e0972dafc3f1b2d70765e842de5ae
+      envoy:
+        repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime
+        digest: sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51
+    config:
+      issuer: https://connector.zone-a.invalid
+      jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+      inbound_audience: https://guard.facis.invalid
+      upstream_audience: https://resource.facis.invalid
+      published_base_url: http://ztd-guard:8080
+      peer_zone: zone-a
+    policyRevision: zone-a-m3-v1
+    networkPolicy:
+      istiod:
+        enabled: true
+    podAnnotations:
+      sidecar.istio.io/nativeSidecar: 'true'
+tenants:
+  install: true
+  names:
+  - tenant-a
+  - tenant-b
+  values:
+    data:
+      image:
+        repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime
+        digest: sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51
+    podAnnotations:
+      sidecar.istio.io/nativeSidecar: 'true'
+  guard:
+    install: false
+    values:
+      zone: a
+      images:
+        guard:
+          repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard
+          digest: sha256:a885b46565ff082d50c4dadc887496aaaa2d941a06d8038171c67af6f58c809a
+        policy:
+          repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator
+          digest: sha256:5f77bbe83e9a74fe6818a03fefe28c59578f36b47f7b811786407e8501088e98
+        envoy:
+          repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime
+          digest: sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51
+      config:
+        issuer: https://connector.zone-a.invalid
+        jwks_url: http://ztd-connector:8080/.well-known/jwks.json
+        inbound_audience: https://guard.facis.invalid
+        upstream_audience: https://resource.facis.invalid
+        peer_zone: zone-b
+      policyRevision: zone-a-tenants-v1
+      networkPolicy:
+        istiod:
+          enabled: true
+      podAnnotations:
+        sidecar.istio.io/nativeSidecar: 'true'
+openbaoKubernetesAuth:
+  enabled: true
+  signingKeys:
+  - connector-at
+  - ztd-token-store
+  - verification-service-outcome
+  roles:
+  - name: ztd-connector
+    namespace: ztd-data
+    serviceAccount: ztd-connector
+    audience: openbao
+    ttl: 1h
+    policy: 'path "transit/keys/connector-at" { capabilities = ["read"] }
+
+      path "transit/sign/connector-at" { capabilities = ["update"] }
+
+      '
+  - name: ztd-token-store
+    namespace: ztd-data
+    serviceAccount: ztd-token-store
+    audience: openbao
+    ttl: 1h
+    policy: 'path "transit/keys/ztd-token-store" { capabilities = ["read"] }
+
+      path "transit/sign/ztd-token-store" { capabilities = ["update"] }
+
+      path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"]
+      }
+
+      path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
+
+      path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read",
+      "list", "delete"] }
+
+      '
+  - name: ztd-verification-service
+    namespace: ztd-mgmt
+    serviceAccount: verification-service
+    audience: openbao
+    ttl: 1h
+    policy: 'path "transit/keys/verification-service-outcome" { capabilities = ["read"]
+      }
+
+      path "transit/sign/verification-service-outcome" { capabilities = ["update"]
+      }
+
+      '
+atlsGateway:
+  install: false
+  namespace: ztd-data
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway
+      digest: sha256:f012deeab39d12bfa721594bd2cc0c34681a2814fd78a874d1f8e7d6d3468ce2
+    train:
+      enabled: true
+      tcr: http://tcr.ztd-mgmt.svc.cluster.local:8087
+      requireDidVerified: true
+    egress:
+      enabled: true
+      callers:
+      - serviceAccount: ztd-connector-gateway
+        podSelector:
+          app.kubernetes.io/name: ztd-connector-gateway
+      peer:
+        name: zone-b
+        port: 443
+        identity: spiffe://zone-b.trust.facis.cloud/gateway
+    ingress:
+      enabled: true
+      perNode: true
+      peerIdentity: spiffe://zone-b.trust.facis.cloud/gateway
+      upstream:
+        name: ztd-edge
+        port: 8443
+        protocol: tls
+      service:
+        type: LoadBalancer
+        port: 443
+        externalTrafficPolicy: Local
+      sourceRanges:
+      - 160.44.14.15/32
+tcr:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr
+      digest: sha256:2b98fe1abd68b833f42b861da38cf700f12968d6e7fa6221bdb20afc046497ff
+    egress:
+      dns:
+        ports:
+        - 8053
+      httpsHosts:
+      - tspa.facis.cloud
+      - www.w3.org
+      - w3id.org
+      - w3c.github.io
+      - digitalbazaar.github.io
+      - identity.foundation
+estserver:
+  install: false
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver
+      digest: sha256:2cd45a6419ef59ce758c652c8f0f11e31d9e30835fe14b9f1b19edbc9d5cf431
+cmcd:
+  install: false
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd
+      digest: sha256:0139c2bc017f00952e6abd1fd1ab68434478f6f72384fbd2163b68705851f830
+demonstrator:
+  issuer: https://issuer.zone-a.test
+  signingKey: demonstrator-issuer
+  keyVersion: 1
+  profile: participant-reader
+  route: participant-reader
+  statusList:
+    name: participant
+    size: 1024
+    index: 0
+statusList:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/status-list
+      digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    openbao:
+      existingSecret: status-list-openbao
+    writers:
+    - spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/scenario-hooks
+    readers:
+    - spiffe://zone-a.trust.facis.cloud/ns/ztd-mgmt/sa/verification-service
+    - spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/scenario-hooks
+verificationService:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service
+      digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    issuer: https://verification.zone-a.trust.facis.cloud
+    callers:
+    - spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-token-store
+    - spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/scenario-hooks
+    database:
+      existingSecret: verification-service-database
+      podSelector:
+        app.kubernetes.io/name: ztd-postgres
+        app.kubernetes.io/instance: verification-postgres
+    openbao:
+      existingSecret: verification-service-openbao
+    trust:
+      existingConfigMap: verification-service-trust
+      fixtureTrustListKey: trust-list.json
+    acceptedVCT:
+    - https://facis.example/credentials/participant
+seedCredential:
+  install: true
+  namespace: ztd-mgmt
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential
+      digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    openbao:
+      existingSecret: seed-credential-openbao
+    credential:
+      jti: urn:uuid:7d3f0c2a-5b1e-4c8d-9a6f-2e4b8c1d0a01
+    secret:
+      namespace: ztd-data
+      name: seeded-credential
+    mesh:
+      enabled: true
+scenarioHooks:
+  install: true
+  namespace: ztd-data
+  values:
+    image:
+      repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/scenario-hooks
+      digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    participantURL: http://ztd-participant.ztd-data.svc:8080
+    resourceURL: http://ztd-protected-resource.ztd-data.svc:8080
+    database:
+      existingSecret: scenario-hooks-database
+    bearer:
+      existingSecret: scenario-hooks-bearer
+    tls:
+      existingSecret: scenario-hooks-tls
+    service:
+      sourceRanges:
+      - 203.0.113.10/32
+    revocation:
+      verificationURL: http://verification-service.ztd-mgmt.svc.cluster.local:8080
+      tokenStoreURL: http://ztd-token-store.ztd-data.svc:8080
+      probeAudience: https://hooks.zone-a.trust.facis.cloud/probe
+      trustConfigMap: scenario-hooks-trust
+      holderSecret: seeded-credential

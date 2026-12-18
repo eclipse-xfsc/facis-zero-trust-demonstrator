@@ -1,0 +1,18 @@
+2026-12-17T12:41:14Z before: HTTP 200
+2026-12-17T12:41:15Z SPIRE stopped (server 0, agents off)
+2026-12-17T12:41:38Z Participant pod ztd-participant-54b46b9575-vbvcj deleted (waited until gone)
+2026-12-17T12:41:38Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=false false
+2026-12-17T12:41:49Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:42:00Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:42:13Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:42:23Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:42:34Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:42:45Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:42:56Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:43:06Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:43:17Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:43:28Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:43:39Z request HTTP 503; pod: ztd-participant-54b46b9575-k2bms Pending ready=false init=true false
+2026-12-17T12:43:51Z SPIRE restore started
+2026-12-17T12:44:28Z recovery request HTTP 200
+done

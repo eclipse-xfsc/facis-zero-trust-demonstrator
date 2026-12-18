@@ -19,7 +19,7 @@ want "a step ran: admitted" admitted \
 want "failed without the environment's refusal: inconclusive" inconclusive '{"status":"completed","conclusion":"failure","steps":[]}' "runner lost"
 want "waiting for a reviewer: inconclusive" inconclusive '{"status":"waiting","conclusion":null,"steps":[]}' ""
 want "no probe job found: inconclusive" inconclusive '{}' ""
-for ref in main candidate/x v1.2.3; do
+for ref in main candidate/x fixtures/x v1.2.3; do
   if allowlisted "$ref"; then echo "ok    $ref is allowlisted, so not a probe"; else echo "FAIL  $ref"; failures=$((failures + 1)); fi
 done
 if allowlisted audit/env-probe-1; then echo "FAIL  the disposable branch is allowlisted"; failures=$((failures + 1)); else echo "ok    the disposable branch is outside the allowlist"; fi
@@ -65,12 +65,17 @@ probe_job=$job
 gh() {
   echo "$*" >> "$calls"
   case "$*" in
-    "api -X POST repos/o/r/git/refs "*|"workflow run "*) ;;
+    "api -X POST repos/o/r/git/refs "*) # another run took the name after it was looked up
+      [ "${STUB_CREATE:-ok}" = ok ] || { echo "gh: Reference already exists (HTTP 422)" >&2; return 1; } ;;
+    "workflow run "*) ;;
     *"/actions/workflows/"*) echo 4242 ;;
     "api repos/o/r/actions/runs/4242/jobs "*) echo "$probe_job" ;; # main has a local of its own named job
     "api repos/o/r/check-runs/555/annotations "*) echo "$refusal" ;;
     "api -X DELETE "*) [ "${STUB_DELETE:-ok}" = ok ] || { echo "gh: Server Error (HTTP 500)" >&2; return 1; } ;;
-    "api repos/o/r/git/ref/heads/"*) echo '{"ref":"x"}' ;;
+    "api repos/o/r/git/ref/heads/"*) # there once created, or from the start when STUB_BEFORE says so
+      grep -q -- '-X POST' "$calls" || [ "${STUB_BEFORE:-absent}" = there ] && { echo '{"ref":"x"}'; return 0; }
+      [ "${STUB_BEFORE:-absent}" = absent ] && { echo "gh: Not Found (HTTP 404)" >&2; return 1; }
+      echo "gh: Server Error (HTTP 500)" >&2; return 1 ;;
     *) echo "unexpected: $*" >&2; return 1 ;;
   esac
 }
@@ -84,6 +89,16 @@ audit() { # expect(ok|fail) env...
 if audit ok && grep -q "refs/heads/audit/env-probe-9-2" "$calls" && grep -q "DELETE repos/o/r/git/refs/heads/audit/env-probe-9-2" "$calls"; then
   echo "ok    a refused probe from an owned branch passes and the branch is deleted"
 else echo "FAIL  a refused probe from an owned branch passes and the branch is deleted"; failures=$((failures + 1)); fi
+for before in there unreadable; do
+  if audit fail STUB_BEFORE=$before && ! grep -qE -- '-X (POST|DELETE)' "$calls"; then echo "ok    a branch of that name, $before before the run, is neither written nor deleted"
+  else echo "FAIL  a branch of that name, $before before the run, is neither written nor deleted"; failures=$((failures + 1)); fi
+done
+if audit fail STUB_CREATE=conflict && grep -q 'git/ref/heads/audit/env-probe-9-2' "$calls" && grep -q -- '-X POST' "$calls" \
+  && ! grep -qE -- '-X DELETE|workflow run' "$calls"; then echo "ok    a branch another run creates after the lookup is not deleted, and nothing is started on it"
+else echo "FAIL  a branch another run creates after the lookup is not deleted, and nothing is started on it"; failures=$((failures + 1)); fi
+if audit ok PROBE_REF=audit/standing && ! grep -qE -- '-X (POST|DELETE)' "$calls" && grep -q 'workflow run .*--ref audit/standing' "$calls"; then
+  echo "ok    a probe ref that is given is used as it is, and no branch is created or deleted"
+else echo "FAIL  a probe ref that is given is used as it is, and no branch is created or deleted"; failures=$((failures + 1)); fi
 if audit fail STUB_DELETE=fail; then echo "ok    a probe branch left behind fails the audit"
 else echo "FAIL  a probe branch left behind fails the audit"; failures=$((failures + 1)); fi
 

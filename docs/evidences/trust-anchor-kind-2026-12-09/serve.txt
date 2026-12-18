@@ -1,0 +1,6 @@
+serve: the entry runs the chart's Caddyfile without a release document; the route /ztd/release-keys/did.json is added
+serve: the adoption changes three things on the Deployment and no other: the argument --watch, the document's volume and its mount
+serve: release tspa-public in ztd-train of context kind-rta-anchor; document of did:web:tspa.kind.test:ztd:release-keys (713 bytes) at https://tspa.kind.test/ztd/release-keys/did.json; adopting the entry created with kubectl
+serve: dry runs: the API server accepted 3 objects (2 ConfigMap, 1 Deployment) and stored nothing; Helm rendered the release against the cluster
+serve: release tspa-public revision 1; the Service and the claim are the objects they were; a new pod serves
+serve: next: WAIT=180 scripts/trust-anchor/check.sh --did-json <work>/did.json

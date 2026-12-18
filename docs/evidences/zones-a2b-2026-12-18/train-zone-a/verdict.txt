@@ -1,0 +1,9 @@
+PASS  the cluster of context zerotrust-a is zone a: its mesh trust domain is zone-a.trust.facis.cloud, the domain trust.facis.cloud declares for zone a (found: zone-a.trust.facis.cloud)
+PASS  zone a reads zone b's gateway (spiffe://zone-b.trust.facis.cloud/gateway) with the recorded measurement: accepted
+PASS    the second verification is served from the verifier's cache
+PASS  a value other than zone b's recorded measurement presented as zone b's: CHAN-MEASUREMENT-MISMATCH
+PASS  zone b's gateway without a measurement: CHAN-MEASUREMENT-MISMATCH
+PASS  an identity in zone b's domain without an entry: CHAN-MEASUREMENT-UNPUBLISHED
+PASS  a gateway in a zone trust.facis.cloud does not declare (zone-unknown.trust.facis.cloud), TRAIN has no pointer for it: CHAN-ZONE-UNKNOWN
+PASS  a gateway in a zone outside trust.facis.cloud (zone-c.trust.example): CHAN-ZONE-UNKNOWN
+0 check(s) failed

@@ -1,0 +1,54 @@
+PASS  before, privileged in admission-proof: admitted
+PASS  v1: active in the TSA and enforced by both webhook pods
+PASS  v1: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  v1, compliant in admission-proof: admitted
+PASS  v1, may-run-as-root in admission-proof: admitted
+PASS  v1, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  v1, host-network: denied: [tsa-facis-admission] ADM-HOST-NAMESPACE: the pod shares the node's hostNetwork (policy facis/admission, revision v1) 
+PASS  v1, host-path: denied: [tsa-facis-admission] ADM-HOST-PATH: volume "node" mounts a path of the node (policy facis/admission, revision v1) 
+PASS  v1, privileged-deployment: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  v1, privileged in unlabelled: admitted
+PASS  v2: active in the TSA and enforced by both webhook pods
+PASS  v2: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  v2, compliant in admission-proof: admitted
+PASS  v2, may-run-as-root: denied: [tsa-facis-admission] ADM-RUN-AS-ROOT: container "app" may run as root (policy facis/admission, revision v2) 
+PASS  v2, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  v2, host-network: denied: [tsa-facis-admission] ADM-HOST-NAMESPACE: the pod shares the node's hostNetwork (policy facis/admission, revision v2) 
+PASS  v2, host-path: denied: [tsa-facis-admission] ADM-HOST-PATH: volume "node" mounts a path of the node (policy facis/admission, revision v2) 
+PASS  v2, privileged-deployment: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  v2: no pod of the TSA, the loader or Gatekeeper was replaced or restarted
+PASS  other-key: refused before the TSA (ADM-UNSIGNED: no valid signature by a trusted key for kind-registry-tsa-admission:5000/tsa-bundles@sha256:21da541e54a8d216f8236f3d270903d4a84b0bfd83b1584c6d0aad7eca690a27), and Gatekeeper stays on v2
+PASS  other-key, may-run-as-root: denied: [tsa-facis-admission] ADM-RUN-AS-ROOT: container "app" may run as root (policy facis/admission, revision v2) 
+PASS  tsa-gone: the loader is not ready, and Gatekeeper stays on v2
+PASS  tsa-gone, compliant in admission-proof: admitted
+PASS  tsa-gone, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  tsa-gone: excludedNamespaces ["*"] was taken out again
+PASS  tsa-gone-by-hand, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  tsa-gone: the TSA back, the loader is current on v2 again
+PASS  stopped-half-way: v5 passed as a candidate and is written, no webhook pod has reported it, the template names v2 as the last one confirmed, and the loader is stopped
+PASS  restarted-without-tsa: with no TSA pod, the loader started anew found v2 as the last one confirmed and put it back, as both webhook pods report; it could not ask the TSA (the TSA policy service did not answer) and is not ready; 0 s after it found the policy
+PASS  restarted-without-tsa, may-run-as-root: denied: [tsa-facis-admission] ADM-RUN-AS-ROOT: container "app" may run as root (policy facis/admission, revision v2) 
+PASS  restarted-without-tsa, compliant in admission-proof: admitted
+PASS  restarted-without-tsa, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  not-confirmed: the TSA back with v5, it was not confirmed to the loader started anew either (no report by Gatekeeper's webhook pods in time), and v2 is in force again; the loader is not ready
+PASS  not-confirmed, may-run-as-root: denied: [tsa-facis-admission] ADM-RUN-AS-ROOT: container "app" may run as root (policy facis/admission, revision v2) 
+PASS  not-confirmed, compliant in admission-proof: admitted
+PASS  not-confirmed, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  not-confirmed: v2 declared again, and the loader is current on it
+PASS  refused-by-gatekeeper: revision v4: refused by Gatekeeper: ingest_error Could not ingest Rego: unable to compile modules: 1 error occurred: template:80: rego_type_error: undefined function http.send; only a candidate: the template in force was not written to, and the loader is not ready
+PASS  refused-by-gatekeeper, compliant in admission-proof: admitted
+PASS  refused-by-gatekeeper, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  refused-by-gatekeeper: a loader started anew was refused v4 too, and the template in force did not change
+PASS  new-loader, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  refused-by-gatekeeper: both webhook pods replaced while v4 is declared
+PASS  new-webhooks, compliant in admission-proof: admitted
+PASS  new-webhooks, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  v1: declared again, active in the TSA and enforced by both webhook pods
+PASS  v1: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  rollback, may-run-as-root in admission-proof: admitted
+PASS  rollback, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  by-hand: enforcementAction dryrun was put back to deny
+PASS  by-hand: excludedNamespaces ["*"] was taken out again
+PASS  by-hand, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  loader: its account changes its own templates and constraint, and nothing else
+verdict: all checks passed

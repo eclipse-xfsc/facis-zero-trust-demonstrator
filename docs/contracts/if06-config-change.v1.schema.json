@@ -8,7 +8,7 @@
   "required": ["change_id", "kind", "target", "payload", "phase", "requested_by"],
   "properties": {
     "change_id": { "type": "string", "format": "uuid" },
-    "kind": { "enum": ["trust-zone", "policy-ref", "protected-resource", "participant-backend", "mock-replacement", "measurement", "dns-record"] },
+    "kind": { "enum": ["trust-zone", "policy-ref", "protected-resource", "participant-backend", "mock-replacement", "measurement", "dns-record", "issuer"] },
     "target": { "type": "string", "minLength": 1 },
     "payload": { "type": "object" },
     "phase": { "enum": ["preview", "validated", "applied", "rolled_back", "rejected"] },
@@ -28,6 +28,29 @@
   },
   "allOf": [
     { "if": { "properties": { "phase": { "const": "rejected" } } }, "then": { "required": ["reason_code"] }, "else": { "not": { "required": ["reason_code"] } } },
-    { "if": { "properties": { "phase": { "enum": ["applied", "rolled_back"] } } }, "then": { "required": ["pr_url", "audit_ts"] } }
-  ]
+    { "if": { "properties": { "phase": { "enum": ["applied", "rolled_back"] } } }, "then": { "required": ["pr_url", "audit_ts"] } },
+    { "if": { "properties": { "kind": { "const": "issuer" } }, "required": ["kind"] }, "then": { "properties": { "target": { "$ref": "train-trust-list.v1.schema.json#/properties/framework" }, "payload": { "$ref": "#/$defs/issuerChange" } } } }
+  ],
+  "$defs": {
+    "issuerChange": {
+      "description": "A change to one issuer of a TRAIN trust framework (target = the framework). Applied as an edit of deployment/train/trust-lists/<target>.json: add and update carry the whole issuer (update replaces the entry with that id); suspend sets its status to suspended and keeps every other field; remove deletes it. The reconciler then makes the trust list follow the file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "issuer"],
+      "properties": {
+        "operation": { "enum": ["add", "update", "suspend", "remove"] },
+        "issuer": { "type": "object" }
+      },
+      "oneOf": [
+        { "properties": { "operation": { "enum": ["add", "update"] }, "issuer": { "$ref": "train-trust-list.v1.schema.json#/properties/issuers/items" } } },
+        { "properties": { "operation": { "enum": ["suspend", "remove"] }, "issuer": { "$ref": "#/$defs/issuerRef" } } }
+      ]
+    },
+    "issuerRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": { "id": { "$ref": "train-trust-list.v1.schema.json#/properties/issuers/items/properties/id" } }
+    }
+  }
 }

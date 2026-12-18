@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/jose"
 )
@@ -19,11 +21,12 @@ type disclosure struct {
 // disclose resolves the _sd digests of payload, at any depth, against the presented disclosures
 // and returns the claim set with the disclosed members in place and the SD-JWT bookkeeping and
 // registered members left out. Refused: a disclosure that is not a three-element array of salt,
-// name and value; a digest that resolves twice; a disclosure referenced by no digest; a disclosed
-// name that already exists, is reserved (_sd, ..., _sd_alg) or is a registered claim at the top
-// level; an array element disclosure ({"...": digest}), which this profile does not use; an _sd
-// member that is not an array of strings. Decoy digests (no matching disclosure) are allowed, as
-// the specification intends.
+// name and value, in UTF-8, the salt and the name JSON texts (not null), the name without U+FFFD
+// (an escaped half of a surrogate pair reads as one); a digest that resolves
+// twice; a disclosure referenced by no digest; a disclosed name that already exists, is reserved
+// (_sd, ..., _sd_alg) or is a registered claim at the top level; an array element disclosure
+// ({"...": digest}), which this profile does not use; an _sd member that is not an array of
+// strings. Decoy digests (no matching disclosure) are allowed, as the specification intends.
 func disclose(payload map[string]json.RawMessage, presented []string) (map[string]json.RawMessage, error) {
 	byDigest := make(map[string]*disclosure, len(presented))
 	for _, encoded := range presented {
@@ -31,12 +34,21 @@ func disclose(payload map[string]json.RawMessage, presented []string) (map[strin
 		if err != nil {
 			return nil, fmt.Errorf("%w: encoding", ErrDisclosure)
 		}
+		// As jose.ParseObject does for the payload: json.Unmarshal would read invalid UTF-8 as
+		// U+FFFD.
+		if !utf8.Valid(raw) {
+			return nil, fmt.Errorf("%w: not UTF-8", ErrDisclosure)
+		}
 		var parts []json.RawMessage // Unmarshal validates every element, the value included
 		if err := json.Unmarshal(raw, &parts); err != nil || len(parts) != 3 {
 			return nil, fmt.Errorf("%w: not a salt, name and value", ErrDisclosure)
 		}
-		var salt, name string
-		if json.Unmarshal(parts[0], &salt) != nil || json.Unmarshal(parts[1], &name) != nil || name == "" {
+		_, saltOK := jose.Text(parts[0])
+		name, nameOK := jose.Text(parts[1])
+		// U+FFFD in the name is what json.Unmarshal puts for an escaped half of a surrogate pair: the
+		// name read would not be the one written. Only the disclosed name is checked so; member names
+		// in the payload and in a disclosed value are read as jose.ParseObject and json read them.
+		if !saltOK || !nameOK || name == "" || strings.ContainsRune(name, utf8.RuneError) {
 			return nil, fmt.Errorf("%w: salt or name", ErrDisclosure)
 		}
 		digest := sha256.Sum256([]byte(encoded))
@@ -93,8 +105,8 @@ func discloseObject(members map[string]json.RawMessage, byDigest map[string]*dis
 			return nil, fmt.Errorf("%w: _sd is not an array", ErrDisclosure)
 		}
 		for _, rawDigest := range digests {
-			var digest string
-			if json.Unmarshal(rawDigest, &digest) != nil || digest == "" {
+			digest, ok := jose.Text(rawDigest)
+			if !ok || digest == "" {
 				return nil, fmt.Errorf("%w: _sd digest is not a string", ErrDisclosure)
 			}
 			d, matched := byDigest[digest]

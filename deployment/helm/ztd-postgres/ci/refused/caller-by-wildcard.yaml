@@ -1,0 +1,3 @@
+# A wildcard account would admit every account of the namespace.
+# expect: a wildcard would admit every account
+callers: [{namespace: ztd-data, name: "*"}]

@@ -1,0 +1,5 @@
+# A dot segment is no mount path: the Job would refuse it at start.
+# expect: holder.transitMount must be
+holder:
+  transitMount: ocm/..
+  transitKey: wallet-zone-b

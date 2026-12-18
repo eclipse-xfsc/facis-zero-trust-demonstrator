@@ -1,0 +1,15 @@
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/operator","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/operator","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"201","requests":2}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/operator","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"400","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/operator","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"401","requests":2}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":10}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":2}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"400","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-protected-resource","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":3}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-connector","security":"mutual_tls","response_code":"400","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard","security":"mutual_tls","response_code":"401","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard","security":"mutual_tls","response_code":"200","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store","security":"mutual_tls","response_code":"200","requests":11}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-protected-resource","security":"mutual_tls","response_code":"403","requests":1}
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-protected-resource","security":"mutual_tls","response_code":"200","requests":1}

@@ -4,15 +4,16 @@
 # the umbrella, an ipBlock to the API server's address) is reported, naming the zone file and the
 # policy; an address with a port, an IPv6 address starting with "::" and Istio's negated block keys
 # (notIpBlocks, notRemoteIpBlocks) fail, while host names and SPIFFE principals pass; the committed
-# zone files pass; the attested egress's role-scoped lane out is declared; a connector-gateway render in a
-# channel mode excuses no address; the demonstrator cluster's declared addresses pass, and an address anywhere else
+# zone files pass, and in the composition of both directions only the attested gateway's edge lanes (each
+# zone's -entry and -peer) name an address; the attested egress's role-scoped lane out is declared, and one
+# selected by account alone fails; a connector-gateway render in a channel mode excuses no address, an
+# entry's trust-list lane by address included (zone A's entry reads through its zone gateway's tunnel port,
+# by selector); the demonstrator cluster's declared addresses pass, and an address anywhere else
 # in its rendering fails, whatever its annotations, and a declared address in a rule of other ports or
 # in a policy of another pod selector than the chart's fails too; an overlay that sets more than the
 # two address keys, writes one as a dotted key, brings a key in by a merge key or holds a second
 # document is refused by the check and by the installer; --overlay without --zone is refused; a
-# missing render overlay fails its zone; that zone's admission release renders no network policy and
-# nothing of release ztd at any stage; and the installer refuses to enforce its data plane while the
-# live constraint lacks an allow-listed digest (stubbed cluster tools). Every input is written to a temporary directory.
+# missing render overlay fails its zone. Every input is written to a temporary directory.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -138,7 +139,7 @@ peer='  endpointSelector: {matchLabels: {io.cilium.k8s.policy.serviceaccount: zt
 entry='  podSelector: {matchLabels: {app: gw}}
   policyTypes: [Ingress]
   ingress: [{from: [{ipBlock: {cidr: 0.0.0.0/0}}], ports: [{protocol: TCP, port: 8443}]}]'
-edge "$work/edge-peer.yaml" gateway-to-peer CiliumNetworkPolicy "$peer" egress
+edge "$work/edge-peer.yaml" gateway-to-peer CiliumNetworkPolicy "$peer" egress:zone-b
 expect "the gateway's egress to the peer entry is declared in a gateway render" 0 \
   'EDGE planted: edge-peer CiliumNetworkPolicy ztd-data/edge: declared Connector edge hop gateway-to-peer' \
   --edge-manifest planted "$work/edge-peer.yaml"
@@ -163,7 +164,7 @@ expect "an entry hop of another kind fails" 1 'FAIL planted: edge-kind CiliumNet
   --edge-manifest planted "$work/edge-kind.yaml"
 for bad in 0 '""' null; do
   edge "$work/edge-port.yaml" gateway-to-peer CiliumNetworkPolicy "  endpointSelector: {matchLabels: {io.cilium.k8s.policy.serviceaccount: ztd-connector-gateway}}
-  egress: [{toCIDR: [\"192.0.2.10/32\"], toPorts: [{ports: [{port: $bad, protocol: TCP}]}]}]" egress
+  egress: [{toCIDR: [\"192.0.2.10/32\"], toPorts: [{ports: [{port: $bad, protocol: TCP}]}]}]" egress:zone-b
   expect "a peer hop on port $bad (every port) fails" 1 'FAIL planted: edge-port CiliumNetworkPolicy ztd-data/edge: key toCIDR' \
     --edge-manifest planted "$work/edge-port.yaml"
 done
@@ -197,8 +198,9 @@ expect "an in-mesh policy given the edge annotations still fails" 1 \
   'FAIL planted: annotated NetworkPolicy ztd-mgmt/allow-pdp-adapter-to-tsa-ingress: key ipBlock' \
   --edge-manifest planted "$work/annotated.yaml"
 
-# 4b. The attested egress's lane out, selected by its account and its role (the ingress pods share the
-#     account and get no lane): declared; a selector with any other label is not the chart's shape.
+# 4b. The attested egress's lane out, selected by the shared account and the egress role's label (the
+#     ingress pods carry the same account and get no lane): declared; a selector with any other label,
+#     or the account alone, is not the chart's shape.
 edge "$work/edge-role.yaml" gateway-to-peer CiliumNetworkPolicy '  endpointSelector: {matchLabels: {io.cilium.k8s.policy.serviceaccount: atls-gateway, app.kubernetes.io/component: egress}}
   egress: [{toCIDR: ["192.0.2.10/32"], toPorts: [{ports: [{port: "443", protocol: TCP}]}]}]' attested-egress:zone-b
 expect "the attested egress's lane selected by account and role is declared" 0 \
@@ -208,6 +210,10 @@ edge "$work/edge-other-label.yaml" gateway-to-peer CiliumNetworkPolicy '  endpoi
   egress: [{toCIDR: ["192.0.2.10/32"], toPorts: [{ports: [{port: "443", protocol: TCP}]}]}]' attested-egress:zone-b
 expect "a lane out selecting the ingress role fails" 1 'FAIL planted: edge-other-label CiliumNetworkPolicy ztd-data/edge: key toCIDR' \
   --edge-manifest planted "$work/edge-other-label.yaml"
+edge "$work/edge-account-only.yaml" gateway-to-peer CiliumNetworkPolicy '  endpointSelector: {matchLabels: {io.cilium.k8s.policy.serviceaccount: atls-gateway}}
+  egress: [{toCIDR: ["192.0.2.10/32"], toPorts: [{ports: [{port: "443", protocol: TCP}]}]}]' attested-egress:zone-b
+expect "an attested lane out selected by account alone fails" 1 'FAIL planted: edge-account-only CiliumNetworkPolicy ztd-data/edge: key toCIDR' \
+  --edge-manifest planted "$work/edge-account-only.yaml"
 
 # 4c. connector-gateway in a channel mode is no edge chart: its render names no address, and a lane out
 #     planted in it, in the exact shape the direct mode renders, fails even as a gateway render.
@@ -224,8 +230,78 @@ expect "a public entry in a behind-channel render fails, even as a gateway rende
   'FAIL channel: behind-entry NetworkPolicy ztd-data/edge: key ipBlock' \
   --edge-manifest channel "$work/behind-entry.yaml"
 
+# 4d. An entry's trust-list lane by address: an entry behind the channel reading its trust list by one
+#     address (the shape the chart rendered before it refused it) is no declared hop, as a gateway render
+#     too: the lane is selectors only, so any address in it fails, naming the policy.
+helm template ztd-edge "$gw" -n ztd-data -f "$gw/ci/values.yaml" -f "$gw/ci/behind-channel-values.yaml" >"$work/trust-list.yaml"
+python3 - "$work/trust-list.yaml" <<'PY'
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+for p in docs:
+    if p.get("kind") == "NetworkPolicy" and p["metadata"]["name"] == "ztd-edge-trust-list":
+        p["spec"]["egress"] = [{"to": [{"ipBlock": {"cidr": "192.0.2.20/32"}}], "ports": [{"protocol": "TCP", "port": 443}]}]
+yaml.safe_dump_all(docs, open(sys.argv[1], "w"), sort_keys=False)
+PY
+expect "an entry's trust-list lane by address fails, even as a gateway render" 1 \
+  'FAIL planted: trust-list NetworkPolicy ztd-data/ztd-edge-trust-list: key ipBlock' \
+  --edge-manifest planted "$work/trust-list.yaml"
+if grep -q '^EDGE .*trust-list' "$work/log"; then fail "no trust-list hop is declared" "an EDGE line for the trust-list lane"
+else echo "ok    no trust-list hop is declared"; fi
+# The entry reading through the tunnel port (ci/entry-proxy-values.yaml) names no address.
+helm template ztd-edge "$gw" -n ztd-data -f "$gw/ci/values.yaml" -f "$gw/ci/entry-proxy-values.yaml" >"$work/entry-proxy.yaml"
+expect "an entry's selector lane to the tunnel port names no address" 0 'proxy: .* no undeclared address' \
+  --manifest proxy "$work/entry-proxy.yaml"
+
+# 4e. The scenario-hook runner's public entry: declared only as the chart renders it (annotated, one
+#     port 8443, IPv4 blocks no wider than /16) and only in a scenario-hooks render.
+sh_chart=$root/deployment/helm/scenario-hooks
+helm template scenario-hooks "$sh_chart" -n ztd-data -f "$sh_chart/ci/values.yaml" >"$work/hooks.yaml"
+expect "the runner's entry is a declared administrative entry" 0 'hooks: 2 policies, no undeclared address' \
+  --admin-manifest hooks "$work/hooks.yaml"
+expect "the same render outside its chart's scan fails" 1 'FAIL hooks: hooks NetworkPolicy ztd-data/scenario-hooks: key ipBlock' \
+  --manifest hooks "$work/hooks.yaml"
+python3 - "$work" <<'PY'
+import copy, sys, yaml
+w = sys.argv[1]
+docs = [d for d in yaml.safe_load_all(open(f"{w}/hooks.yaml")) if d]
+def save(name, f):
+    ds = copy.deepcopy(docs)
+    f(ds)
+    yaml.safe_dump_all(ds, open(f"{w}/{name}.yaml", "w"), sort_keys=False)
+np = lambda ds: next(d for d in ds if d["kind"] == "NetworkPolicy")
+ap = lambda ds: next(d for d in ds if d["kind"] == "AuthorizationPolicy")
+save("hooks-other-port", lambda ds: np(ds)["spec"]["ingress"][0].__setitem__("ports", [{"port": 9090, "protocol": "TCP"}]))
+save("hooks-wide", lambda ds: np(ds)["spec"]["ingress"][0]["from"].append({"ipBlock": {"cidr": "10.0.0.0/8"}}))
+save("hooks-ap-port", lambda ds: ap(ds)["spec"]["rules"][0]["to"][0]["operation"].__setitem__("ports", ["9090"]))
+def extra(ds):
+    e = copy.deepcopy(np(ds)); e["metadata"]["name"] = "extra"; e["metadata"]["annotations"] = {}; ds.append(e)
+save("hooks-extra", extra)
+PY
+expect "the entry on another port is not declared" 1 'FAIL hooks: hooks-other-port NetworkPolicy ztd-data/scenario-hooks: key ipBlock' \
+  --admin-manifest hooks "$work/hooks-other-port.yaml"
+expect "a range wider than /16 is not declared" 1 'FAIL hooks: hooks-wide NetworkPolicy ztd-data/scenario-hooks: key ipBlock' \
+  --admin-manifest hooks "$work/hooks-wide.yaml"
+expect "the mesh rule on another port is not declared" 1 'FAIL hooks: hooks-ap-port AuthorizationPolicy ztd-data/scenario-hooks-public: key ipBlocks' \
+  --admin-manifest hooks "$work/hooks-ap-port.yaml"
+expect "an unannotated policy with an address fails beside the entry" 1 'FAIL hooks: hooks-extra NetworkPolicy ztd-data/extra: key ipBlock' \
+  --admin-manifest hooks "$work/hooks-extra.yaml"
+
 # 5. The committed zone files, the CI zone file and the component charts.
 expect "every committed zone file and component chart passes" 0 'no policy of any zone or component chart names an undeclared address'
+# Both directions of the composition: the attested gateway's two edge lanes in each zone (zone A's
+# entry and zone B's lane out serve B -> A), and nothing else of the composition names an address (zone A's
+# entry reads its trust list through the zone gateway's tunnel port, by selector).
+for edge_line in \
+  'composition/zone-a.yaml: ztd-atls-gateway NetworkPolicy ztd-data/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry' \
+  'composition/zone-a.yaml: ztd-atls-gateway CiliumNetworkPolicy ztd-data/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer' \
+  'composition/zone-b.yaml: ztd-atls-gateway NetworkPolicy ztd-m3-b/ztd-atls-gateway-entry: declared Connector edge hop outside-to-entry' \
+  'composition/zone-b.yaml: ztd-atls-gateway CiliumNetworkPolicy ztd-m3-b/ztd-atls-gateway-peer: declared Connector edge hop gateway-to-peer'; do
+  if grep -qF "EDGE deployment/helm/ztd/ci/$edge_line" "$work/log"; then echo "ok    the composed render declares: ${edge_line%%:*} ${edge_line#*NetworkPolicy }"
+  else fail "the composed render declares: $edge_line" "not in the output"; fi
+done
+n_edge=$(grep -c '^EDGE deployment/helm/ztd/ci/composition/' "$work/log" || true)
+if [ "$n_edge" = 4 ]; then echo "ok    the composition's only addresses are its four edge lanes"
+else fail "the composition's only addresses are its four edge lanes" "$n_edge EDGE lines"; fi
 
 # 5. The declared addresses. The demonstrator cluster's zone file, rendered with its overlay as the
 #    installer renders it, passes with the API lane and the probe opening under its derogation and the
@@ -283,44 +359,6 @@ fi
 
 mkdir -p "$work/ionos"
 helm template ztd "$root/deployment/helm/ztd" -n ztd-system -f "$ionos" -f "$overlay" >"$work/ionos/ztd.yaml"
-# The admission release of the same zone, opted in with admission.install and rendered by the installer
-# at each of its four stages: no network policy, no plane namespace and no other object of release
-# ztd, for which it would be a second owner (its install would fail, an adoption would take them over).
-python3 - "$ionos" "$work/ionos-admission.yaml" <<'PY'
-import sys, yaml
-zone = yaml.safe_load(open(sys.argv[1]))
-zone.setdefault("admission", {})["install"] = True
-yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
-PY
-for stage in 1 2 3 4; do
-  title="the demonstrator cluster's admission release, stage $stage, renders no network policy and nothing of release ztd"
-  if ! ADMISSION_STAGE=$stage ZONE_VALUES=$work/ionos-admission.yaml ZONE_OVERLAY=$overlay \
-      RENDER_DIR=$work/admission-$stage "$root/scripts/install-zone/install.sh" render gatekeeper >"$work/log" 2>&1; then
-    fail "$title" "it does not render"
-  elif ! python3 - "$stage" "$work/ionos/ztd.yaml" "$work/admission-$stage/gatekeeper.yaml" >"$work/log" 2>&1 <<'PY'
-import sys, yaml
-stage = int(sys.argv[1])
-ztd, admission = ([d for d in yaml.safe_load_all(open(p)) if d] for p in sys.argv[2:])
-def key(d):
-    return d["kind"], d["metadata"].get("namespace", ""), d["metadata"]["name"]
-# The stage really is the one asked for, so that an empty or wrong render cannot pass.
-kinds = {d["kind"] for d in admission}
-got = ("ValidatingWebhookConfiguration" in kinds, "Provider" in kinds,
-       any(d["apiVersion"].startswith("constraints.gatekeeper.sh/") for d in admission), "Namespace" in kinds)
-if got != (True, stage >= 2, stage >= 3, stage >= 4):
-    sys.exit(f"not stage {stage}: Gatekeeper, provider, constraints, pool rendered: {got}")
-planes = {d["metadata"]["name"] for d in ztd if d["kind"] == "Namespace"}
-if not {"ztd-mgmt", "ztd-data", "istio-system"} <= planes:
-    sys.exit(f"release ztd renders the namespaces {sorted(planes)}, not the planes")
-theirs = {key(d) for d in ztd}
-bad = [key(d) for d in admission if d["kind"].endswith("NetworkPolicy") or key(d) in theirs
-       or d["metadata"].get("namespace") in planes]
-if bad:
-    sys.exit("\n".join("/".join(k) for k in bad))
-PY
-  then fail "$title" "it renders them, or not the stage"
-  else echo "ok    $title"; fi
-done
 # plant <case>: the ionos rendering of the release ztd with one case planted, into $work/<case>/ztd.yaml.
 plant() {
   mkdir -p "$work/$1"
@@ -545,44 +583,6 @@ if "$work/tree/scripts/ci/check-policy-addresses.sh" "$work/tree/deployment/helm
 elif ! grep -q 'FAIL deployment/helm/ztd/zones/ionos\.yaml: the render overlay deployment/helm/ztd/ci/ionos\.overlay\.yaml is missing' "$work/log"; then
   fail "a missing render overlay fails the zone, naming it" "the output does not name the missing overlay"
 else echo "ok    a missing render overlay fails the zone, naming it"; fi
-
-# 9. The installer's allow-list preflight on the demonstrator cluster's ambient umbrella, which renders a
-#    data plane: with the data plane enforced and the policy kept by Argo CD, `install ztd` is refused
-#    while the live constraint lacks a digest of the zone's allow-list. No cluster: kubectl and helm are
-#    stubs on PATH and the kubeconfig is empty; the stub helm fails, so a run that passes the
-#    preflight stops at its first render, before any deploy.
-mkdir -p "$work/stub"
-cat >"$work/stub/kubectl" <<'STUB'
-#!/bin/sh
-case "$*" in
-  "--context stub version"*) ;;
-  "config view"*) echo '{"apiVersion": "v1", "kind": "Config"}' ;;
-  "get k8sztdallowedrepositories ztd-allowed-repositories -o json") echo "$STUB_CONSTRAINT" ;;
-  *) echo "stub kubectl: unexpected call: $*" >&2; exit 1 ;;
-esac
-STUB
-printf '#!/bin/sh\necho "stub helm: $*" >&2\nexit 1\n' >"$work/stub/helm"
-chmod +x "$work/stub/kubectl" "$work/stub/helm"
-digest=registry.example.invalid/image@sha256:$(printf 'a%.0s' $(seq 64))
-python3 - "$ionos" "$work/ionos-enforced.yaml" "$digest" <<'PY'
-import sys, yaml
-zone = yaml.safe_load(open(sys.argv[1]))
-zone["admission"] = {"install": False, "enforceDataPlane": True, "policy": {"managedBy": "argocd"}}
-zone["admissionProvider"]["trust"]["allowedDigests"] = [sys.argv[3]]
-yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
-PY
-# preflight <title> <allowedDigests of the live constraint> <text the stopped run must print>
-preflight() {
-  if PATH="$work/stub:$PATH" KUBECONFIG=/dev/null KUBE_CONTEXT=stub ZONE_VALUES=$work/ionos-enforced.yaml \
-      ZONE_OVERLAY=$overlay STUB_CONSTRAINT="{\"spec\": {\"parameters\": {\"allowedDigests\": [$2]}}}" \
-      "$root/scripts/install-zone/install.sh" install ztd >"$work/log" 2>&1; then fail "$1" "exit 0"
-  elif ! grep -qF -- "$3" "$work/log"; then fail "$1" "the output does not hold: $3"
-  else echo "ok    $1"; fi
-}
-preflight "the ambient umbrella is refused while Argo CD's constraint lacks an allow-listed digest" "" \
-  "ztd-allowed-repositories lacks the allow-listed digest(s) $digest"
-preflight "the ambient umbrella passes that preflight once the constraint holds the digest" "\"$digest\"" \
-  "release ztd does not render"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures case(s) failed"

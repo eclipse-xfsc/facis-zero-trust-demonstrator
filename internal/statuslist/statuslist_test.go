@@ -121,6 +121,27 @@ func TestParse_Refusals(t *testing.T) {
 	}
 }
 
+// The issuer may write its key beside the kid: the list still verifies by the kid's trusted key, and
+// one carrying another key is refused.
+func TestParse_IssuerJWKBesideKid(t *testing.T) {
+	o := options()
+	o.HeaderJWK = &issuerKey.PublicKey
+	if _, err := statuslist.Parse(sign(t, o), trust(), issuer, uri, now); err != nil {
+		t.Fatalf("the issuer's own key beside the kid: %v", err)
+	}
+	forged := options()
+	forged.Key, forged.HeaderJWK = nil, &otherKey.PublicKey
+	forged.Signer = func(_ context.Context, in []byte) ([]byte, error) { return sdjwtfixture.SignES256(issuerKey, in) }
+	if _, err := statuslist.Parse(sign(t, forged), trust(), issuer, uri, now); !errors.Is(err, statuslist.ErrUnavailable) {
+		t.Fatalf("another key beside the kid: err = %v, want ErrUnavailable", err)
+	}
+	mismatch := options()
+	mismatch.HeaderJWK = &otherKey.PublicKey
+	if _, err := statuslistfixture.Sign(context.Background(), mismatch); err == nil {
+		t.Fatal("the fixture signed with a header jwk that is not its key")
+	}
+}
+
 // signRaw signs an arbitrary status-list payload with the trusted key, for malformed-payload cases.
 func signRaw(t *testing.T, payload string) string {
 	t.Helper()

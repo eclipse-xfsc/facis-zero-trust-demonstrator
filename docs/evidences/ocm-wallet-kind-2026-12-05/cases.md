@@ -11,7 +11,7 @@ PASS  2c the Cassandra claim data-ocm-cassandra-0 is Bound to pvc-86bade05-28a1-
 == Test CA, certificates and in-cluster names for the two hosts (test infrastructure, not chart)
       certificates for wallet-a.ztd.test and wallet-b.ztd.test from a test CA; CoreDNS rewrites both names to the edges
 == 3 wallets: two tenants on one backbone
-PASS  3j with edge.serviceOnly the release holds the edge's Service (203.0.113.6) and its namespace's three policies, and nothing in ztd-mgmt: no certificate is needed yet
+PASS  3j with edge.serviceOnly the release holds the edge's Service (10.96.20.35) and its namespace's three policies, and nothing in ztd-mgmt: no certificate is needed yet
 PASS  3a ocm-wallet-a installed and ready; key: ocm/zone-a/keys/wallet-zone-a is ecdsa-p256, not exportable, latest version 1; publish: did:web:wallet-a.ztd.test: 1 key(s), each one of ocm/zone-a; first (did.json 605 bytes, jwks.json 174 bytes)
 PASS  3a ocm-wallet-b installed and ready; key: ocm/zone-b/keys/wallet-zone-b is ecdsa-p256, not exportable, latest version 1; publish: did:web:wallet-b.ztd.test: 1 key(s), each one of ocm/zone-b; first (did.json 605 bytes, jwks.json 174 bytes)
 PASS  3b wallet a: https://wallet-a.ztd.test/.well-known/did.json answers 200 over TLS with id did:web:wallet-a.ztd.test
@@ -50,4 +50,3 @@ PASS  7c the backbone's mesh variant renders its one allow rule, a native sideca
 PASS  7d the mesh variants carry no address in a policy and one L7 owner on each of their 6 allow rules
 PASS  7e the LIST translator's configuration is accepted by nginx in the pinned image (20 lines)
 # result: all cases passed
-# The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.

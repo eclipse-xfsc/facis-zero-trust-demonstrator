@@ -1,0 +1,42 @@
+{
+  "jobs": [
+    {
+      "uid": "c0dcd98a-a60c-4f92-992e-db524d909308",
+      "name": "ztd-token-store-migrate",
+      "created": "2026-12-17T16:42:47Z",
+      "completed": "2026-12-17T16:42:57Z",
+      "succeeded": 1,
+      "failed": 0,
+      "complete": true,
+      "events": [
+        "Completed",
+        "SuccessfulCreate"
+      ]
+    }
+  ],
+  "pods": [
+    {
+      "name": "ztd-token-store-migrate-xjj2d",
+      "uid": "d25b4593-6179-4086-8640-2a9a202eac1e",
+      "node_selector": null,
+      "scheduled": true,
+      "exit": 0,
+      "image": "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c"
+    }
+  ],
+  "serving_image": "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c",
+  "log_of": "ztd-token-store-migrate-xjj2d",
+  "log": [
+    {
+      "level": "INFO",
+      "msg": "schema is current",
+      "version": 5,
+      "applied_now": 0
+    }
+  ],
+  "helm_last_run": {
+    "started_at": "2026-12-17T15:42:47.646839-01:00",
+    "completed_at": "2026-12-17T15:42:57.800897-01:00",
+    "phase": "Succeeded"
+  }
+}

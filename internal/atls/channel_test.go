@@ -305,12 +305,8 @@ func TestAcceptRefusalCarriesPeerAddress(t *testing.T) {
 		})
 		ln := listen(t, sc)
 		acc := acceptOne(ln, 15*time.Second)
-		cli, err := dial(t, ln.Addr().String(), f.a.Config(t, f.b))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = cli.Close() }()
-		err = (<-acc).err
+		cli, _ := honestClient(t, ln.Addr().String(), f.a)
+		err := (<-acc).err
 		assertRefusal(t, err, atls.ErrPeerRejected)
 		if ae := refusalError(t, err); ae.Peer == nil || ae.Peer.String() != cli.LocalAddr().String() {
 			t.Fatalf("refusal names peer %v, want %s", ae.Peer, cli.LocalAddr())

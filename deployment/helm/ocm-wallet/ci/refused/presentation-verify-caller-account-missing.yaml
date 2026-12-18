@@ -1,0 +1,5 @@
+# Without its account the caller has no identity under the mesh, and the allow rule no principal.
+# expect: presentationVerify.callers[0].serviceAccount must be a ServiceAccount name
+presentationVerify:
+  enabled: true
+  callers: [{namespace: ztd-mgmt, podLabels: {app.kubernetes.io/name: verification-service}}]

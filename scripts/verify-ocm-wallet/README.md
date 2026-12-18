@@ -34,8 +34,9 @@ What the proof stands in for, and says so: public DNS (a CoreDNS rewrite inside 
 port-forward from the host), the certificates (a test CA) and the zone's load balancer. What it
 does not prove: a publication refused while OpenBao is open (`publish_test.py`, beside this file,
 covers what the publisher checks before it writes), the lane under the zone's mesh (that is `mesh.sh`, below), the issuer side of
-OID4VCI (the credential is published on the storage subject directly), and anything on the OSC
-clusters.
+OID4VCI (the credential is published on the storage subject directly), the presentation
+verification (`presentationVerify`: its variant is rendered and its policies checked, the
+sd-jwt-service is never run), and anything on the OSC clusters.
 
 ## Under the mesh
 

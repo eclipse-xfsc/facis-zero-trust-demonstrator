@@ -1,0 +1,5 @@
+# A peer selects pods or names an address block; anything else is not a NetworkPolicyPeer.
+# expect: presentationVerify.statusListEgress[0].to entries are NetworkPolicyPeer objects
+presentationVerify:
+  enabled: true
+  statusListEgress: [{to: [{host: status.example.org}], ports: [{port: 443}]}]

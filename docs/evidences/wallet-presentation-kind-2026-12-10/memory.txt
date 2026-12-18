@@ -1,0 +1,37 @@
+## zone laid out, guard installed and not ready (2026-12-10T10:32:31Z)
+ztd-wallet-presentation-control-plane 2.152GiB / 7.751GiB 27.76%
+  cpu                2 (18%)       7 (63%)
+  memory             2974Mi (37%)  5204Mi (65%)
+not running: ztd-data             ztd-guard-ff7d59c4b-46xxr                                       0/3   Init:1/2    0     3s
+not running: ztd-data             ztd-policy-evaluator-dbfb6566f-w7slb                            0/2   Init:1/2    0     3s
+
+## slice installed (2026-12-10T10:34:52Z)
+ztd-wallet-presentation-control-plane 3.019GiB / 7.751GiB 38.95%
+  cpu                2950m (26%)   17500m (159%)
+  memory             4318Mi (54%)  11476Mi (144%)
+
+## verifier, its PostgreSQL and the status-list server installed (2026-12-10T10:35:30Z)
+ztd-wallet-presentation-control-plane 3.231GiB / 7.751GiB 41.69%
+  cpu                3410m (31%)   23750m (215%)
+  memory             5038Mi (63%)  15252Mi (192%)
+
+## wallet lane attempted (full) (2026-12-10T10:38:49Z)
+ztd-wallet-presentation-control-plane 5.094GiB / 7.751GiB 65.73%
+  cpu                4320m (39%)   33750m (306%)
+  memory             7598Mi (95%)  24468Mi (308%)
+
+## wallet (full) (2026-12-10T10:39:04Z)
+ztd-wallet-presentation-control-plane 5.089GiB / 7.751GiB 65.65%
+  cpu                4320m (39%)   33750m (306%)
+  memory             7598Mi (95%)  24468Mi (308%)
+
+## path proven (2026-12-10T10:41:37Z)
+ztd-wallet-presentation-control-plane 5.217GiB / 7.751GiB 67.31%
+  cpu                4420m (40%)   35750m (325%)
+  memory             7726Mi (97%)  25492Mi (321%)
+
+## refusals done (2026-12-10T10:49:38Z)
+ztd-wallet-presentation-control-plane 5.222GiB / 7.751GiB 67.38%
+  cpu                4420m (40%)   35750m (325%)
+  memory             7726Mi (97%)  25492Mi (321%)
+

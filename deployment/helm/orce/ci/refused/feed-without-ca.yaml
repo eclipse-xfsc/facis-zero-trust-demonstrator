@@ -1,0 +1,5 @@
+# The address without the CA: the feed's certificate comes from a private CA.
+# expect: feed.caSecret must name
+feed:
+  baseUrl: https://ztd-feed-bridge.ztd-observability.svc:8443
+  caSecret: ""

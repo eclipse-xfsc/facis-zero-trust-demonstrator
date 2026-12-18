@@ -1,0 +1,9 @@
+{
+  "reason": "the scan gate proof",
+  "tracking": "none",
+  "expires": "31-12-2099",
+  "skipDirs": [
+    "/opt/vulnerable"
+  ],
+  "skipFiles": []
+}

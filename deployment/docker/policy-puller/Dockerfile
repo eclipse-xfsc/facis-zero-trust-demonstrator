@@ -2,7 +2,7 @@
 # non-root user. Built with the repository root as the context:
 #
 #   docker build --platform linux/amd64 -f deployment/docker/policy-puller/Dockerfile .
-FROM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
+FROM golang:1.27@sha256:f24164268fc1e741bbdc0066dbadcf1c8426c5a8489f0729c02c3905a53032fd AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

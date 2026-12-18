@@ -1,0 +1,10 @@
+2026-12-10T13:06:04.738Z probe zone-b-1 through ztd-connector-gateway
+2026-12-10T13:06:16.995Z probe zone-b-1 exit 0: <no record>
+2026-12-10T13:06:29Z probe zone-b-1 through the gateway left on zone B: ingress-b decisions 0, entry-b requests 1, allow-list-b decisions 1, participant lines 1
+2026-12-10T13:06:30.571Z probe zone-b-2 through ztd-connector-gateway
+2026-12-10T13:06:42.770Z probe zone-b-2 exit 0: <no record>
+2026-12-10T13:06:54Z probe zone-b-2 through the gateway left on zone B: ingress-b decisions 0, entry-b requests 1, allow-list-b decisions 1, participant lines 1
+2026-12-10T13:06:56.299Z probe zone-b-3 through ztd-connector-gateway
+2026-12-10T13:07:08.578Z probe zone-b-3 exit 0: <no record>
+2026-12-10T13:07:20Z probe zone-b-3 through the gateway left on zone B: ingress-b decisions 0, entry-b requests 1, allow-list-b decisions 1, participant lines 1
+2026-12-10T13:07:42Z control, 20 s without a probe: ingress-b decisions 0, entry-b requests 0, allow-list-b decisions 0, participant lines 0

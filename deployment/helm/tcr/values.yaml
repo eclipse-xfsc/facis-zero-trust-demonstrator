@@ -1,0 +1,49 @@
+# The zone's Trust Content Resolver (docs/train-resolve.md): TRAIN's TCR 1.0.5, built in this
+# repository from upstream source with patched dependencies (deployment/docker/tcr). Its pods carry the
+# label app.kubernetes.io/name=tcr and the service account tcr: the destination the umbrella's lane
+# atls-gateway-to-tcr names (deployment/helm/ztd). The API, plain HTTP on the pod, is reached in the
+# mesh, under mesh mutual TLS, by the attested-channel gateway only.
+name: ztd-tcr
+# The TCR image, by digest only (deployment/docker/tcr).
+image: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/tcr, digest: ""}
+port: 8087
+dns:
+  # The resolvers the TCR asks, by address (required). They must answer with DNSSEC records (RRSIG,
+  # NSEC, DNSKEY, DS): the TCR validates every answer itself from the root anchors below. A bogus
+  # answer is no answer; an answer from an unsigned zone is taken as insecure, not refused (upstream
+  # behaviour). kind's cluster DNS drops the signatures, so every lookup
+  # through it fails; the zone file names resolvers its egress reaches.
+  hosts: []
+  # Per query; a cold resolution walks the chain from the root, several queries.
+  timeoutMs: 5000
+  # The DNSSEC trust anchors of the root zone, as IANA publishes them
+  # (https://data.iana.org/root-anchors/root-anchors.xml): KSK-2017 and KSK-2024. The TCR's built-in
+  # fallback holds KSK-2017 only, which no longer signs the root's DNSKEY set: with it alone every
+  # lookup fails (seen on kind, 2 Dec 2026).
+  rootAnchors: |
+    . IN DS 20326 8 2 E06D44B80B8F1D39A95C0B0D7C65D08458E880409BBC683457104237C7F8EC8D
+    . IN DS 38696 8 2 683D2D0ACB8C9B712A1948B27F741219298D0A450D612C483AF444A4C0FB2B16
+# How long a resolved DID document and a fetched trust list are kept (ISO-8601 or Spring duration).
+# The gateway's own cache (train.ttlSeconds) is the staleness window it states; keep this one shorter.
+cacheTimeout: 1m
+logLevel: INFO
+nodeSelector: {}
+podAnnotations: {}
+resources:
+  requests: {cpu: 100m, memory: 384Mi}
+  limits: {memory: 768Mi}
+
+# Egress by name (needs Cilium: a CiliumNetworkPolicy with toFQDNs, which also sends the pod's DNS
+# through Cilium's DNS proxy). httpsHosts are the did:web hosts and the trust-list and credential
+# hosts the DID documents name; empty renders no policy and leaves the TCR to the namespace's egress.
+# dns names the cluster DNS pods and their pod port (the zone file's networkPolicy.dns.ports).
+# endpoints: hosts among httpsHosts served from the same cluster. Cilium translates a Service's public
+# address to its pods at connect, so such a call matches the pods, never the name: each entry opens
+# {namespace, podSelector, port} (the destination namespace must admit the TCR too).
+egress:
+  httpsHosts: []
+  endpoints: []
+  dns:
+    namespace: kube-system
+    podSelector: {k8s-app: kube-dns}
+    ports: [53]

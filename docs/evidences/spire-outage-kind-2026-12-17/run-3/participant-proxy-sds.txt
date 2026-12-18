@@ -1,0 +1,2 @@
+2026-12-17T12:40:24.184928Z	warning	envoy config external/envoy/source/extensions/config_subscription/grpc/grpc_stream.h:189	StreamSecrets gRPC config stream to sds-grpc closed: 3, workload is not authorized for the requested identities ["default"]{via_upstream}	thread=22
+2026-12-17T12:40:25.767889Z	warning	envoy config external/envoy/source/extensions/config_subscription/grpc/grpc_stream.h:189	StreamSecrets gRPC config stream to sds-grpc closed: 3, workload is not authorized for the requested identities ["default"]{via_upstream}	thread=22

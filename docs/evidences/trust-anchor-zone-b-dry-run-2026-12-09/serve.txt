@@ -1,0 +1,5 @@
+serve: the entry runs the chart's Caddyfile without a release document; the route /ztd/release-keys/did.json is added
+serve: the adoption changes three things on the Deployment and no other: the argument --watch, the document's volume and its mount
+serve: release tspa-public in ztd-train of context zerotrust-b; document of did:web:tspa.facis.cloud:ztd:release-keys (721 bytes) at https://tspa.facis.cloud/ztd/release-keys/did.json; adopting the entry created with kubectl
+serve: dry runs: the API server accepted 3 objects (2 ConfigMap, 1 Deployment) and stored nothing; Helm rendered the release against the cluster
+serve: --dry-run: stopping here; nothing was changed

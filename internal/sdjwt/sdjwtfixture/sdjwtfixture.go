@@ -31,9 +31,13 @@ type IssueOptions struct {
 	// version); exactly one of the two is set.
 	Signer jose.SignFunc
 	Kid    string
-	Issuer string
-	VCT    string
-	JTI    string // optional
+	// HeaderJWK, when set, is written beside the kid as the header's jwk: the issuer's public key,
+	// for verifiers that take it from the header (the W-Stack's sd-jwt-service). It must be the key
+	// that signs.
+	HeaderJWK *ecdsa.PublicKey
+	Issuer    string
+	VCT       string
+	JTI       string // optional
 	// Claims are the credential's claims; those named in Disclosable become selectively
 	// disclosable (an _sd digest plus a disclosure), the rest are written in the clear.
 	Claims      []Claim
@@ -58,6 +62,9 @@ type Issued struct {
 func Issue(ctx context.Context, o IssueOptions) (Issued, error) {
 	if (o.IssuerKey == nil) == (o.Signer == nil) || o.Holder == nil || o.Kid == "" || o.Issuer == "" || o.VCT == "" {
 		return Issued{}, errors.New("sdjwtfixture: issue options incomplete")
+	}
+	if o.HeaderJWK != nil && o.IssuerKey != nil && !o.HeaderJWK.Equal(&o.IssuerKey.PublicKey) {
+		return Issued{}, errors.New("sdjwtfixture: the header jwk is not the issuer key")
 	}
 	random := o.Rand
 	if random == nil {
@@ -114,7 +121,7 @@ func Issue(ctx context.Context, o IssueOptions) (Issued, error) {
 	if sign == nil {
 		sign = signer(o.IssuerKey)
 	}
-	jwt, err := jose.Sign(ctx, jose.Header{Typ: sdjwt.TypIssuer, Kid: o.Kid}, raw, sign)
+	jwt, err := jose.Sign(ctx, jose.Header{Typ: sdjwt.TypIssuer, Kid: o.Kid, JWK: headerJWK(o.HeaderJWK)}, raw, sign)
 	if err != nil {
 		return Issued{}, err
 	}
@@ -226,4 +233,13 @@ func cut(s string, sep byte) (before, after string, found bool) {
 		}
 	}
 	return s, "", false
+}
+
+// headerJWK is k as a header jwk, or nil for no jwk.
+func headerJWK(k *ecdsa.PublicKey) *jose.JWK {
+	if k == nil {
+		return nil
+	}
+	j := jose.PublicJWK(k)
+	return &j
 }

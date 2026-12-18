@@ -69,15 +69,45 @@
 # the zone as it is, without verifying it again: it says what the Secret records (zone, signing time,
 # end of validity), and stops before ztd-estserver when the Secret or the metadata ConfigMap is
 # missing, cannot be read, was delivered for another zone, or its material has expired.
+#     ztd-tcr      tcr.namespace    only when the zone file sets tcr.install (participant role): the
+#                                zone's TRAIN Trust Content Resolver (deployment/helm/tcr), from
+#                                tcr.values, in the management plane (tcr.namespace must be its
+#                                namespace: the destination of the lane atls-gateway-to-tcr), before
+#                                the gateway; while it is installed, a gateway whose train check is on
+#                                must ask it, at http://tcr.<tcr.namespace>.svc.cluster.local:<port>
 #     ztd-atls-gateway  atlsGateway.namespace  only when the zone file sets atlsGateway.install
 #                                (participant role): the attested-channel gateway, its roles, policies
 #                                and startup check (deployment/helm/atls-gateway), from
 #                                atlsGateway.values, with zone.trustDomain and the zone's attestation
 #                                configuration from deployment/attestation/<zone.name>.json
+#     ztd-status-list, ztd-verification-service, ztd-seed-credential, ztd-scenario-hooks
+#                                <block>.namespace  each only when the zone file sets statusList,
+#                                verificationService, seedCredential or scenarioHooks .install
+#                                (participant role), in that order: the live revocation and reset of the
+#                                scenario hooks (docs/scenario-hooks.md), from each block's values with the
+#                                zone's one demonstrator issuer, key and list (demonstrator) and the
+#                                canonical status-list URI derived from them; stops without
+#                                demonstrator.issuer and demonstrator.statusList
 #  12 gatekeeper   gatekeeper-system  only when the zone file sets admission.install (either role, after
 #                                its last release): the admission release of the umbrella chart -
 #                                Gatekeeper, the image-verification provider, the admission policy and
 #                                the admission pool
+#
+# The admission release is the umbrella chart installed a second time, into Gatekeeper's namespace,
+# with Gatekeeper's values (deployment/admission/gatekeeper-values.yaml), its image pins
+# (scripts/tools/pins.env) and the ztd-webhook-scope post-renderer, which limits both Gatekeeper
+# webhooks to the namespaces labelled facis.ztd/admission-proof=true. On a first install it goes in
+# four stages, each a deploy of the same release waiting on the one before: Gatekeeper; the provider,
+# the constraint templates and the exemptions; the constraints, once Gatekeeper has generated their
+# CRDs; the admission pool, once every Ready webhook replica enforces every constraint. A stage whose
+# successor's condition already holds is skipped, so an upgrade is one deploy. Admission objects that
+# scripts/admission/install.sh installed (releases gatekeeper, admission, admission-pool) are adopted
+# only with ADMISSION_ADOPT=1 (helm --take-ownership, docs/umbrella-chart.md); the records of the old
+# releases are dropped afterwards, their objects kept.
+#
+#  11 gatekeeper   gatekeeper-system  either role, only when the zone file sets admission.install: the
+#                                admission release of the umbrella chart - Gatekeeper, the
+#                                image-verification provider, the admission policy and the admission pool
 #
 # The admission release is the umbrella chart installed a second time, into Gatekeeper's namespace,
 # with Gatekeeper's values (deployment/admission/gatekeeper-values.yaml), its image pins
@@ -127,22 +157,6 @@
 #                                allow rule per allow-matrix row and intra-plane pair (L7 owner
 #                                none), the denial log; no mesh tracing (tracing.enabled false)
 #
-# Last on every path and in either role, only when the zone file sets admission.install:
-#     gatekeeper   gatekeeper-system  the admission release of the umbrella chart - Gatekeeper, the
-#                                image-verification provider, the admission policy and the admission pool
-#
-# The admission release is the umbrella chart installed a second time, into Gatekeeper's namespace,
-# with Gatekeeper's values (deployment/admission/gatekeeper-values.yaml), its image pins
-# (scripts/tools/pins.env) and the ztd-webhook-scope post-renderer, which limits both Gatekeeper
-# webhooks to the namespaces labelled facis.ztd/admission-proof=true. On a first install it goes in
-# four stages, each a deploy of the same release waiting on the one before: Gatekeeper; the provider,
-# the constraint templates and the exemptions; the constraints, once Gatekeeper has generated their
-# CRDs; the admission pool, once every Ready webhook replica enforces every constraint. A stage whose
-# successor's condition already holds is skipped, so an upgrade is one deploy. Admission objects that
-# scripts/admission/install.sh installed (releases gatekeeper, admission, admission-pool) are adopted
-# only with ADMISSION_ADOPT=1 (helm --take-ownership, docs/umbrella-chart.md); the records of the old
-# releases are dropped afterwards, their objects kept.
-#
 # Usage:
 #   scripts/install-zone/install.sh install [release...]
 #                                                    install or upgrade the zone (idempotent); with
@@ -166,6 +180,15 @@
 #
 # Environment:
 #   ZONE_VALUES   zone file             (default: deployment/helm/ztd/ci/values.yaml, the kind zone)
+#   ZONE_VALUES_EXTRA  an install-time values file layered over the zone file, for the values that
+#                 exist only on the day of an install and stay out of Git (the attested gateway's
+#                 tlsSecret, trustCaCert, ingress.sourceRanges, egress.enabled, egress.peer.address,
+#                 loadBalancerIP, atlsGateway.install). Merged once, before anything reads the zone
+#                 file, as Helm merges two -f files: maps merge key by key, anything else (a list, a
+#                 scalar, null) replaces; every value keeps its text and quoting. Every step then
+#                 reads the merged document. The run names the file and the keys it set, never their
+#                 values; a file that is missing, unreadable, not YAML or not a map stops the run.
+#                 Read once, so <(...) works. Unset or empty: the zone file alone, as before.
 #   ZONE_OVERLAY  a second file deep-merged over the zone file (its lists replace the zone file's),
 #                 for facts kept out of the repository: CI renders zones/ionos.yaml with
 #                 deployment/helm/ztd/ci/ionos.overlay.yaml (documentation-range addresses, the
@@ -173,7 +196,10 @@
 #                 operator installs the demonstrator cluster from a local, uncommitted copy of
 #                 zones/ionos.yaml that holds the API endpoint addresses and the zones' egress ranges.
 #                 It may set networkPolicy.kubeApi.cidrs and observabilityBackends.entry.sourceRanges
-#                 only; an overlay that sets any other key (mesh.mode among them) is refused
+#                 only; an overlay that sets any other key (mesh.mode among them) is refused.
+#                 The restriction is the overlay's alone: ZONE_VALUES_EXTRA, layered after it, is
+#                 not limited to these keys (mesh.mode and mesh.revision stay refused by zone_mesh),
+#                 and CI renders neither the local copy nor that file.
 #   KUBE_CONTEXT  kubectl context       (default: kind-ztd)
 #   STEP_TIMEOUT  timeout per release   (default: 10m)
 #   RENDER_DIR    with `render`, write each release's manifest there as <release>.yaml, and the
@@ -199,8 +225,12 @@
 #   ATTESTATION_CONFIG_DIR  the zones' attestation configuration (default: deployment/attestation)
 #   ATTESTATION_PROVISION   the attestation-provision command, as words (default: the command
 #                       built from this repository's cmd/attestation-provision, which needs go)
-# The three paths are taken from the directory the installer is called from.
-#   ADMISSION_ADOPT=1   let the admission release adopt the objects of scripts/admission/install.sh
+#   LIFECYCLE_PUBLISH_RECORD, LIFECYCLE_VERIFY_RECORD  the attested gateway's measurement record, one of
+#                       the two for every install of ztd-atls-gateway (scripts/lifecycle.sh, ZT-35):
+#                       this run publishes it into TRAIN, or proves that the framework's writer has,
+#                       with a publication no earlier install used; no other release gets the record;
+#                       with the publisher's variables (scripts/train-publish/publish.sh)
+# These paths, and ZONE_VALUES_EXTRA, are taken from the directory the installer is called from.
 #
 # Mesh settings: the installer installs the default, unrevisioned istiod, in sidecar mode (with the
 # Istio CNI plugin with ambient off) or in ambient mode (with ztunnel). It refuses, before it renders
@@ -237,8 +267,8 @@
 # The admission release's dependencies are taken from deployment/helm/ztd/charts: run `helm
 # dependency build deployment/helm/ztd` after a change to deployment/helm/admission or
 # admission-pool. Needs helm, kubectl, jq, curl, python3 with PyYAML, and sha256sum or shasum;
-# delivering attestation material also needs go, to build the verifier, unless
-# ATTESTATION_PROVISION names a built attestation-provision.
+# delivering attestation material also needs go, to build the verifier, unless ATTESTATION_PROVISION
+# names a built attestation-provision.
 # No release is placed on a node: the scheduler places every pod, ztd-openbao's included.
 #
 # The telemetry releases need two zone facts: the entry (telemetryExport.entry.address, or
@@ -260,6 +290,8 @@ caller_path() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s/%s\n' "$PWD" 
 ATTESTATION_CA=$(caller_path "${ATTESTATION_CA:-$REPO/docs/contracts/keys/interim-metadata-ca.crt}")
 ATTESTATION_CONFIG_DIR=$(caller_path "${ATTESTATION_CONFIG_DIR:-$REPO/deployment/attestation}")
 [ -z "${ATTESTATION_MATERIAL:-}" ] || ATTESTATION_MATERIAL=$(caller_path "$ATTESTATION_MATERIAL")
+[ -z "${LIFECYCLE_PUBLISH_RECORD:-}" ] || LIFECYCLE_PUBLISH_RECORD=$(caller_path "$LIFECYCLE_PUBLISH_RECORD")
+[ -z "${LIFECYCLE_VERIFY_RECORD:-}" ] || LIFECYCLE_VERIFY_RECORD=$(caller_path "$LIFECYCLE_VERIFY_RECORD")
 # The digest of the material in the zone, once a step knows it (material_digest).
 MATERIAL_DIGEST=""
 # The digest of the enrolment server's TLS certificate in the zone, once a step knows it: a new
@@ -279,8 +311,8 @@ set +a
 SPIRE_REPO=https://spiffe.github.io/helm-charts-hardened/
 SPIRE_CRDS_VERSION=0.6.1
 SPIRE_CRDS_SHA256=ce982e63fc375e392b014fc99e621a55442ab886052413e9bb052f72d66580a8
-SPIRE_VERSION=0.30.2   # SPIRE v1.15.3
-SPIRE_SHA256=aadaeabe1dfecbcd803d541580ab41c229d99c0075ace3b6e050b0ceef36aa8d
+SPIRE_VERSION=0.30.4   # SPIRE v1.15.5
+SPIRE_SHA256=a0a442d8b03fa9b7ba733326700e64a6184a466a84ae5a07eda4332a0afd69ae
 # Istio's charts come from the release archive, under manifests/charts, which is pinned by its
 # published sha256: one digest covers the three charts. Istio's OCI registry
 # (oci://ghcr.io/istio/release/charts) serves the same charts at 1.31.5; its Helm repository's index
@@ -316,7 +348,7 @@ PARTICIPANT_STEPS=(
   "istiod|istio-system|istiod|$VALUES_DIR/istiod.yaml|meshConfig.trustDomain=zone.trustDomain|"
   "istio-cni|istio-system|istio-cni|$VALUES_DIR/istio-cni.yaml||"
   "zone-policy|istio-system|zone-policy||trustDomain=zone.trustDomain,planes.management.namespace=planes.management.namespace,planes.data.namespace=planes.data.namespace,pairs=allowMatrix+intraPlanePairs,proxySocketPolicy.namespaceProxyImages=mesh.namespaceProxyImages|wait-for-jobs"
-  "ztd-openbao|=planes.management.namespace|ztd-openbao||managementNamespace=planes.management.namespace,openbao.global.namespace=planes.management.namespace,openbao.server.dataStorage.storageClass=zone.storageClass,cilium.enabled=cni.cilium.enabled,trustDomain=zone.trustDomain,mesh.mode=mesh.mode,bootstrap.serviceTokens=openbaoServiceTokens|wait-for-jobs"
+  "ztd-openbao|=planes.management.namespace|ztd-openbao||managementNamespace=planes.management.namespace,openbao.global.namespace=planes.management.namespace,openbao.server.dataStorage.storageClass=zone.storageClass,cilium.enabled=cni.cilium.enabled,cilium.kubeApi.ports=networkPolicy.kubeApi.ports,trustDomain=zone.trustDomain,mesh.mode=mesh.mode,bootstrap.serviceTokens=openbaoServiceTokens,kubernetesAuth=openbaoKubernetesAuth,openbao.server.authDelegator.enabled=openbaoKubernetesAuth.enabled|wait-for-jobs"
   "otel-node|ztd-otel-node|otel-collector|$VALUES_DIR/otel-node.yaml||"
   "otel-gateway|=planes.management.namespace|otel-collector|$VALUES_DIR/otel-gateway.yaml||"
 )
@@ -358,7 +390,8 @@ usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}/
 
 # zone_file: the zone file must exist before anything reads it. With ZONE_OVERLAY, the zone file
 # from here on is the zone file with the overlay deep-merged on top (lists replaced), written once
-# into the run's work directory; ZONE_LABEL keeps the names for the output. Then the releases
+# into the run's work directory; ZONE_LABEL keeps the names for the output. With ZONE_VALUES_EXTRA,
+# the install-time values file is then layered over it (zone_extra). Then the releases
 # (load_steps).
 ZONE_LABEL=
 zone_file() {
@@ -390,7 +423,77 @@ PY
     ZONE_LABEL="$ZONE_LABEL + ${ZONE_OVERLAY#"$REPO"/}"
     ZONE_VALUES=$work/zone.yaml
   fi
+  zone_extra
   load_steps
+}
+
+# zone_extra: once per run, merge ZONE_VALUES_EXTRA over the zone file into one document in the
+# run's directory, and point ZONE_VALUES at it, so that every reader after this - the zone facts,
+# the umbrella's values, the admission release, the checks - reads the same merged zone. ZONE_FILE
+# keeps the zone file as given, for what the run prints. The merge is Helm's for two -f files
+# (mergeMaps): a map over a map merges key by key; any other value, a list or null included,
+# replaces. It is done on the YAML nodes, not on loaded values: every scalar keeps its text and its
+# quoting, so Helm reads from the merged document exactly what it reads from the two files (a quoted
+# "y" stays a string, a plain 12:30 is not turned into a number). Only key paths are printed, never
+# a value. The file is read once, so a process substitution (<(...)) works and leaves nothing on disk.
+ZONE_FILE=$ZONE_VALUES
+ZONE_EXTRA=""
+zone_extra() {
+  if [ -z "${ZONE_VALUES_EXTRA:-}" ] || [ -n "$ZONE_EXTRA" ]; then return 0; fi
+  local extra keys
+  extra=$(caller_path "$ZONE_VALUES_EXTRA")
+  if [ ! -e "$extra" ] || [ -d "$extra" ]; then die "install-time values file not found: $extra (ZONE_VALUES_EXTRA)"; fi
+  [ -r "$extra" ] || die "install-time values file not readable: $extra (ZONE_VALUES_EXTRA)"
+  keys=$(python3 - "$ZONE_VALUES" "$extra" "$work/zone-effective.yaml" <<'PY'
+import sys, yaml
+from yaml.nodes import MappingNode, ScalarNode
+zone_path, extra_path, out_path = sys.argv[1:]
+def load(path, what):
+    try:
+        with open(path, encoding="utf-8") as f:
+            node = yaml.compose(f, Loader=yaml.SafeLoader)
+    except (OSError, yaml.YAMLError) as e:
+        sys.exit(f"install-zone: {what} {path} cannot be read as YAML: {type(e).__name__}")
+    if node is None:
+        return MappingNode("tag:yaml.org,2002:map", [])
+    if not isinstance(node, MappingNode):
+        sys.exit(f"install-zone: {what} {path} is not a map of values")
+    return node
+def name(key):
+    return key.value if isinstance(key, ScalarNode) else None
+def fresh(key):
+    # A key shared through an alias would carry the alias's anchor into the output; a copy does not.
+    return ScalarNode(key.tag, key.value, style=key.style) if isinstance(key, ScalarNode) else key
+def merge(a, b, path, keys):
+    pairs = [(fresh(k), v) for k, v in a.value]
+    at = {name(k): i for i, (k, _) in enumerate(pairs) if name(k) is not None}
+    for k, v in b.value:
+        n = name(k)
+        p = f"{path}.{n}" if path else str(n)
+        i = at.get(n) if n is not None else None
+        if i is not None and isinstance(v, MappingNode) and isinstance(pairs[i][1], MappingNode):
+            pairs[i] = (pairs[i][0], merge(pairs[i][1], v, p, keys))
+            continue
+        if i is None:
+            at[n] = len(pairs)
+            pairs.append((fresh(k), v))
+        else:
+            pairs[i] = (pairs[i][0], v)
+        keys.append(p)
+    return MappingNode(a.tag, pairs, flow_style=False)
+zone = load(zone_path, "the zone file")
+extra = load(extra_path, "the install-time values file")
+keys = []
+merged = merge(zone, extra, "", keys)
+with open(out_path, "w", encoding="utf-8") as f:
+    yaml.serialize(merged, f, Dumper=yaml.SafeDumper, allow_unicode=True)
+print(" ".join(keys))
+PY
+  ) || exit 1
+  ZONE_VALUES=$work/zone-effective.yaml
+  ZONE_EXTRA=$extra
+  printf 'install-zone: layered the install-time values file %s over the zone file %s; keys set: %s\n' \
+    "$extra" "${ZONE_FILE#"$REPO"/}" "${keys:-none}" >&2
 }
 
 # load_steps: the zone file's role (zone.role; participant when absent), then its releases by role
@@ -405,6 +508,16 @@ load_steps() {
     *) die "the zone file sets zone.role \"$ROLE\"; it is participant or demonstrator" ;;
   esac
   select_path
+  # The releases below take their identity from SPIRE and their caller from the sidecars' sanitised
+  # XFCC (ADR-0009): only the sidecar path has both. A participant zone file in ambient mode that opts into one is
+  # refused before anything is rendered or installed.
+  if [ "$ROLE" = participant ] && [ "$MESH_PATH" = ambient ]; then
+    local opted="" block
+    for block in guard estserver cmcd tcr atlsGateway statusList verificationService seedCredential scenarioHooks tenants; do
+      if [ "$(zone_fact "$block.install")" = true ]; then opted="$opted $block.install"; fi
+    done
+    [ -z "$opted" ] || die "the zone file sets$opted with mesh.mode $MESH_PATH: these releases need the sidecar path (SPIRE identities, the sidecars' XFCC sanitising; ADR-0009), which the $MESH_PATH path does not provide"
+  fi
   # The guard, when a participant zone file opts in; "guard" as values file means the zone file's
   # guard.values (merged_values).
   if [ "$ROLE" = participant ] && [ "$(zone_fact guard.install)" = true ]; then
@@ -445,9 +558,44 @@ PY
   if [ "$ROLE" = participant ] && [ "$(zone_fact cmcd.install)" = true ]; then
     STEPS+=("ztd-cmcd|=cmcd.namespace|cmcd|cmcd||")
   fi
+  # The zone's TRAIN resolver, before the gateway whose train check asks it. The lane
+  # atls-gateway-to-tcr ends in the management plane, so the resolver goes there and nowhere else; and
+  # a gateway that checks TRAIN in a zone that installs the resolver asks this one, by its Service:
+  # another origin would install, and every handshake would then be refused as TRAIN unreachable.
+  if [ "$ROLE" = participant ] && [ "$(zone_fact tcr.install)" = true ]; then
+    local tcr_check
+    tcr_check=$(zone_py <<'PY'
+doc = zone_doc()
+ns, mgmt = fact(doc, "tcr.namespace") or "", fact(doc, "planes.management.namespace") or ""
+port = (fact(doc, "tcr.values") or {}).get("port") or 8087
+origin = f"http://tcr.{ns}.svc.cluster.local:{port}"
+train = (fact(doc, "atlsGateway.values") or {}).get("train") or {}
+if ns != mgmt:
+    print(f"tcr.namespace ({ns}) must be the management plane's namespace ({mgmt}): the lane atls-gateway-to-tcr ends there, and the mesh would refuse every resolution")
+elif train.get("enabled") is True and str(train.get("tcr") or "").rstrip("/") != origin:
+    print(f"atlsGateway.values.train.tcr is \"{train.get('tcr') or ''}\", but the zone's resolver answers at {origin} (tcr.namespace, tcr.values.port): every handshake would be refused as TRAIN unreachable")
+PY
+    ) || exit 1
+    [ -z "$tcr_check" ] || die "$tcr_check"
+    STEPS+=("ztd-tcr|=tcr.namespace|tcr|tcr||")
+  fi
   if [ "$ROLE" = participant ] && [ "$(zone_fact atlsGateway.install)" = true ]; then
     STEPS+=("ztd-atls-gateway|=atlsGateway.namespace|atls-gateway|atls-gateway|trustDomain=zone.trustDomain|")
   fi
+  # The live revocation and reset of the scenario hooks (docs/scenario-hooks.md), each when the zone
+  # file opts in, in this order: the status list (its init Job creates the issuer's key and the
+  # lists), the verification service, the seeded credential (signed with that key, naming that list),
+  # then the runner. "revocation:<chart>" as values file is the block's values with the zone's one
+  # demonstrator issuer, its key and the canonical status-list URI derived in (merged_values).
+  local block release
+  for block in statusList:status-list verificationService:verification-service seedCredential:seed-credential scenarioHooks:scenario-hooks; do
+    release=${block#*:}
+    if [ "$ROLE" = participant ] && [ "$(zone_fact "${block%%:*}.install")" = true ]; then
+      [ -n "$(zone_fact demonstrator.issuer)" ] && [ -n "$(zone_fact demonstrator.statusList.name)" ] \
+        || die "the zone file installs ${block%%:*} without demonstrator.issuer and demonstrator.statusList: the releases would not share one issuer and list"
+      STEPS+=("ztd-$release|=${block%%:*}.namespace|$release|revocation:$release||")
+    fi
+  done
   # One release per tenant (ZT-53), into the tenant's namespace, which the zone file declares as a
   # data-plane entry of planes.extra; "tenant:<name>" as values file is the zone file's tenants.values
   # for that tenant (merged_values).
@@ -477,7 +625,8 @@ PY
 # LoadBalancer, the zones' egress addresses.
 telemetry_facts() {
   local want=" $* " r s include=false
-  # The admission release alone publishes no telemetry path (IONOS can take it before its entry).
+  # The admission release alone publishes no telemetry path (IONOS can take it before its entry, from
+  # the operator's copy of its zone file or with ZONE_OVERLAY: the committed file lacks the API addresses).
   [ "$(admission_only "$@")" != admission-only ] || return 0
   if [ "$ROLE" = participant ]; then
     if [ $# -eq 0 ]; then
@@ -512,7 +661,7 @@ else:
         missing.append("observabilityBackends.entry.sourceRanges (the zones' egress addresses; the entry "
                        "is never published on a LoadBalancer without them)")
 if missing:
-    sys.exit(f"install-zone: the zone file {ZONE} does not state, for the telemetry releases: "
+    sys.exit(f"install-zone: the zone file {ZONE_LABEL} does not state, for the telemetry releases: "
              + "; ".join(missing) + ". Nothing was rendered or installed.")
 PY
 }
@@ -549,19 +698,6 @@ if not scope_only:
             sys.exit(f'install-zone: the zone file sets mesh.mode "{mode}", but {scope}; '
                      'another mesh mode needs its own installer support (a zone without a mesh installs '
                      'the umbrella alone through scripts/lifecycle.sh)')
-        # The guard and the tenants take their caller from the X-Forwarded-Client-Cert header that the
-        # sidecars sanitise (xfcc-sanitize-set, ADR-0009); in ambient mode no sidecar runs, so a client
-        # could name any caller. They install on the sidecar path only.
-        def on(path):
-            d = zone
-            for k in path.split("."):
-                d = d.get(k) if isinstance(d, dict) else None
-            return d is True or d == "true"   # as zone_fact prints it for the steps below
-        opted = [k for k in ("guard.install", "tenants.install", "tenants.guard.install") if on(k)]
-        if str(mode) == "ambient" and opted:
-            sys.exit(f'install-zone: the zone file sets {", ".join(opted)} with mesh.mode ambient, but these '
-                     'releases take their caller from the X-Forwarded-Client-Cert header that only the '
-                     'sidecar path sanitises (ADR-0009); install them on a zone in sidecar mode')
     if revision is not None and str(revision).strip() != "":
         sys.exit(f'install-zone: the zone file sets mesh.revision "{revision}" with mesh.mode '
                  f'"{mode or "sidecar"}", but {scope}; a revisioned mesh needs its own installer support')
@@ -611,7 +747,7 @@ select_path() {
 path_label() {
   case $MESH_PATH in
     ambient) echo "ambient (Istio $ISTIO_SEL_VERSION, istiod's CA, no SPIRE; ADR-0018)" ;;
-    none) echo "none (no mesh)" ;;
+    none) echo "none (no mesh: the central observability backends only)" ;;
     *) echo "sidecar (Istio $ISTIO_SEL_VERSION, SPIRE; ADR-0009)" ;;
   esac
 }
@@ -623,10 +759,20 @@ sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum 
 # Python program, read from stdin, after the definitions below; its arguments follow the umbrella's
 # values file and the zone file, which the program finds as UMBRELLA and ZONE.
 UMBRELLA_VALUES=$REPO/deployment/helm/ztd/values.yaml
+# zone_label: the zone file as the facts' messages name it - empty (the zone file's own path) without
+# an overlay or an install-time file, otherwise the zone file and what was layered over it.
+zone_label() {
+  if [ -n "${ZONE_OVERLAY:-}" ]; then printf '%s' "$ZONE_LABEL${ZONE_EXTRA:+ + install-time values $ZONE_EXTRA}"
+  elif [ -n "$ZONE_EXTRA" ]; then printf '%s' "$ZONE_FILE + install-time values $ZONE_EXTRA"
+  fi
+}
 zone_py() {
   { cat <<'PY'
-import sys, yaml
+import os, sys, yaml
 UMBRELLA, ZONE = sys.argv[1], sys.argv[2]
+# What messages call the zone: the zone file as given, with the install-time values file when one
+# is layered (ZONE is then the run's merged copy, gone when the run ends).
+ZONE_LABEL = os.environ.get("ZONE_LABEL") or ZONE
 ARGS = sys.argv[3:]
 def merge(base, top):
     if isinstance(base, dict) and isinstance(top, dict):
@@ -642,7 +788,7 @@ def fact(doc, key):
         doc = doc.get(k) if isinstance(doc, dict) else None
     return doc
 PY
-    cat; } | python3 - "$UMBRELLA_VALUES" "$ZONE_VALUES" "$@"
+    cat; } | ZONE_LABEL=$(zone_label) python3 - "$UMBRELLA_VALUES" "$ZONE_VALUES" "$@"
 }
 
 # zone_fact <key>: one fact of the zone document, empty when absent; booleans print as true/false.
@@ -668,7 +814,7 @@ MESH_SCOPE=
 plan() {
   zone_file
   zone_mesh "$MESH_SCOPE"
-  say "Zone file: $ZONE_LABEL   role: $ROLE   context: $KUBE_CONTEXT"
+  say "Zone file: $ZONE_LABEL${ZONE_EXTRA:+ + install-time values $ZONE_EXTRA}   role: $ROLE   context: $KUBE_CONTEXT"
   say "Mesh path: $(path_label)"
   local i=0 step release ns chart values facts extra label
   for step in "${STEPS[@]}"; do
@@ -685,6 +831,8 @@ plan() {
   if [ "$ROLE" = participant ] && [[ " ${STEPS[*]} " == *" ztd-estserver|"* ]]; then
     if [ -n "${ATTESTATION_MATERIAL:-}" ]; then
       say "  before ztd-estserver attestation-material: $ATTESTATION_MATERIAL/$(zone_fact zone.name), verified against $ATTESTATION_CA"
+      [[ " ${STEPS[*]} " != *" ztd-atls-gateway|"* ]] \
+        || say "  in a run that also installs ztd-atls-gateway, the material, ztd-estserver and ztd-cmcd go in from inside its step, once TRAIN has proven its measurement again"
     else
       say "  before ztd-estserver attestation-material: not run (ATTESTATION_MATERIAL is empty); the material already in the zone is used, not verified again"
     fi
@@ -705,6 +853,8 @@ chart_label() {
     estserver) echo "deployment/helm/estserver" ;;
     cmcd) echo "deployment/helm/cmcd" ;;
     atls-gateway) echo "deployment/helm/atls-gateway" ;;
+    tcr) echo "deployment/helm/tcr" ;;
+    status-list|verification-service|seed-credential|scenario-hooks) echo "deployment/helm/$1" ;;
     spire-crds) echo "spire-crds $SPIRE_CRDS_VERSION" ;;
     spire) echo "spire $SPIRE_VERSION" ;;
     istio-base) echo "base $ISTIO_SEL_VERSION" ;;
@@ -812,6 +962,8 @@ chart_path() {
     estserver) echo "$REPO/deployment/helm/estserver" ;;
     cmcd) echo "$REPO/deployment/helm/cmcd" ;;
     atls-gateway) echo "$REPO/deployment/helm/atls-gateway" ;;
+    tcr) echo "$REPO/deployment/helm/tcr" ;;
+    status-list|verification-service|seed-credential|scenario-hooks) echo "$REPO/deployment/helm/$1" ;;
     spire-crds) fetch_spire_chart spire-crds "$SPIRE_CRDS_VERSION" "$SPIRE_CRDS_SHA256" ;;
     spire) fetch_spire_chart spire "$SPIRE_VERSION" "$SPIRE_SHA256" ;;
     istio-base) echo "$(fetch_istio)/base" ;;
@@ -836,13 +988,13 @@ chart_path() {
 # intraPlanePairs entry has none and zone-policy defaults it to sidecar). Then the derived values of
 # the observability releases: the pinned images of scripts/tools/pins.env, and what follows from the
 # zone file beyond a single fact (the collectors' exporter, the entry's listeners per zone, the
-# silent-zone rules per zone, the volumes). A source written !<YAML>
-# is that literal value, not a zone fact. Paths travel as arguments, never inside the source.
+# silent-zone rules per zone, the volumes). Paths travel as arguments, never inside the source.
 # "admission": the zone file over Gatekeeper's values and pins, with the switches of stage
 # $ADMISSION_STAGE (default 4, everything).
 # Then the derived values of the observability releases: the pinned images of
 # scripts/tools/pins.env, and what follows from the zone file beyond a single fact (the collectors'
-# exporter, the entry's listeners per zone, the silent-zone rules per zone, the volumes).
+# exporter, the entry's listeners per zone, the silent-zone rules per zone, the volumes). A source
+# written !<YAML> is that literal value, not a zone fact.
 merged_values() {
   if [ "$2" = zone ]; then cp "$ZONE_VALUES" "$4"; return; fi
   if [ "$2" = guard ]; then
@@ -850,6 +1002,28 @@ merged_values() {
 yaml.safe_dump(fact(zone_doc(), "guard.values") or {}, open(ARGS[0], "w"), sort_keys=False)
 PY
     merged_values "$1" "$work/$1.guard-values.yaml" "$3" "$4"
+    return
+  fi
+  if [ "$2" = tcr ]; then
+    # The resolver's values, and the resolvers it asks (dns.hosts) when they do not give them: the
+    # cluster DNS Service's address, read from the zone's cluster, so that no cluster address is kept
+    # in the zone file. The Service is the one whose pods the resolver's egress rule names (kube-system,
+    # k8s-app=kube-dns, the chart's egress.dns default); it must return DNSSEC records.
+    local dns_ip=""
+    if [ -z "$(zone_py <<'PY'
+print(" ".join(((fact(zone_doc(), "tcr.values") or {}).get("dns") or {}).get("hosts") or []))
+PY
+    )" ]; then
+      dns_ip=$(kctx -n kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}' 2>"$work/$1.dns.err") && [ -n "$dns_ip" ] \
+        || die "tcr.values.dns.hosts is empty and the cluster DNS Service kube-system/kube-dns could not be read from $KUBE_CONTEXT ($(head -1 "$work/$1.dns.err")): give the resolvers in the zone file or a context that reaches the zone"
+    fi
+    zone_py "$work/$1.tcr-values.yaml" "$dns_ip" <<'PY'
+values = dict(fact(zone_doc(), "tcr.values") or {})
+if ARGS[1]:
+    values["dns"] = dict(values.get("dns") or {}, hosts=[ARGS[1]])
+yaml.safe_dump(values, open(ARGS[0], "w"), sort_keys=False)
+PY
+    merged_values "$1" "$work/$1.tcr-values.yaml" "$3" "$4"
     return
   fi
   if [ "$2" = cmcd ] || [ "$2" = estserver ]; then
@@ -889,6 +1063,53 @@ if ARGS[2] == "cmcd":
 yaml.safe_dump(values, open(ARGS[0], "w"), sort_keys=False)
 PY
     merged_values "$1" "$work/$1.$2-values.yaml" "$3" "$4"
+    return
+  fi
+  if [[ $2 == revocation:* ]]; then
+    # The block's values, and what the four releases must share, from the zone file's demonstrator
+    # block and zone.trustDomain: one issuer, one signing key, one list and its canonical URI.
+    zone_py "$work/$1.revocation-values.yaml" "${2#revocation:}" <<'PY' || return 1
+doc, chart = zone_doc(), ARGS[1]
+block = {"status-list": "statusList", "verification-service": "verificationService",
+         "seed-credential": "seedCredential", "scenario-hooks": "scenarioHooks"}[chart]
+values = dict(fact(doc, f"{block}.values") or {})
+demo = fact(doc, "demonstrator") or {}
+lst = demo.get("statusList") or {}
+ns = fact(doc, "statusList.namespace") or fact(doc, "planes.management.namespace")
+base = f"http://status-list.{ns}.svc.cluster.local:8080"
+uri = f"{base}/lists/{lst['name']}.jwt"
+td = fact(doc, "zone.trustDomain")
+def sub(key):
+    values[key] = dict(values.get(key) or {})
+    return values[key]
+if chart == "status-list":
+    values["issuer"] = demo["issuer"]
+    values["lists"] = [{"name": lst["name"], "size": lst.get("size", 1024)}]
+    sub("openbao")["signingKey"] = demo.get("signingKey", "demonstrator-issuer")
+    sub("openbao")["keyVersion"] = demo.get("keyVersion", 1)
+    # The issuer's key beside the kid, in the lists and the credential alike (the W-Stack reads it).
+    sub("openbao")["headerJWK"] = demo.get("headerJWK", False)
+    sub("mesh")["trustDomain"] = td
+elif chart == "verification-service":
+    values["statusPrefixes"] = [f"{base}/lists/"]
+    sub("mesh")["trustDomain"] = td
+elif chart == "seed-credential":
+    values["issuer"] = demo["issuer"]
+    sub("openbao")["signingKey"] = demo.get("signingKey", "demonstrator-issuer")
+    # One pinned version for the list and the credential: a rotated key must not reissue the
+    # credential under a kid the list and the verifiers' issuer keys do not carry.
+    sub("openbao")["keyVersion"] = demo.get("keyVersion", 1)
+    sub("openbao")["headerJWK"] = demo.get("headerJWK", False)
+    c = sub("credential")
+    c["statusURI"], c["statusIndex"] = uri, lst.get("index", 0)
+    sub("mesh")["trustDomain"] = td
+else:
+    r = sub("revocation")
+    r.update(profile=demo["profile"], route=demo["route"], issuer=demo["issuer"], statusListURL=base,
+             statusListName=lst["name"], statusListIndex=lst.get("index", 0))
+yaml.safe_dump(values, open(ARGS[0], "w"), sort_keys=False)
+PY
+    merged_values "$1" "$work/$1.revocation-values.yaml" "$3" "$4"
     return
   fi
   if [ "$2" = atls-gateway ]; then
@@ -983,18 +1204,21 @@ release, values_file, facts, out = ARGS
 values = (yaml.safe_load(open(values_file)) if values_file else None) or {}
 doc = zone_doc()
 def resolved(e):
-    # namespaceOf (atlsGateway): that release block's namespace when the zone sets it, as the
-    # umbrella's ztd.endpointNamespace resolves it; zone-policy takes it as the endpoint's namespace.
+    # namespaceOf (atlsGateway, trainWriter): that release block's namespace when the zone sets it, as
+    # the umbrella's ztd.endpointNamespace resolves it; zone-policy takes it as the endpoint's namespace.
+    # None when it resolves to nothing and names no plane: the zone does not run that release.
     e = dict(e or {})
     of = e.pop("namespaceOf", None)
     if of and not e.get("namespace") and fact(doc, f"{of}.namespace"):
         e["namespace"] = fact(doc, f"{of}.namespace")
         e.pop("plane", None)   # zone-policy takes a plane or a namespace, not both
-    return e
+    return e if (e.get("namespace") or e.get("plane")) else None
 def as_pairs(rows, source):
     pairs = []
     for row in rows:
         f, t = resolved(row.get("from")), resolved(row.get("to"))
+        if f is None or t is None:
+            continue
         src = {k: f[k] for k in ("plane", "namespace") if f.get(k)}
         if f.get("podSelector"):
             if not f.get("serviceAccount"):
@@ -1036,9 +1260,18 @@ for pair in filter(None, facts.split(",")):
     if v is None or str(v).strip() == "":
         missing.append(f"{source} (for {target})")
         continue
+    if source == "allowMatrix" and isinstance(v, list):
+        # The rows as the umbrella renders them (lanePorts, the ambient path): a namespaceOf endpoint
+        # resolved to its release's namespace, and a row of a release the zone does not run left out.
+        rows = []
+        for row in v:
+            f, t = resolved(row.get("from")), resolved(row.get("to"))
+            if f is not None and t is not None:
+                rows.append(dict(row, **{"from": f, "to": t}))
+        v = rows
     put(target, v)
 if missing:
-    sys.exit(f"install-zone: release {release}: the zone file {ZONE} does not state the zone fact "
+    sys.exit(f"install-zone: release {release}: the zone file {ZONE_LABEL} does not state the zone fact "
              + ", ".join(missing))
 import os
 
@@ -1068,6 +1301,14 @@ if release in ("otel-node", "otel-gateway"):
         values["config"]["receivers"]["filelog"]["exclude"] = [f"/var/log/pods/{inc['namespace']}_*/*/*.log"]
     if release == "otel-gateway":
         values["config"]["receivers"]["http_check/revocation"]["targets"][0]["endpoint"] = te["revocationStatusListUrl"]
+        # The guard's dependency report (ZT-52, the policy engine's alert): scraped from the guard's
+        # metrics Service in guard.namespace when the zone installs the guard, no job otherwise.
+        jobs = values["config"]["receivers"]["prometheus"]["config"]["scrape_configs"]
+        guard = next(j for j in jobs if j["job_name"] == "ztd-guard")
+        if fact(doc, "guard.install") is True:
+            guard["static_configs"][0]["targets"] = [f"ztd-guard-metrics.{fact(doc, 'guard.namespace')}.svc:9090"]
+        else:
+            jobs.remove(guard)
 if release == "otel-entry":
     e = ob.get("entry") or {}
     cfg = values["config"]
@@ -1199,6 +1440,8 @@ rows = [("allowMatrix", r) for r in (doc.get("allowMatrix") or [])] + \
 want = {}
 for where, r in rows:
     f, t = r.get("from") or {}, r.get("to") or {}
+    if not (ns(f) and ns(t)):
+        continue   # a namespaceOf row of a release the zone does not run: nothing rendered, nothing wanted
     source = ({"namespaces": [ns(f)]} if not f.get("podSelector")
               else {"principals": [f"{td}/ns/{ns(f)}/sa/{f.get('serviceAccount')}"]})
     rule = {"from": [{"source": source}]}
@@ -1223,7 +1466,7 @@ bad += [f"{name}: rendered by zone-policy but no allowMatrix row or intraPlanePa
 if bad:
     sys.exit("install-zone: the mesh allow rules of zone-policy do not match the umbrella's pairs: "
              + "; ".join(bad))
-matrix = sum(1 for w, _ in rows if w == "allowMatrix")
+matrix = sum(1 for w, _ in want.values() if w == "allowMatrix")
 print(f"pairs coupling: {len(got)} allow rules of zone-policy match the {len(want)} declared pairs "
       f"({matrix} allowMatrix rows, {len(want) - matrix} intraPlanePairs)")
 PY
@@ -1336,7 +1579,8 @@ material_secret() {
 
 # estserver_certificate <namespace> <secret> <out>: the enrolment server's TLS certificate into <out>.
 # A zone without the server's TLS Secret gets one: a self-signed ECDSA P-256 certificate for the
-# server's Service name, valid for a year, whose key never leaves the Secret. It chains to nothing,
+# server's Service name, valid for a year, whose key stays in the Secret (a run that installs the gateway keeps
+# a copy of the Secret in its private work directory until it ends, attester_state). It chains to nothing,
 # the metadata CA least of all, and the attester trusts it for its metadata fetch alone. An existing
 # certificate is kept while it names the Service and has 30 days left, and replaced otherwise, so
 # every delivery in its last month renews it.
@@ -1439,6 +1683,43 @@ material_in_zone() {
   say "attestation material in the zone: $ns/$secret, zone $zone, signed $signed, valid until $not_after (not verified again)"
 }
 
+# material_of_the_gateway <configuration>: where an attested gateway is in service, the attester is given only
+# material of the configuration that gateway was deployed with, signed under a CA it verifies with: other material would change what it presents to
+# its peers, with a measurement no deployment of it proved in TRAIN. Material of another configuration goes in
+# with the gateway, in one install, which delivers it from inside the gateway's step (ATTESTER_FOR_GATEWAY).
+# The zone is asked, not the zone file: atlsGateway.install false there only says that this run installs none.
+material_of_the_gateway() {
+  local serving
+  [ -z "${ATTESTER_FOR_GATEWAY:-}" ] || return 0
+  serving=$(gateway_configuration) || die "attestation-material: the configuration of the gateway in service could not be read: $(tail -1 "$work/serving.err"); nothing was written"
+  [ -z "$serving" ] || gateway_takes "$serving" "$1" \
+    || die "attestation-material: the material is of another configuration than the attested gateway in service ($(zone_fact atlsGateway.namespace)), or ATTESTATION_CA holds a CA that gateway does not verify with: it would change what that gateway presents to its peers, or have it refuse its own evidence. Install them together: install ztd-estserver ztd-cmcd ztd-atls-gateway, with the gateway's measurement record (and the values that turn the gateway on, where the zone file does not); nothing was written"
+}
+
+# gateway_takes <gateway configuration> <zone configuration>: the gateway deployed with the first checks, at its
+# start, evidence of the second signed under ATTESTATION_CA: the same configuration, and that CA among its own.
+# The CA's certificates are bound before the comparison, not inside it: jq 1.8 takes `A and B as $c | C` as
+# `(A and B) as $c | C`, where jq 1.7 took it as `A and (B as $c | C)`.
+gateway_takes() {
+  jq -en --argjson serving "$1" --slurpfile zone "$2" --rawfile ca "$ATTESTATION_CA" '
+    def certificates: [scan("-----BEGIN CERTIFICATE-----[^-]*-----END CERTIFICATE-----") | gsub("\\s"; "")];
+    ($ca | certificates) as $c | $serving.zone == $zone[0] and ($c | length) > 0 and ($c - ($serving.ca | certificates)) == []' >/dev/null 2>"$work/takes.err"
+}
+
+# gateway_configuration: what the zone's attested gateway was deployed with to check its own evidence, as one
+# line of JSON: the attestation configuration (zone) and the metadata CA (ca); nothing when the zone names no namespace for a gateway or has none there. Fails, with the
+# reason in $work/serving.err, when the cluster does not say.
+gateway_configuration() {
+  local ns serving
+  ns=$(zone_fact atlsGateway.namespace) 2>"$work/serving.err" || return 1
+  [ -n "$ns" ] || return 0
+  if ! serving=$(kctx -n "$ns" get configmap ztd-atls-gateway-attestation -o json 2>"$work/serving.err"); then
+    grep -qiE 'not ?found' "$work/serving.err"
+    return
+  fi
+  jq -ecS '{zone: (.data["zone.json"] | fromjson), ca: (.data["metadata-ca.pem"] // "")}' <<<"$serving" 2>"$work/serving.err"
+}
+
 # deliver_attestation_material: verify the zone's signed material (ATTESTATION_MATERIAL/<zone.name>)
 # and write it as the Secret the zone's attester reads. The material is verified first, with the
 # command the pipeline's signing step itself uses: both documents signed under the metadata CA
@@ -1498,6 +1779,7 @@ deliver_attestation_material() {
   MATERIAL_DIGEST=$(material_digest "$dir") || exit 1
   kctx get namespace "$ns" >/dev/null 2>&1 \
     || die "attestation-material: namespace $ns does not exist on $KUBE_CONTEXT; install the zone's umbrella first (install.sh install ztd)"
+  material_of_the_gateway "$config"
   estserver_certificate "$ns" "$tls" "$work/estserver-ca.pem"
   ESTSERVER_CERT_DIGEST=$(sha256 "$work/estserver-ca.pem")
   kctx -n "$ns" create configmap "$metadata" \
@@ -1595,6 +1877,18 @@ preflight() {
 # lifecycle step (LIFECYCLE_* settings in the environment pass through); stops the run on failure.
 deploy() {
   local i=$1 release=$2 ns=$3 line ok
+  # The measurement record is the attested gateway's, and its publication serves one deployment: no other
+  # release carries it, in a run that installs the gateway or in one that does not.
+  if [ "$release" != "$RECORD_RELEASE" ]; then
+    local -x LIFECYCLE_PUBLISH_RECORD="" LIFECYCLE_VERIFY_RECORD=""
+  fi
+  if [ -n "${ATTESTER_INSIDE:-}" ] && [ "$release" = "$RECORD_RELEASE" ]; then
+    local -x LIFECYCLE_BEFORE_DEPLOY=$work/ztd-attester
+  fi
+  # Interrupted in the gateway's step, the run still has to leave the attester and the gateway of one version:
+  # helm ends its own part (it rolls back when interrupted), and the failure is handled below.
+  local interrupted=""
+  if [ -n "${LIFECYCLE_BEFORE_DEPLOY:-}" ]; then trap 'interrupted=yes' INT TERM HUP; fi
   line=$(LIFECYCLE_RELEASE=$release LIFECYCLE_NAMESPACE=$ns LIFECYCLE_CHART=$4 \
     LIFECYCLE_VALUES_FILE=$5 LIFECYCLE_TIMEOUT=$STEP_TIMEOUT \
     LIFECYCLE_WAIT_FOR_JOBS=$([ "$6" = wait-for-jobs ] && echo true || echo false) \
@@ -1602,12 +1896,209 @@ deploy() {
   [ -n "$line" ] || line='{}'
   ok=$(jq -r '.ok // false' <<<"$line" 2>/dev/null || echo false)
   if [ "$ok" != true ]; then
+    # Until the attester and the gateway are of one version again nothing stops the run: no signal, and no
+    # output nobody reads any more (a closed terminal, a pipe whose reader the same Ctrl-C ended). So it comes
+    # first, and what it says goes to a file, printed after it.
+    if [ "$release" = "${RECORD_RELEASE:-none}" ]; then
+      trap '' INT TERM HUP PIPE
+      if [ -e "$work/attester.log" ]; then say "the gateway's step failed after the attester's turn: bringing the two to one version ..." 2>/dev/null || true; fi
+      restore_attester >"$work/restored.log" 2>&1 || true
+    fi
     say "step $i/${#STEPS[@]} FAILED: release $release in $ns: $(jq -r '.error.message // "no result"' <<<"$line" 2>/dev/null)"
+    train_evidence "$line"
     jq -r '.output // empty' <<<"$line" 2>/dev/null | tail -20 >&2 || true
     cat "$work/$release.stderr" >&2
+    [ -z "$interrupted" ] || say "interrupted in the gateway's step"
+    [ ! -e "$work/restored.log" ] || cat "$work/restored.log"
+    if [ -n "$RECORD_RELEASE" ] && [ -n "${RECORD_PUBLISHED:-}" ]; then
+      say "the run had already published $RECORD_RELEASE's new measurement: the TRAIN entry keeps the previous and the new one until the next proven publication or a prune by hand"
+    fi
     exit 1
   fi
+  if [ "$release" = "${RECORD_RELEASE:-none}" ] && [ -e "$work/attester.log" ]; then cat "$work/attester.log"; fi
   say "step $i/${#STEPS[@]}: $release deployed, revision $(jq -r '.revision' <<<"$line")"
+  train_evidence "$line"
+  trap - INT TERM HUP
+  [ -z "$interrupted" ] || { say "interrupted: the run stops after $release"; exit 130; }
+}
+# prove_record: the record release's publication step alone, before the first release of the run, so that a
+# run whose measurement is not in TRAIN changes nothing. The gateway's own step proves it again, and only then
+# does new attestation material go in (new_attester).
+# The material is held to ATTESTATION_CONFIG_DIR and the gateway's rendering to attestation.zone, which a
+# zone file may give itself: where this run delivers material, the record is held to the material too.
+prove_record() {
+  local step release ns chart line material record=${LIFECYCLE_PUBLISH_RECORD:-${LIFECYCLE_VERIFY_RECORD:-}}
+  local given=$record delivered=${ATTESTATION_MATERIAL:-}
+  # What is checked here is what the gateway's step uses later: both are kept as they are now.
+  if [ -n "${ATTESTATION_MATERIAL:-}" ] && [ -d "$ATTESTATION_MATERIAL/$(zone_fact zone.name)" ]; then
+    mkdir -p "$work/material"
+    cp -R "$ATTESTATION_MATERIAL/$(zone_fact zone.name)" "$work/material/"
+    ATTESTATION_MATERIAL=$work/material
+  fi
+  if [ -f "$record" ]; then
+    cp "$record" "$work/record.json"; record=$work/record.json
+    [ -z "${LIFECYCLE_PUBLISH_RECORD:-}" ] || export LIFECYCLE_PUBLISH_RECORD=$work/record.json
+    [ -z "${LIFECYCLE_VERIFY_RECORD:-}" ] || export LIFECYCLE_VERIFY_RECORD=$work/record.json
+  fi
+  if [ -n "${ATTESTATION_MATERIAL:-}" ] && [ -f "$record" ] && wanted ztd-cmcd "$@"; then
+    material=$ATTESTATION_MATERIAL/$(zone_fact zone.name)/measurements.json
+    [ -f "$material" ] || die "attestation-material: $delivered/$(zone_fact zone.name)/measurements.json does not exist; nothing was changed"
+    jq -en --slurpfile r "$record" --slurpfile m "$material" '$r[0] as $r
+        | [$m[0].events[] | select(.name == $r.component) | .ctrData | [.configSha256, .rootfsSha256]]
+          == [[$r.measurement.configSha256, $r.measurement.rootfsSha256]]' >/dev/null 2>&1 \
+      || die "the measurement record ($given) is not of the attestation material this run delivers ($delivered): the attester would present another measurement than the one proven; nothing was changed"
+  fi
+  for step in "${STEPS[@]}"; do
+    IFS='|' read -r release ns chart _ <<<"$step"
+    [ "$release" = "$RECORD_RELEASE" ] || continue
+    line=$(LIFECYCLE_RELEASE=$release LIFECYCLE_NAMESPACE=$(step_ns "$ns") LIFECYCLE_CHART=$(chart_path "$chart") \
+      LIFECYCLE_VALUES_FILE=$work/$release.values.yaml "$REPO/scripts/lifecycle.sh" prove \
+      2>"$work/$release.stderr" | sed -n 's/^RESULT_JSON=//p') || true
+    [ -n "$line" ] || line='{}'
+    train_evidence "$line"
+    if [ "$(jq -r '.ok // false' <<<"$line" 2>/dev/null)" = true ]; then
+      RECORD_PUBLISHED=${LIFECYCLE_PUBLISH_RECORD:+yes}
+      continue
+    fi
+    cat "$work/$release.stderr" >&2
+    die "$(jq -r '.error.message // "the TRAIN publication step gave no result"' <<<"$line" 2>/dev/null); the run stopped before its first release"
+  done
+}
+# new_attester: new attestation material goes in with the attester, and changes at once what the gateway
+# in service presents (cmcd reads its log on every report). So in a run that brings material and installs the
+# gateway, the enrolment server and the attester go in from inside the gateway's own step, after TRAIN has
+# answered it and the API server has accepted it, and before helm replaces a pod (LIFECYCLE_BEFORE_DEPLOY of
+# scripts/lifecycle.sh): while TRAIN does not prove the new measurement, nothing the gateway in service
+# relies on has changed. new_attester writes that command: this installer again, for the two releases.
+new_attester() {
+  (umask 077; cat >"$work/ztd-attester" <<SH
+#!/usr/bin/env bash
+exec env -u LIFECYCLE_BEFORE_DEPLOY -u LIFECYCLE_PUBLISH_RECORD -u LIFECYCLE_VERIFY_RECORD -u RENDER_DIR ATTESTER_FOR_GATEWAY=yes \\
+  ZONE_VALUES=$(printf %q "$ZONE_VALUES") KUBE_CONTEXT=$(printf %q "$KUBE_CONTEXT") STEP_TIMEOUT=$(printf %q "$STEP_TIMEOUT") \\
+  ATTESTATION_MATERIAL=$(printf %q "$ATTESTATION_MATERIAL") ATTESTATION_CA=$(printf %q "$ATTESTATION_CA") ATTESTATION_CONFIG_DIR=$(printf %q "$ATTESTATION_CONFIG_DIR") \\
+  $(printf %q "$REPO/scripts/install-zone/install.sh") install ztd-estserver ztd-cmcd >$(printf %q "$work/attester.log") 2>&1
+SH
+  )
+  chmod 700 "$work/ztd-attester"
+}
+# attester_state <dir>: what the zone's attester runs on, into <dir>: the three objects of its material
+# (material.json), the revision of each of its two releases (releases), and what the gateway in service was
+# deployed with (gateway). Returns 1 when the zone has neither release, and so no attester in service. A
+# cluster that does not answer stops the run. So does, where a gateway is in service (unkept), what could not
+# be put back for it: a release whose last change failed or never ended, which has pods in service and no
+# revision to go back to; one release without the other; releases without the objects this zone file names,
+# which then run on others. Without a gateway nothing depends on them, and the run goes on, as after a first
+# install that failed halfway.
+unkept() { [ ! -s "$1/gateway" ] || die "$2; nothing was changed"; }
+attester_state() {
+  local ns release object list err status
+  ns=$(material_secret namespace) || exit 1
+  (umask 077; mkdir -p "$1")
+  list=$(helm --kube-context "$KUBE_CONTEXT" list -n "$ns" --deployed --failed --pending --uninstalling -o json 2>"$work/attester.err") \
+    || die "the releases of $ns could not be read: $(tail -1 "$work/attester.err")"
+  gateway_configuration >"$1/gateway" || die "the configuration of the gateway in service could not be read: $(tail -1 "$work/serving.err")"
+  : >"$1/releases"
+  for release in ztd-estserver ztd-cmcd; do
+    status=$(jq -r --arg r "$release" '.[] | select(.name == $r) | .status' <<<"$list") || die "the releases of $ns could not be read"
+    case $status in
+      deployed) ;;
+      "") echo "absent $release" >>"$1/releases"; continue ;;
+      *) unkept "$1" "the zone's attester release $release is $status, not deployed: the run could not put it back if the gateway's step failed. Settle it first (helm history $release -n $ns; helm rollback to its last deployed revision)"; return 1 ;;
+    esac
+    jq -er --arg r "$release" '.[] | select(.name == $r) | "\(.name) \(.revision)"' <<<"$list" >>"$1/releases"
+  done
+  case $(grep -c '^absent ' "$1/releases" || true) in
+    0) ;;
+    2) return 1 ;;
+    *) unkept "$1" "the zone has one of its attester's two releases and not the other ($(sed -n 's/^absent \(.*\)/\1 is missing/p' "$1/releases")): the run could not put the attester back if the gateway's step failed. Install the two first, with the material of the gateway in service (install ztd-estserver ztd-cmcd)"; return 1 ;;
+  esac
+  (umask 077; : >"$1/objects")
+  for object in "configmap $(material_secret metadata)" "secret $(material_secret tls)" "secret $(material_secret name)"; do
+    if ! kctx -n "$ns" get "${object% *}" "${object#* }" -o json >>"$1/objects" 2>"$work/attester.err"; then
+      err=$(cat "$work/attester.err")
+      case $err in
+        *NotFound*|*"not found"*) unkept "$1" "the zone's attester is installed, and the $object this zone file names for it is not there: it runs on another, which the run could not put back if the gateway's step failed. Install ztd-estserver and ztd-cmcd first, with these names and the material of the gateway in service"; return 1 ;;
+        *) die "the attester's $object could not be read from $ns: $err" ;;
+      esac
+    fi
+  done
+  (umask 077; jq -s '{apiVersion: "v1", kind: "List", items: map(del(.metadata.resourceVersion, .metadata.uid, .metadata.creationTimestamp, .metadata.managedFields))}' \
+    "$1/objects" >"$1/material.json")
+}
+# settled <namespace> <release>...: helm has ended with the releases, none of them pending in two readings in a
+# row (an interrupted change is for a moment failed before helm rolls it back). Fails after ten minutes.
+settled() {
+  local ns=$1 quiet=0 names
+  shift
+  names=$(printf '%s\n' "$@" | jq -R . | jq -cs .)
+  for _ in $(seq 1 200); do
+    if helm --kube-context "$KUBE_CONTEXT" list -n "$ns" --pending --uninstalling -o json 2>/dev/null \
+        | jq -e --argjson names "$names" '[.[] | select(.name as $n | $names | index($n))] == []' >/dev/null 2>&1; then
+      quiet=$((quiet + 1))
+      [ "$quiet" -lt 2 ] || return 0
+    else
+      quiet=0
+    fi
+    sleep 3
+  done
+  return 1
+}
+# restore_attester: after a gateway's step that failed. Helm has put the gateway back on its previous
+# version, whose measurement the new attester does not give: a pod of it that starts again would refuse to
+# serve. So the attester goes back too: the kept objects, the two releases' kept revisions, and new pods of
+# both, the server first. A step that failed before the attester's turn leaves nothing to put back. A step can
+# also fail after the gateway was deployed (the prune in TRAIN, the reading of what was deployed): then the new
+# attester is the one the gateway in service needs, and it stays.
+restore_attester() {
+  [ -e "$work/attester.log" ] || return 0
+  cat "$work/attester.log"
+  if [ -z "$ATTESTER_KEPT" ]; then
+    say "the zone had no attester for a gateway in service before this run: the new one stays, with nothing to put back"
+    return 0
+  fi
+  local ns gateway_ns release revision serving="" status="" ok=yes
+  ns=$(material_secret namespace) && gateway_ns=$(zone_fact atlsGateway.namespace) || return 1
+  # Which version the gateway is on, asked of the cluster: the configuration it carries and its release's state,
+  # once helm has ended with it.
+  if ! settled "$gateway_ns" "$RECORD_RELEASE" || ! serving=$(gateway_configuration) \
+    || ! status=$(helm --kube-context "$KUBE_CONTEXT" list -n "$gateway_ns" --deployed --failed -o json 2>/dev/null \
+        | jq -r --arg r "$RECORD_RELEASE" '[.[] | select(.name == $r) | .status][0] // "absent"') || [ -z "$status" ]; then
+    say "THE ATTESTER WAS NOT PUT BACK: the cluster does not say which version the gateway is on. Where it is the previous one, the attester gives a measurement that is not that version's: deliver the previous material again (install ztd-estserver ztd-cmcd with it)"
+    return 0
+  fi
+  if [ "$status" = deployed ] && [ -n "$serving" ] \
+    && { [ "$serving" != "$(cat "$work/kept/gateway")" ] || gateway_takes "$serving" "$ATTESTATION_CONFIG_DIR/$(zone_fact zone.name).json"; }; then
+    say "the gateway in service ($RECORD_RELEASE, deployed) is of the configuration the new material is of: the attester stays on it"
+    return 0
+  fi
+  [ "$status" = deployed ] || [ "$status" = absent ] \
+    || say "THE GATEWAY'S RELEASE IS $status: helm did not put it back; the attester goes back to the material of the version that was in service"
+  # A run interrupted while the attester's own releases were going in: helm ends with them first.
+  settled "$ns" ztd-estserver ztd-cmcd || ok=""
+  if (attester_state "$work/now") 2>/dev/null && cmp -s "$work/kept/releases" "$work/now/releases" && cmp -s "$work/kept/material.json" "$work/now/material.json"; then
+    say "the attester is the one from before the run: it was not changed"
+    return 0
+  fi
+  say "putting the attester back to what the gateway in service was deployed with ..."
+  kctx apply --server-side --force-conflicts --field-manager=install-zone -f "$work/kept/material.json" >/dev/null || ok=""
+  while read -r release revision; do
+    if ! grep -qx "$release $revision" "$work/now/releases"; then
+      helm --kube-context "$KUBE_CONTEXT" rollback "$release" "$revision" -n "$ns" --wait=watcher --timeout "$STEP_TIMEOUT" >/dev/null </dev/null || ok=""
+    fi
+    kctx -n "$ns" rollout restart deployment -l "app.kubernetes.io/name=${release#ztd-}" >/dev/null </dev/null || ok=""
+    kctx -n "$ns" rollout status deployment -l "app.kubernetes.io/name=${release#ztd-}" --timeout="$STEP_TIMEOUT" >/dev/null </dev/null || ok=""
+  done <"$work/kept/releases"
+  if [ -n "$ok" ]; then
+    say "the attester is back: $ns/$(material_secret name), $ns/$(material_secret metadata), ztd-estserver and ztd-cmcd as they were before the run"
+  else
+    say "THE ATTESTER IS NOT BACK to what it was before the run: the gateway in service keeps running, and a pod of it that starts again refuses to serve until the previous material is delivered again (install ztd-estserver ztd-cmcd with it)"
+  fi
+}
+
+# train_evidence <result>: the evidence of the TRAIN publication step (scripts/train-publish), one line
+# per action, when the release went through it; the record of a deployment of the attested gateway.
+train_evidence() {
+  jq -r '(.publication // {}) | to_entries[] | "TRAIN \(.key): \(.value | tojson)"' <<<"$1" 2>/dev/null || true
 }
 
 # run_namespaces <release...>: every namespace the run's releases write into exists, or is created by
@@ -1823,9 +2314,9 @@ install() {
   zone_file
   MESH_SCOPE=$(admission_only ${want[@]+"${want[@]}"})
   zone_mesh "$MESH_SCOPE"
-  known_releases ${want[@]+"${want[@]}"}
   telemetry_facts ${want[@]+"${want[@]}"}
   preflight
+  known_releases ${want[@]+"${want[@]}"}
   # New material reaches the enrolment server and the attester only together: the server takes new
   # metadata only in new pods, and the attester fetches once and reads the log on every report, so
   # installing one of the two with new material leaves the other on the old.
@@ -1837,6 +2328,20 @@ install() {
     [ "$with_server" = "$with_attester" ] \
       || die "with ATTESTATION_MATERIAL, install ztd-estserver and ztd-cmcd together: one without the other would serve or sign against old metadata; nothing was changed"
   fi
+  # The attested gateway is deployed only with its measurement in TRAIN, published by this run or proven
+  # published (scripts/lifecycle.sh, ZT-35): a run without a record is refused here, and the record is
+  # proven (prove_record) before the first release, the attester's included.
+  RECORD_RELEASE="" ATTESTER_INSIDE="" ATTESTER_KEPT=""
+  if wanted ztd-atls-gateway ${want[@]+"${want[@]}"} && [[ " ${STEPS[*]} " == *" ztd-atls-gateway|"* ]]; then
+    RECORD_RELEASE=ztd-atls-gateway
+    [ -n "${LIFECYCLE_PUBLISH_RECORD:-}${LIFECYCLE_VERIFY_RECORD:-}" ] \
+      || die "ztd-atls-gateway is an attested endpoint, deployed only with its measurement in TRAIN: name its measurement record in LIFECYCLE_PUBLISH_RECORD (this run publishes it) or in LIFECYCLE_VERIFY_RECORD (the framework's writer has published it) (docs/train-publish.md); nothing was changed"
+    if [ -n "${ATTESTATION_MATERIAL:-}" ] && [[ " ${STEPS[*]} " == *" ztd-cmcd|"* ]] && wanted ztd-cmcd ${want[@]+"${want[@]}"}; then
+      ATTESTER_INSIDE=yes
+    fi
+  elif [ -n "${LIFECYCLE_PUBLISH_RECORD:-}${LIFECYCLE_VERIFY_RECORD:-}" ]; then
+    say "the measurement record is not used: it is the attested gateway's, which this run does not install"
+  fi
   # Adopting the standalone admission objects is the operator's decision, refused before anything.
   if wanted gatekeeper ${want[@]+"${want[@]}"} && [[ " ${STEPS[*]} " == *" gatekeeper|"* ]]; then
     local old
@@ -1846,9 +2351,8 @@ install() {
     fi
   fi
   # An enforced data plane needs the allow-list in the constraint too: where Argo CD keeps the policy,
-  # the zone file reaches only the provider, so the live constraint is checked before release ztd
-  # (every path but the demonstrator without a mesh, whose umbrella renders no data plane).
-  if [ "$MESH_PATH" != none ] && wanted ztd ${want[@]+"${want[@]}"}; then data_plane_parity; fi
+  # the zone file reaches only the provider, so the live constraint is checked before release ztd.
+  if wanted ztd ${want[@]+"${want[@]}"}; then data_plane_parity; fi
   # Every release is checked to render, with its zone facts, before the first one is installed; the
   # verdict of the pairs coupling is kept in the log.
   render ${want[@]+"${want[@]}"} >"$work/render.log"
@@ -1858,6 +2362,8 @@ install() {
   # Every namespace the run writes into exists, or the umbrella rendered now creates it (zone-owned
   # namespaces, such as the attested gateway's, are the zone operator's).
   run_namespaces ${want[@]+"${want[@]}"}
+  if [ -n "$ATTESTER_INSIDE" ] && attester_state "$work/kept"; then ATTESTER_KEPT=yes; fi
+  [ -z "$RECORD_RELEASE" ] || prove_record ${want[@]+"${want[@]}"}
   # The two namespaces the installer creates itself, both before the first release: the umbrella's
   # release namespace when the umbrella is wanted, and the admission release's when it is.
   local umbrella umbrella_ns
@@ -1874,6 +2380,17 @@ install() {
     i=$((i + 1))
     wanted "$release" ${want[@]+"${want[@]}"} || continue
     ns=$(step_ns "$ns")
+    if [ "$ROLE" = participant ] && [ "$release" = otel-node ] && ! client_secret_present; then
+      die "stopped before $release: the zone's telemetry client certificate is not in the zone yet"
+    fi
+    if [ -n "$ATTESTER_INSIDE" ]; then
+      case $release in
+        ztd-estserver|ztd-cmcd)
+          say "step $i/${#STEPS[@]}: $release goes in inside ztd-atls-gateway's step, once TRAIN has proven the measurement its material gives"
+          continue ;;
+        ztd-atls-gateway) new_attester ;;
+      esac
+    fi
     # The material, delivered or found, before the first release that runs over it.
     if { [ "$release" = ztd-estserver ] || [ "$release" = ztd-cmcd ]; } && [ -z "$material_ready" ]; then
       if [ -n "${ATTESTATION_MATERIAL:-}" ]; then deliver_attestation_material
@@ -1886,9 +2403,6 @@ install() {
       kctx get namespace "$ns" >/dev/null 2>&1 || kctx create namespace "$ns" >/dev/null
       install_admission "$i" "$ns"
       continue
-    fi
-    if [ "$ROLE" = participant ] && [ "$release" = otel-node ] && ! client_secret_present; then
-      die "stopped before $release: the zone's telemetry client certificate is not in the zone yet"
     fi
     merged_values "$release" "$values" "$facts" "$work/$release.values.yaml" || exit 1
     say "step $i/${#STEPS[@]}: $release into $ns ..."
@@ -1922,7 +2436,6 @@ install() {
 # stops the step: only the umbrella creates namespaces.
 telemetry_client_certs() {
   zone_file
-  zone_mesh
   [ "$ROLE" = demonstrator ] || die "telemetry-client-certs runs with the demonstrator cluster's zone file (zone.role demonstrator)"
   [ -n "${TELEMETRY_ZONES:-}" ] || die "telemetry-client-certs: TELEMETRY_ZONES is empty (<zone>=<context>[,...])"
   local backends known pair zone ctx dir ns mgmt=${TELEMETRY_ZONE_MGMT_NAMESPACE:-ztd-mgmt}

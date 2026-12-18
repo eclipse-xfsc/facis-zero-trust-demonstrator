@@ -26,8 +26,9 @@
 #                  reinstall from the same values finds the credential and serves the same document
 #   7 gates        the repository's chart gate passes both charts with their variants and refused
 #                  cases; the mesh variant of each renders what the mesh needs (allow rules, native
-#                  sidecars, the LIST translator), passes the address and L7-owner checks, and
-#                  nginx accepts the translator's configuration. The mesh itself is not run here.
+#                  sidecars, the LIST translator), passes the address and L7-owner checks (so does
+#                  the wallet's presentation-verification variant), and nginx accepts the
+#                  translator's configuration. The mesh itself is not run here.
 #
 # Records go to --out (default .dev/ocm-wallet-evidence, git-ignored): the documents, the JWKS, the
 # in-cluster resolution, the credential ids before the restarts, the test CA certificate, the case
@@ -301,6 +302,7 @@ wallet_values=(
   --set images.vaultPlugin.repository="$(image_repo "$OCM_VAULT_PLUGIN_IMAGE")" --set images.vaultPlugin.digest="$(image_digest "$OCM_VAULT_PLUGIN_IMAGE")"
   --set images.storage.repository="$(image_repo "$OCM_STORAGE_IMAGE")" --set images.storage.digest="$(image_digest "$OCM_STORAGE_IMAGE")"
   --set images.retrieval.repository="$(image_repo "$OCM_RETRIEVAL_IMAGE")" --set images.retrieval.digest="$(image_digest "$OCM_RETRIEVAL_IMAGE")"
+  --set images.sdjwt.repository="$(image_repo "$OCM_SDJWT_IMAGE")" --set images.sdjwt.digest="$(image_digest "$OCM_SDJWT_IMAGE")"
   --set images.edge.repository="$(image_repo "$OCM_EDGE_IMAGE")" --set images.edge.digest="$(image_digest "$OCM_EDGE_IMAGE")"
   --set images.hook.repository="$(image_repo "$OCM_HOOK_IMAGE")" --set images.hook.digest="$(image_digest "$OCM_HOOK_IMAGE")"
   --set images.publisher.repository="$(image_repo "$PYTHON_IMAGE")" --set images.publisher.digest="$(image_digest "$PYTHON_IMAGE")"
@@ -629,11 +631,14 @@ if mesh_render "$backbone_chart" "$work/mesh-backbone.yaml"; then
 else
   fail "7c the backbone's mesh variant does not render: $(tail -2 "$work/mesh.err" | tr '\n' ' ')"
 fi
-# The repository's policy checks on the two mesh renders: no address in a policy, and one L7 owner on
+# The repository's policy checks on the two mesh renders and the wallet's presentation-verification
+# variant (meshed, with a caller and a status list): no address in a policy, and one L7 owner on
 # every rule that declares a pair (the checks' own runs cover the charts' default renders only).
-if scripts/ci/check-policy-addresses.sh --manifest ocm-mesh "$work/mesh.yaml" "$work/mesh-backbone.yaml" >"$work/policy.log" 2>&1 \
-   && scripts/ci/check-policy-l7-owner.sh --manifest ocm-mesh --mode sidecar "$work/mesh.yaml" "$work/mesh-backbone.yaml" >>"$work/policy.log" 2>&1; then
-  pass "7d the mesh variants carry no address in a policy and one L7 owner on each of their $(cat "$work/mesh.yaml" "$work/mesh-backbone.yaml" | grep -c 'ztd.facis.io/pair:') allow rules"
+if ! helm template mesh "$wallet_chart" -n "$mgmt" -f "$wallet_chart/ci/values.yaml" -f "$wallet_chart/ci/presentation-verify-values.yaml" >"$work/mesh-verify.yaml" 2>"$work/policy.log"; then
+  fail "7d the wallet's presentation-verification variant does not render: $(tail -2 "$work/policy.log" | tr '\n' ' ')"
+elif scripts/ci/check-policy-addresses.sh --manifest ocm-mesh "$work/mesh.yaml" "$work/mesh-backbone.yaml" "$work/mesh-verify.yaml" >"$work/policy.log" 2>&1 \
+   && scripts/ci/check-policy-l7-owner.sh --manifest ocm-mesh "$work/mesh.yaml" "$work/mesh-backbone.yaml" "$work/mesh-verify.yaml" >>"$work/policy.log" 2>&1; then
+  pass "7d the mesh variants carry no address in a policy and one L7 owner on each of their $(cat "$work/mesh.yaml" "$work/mesh-backbone.yaml" "$work/mesh-verify.yaml" | grep -c 'ztd.facis.io/pair:') allow rules"
 else
   fail "7d a policy check does not pass the mesh variants (its FAIL lines, or the end of its output when it stopped for another reason):"
   { grep -E '^FAIL' "$work/policy.log" || tail -3 "$work/policy.log"; } | head -5 | sed 's/^/      /' || true

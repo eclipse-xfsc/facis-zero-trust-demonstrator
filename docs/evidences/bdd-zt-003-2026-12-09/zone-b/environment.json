@@ -1,0 +1,42 @@
+{
+  "run": "20261209T124621Z-2377a39c",
+  "zone": "b",
+  "peer": "a",
+  "framework": "trust.facis.cloud",
+  "cluster": {
+    "context": "zerotrust-b",
+    "uid": "a39ae8ea-ac02-4aec-9c13-cda127b17e2d",
+    "kubernetes": "v1.34.7",
+    "trustDomain": "zone-b.trust.facis.cloud"
+  },
+  "relationship": {
+    "file": "deployment/train/trust-lists/trust.facis.cloud.json",
+    "zones": [
+      {
+        "name": "a",
+        "domain": "zone-a.trust.facis.cloud"
+      },
+      {
+        "name": "b",
+        "domain": "zone-b.trust.facis.cloud"
+      }
+    ],
+    "outside": [
+      "zone-unknown.trust.facis.cloud",
+      "zone-c.trust.example"
+    ]
+  },
+  "resolver": {
+    "release": "ztd-tcr",
+    "namespace": "ztd-mgmt",
+    "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:2b98fe1abd68b833f42b861da38cf700f12968d6e7fa6221bdb20afc046497ff",
+    "ready": "1/1"
+  },
+  "peerRecord": "deployment/train/measurements/trust.facis.cloud/zone-a/atls-gateway.json",
+  "commit": "2377a39c318221ffd596c83213d3d32591e5ffc3",
+  "uncommittedFiles": 0,
+  "go": "go version go1.27.0 darwin/arm64",
+  "startedAt": "2026-12-09T12:46:33Z",
+  "finishedAt": "2026-12-09T12:46:44Z",
+  "reached": "kubectl port-forward to the resolver Deployment; the verifier runs on the operator workstation"
+}

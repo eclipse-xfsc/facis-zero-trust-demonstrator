@@ -30,11 +30,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # This job names no environment, so it sees only what is set on the repository or its organisation.
+      - name: Refuse a selector or destination set on the repository
+        env:
+          ON_REPOSITORY: >-
+            ${{ vars.SIGNING_KEY_SOURCE != '' && 'SIGNING_KEY_SOURCE' || '' }}
+            ${{ vars.SIGNING_TRANSIT_KEY != '' && 'SIGNING_TRANSIT_KEY' || '' }}
+            ${{ vars.SIGNING_TRANSIT_PATH != '' && 'SIGNING_TRANSIT_PATH' || '' }}
+            ${{ vars.SIGNING_VAULT_ADDR != '' && 'SIGNING_VAULT_ADDR' || '' }}
+            ${{ vars.HARBOR_HOST != '' && 'HARBOR_HOST' || '' }}
+            ${{ vars.HARBOR_PROJECT != '' && 'HARBOR_PROJECT' || '' }}
+        run: scripts/supplychain/signing-target.sh repository
+
       - name: Check the runner labels
         id: labels
         env:
           SIGNING_RUNNER: ${{ vars.SIGNING_RUNNER }}
-        run: echo "labels=$(scripts/supplychain/runner-labels.sh)" >> "$GITHUB_OUTPUT"
+        # Assigned first: inside the echo a refusal would not fail the step.
+        run: |
+          labels="$(scripts/supplychain/runner-labels.sh)"
+          echo "labels=$labels" | tee -a "$GITHUB_OUTPUT"
 
   fixtures:
     name: Publish the admission fixtures
@@ -48,6 +63,18 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Before the first credential: the runner this job is on, and the hosts its credentials go to.
+      - name: Show and check where this job runs
+        env:
+          LABELS: ${{ needs.signing-runner.outputs.labels }}
+          SIGNING_KEY_SOURCE: ${{ vars.SIGNING_KEY_SOURCE }}
+          SIGNING_TRANSIT_KEY: ${{ vars.SIGNING_TRANSIT_KEY }}
+          SIGNING_TRANSIT_PATH: ${{ vars.SIGNING_TRANSIT_PATH }}
+          SIGNING_VAULT_ADDR: ${{ vars.SIGNING_VAULT_ADDR }}
+          HARBOR_HOST: ${{ vars.HARBOR_HOST }}
+          HARBOR_PROJECT: ${{ vars.HARBOR_PROJECT }}
+        run: scripts/supplychain/signing-target.sh job
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -126,6 +153,16 @@ jobs:
         with:
           name: admission-fixtures
           path: fixtures.txt
+
+      # docker login writes the credentials to disk, in both Docker configs, and a runner of our own
+      # outlives the job.
+      - name: Log out of the registry
+        if: always() && steps.repo.outputs.host != ''
+        env:
+          REGISTRY_HOST: ${{ steps.repo.outputs.host }}
+        run: |
+          docker logout "$REGISTRY_HOST"
+          docker --config "$RUNNER_TEMP/verify-docker" logout "$REGISTRY_HOST"
 
   # ZT-10: the fixtures job.
   # Once the signing jobs have completed, successful or not, their published logs must hold no private-key

@@ -1,0 +1,30 @@
+id: 0
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":0,"ts":"2026-12-11T14:42:26.137782296Z","source":"policy-b","kind":"decision","correlation_id":"dependency-probe","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny","caller_spiffe_id":"spiffe://probe.invalid/ns/ztd-guard/sa/dependency-probe","token_subject":"not_evaluated","resource":"UNKNOWN ztd-guard:8080/","bundle_revision":"kind-catalogue-1"}}
+
+id: 1
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":1,"ts":"2026-12-11T14:42:31.116173674Z","source":"policy-b","kind":"decision","correlation_id":"dependency-probe","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny","caller_spiffe_id":"spiffe://probe.invalid/ns/ztd-guard/sa/dependency-probe","token_subject":"not_evaluated","resource":"UNKNOWN ztd-guard:8080/","bundle_revision":"kind-catalogue-1"}}
+
+id: 2
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":2,"ts":"2026-12-11T14:42:34.609997467Z","source":"policy-b","kind":"decision","correlation_id":"21a6b2dae7a57674dde95237e7cf3372","payload":{"state":"allowed","rule_id":"m3-report-summary","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"KBUNBCxHxSIyMGn4Pb8TgPSfkIni1bYBpqJSCh056MwWabd51VAvtJGzWlEaNM23","resource":"POST ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 3
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":3,"ts":"2026-12-11T14:42:36.118522593Z","source":"policy-b","kind":"decision","correlation_id":"dependency-probe","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny","caller_spiffe_id":"spiffe://probe.invalid/ns/ztd-guard/sa/dependency-probe","token_subject":"not_evaluated","resource":"UNKNOWN ztd-guard:8080/","bundle_revision":"kind-catalogue-1"}}
+
+id: 4
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":4,"ts":"2026-12-11T14:42:41.115464762Z","source":"policy-b","kind":"decision","correlation_id":"dependency-probe","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny","caller_spiffe_id":"spiffe://probe.invalid/ns/ztd-guard/sa/dependency-probe","token_subject":"not_evaluated","resource":"UNKNOWN ztd-guard:8080/","bundle_revision":"kind-catalogue-1"}}
+
+id: 5
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":5,"ts":"2026-12-11T14:42:41.242025387Z","source":"policy-b","kind":"decision","correlation_id":"86083a20282e6359c1e57f5963b6c7fc","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-scope-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"APNiKRzBEeaOw9sL8BcWT6UxsgcnHeNdzz6FflKGNZ0DO3o6ydUBL3Os5xBeCbk4","resource":"POST ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 6
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":6,"ts":"2026-12-11T14:42:42.572331263Z","source":"policy-b","kind":"decision","correlation_id":"5216cf3924c007606f7dbaac54e9fdea","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-client-blocked","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"dVYkbmQQBLyCtVkkDBenFcr0Vv6q3NIugmYDfdamCmzualyxQo4V1lMLOocb1wnH","resource":"POST ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 7
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":7,"ts":"2026-12-11T14:42:43.852790805Z","source":"policy-b","kind":"decision","correlation_id":"7aa90e7fb39949ecc0c0bc2ac91e08e6","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 8
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":8,"ts":"2026-12-11T14:42:45.187909208Z","source":"policy-b","kind":"decision","correlation_id":"7a6bacce526da9819363647da46a7a0d","payload":{"state":"allowed","rule_id":"m3-report-summary","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"KBUNBCxHxSIyMGn4Pb8TgPSfkIni1bYBpqJSCh056MwWabd51VAvtJGzWlEaNM23","resource":"POST ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 9
+data: {"version":2,"run_id":"policy-20261211T144221.171853002Z","seq":9,"ts":"2026-12-11T14:42:46.118543292Z","source":"policy-b","kind":"decision","correlation_id":"dependency-probe","payload":{"state":"denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny","caller_spiffe_id":"spiffe://probe.invalid/ns/ztd-guard/sa/dependency-probe","token_subject":"not_evaluated","resource":"UNKNOWN ztd-guard:8080/","bundle_revision":"kind-catalogue-1"}}
+

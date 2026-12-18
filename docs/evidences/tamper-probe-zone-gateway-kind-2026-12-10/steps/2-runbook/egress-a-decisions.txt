@@ -1,0 +1,25 @@
+{"ts":"2026-12-10T13:01:41.716322532Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"c757ce4cb364b85f"}
+{"ts":"2026-12-10T13:02:16.325726434Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:16.435935143Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:17.816727822Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:17.912001017Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:19.305971668Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:19.464650704Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:20.831127249Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:20.934433815Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:22.283442682Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:22.392505364Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:23.691665210Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:23.768602864Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:25.094769459Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:25.204575486Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:26.489276324Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:26.555917897Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:27.881960501Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:27.983463012Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:29.340023857Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:29.447772260Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:34.997736506Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:02:35.129238492Z","decision":"refused","reason":"atls: peer rejected by verifier","code":"CHAN-MEASUREMENT-MISMATCH","binding":""}
+{"ts":"2026-12-10T13:03:42.542624764Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"2fc4211ba1e31180"}
+{"ts":"2026-12-10T13:03:46.355575037Z","decision":"established","reason":"mutual_attestation","code":null,"binding":"5ff3c91b7bc0e1f5"}

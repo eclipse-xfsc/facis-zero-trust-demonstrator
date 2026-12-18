@@ -1,0 +1,3 @@
+zone a -> zone b, baseline published: 200 accepted-bbc5fa4f42e9
+zone a -> zone b, tampered value published: 000 command terminated with exit code 56
+zone a -> zone b, baseline restored: 200 restored-e85b82ac3d0d

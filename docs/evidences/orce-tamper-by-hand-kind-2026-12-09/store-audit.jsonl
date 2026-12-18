@@ -1,0 +1,7 @@
+{"time":"2026-12-09T22:43:09.861034918Z","operation":"create","policies":["root"],"error":null}
+{"time":"2026-12-09T22:45:15.224640712Z","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-09T22:45:18.992053089Z","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-09T22:45:39.204150251Z","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-09T22:46:00.945439595Z","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-09T22:46:04.842987264Z","operation":"read","policies":["default","tamper-operator"],"error":null}
+{"time":"2026-12-09T22:46:10.942780835Z","operation":"read","policies":["default","tamper-operator"],"error":null}

@@ -1,0 +1,8 @@
+{
+  "commit": "7df4d53ce44fe7fa6c9e869f323cb53266435064",
+  "uncommitted_files": 0,
+  "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+  "helm": "v4.3.0+gbec5b06",
+  "zone_file": "deployment/helm/ztd/ci/values.yaml",
+  "extra_trust_domain": "day.facis-ztd.local"
+}

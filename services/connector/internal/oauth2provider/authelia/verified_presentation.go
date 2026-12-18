@@ -475,6 +475,7 @@ func (p *provider) ChallengeHandler() http.Handler {
 		ctx, outcome := withOutcome(r.Context())
 
 		refuse := func(err error) {
+			err = asServerError(err)
 			writeWithReason(w, classify(err, outcome), func(rw http.ResponseWriter) {
 				p.lib.WriteAccessError(ctx, rw, nil, err)
 			})

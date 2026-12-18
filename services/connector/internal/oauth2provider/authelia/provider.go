@@ -155,6 +155,7 @@ func (p *provider) TokenHandler() http.Handler {
 		ctx, outcome := withOutcome(r.Context())
 
 		refuse := func(request oauth2.AccessRequester, err error) {
+			err = asServerError(err)
 			writeWithReason(w, classify(err, outcome), func(rw http.ResponseWriter) {
 				p.lib.WriteAccessError(ctx, rw, request, err)
 			})
@@ -238,6 +239,7 @@ func (p *provider) RegistrationHandler() http.Handler {
 
 		request, err := p.lib.NewRFC7591ClientRegistrationRequest(ctx, r)
 		if err != nil {
+			err = asServerError(err)
 			writeWithReason(w, classify(err, outcome), func(rw http.ResponseWriter) {
 				p.lib.WriteRFC7591ClientRegistrationError(ctx, rw, request, err)
 			})
@@ -253,6 +255,7 @@ func (p *provider) RegistrationHandler() http.Handler {
 
 		response, err := p.lib.NewRFC7591ClientRegistrationResponse(ctx, request)
 		if err != nil {
+			err = asServerError(err)
 			writeWithReason(w, classify(err, outcome), func(rw http.ResponseWriter) {
 				p.lib.WriteRFC7591ClientRegistrationError(ctx, rw, request, err)
 			})

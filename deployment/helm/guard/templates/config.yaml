@@ -9,6 +9,7 @@ data:
 {{- $guard := mergeOverwrite (deepCopy .Values.config) (dict "allowed_callers" $callers "event_source" (printf "guard-%s" .Values.zone)) }}
 {{- $guard = mergeOverwrite $guard (include "guard.grpcConfig" . | fromJson) }}
 {{- if .Values.tenant.enabled }}{{- $_ := set $guard "target_tenant" .Release.Namespace }}{{- end }}
+{{- if .Values.svidFreshness.enabled }}{{- $_ := set $guard "svid_freshness" (dict "own_certs_url" .Values.svidFreshness.ownCertsURL) }}{{- end }}
   config.json: {{ toJson $guard | quote }}
   envoy.yaml: |
     admin:

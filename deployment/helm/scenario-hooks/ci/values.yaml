@@ -1,0 +1,22 @@
+# Renders the chart in CI: a placeholder digest, documentation addresses and the names of Secrets a
+# zone creates before the install; never deployed as is. No credential values.
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+participantURL: http://ztd-participant.ztd-data.svc:8080
+resourceURL: http://ztd-protected-resource.ztd-data.svc:8080
+database:
+  existingSecret: scenario-hooks-database
+bearer:
+  existingSecret: scenario-hooks-bearer
+tls:
+  existingSecret: scenario-hooks-tls
+service:
+  sourceRanges: [198.51.100.7/32]
+networkPolicy:
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-participant}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-protected-resource}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]

@@ -105,9 +105,110 @@
         }
       }
     },
+    "demonstrator": {
+      "type": "object",
+      "description": "The demonstrator issuer and its one seeded credential, shared by the status-list, verification-service, seed-credential and scenario-hooks releases so they cannot diverge (docs/scenario-hooks.md). The installer derives the canonical status-list URI from it; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "issuer": { "type": "string", "pattern": "^(https://.+)?$" },
+        "signingKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]*$" },
+        "keyVersion": { "type": "integer", "minimum": 1 },
+        "headerJWK": { "type": "boolean", "description": "The issuer's public key as a jwk beside the kid, in the status lists and the seeded credential alike: for the OCM W-Stack's sd-jwt-service, which reads the key from the header only (docs/verification-service.md). Default false." },
+        "profile": { "type": "string" },
+        "route": { "type": "string" },
+        "statusList": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "pattern": "^[a-z0-9-]*$" },
+            "size": { "type": "integer", "minimum": 1 },
+            "index": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "statusList": {
+      "type": "object",
+      "description": "The status-list release (deployment/helm/status-list), installed by the installer into the management plane when install is true, before the verification service; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "verificationService": {
+      "type": "object",
+      "description": "The verification service release (deployment/helm/verification-service), installed by the installer into the management plane when install is true; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "seedCredential": {
+      "type": "object",
+      "description": "The seeded-credential provisioning release (deployment/helm/seed-credential, a Job), installed by the installer into the management plane when install is true, after the status list; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
+    "scenarioHooks": {
+      "type": "object",
+      "description": "The scenario-hook runner release (deployment/helm/scenario-hooks), installed by the installer into the data plane when install is true, last; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": { "type": "boolean" },
+        "namespace": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$" },
+        "values": { "type": "object" }
+      },
+      "if": { "properties": { "install": { "const": true } } },
+      "then": { "properties": { "namespace": { "minLength": 1 } } }
+    },
     "atlsGateway": {
       "type": "object",
       "description": "The attested-channel gateway release (deployment/helm/atls-gateway), installed by the installer into the data plane when install is true; the umbrella renders nothing from it.",
+      "additionalProperties": false,
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)?$"
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "properties": {
+          "install": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "namespace": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "tcr": {
+      "type": "object",
+      "description": "The zone's TRAIN Trust Content Resolver release (deployment/helm/tcr), installed by the installer into the management plane before the attested-channel gateway when install is true; the gateway's train check asks it over the lane atls-gateway-to-tcr. The umbrella renders nothing from it.",
       "additionalProperties": false,
       "properties": {
         "install": {
@@ -347,14 +448,7 @@
             ]
           }
         },
-        "derogation": {
-          "type": "string",
-          "enum": [
-            "",
-            "calico-ambient"
-          ],
-          "description": "The declared CNI derogation (ADR-0018): calico-ambient lets mesh.mode ambient render without Cilium, with plain NetworkPolicy openings; empty declares none"
-        }
+        "derogation": { "type": "string", "enum": ["", "calico-ambient"], "description": "The declared CNI derogation (ADR-0018): calico-ambient lets mesh.mode ambient render without Cilium, with plain NetworkPolicy openings; empty declares none" }
       }
     },
     "networkPolicy": {
@@ -464,6 +558,7 @@
                 ]
               }
             },
+            "fromPods": { "type": "array", "description": "Without Cilium, under cni.derogation calico-ambient: the provider's pods through which the API server reaches in-cluster webhooks, by namespace and labels (demonstrator cluster: kube-system, k8s-app=konnectivity-agent); a zone fact; never an address", "items": { "type": "object", "required": ["namespace", "podSelector"], "additionalProperties": false, "properties": { "namespace": { "$ref": "#/$defs/namespaceName" }, "podSelector": { "$ref": "#/$defs/labels" } } } },
             "fromEndpoints": {
               "type": "array",
               "description": "Cilium endpoint selectors (matchLabels, with k8s:io.kubernetes.pod.namespace) of the pods through which the provider's API server reaches in-cluster webhooks, such as Gardener's vpn-shoot; a zone fact, empty by default; never an address",
@@ -501,26 +596,6 @@
                   },
                   "port": {
                     "$ref": "#/$defs/port"
-                  }
-                }
-              }
-            },
-            "fromPods": {
-              "type": "array",
-              "description": "Without Cilium, under cni.derogation calico-ambient: the provider's pods through which the API server reaches in-cluster webhooks, by namespace and labels (demonstrator cluster: kube-system, k8s-app=konnectivity-agent); a zone fact; never an address",
-              "items": {
-                "type": "object",
-                "required": [
-                  "namespace",
-                  "podSelector"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "namespace": {
-                    "$ref": "#/$defs/namespaceName"
-                  },
-                  "podSelector": {
-                    "$ref": "#/$defs/labels"
                   }
                 }
               }
@@ -846,14 +921,7 @@
                 }
               }
             },
-            "sourceRanges": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/(1[6-9]|2[0-9]|3[0-2])$"
-              },
-              "description": "the zones' egress addresses, IPv4 CIDRs of prefix /16 to /32: never 0.0.0.0/0 or another range wider than /16 (the entry's listeners and its LoadBalancer open to them; scripts/ci/check-policy-addresses.sh holds the same bound)"
-            },
+            "sourceRanges": { "type": "array", "description": "the zones' egress addresses, IPv4 CIDRs of prefix /16 to /32: never 0.0.0.0/0 or another range wider than /16 (the entry's listeners and its LoadBalancer open to them; scripts/ci/check-policy-addresses.sh holds the same bound)", "items": { "type": "string", "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/(1[6-9]|2[0-9]|3[0-2])$" } },
             "inClusterSources": {
               "type": "object",
               "description": "kind only: the zone gateway's namespaces and the node collectors' entities in the same cluster",
@@ -910,9 +978,43 @@
         }
       }
     },
+    "openbaoKubernetesAuth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "signingKeys", "roles"],
+      "description": "Read by the zone installer only, for ztd-openbao's kubernetesAuth and its auth-delegator binding (that chart checks each entry); nothing is rendered here.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "signingKeys": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 } },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "namespace", "serviceAccount", "audience", "ttl", "policy"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+              "namespace": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+              "serviceAccount": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+              "audience": { "type": "string", "pattern": "^[A-Za-z0-9._:/-]+$" },
+              "ttl": { "type": "string", "pattern": "^[1-9][0-9]*[smh]$" },
+              "policy": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
     "openbaoBootstrap": {
       "description": "Refused: the bootstrap moved to deployment/helm/ztd-openbao (bootstrap.image).",
       "not": {}
+    },
+    "trainWriter": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The TRAIN trust list's single writer (deployment/helm/train-writer). Its allow-matrix lane renders only when the zone names its namespace.",
+      "properties": {
+        "namespace": { "anyOf": [{ "$ref": "#/$defs/namespaceName" }, { "const": "" }] }
+      }
     },
     "openbaoExternal": {
       "description": "Refused: the external mode moved to deployment/helm/ztd-openbao (external.address, external.verifyTokenSecret).",
@@ -988,10 +1090,7 @@
           "mesh": {
             "properties": {
               "mode": {
-                "enum": [
-                  "none",
-                  "ambient"
-                ]
+                "enum": ["none", "ambient"]
               }
             }
           },
@@ -1018,84 +1117,16 @@
     },
     {
       "description": "The declared CNI derogation calico-ambient (ADR-0018) is allowed only with mesh.mode ambient and Cilium disabled, and then needs the API endpoint addresses (networkPolicy.kubeApi.cidrs, each a /32) and the webhook source pods (networkPolicy.controlPlaneWebhooks.fromPods).",
-      "if": {
-        "properties": {
-          "cni": {
-            "properties": {
-              "derogation": {
-                "const": "calico-ambient"
-              }
-            },
-            "required": [
-              "derogation"
-            ]
-          }
-        },
-        "required": [
-          "cni"
-        ]
-      },
+      "if": { "properties": { "cni": { "properties": { "derogation": { "const": "calico-ambient" } }, "required": ["derogation"] } }, "required": ["cni"] },
       "then": {
         "properties": {
-          "mesh": {
-            "properties": {
-              "mode": {
-                "const": "ambient"
-              }
-            }
-          },
-          "cni": {
-            "required": [
-              "cilium"
-            ],
-            "properties": {
-              "cilium": {
-                "required": [
-                  "enabled"
-                ],
-                "properties": {
-                  "enabled": {
-                    "const": false
-                  }
-                }
-              }
-            }
-          },
+          "mesh": { "properties": { "mode": { "const": "ambient" } } },
+          "cni": { "required": ["cilium"], "properties": { "cilium": { "required": ["enabled"], "properties": { "enabled": { "const": false } } } } },
           "networkPolicy": {
-            "required": [
-              "kubeApi",
-              "controlPlaneWebhooks"
-            ],
+            "required": ["kubeApi", "controlPlaneWebhooks"],
             "properties": {
-              "kubeApi": {
-                "required": [
-                  "cidrs"
-                ],
-                "properties": {
-                  "cidrs": {
-                    "minItems": 1,
-                    "items": {
-                      "type": "string",
-                      "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/32$",
-                      "description": "under the derogation each API endpoint address as a single /32: the lane becomes the egress of every pod of the management-plane namespaces on the API ports"
-                    }
-                  }
-                }
-              },
-              "controlPlaneWebhooks": {
-                "required": [
-                  "enabled",
-                  "fromPods"
-                ],
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  },
-                  "fromPods": {
-                    "minItems": 1
-                  }
-                }
-              }
+              "kubeApi": { "required": ["cidrs"], "properties": { "cidrs": { "minItems": 1, "items": { "type": "string", "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/32$", "description": "under the derogation each API endpoint address as a single /32: the lane becomes the egress of every pod of the management-plane namespaces on the API ports" } } } },
+              "controlPlaneWebhooks": { "required": ["enabled", "fromPods"], "properties": { "enabled": { "const": true }, "fromPods": { "minItems": 1 } } }
             }
           }
         }
@@ -1176,9 +1207,10 @@
         "namespaceOf": {
           "type": "string",
           "enum": [
-            "atlsGateway"
+            "atlsGateway",
+            "trainWriter"
           ],
-          "description": "The release block whose namespace the endpoint is in when the zone sets it (atlsGateway.namespace); the plane's namespace otherwise."
+          "description": "The release block whose namespace the endpoint is in when the zone sets it (atlsGateway.namespace, trainWriter.namespace); the plane's namespace otherwise, and for an endpoint without a plane none: the row renders nothing."
         }
       },
       "anyOf": [
@@ -1190,6 +1222,11 @@
         {
           "required": [
             "namespace"
+          ]
+        },
+        {
+          "required": [
+            "namespaceOf"
           ]
         }
       ]

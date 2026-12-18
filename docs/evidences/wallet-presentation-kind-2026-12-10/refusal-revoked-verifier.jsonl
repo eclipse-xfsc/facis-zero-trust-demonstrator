@@ -1,0 +1,2 @@
+{"time":"2026-12-10T10:48:18.204996835Z","request_id":"b1c4ee7938e0df3a80aa33b7f79f1c93","outcome_id":"a0f25f11-3021-4141-9a6a-d15d775d0402","status":"revoked","reason_code":"CRED-REVOKED","detail":"","caller":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store"}
+{"time":"2026-12-10T10:48:20.664420128Z","request_id":"03790666c5127fe555732bcad395fe25","outcome_id":"c8b5edaf-d35b-4d69-b370-40321851871c","status":"revoked","reason_code":"CRED-REVOKED","detail":"","caller":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store"}

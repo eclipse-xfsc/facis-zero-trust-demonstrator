@@ -1,0 +1,115 @@
+# ztd-data Deployment's new pod
+Error creating: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-001 Pod
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-001 Deployment
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-001 StatefulSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-001 DaemonSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-001 Job
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-001 Job of a CronJob
+Error creating job: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-002 Pod
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-002 Deployment
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-002 StatefulSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-002 DaemonSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-002 Job
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-adm-002 Job of a CronJob
+Error creating job: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data Pod
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data Deployment
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data StatefulSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data DaemonSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data Job
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data Job of a CronJob
+Error creating job: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-a Pod
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-a Deployment
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-a StatefulSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-a DaemonSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-a Job
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-a Job of a CronJob
+Error creating job: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-b Pod
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-b Deployment
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-b StatefulSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-b DaemonSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-b Job
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# tenant-b Job of a CronJob
+Error creating job: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-m3-b Pod
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-m3-b Deployment
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-m3-b StatefulSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-m3-b DaemonSet
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-m3-b Job
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-m3-b Job of a CronJob
+Error creating job: admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-UNSIGNED: no valid signature by a trusted key for ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+
+# ztd-data Pod with the upstream proxy (dry run)
+Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-allowed-repositories] ADM-REGISTRY-DENIED: container "istio-proxy" image "docker.io/istio/proxyv2@sha256:3a859d99ee5716a74a858769ea458c8324fa4f4b284ed34dacb4ea57393edeef" is not from an allowed repository
+[ztd-verified-images] ADM-REGISTRY-DENIED: docker.io/istio/proxyv2
+

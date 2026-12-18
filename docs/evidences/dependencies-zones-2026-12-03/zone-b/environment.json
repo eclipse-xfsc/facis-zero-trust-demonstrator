@@ -1,0 +1,14 @@
+{
+  "proof": "verify-dependencies",
+  "run": "dep-223005-30363",
+  "context": "zerotrust-b",
+  "started": "2026-12-03T22:30:05Z",
+  "finished": "2026-12-03T22:31:45Z",
+  "commit": "9f86caee96f91478738e92a73d2a7ca5e3052de4",
+  "dirty": false,
+  "failures": 0,
+  "kubernetes": "v1.34.7",
+  "keycloakIssuer": "https://keycloak.85.215.131.155.sslip.io/realms/facis-ztd",
+  "tspaDid": "did:web:tspa.facis.cloud",
+  "trustDomain": "zone-b.trust.facis.cloud"
+}
