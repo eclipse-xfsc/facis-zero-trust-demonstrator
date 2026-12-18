@@ -424,7 +424,7 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 <tr>
 <td><code>.github/workflows/release.yml</code></td>
 <td>manual, push to a <code>candidate/**</code> branch, push of a tag <code>v*</code></td>
-<td>Release candidate: the chart gate (see <a href="#chart-gate">Chart gate</a>), then builds, pushes, signs and attests every image by digest and verifies each one (see <a href="#image-signing">Image signing</a>); beside it the secrets baseline (see <a href="../secrets/#the-baseline-proof-tdr-bdd-08">Secrets</a>). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see <a href="#release">Release</a>)</td>
+<td>Release candidate: the chart gate (see <a href="#chart-gate">Chart gate</a>), then builds, pushes, signs and attests every image by digest and verifies each one (see <a href="#image-signing">Image signing</a>), and, with a metadata key source set, signs each zone's attestation reference metadata before any image is built (see <a href="#key-source">Key source</a>); beside it the secrets baseline (see <a href="../secrets/#the-baseline-proof-tdr-bdd-08">Secrets</a>). On a tag, the release: the charts packaged at the tag's version, the repository SBOM signed, the BDD suite run, and the GitHub release created with every artefact and the notes that list each one with its digest (see <a href="#release">Release</a>)</td>
 </tr>
 <tr>
 <td><code>.github/workflows/deploy-ionos.yml</code></td>
@@ -478,12 +478,12 @@ and is declared as such in <a href="../specifications/#readings-and-additions">S
 </tr>
 <tr>
 <td><code>.github/workflows/attestation-provision.yml</code></td>
-<td>pull requests touching the provisioning command, package, zone files or proof; manual</td>
-<td>Runs the provisioning package's unit tests and <code>scripts/attestation-provision/prove.sh</code>: every zone provisioned from Git through its own <code>estserver</code> and <code>cmcd</code>, a measurement change, and a refused signer. Uploads the run's records</td>
+<td>pull requests touching the provisioning command, package, zone files, signing step, key ceremony or proof; manual</td>
+<td>Runs the provisioning package's unit tests, the signing step's cases (<code>scripts/attestation-provision/sign_test.sh</code>) and <code>scripts/attestation-provision/prove.sh</code>: every zone provisioned from Git through its own <code>estserver</code> and <code>cmcd</code>, a measurement change, a signer outside the metadata CA refused, the <code>estserver</code>'s own key refused as a signer by a peer zone's <code>cmcd</code>, and a <code>cmcd</code> without its <code>estserver</code>, or without trust in it, whose evidence is refused. Uploads the run's records</td>
 </tr>
 <tr>
 <td><code>.github/workflows/atls-gateway.yml</code></td>
-<td>pull requests touching the gateway process, the attested channel, the two images, the two charts, the zone attestation files, the zone installer or the proof; manual</td>
+<td>pull requests touching the gateway process, the attested channel, the three images, the three charts, the zone attestation files, the signing step, the zone installer or the proof; manual</td>
 <td>Runs the gateway binary's tests over the test attesters, then <code>scripts/verify-atls-gateway/verify.sh --kind</code>: two kind zones installed through <code>scripts/install-zone</code> with the attester and the gateway built from the commit, a call each way over the mutually attested channel, a plain-TLS stranger refused, the attester away and back, the configuration tampered and restored. Uploads the run's records and writes the verdict to the job summary</td>
 </tr>
 <tr>
@@ -846,7 +846,9 @@ before anything is listed.</p>
 <li><code>scripts/supplychain/release-set.sh</code> — the set, checked: every image reference is a digest and has
    the SBOM attested to it, bound to that digest as admission binds it; every chart package is at the
    version and in <code>SHA256SUMS</code>; the repository SBOM has its signature; the mock attestation and the
-   cucumber-JSON are there, with the sheet merged from them. A piece missing or at another version
+   cucumber-JSON are there, with the sheet merged from them; each zone's attestation material, when
+   the images job signed it (<a href="../attestation-provisioning/#the-signing-step">the signing step</a>), is
+   whole and packed as <code>attestation-&lt;zone&gt;.tar.gz</code>. A piece missing or at another version
    refuses the set, and no release is created. The script writes <code>release-manifest.json</code> — every
    asset with its SHA-256, and the images and charts with what each digest belongs to — and
    <code>RELEASE_NOTES.md</code>, the same list for the release page with the commands that check it;</li>
@@ -857,7 +859,9 @@ before anything is listed.</p>
    list — every asset of the manifest present with its signed SHA-256, nothing it does not list;
    <code>sbom.json.sig</code> must verify, and every image of
    the manifest must carry, by digest, a signature and both attestations that verify against that
-   key, read with the job's read credentials. One that does not stops the job: the tag stays without
+   key, read with the job's read credentials; and every zone's attestation archive must hold material
+   signed under the committed metadata CA of the selected source, valid, and exactly what the zone's
+   configuration at this commit renders. One that does not stops the job: the tag stays without
    a release (<code>scripts/supplychain/verify-release_test.sh</code> holds it to that);</li>
 <li><code>gh release create</code>, with the notes and every asset. A rerun completes or replaces the release
    with its own set: an asset of the same name is overwritten, one the set does not carry is removed.</li>
@@ -865,7 +869,8 @@ before anything is listed.</p>
 <p>The release carries: the chart packages and their <code>SHA256SUMS</code>; <code>sbom.json</code> and <code>sbom.json.sig</code>;
 one <code>&lt;image&gt;.cdx.json</code> per image and <code>mock-attestation.json</code>; <code>did.json</code> when <code>SIGNING_DID_WEB</code> is
 set (<a href="#trust-anchor-didweb">Trust anchor</a>); the cucumber-JSON of every run as
-<code>bdd-*.json</code>, with <code>bdd-traceability.md</code> and <code>.csv</code>; <code>release-manifest.json</code> and its <code>.sig</code>. The
+<code>bdd-*.json</code>, with <code>bdd-traceability.md</code> and <code>.csv</code>; one <code>attestation-&lt;zone&gt;.tar.gz</code> per zone when a
+metadata key source is set (<a href="#key-source">Key source</a>); <code>release-manifest.json</code> and its <code>.sig</code>. The
 images themselves are in the registry, listed in the notes and the manifest by digest.
 <code>scripts/supplychain/release-set_test.sh</code> holds the script to the refusals above, against sets it
 writes itself; the <code>Release set</code> job of <code>ci.yml</code> runs it on every pull request.</p>
@@ -905,7 +910,7 @@ chose. Unset, the jobs run on <code>ubuntu-latest</code>. The chart gate, the se
 hold no key and stay on hosted runners.</p>
 <p>Activation: register the runner with the repository, give it the labels, check it is online
 (Settings → Actions → Runners), then set <code>SIGNING_RUNNER</code>. The runner needs Docker with Buildx, Git,
-<code>jq</code>, <code>gh</code> and Python 3; Go, Helm and Node are installed by the jobs, cosign, Syft and Grype by
+<code>jq</code>, <code>gh</code>, <code>openssl</code> and Python 3; Go, Helm and Node are installed by the jobs, cosign, Syft and Grype by
 <code>scripts/tools/install.sh</code> (linux/amd64). <code>scripts/supplychain/runner-labels_test.sh</code> holds the
 check to its refusals.</p>
 <h3 id="signing-environment-audit">Signing environment audit<a class="headerlink" href="#signing-environment-audit" title="Permanent link">&para;</a></h3>
@@ -985,6 +990,18 @@ accepts (<code>ecdsa-p256</code> is the safe choice), the token's policy needs o
 <code>SIGNING_VAULT_ADDR</code>. The signing steps receive only the selected source's secrets — the others are
 passed as empty — and a secret left empty stays empty: a client key without a password is used
 without one, never with the interim password.</p>
+<p>The attestation reference metadata is signed with a key of its own, selected the same way by
+<code>METADATA_KEY_SOURCE</code> (<code>scripts/supplychain/metadata-key-source.sh</code>, checked by
+<code>metadata-check-key.sh</code> before any image is built): <code>interim</code> and <code>client</code> name the secrets
+<code>METADATA_INTERIM_KEY</code> and <code>METADATA_CLIENT_KEY</code> of the <code>release</code> environment and the signer and CA
+certificates to be committed under <code>docs/contracts/keys/</code> by the source's key ceremony (not run yet,
+so selecting either source stops the run until it is). The key is an unencrypted ECDSA P-256 key; the
+check refuses any other, and a signer that does not chain to the committed CA alone or expires
+before the metadata it would sign (<code>scripts/supplychain/metadata-keys_test.sh</code> holds the selection,
+the check and the ceremony to their cases). The tools that sign are built before any step holds the
+key. It has no default: unset, the run signs no metadata and the release says so. The sources, the
+ceremony that creates a key and what the release carries are in
+<a href="../attestation-provisioning/#the-signing-step">Attestation evidence provisioning</a>.</p>
 <p>Activation, per source: commit the source's public key under <code>docs/contracts/keys/</code> by pull request
 (<code>cosign public-key --key hashivault://&lt;key&gt;</code> prints it for transit), add its secrets to the
 <code>release</code> environment and its variables to the repository, then set <code>SIGNING_KEY_SOURCE</code>. The
@@ -1194,7 +1211,7 @@ a repository administrator applies them:</p>
 </tr>
 <tr>
 <td>Environment <code>release</code>, secrets</td>
-<td>Only the inputs of the selected key source and the Harbor robot accounts (<a href="#signing-configuration">Signing configuration</a>)</td>
+<td>Only the inputs of the selected key source, the key of the selected metadata key source and the Harbor robot accounts (<a href="#signing-configuration">Signing configuration</a>)</td>
 </tr>
 </tbody>
 </table>

@@ -497,17 +497,22 @@ a zone that name an address; <code>scripts/ci/check-policy-addresses.sh</code> d
 gateway's and refuses every other address, and <code>scripts/ci/check-policy-l7-owner.sh</code> holds each hop
 to its owner.</p>
 <p>The attester's material and the gateway's certificate are zone facts, Secrets created before the
-releases and never committed: <code>cmcd-material</code> (the signed reference metadata, the measurement log
-and the metadata CA, as the pipeline delivers them) in the management plane, and the
+releases and never committed: <code>cmcd-material</code> (the measurement log, the metadata CA and the
+enrolment server's certificate) and the enrolment server's metadata ConfigMap and TLS Secret, which
+the installer's step <code>attestation-material</code> writes from the pipeline's signed material once it
+verifies,
+<a href="../attestation-provisioning/#delivery-to-a-zone">Delivery to a zone</a>) in the management plane, and the
 <code>kubernetes.io/tls</code> Secret of the gateway's zone certificate (URI SAN <code>spiffe://&lt;zone&gt;/gateway</code>,
 issued by the zone PKI) in the data plane. Both zones' gateway CAs are the trust anchors each
 gateway is given.</p>
 <h2 id="proof-two-zones-on-kind">Proof: two zones on kind<a class="headerlink" href="#proof-two-zones-on-kind" title="Permanent link">&para;</a></h2>
 <p><code>scripts/verify-atls-gateway/verify.sh --kind [--out DIR]</code> creates two kind clusters with Cilium as
 the zones run it, installs each as a participant zone through <code>scripts/install-zone</code> (umbrella,
-SPIRE, Istio sidecar mode, zone-policy), provisions each zone's evidence as the pipeline does (render
-from Git, sign with <code>metatool</code> under a metadata CA created for the run), hands it over as Secrets,
-installs <code>ztd-cmcd</code> and <code>ztd-atls-gateway</code> (both roles) from the zone file, and runs:</p>
+SPIRE, Istio sidecar mode, zone-policy), provisions each zone's evidence as the pipeline does (the
+signing step, <code>scripts/attestation-provision/sign.sh</code>, under a metadata CA created for the run), has
+the installer verify and deliver it, installs <code>ztd-cmcd</code> and <code>ztd-atls-gateway</code> (both roles) from
+the zone file, and runs the checks below. The recorded run under <code>docs/evidences/</code> predates the
+installer's delivery step: it handed the signed material to each zone as a Secret directly.</p>
 <table>
 <thead>
 <tr>

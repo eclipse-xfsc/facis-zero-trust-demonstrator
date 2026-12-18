@@ -350,13 +350,19 @@
 <td><code>did.json</code>, the did:web document of the signing key, attached to the release once its host is configured</td>
 </tr>
 <tr>
+<td>Attestation reference metadata</td>
+<td>CI, from <code>deployment/attestation/</code>, signed with the metadata key</td>
+<td>One <code>attestation-&lt;zone&gt;.tar.gz</code> per zone, attached to the release once a metadata key source is set (<a href="../attestation-provisioning/#the-signing-step">Attestation evidence provisioning</a>)</td>
+</tr>
+<tr>
 <td>Release manifest and notes</td>
 <td>CI</td>
 <td><code>release-manifest.json</code>, signed, and the release notes: every artefact above with its digest</td>
 </tr>
 </tbody>
 </table>
-<p>One release carries all of them at one version — the tag's — and nothing less: the release workflow
+<p>One release carries all of them at one version — the tag's — and nothing less, the trust anchor and
+the attestation reference metadata once they are configured: the release workflow
 refuses to create a release with a piece missing or at another version (see <a href="../ci-cd/#release">CI/CD — Release</a>).</p>
 <h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
 <ul>

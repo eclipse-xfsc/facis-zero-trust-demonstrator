@@ -770,13 +770,13 @@ digest, from the XFSC Harbor on the client's registry host; the digests are in
 <td><code>github.com/Fraunhofer-AISEC/cmc</code></td>
 <td>v0.9.15 (commit <code>6754d3c</code>)</td>
 <td>Apache-2.0</td>
-<td>Attested TLS (CMC <code>attestedtls</code>) for the inter-zone channel, wrapped by <code>internal/atls</code>, the only package allowed to import it. Unmodified upstream. See <a href="../attested-channel/">Attested channel control</a>. Its types and hashing also render each zone's reference values and measurement log (<code>internal/atls/provision</code>), and the provisioning proof builds its <code>cmcd</code>, <code>estserver</code> and <code>metatool</code> at this version (<a href="../attestation-provisioning/">Attestation evidence provisioning</a>).</td>
+<td>Attested TLS (CMC <code>attestedtls</code>) for the inter-zone channel, wrapped by <code>internal/atls</code>, the only package allowed to import it. Unmodified upstream. See <a href="../attested-channel/">Attested channel control</a>. Its types and hashing also render each zone's reference values and measurement log (<code>internal/atls/provision</code>), the provisioning proof builds its <code>cmcd</code> and <code>estserver</code> at this version, the zones run both as images built at this version (<code>deployment/docker/cmcd</code>, <code>deployment/docker/estserver</code>), and the release's signing step signs each zone's reference metadata with CMC's <code>metatool</code> at this version, built with the versions this repository pins of every module the two share (<a href="../attestation-provisioning/">Attestation evidence provisioning</a>).</td>
 </tr>
 <tr>
 <td><code>github.com/go-jose/go-jose/v4</code></td>
-<td>v4.1.4</td>
+<td>v4.1.6</td>
 <td>Apache-2.0</td>
-<td>JWS signing of the throwaway attestation metadata in the <code>internal/atls</code> test fixtures. Also used by CMC.</td>
+<td>Reads the signer's certificate chain of a zone's signed reference metadata, to bound its validity by the chain's expiry (<code>internal/atls/provision</code>); JWS signing of the throwaway attestation metadata in the test fixtures. Also used by CMC.</td>
 </tr>
 <tr>
 <td><code>github.com/sirupsen/logrus</code></td>
