@@ -36,7 +36,7 @@ FROM tomcat:10.1.62-jdk21-temurin-jammy@sha256:47f597973609529f5ee73dcb91655aeee
 # glibc takes the distribution's security update published after the base was built.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-    libc6=2.35-0ubuntu3.19 libc-bin=2.35-0ubuntu3.19 locales=2.35-0ubuntu3.19 \
+    libc6=2.35-0ubuntu3.20 libc-bin=2.35-0ubuntu3.20 locales=2.35-0ubuntu3.20 \
  && rm -rf /var/lib/apt/lists/*
 RUN sed -i 's/port="8080"/port="16003"/' "${CATALINA_HOME}/conf/server.xml"
 COPY --from=builder /build/target/tspa-service.war /usr/local/tomcat/webapps/tspa-service.war

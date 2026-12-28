@@ -4,5 +4,5 @@ USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libssl3=3.0.2-0ubuntu1.31 openssl=3.0.2-0ubuntu1.31 \
     apt=2.4.15ubuntu0.1 libapt-pkg6.0=2.4.15ubuntu0.1 \
-    libc6=2.35-0ubuntu3.19 libc-bin=2.35-0ubuntu3.19 \
+    libc6=2.35-0ubuntu3.20 libc-bin=2.35-0ubuntu3.20 \
  && rm -rf /var/lib/apt/lists/*
