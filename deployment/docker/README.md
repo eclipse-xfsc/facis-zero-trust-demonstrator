@@ -24,7 +24,7 @@ Istio versions or any image directory. The source revision matches the upstream 
 `pilot-agent version`.
 Each statement links the upstream fixed-version advisory. These are packaging-project statements, not
 upstream signatures. CI displays suppressed findings; other HIGH/CRITICAL findings still fail.
-Until 31 December 2026 that does not hold for `/usr/local/bin/pilot-agent`: the proxy's
+Until 28 February 2027 that does not hold for `/usr/local/bin/pilot-agent`: the proxy's
 `scan-exception.json` leaves the whole file out of the scan, so a new finding in this binary does not
 fail it either, and the nine alerts above, all in the same file, are not displayed. Every other file
 of the image stays under the gate.

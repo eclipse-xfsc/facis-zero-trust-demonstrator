@@ -650,11 +650,11 @@ the image's Dockerfile may exclude named paths from the gate, or, with `ignoreUn
 findings a distribution base records no fix for (Trivy's `--ignore-unfixed`). It must carry an
 expiry date, the reason and the tracking of the upstream fix; the job prints it into the run summary
 and fails the build once it has expired. The ORCE image carries one for the upstream ORCE runtime and
-kubectl, expiring 31 December 2026; the Helm it builds from source is back under the gate. The TSPA
+kubectl, expiring 28 February 2027; the Helm it builds from source is back under the gate. The TSPA
 image carries one for the dependencies of the upstream TRAIN trust-framework manager inside its WAR,
-expiring 31 December 2026; the Tomcat it runs on and its operating system packages stay under the
-gate. The TRAIN zone manager image carries one for the Debian packages of its base that Debian has
-no fix for, expiring 31 December 2026.
+expiring 28 February 2027; the Tomcat it runs on and its operating system packages stay under the
+gate. The TRAIN zone manager image carries one for the Debian packages, of its base and
+the ones it installs, that Debian has no fix for, expiring 28 February 2027.
 
 ## Repository protection and least privilege
 
