@@ -69,7 +69,9 @@ document without a verification method, and any member beyond those above, where
 how a private key cannot be published with the document in any of its forms: a private member of a JWK
 (`d`, `p`, `q`, `dp`, `dq`, `qi`, `oth`, `k`), a `privateKeyJwk`, `privateKeyMultibase` or
 `privateKeyPem` beside the public key, a method embedded in a relationship, a symmetric key
-(`kty: oct`).
+(`kty: oct`). A public key without its own value is refused too, since a verifier would find the
+method and could check nothing with it: an EC key needs `crv`, `x` and `y`, an OKP key `crv` and `x`,
+an RSA key `n` and `e`, each value in base64url (the cases under `ci/refused/`).
 
 What the chart accepts is served as the file it was given: the ConfigMap holds it as given, and Caddy
 serves it as a file. That the bytes served are the release's is the `served` stage of

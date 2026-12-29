@@ -347,8 +347,7 @@ The other document the TSPA signs has the date defect too. The did-configuration
 read by a resolver's DID check) is built once, when the application starts:
 `WellKnownConfiguration` sets `issuanceDate` to that moment and leaves `expirationDate` as the
 template `well-knownVC.json` has it, 2025-12-04, and the JWT beside the credential takes the same
-date as `exp`. So the image served a credential that had expired before it was issued: on
-8 Dec 2026 zone B's public entry served one issued on 2 Dec 2026 and expiring on 4 Dec 2025. The TCR
+date as `exp`. So the image served a credential that had expired before it was issued. The TCR
 does not notice: `DIDResolver.resolveDidConfig` (at `61392c46`) requires the member to be present
 and verifies the proof, and never compares the date with the clock, so `didVerified` stayed true. A
 reader that checks the window refuses the document.
@@ -381,15 +380,18 @@ job and no restart. With `P30D` that is fifteen days. The new document is writte
 moved over it, so a read never meets half a file, and a write that fails is an error (upstream's
 `vcStore` does not report one).
 
-**When it cannot be issued.** At start, without a usable period (none, or one that is not a
-duration of days, hours, minutes or seconds, such as `P1M`) or without the key file, none is
-served: the stored one is removed and the request answers 500. On a zone the store is a volume, and
-what an earlier image left there would otherwise still be served. A renewal that fails (the store's
-volume full, for instance) leaves the stored document served while its window is open; once the
-window has ended it is removed. In both cases, with a usable period, a read tries again a twentieth
-of the period after the attempt that failed (36 hours with `P30D`), so the document comes back with
-no restart once the cause is gone. Without a usable period nothing is tried again: the setting
-cannot change while the TSPA runs.
+**When it cannot be issued.** At start, without a usable period (none, or one that is not a duration
+of days, hours, minutes or seconds, such as `P1M`) or without the key file, none is served: the
+stored one is removed and the request answers 500. On a zone the store is a volume, and what an
+earlier image left there would otherwise still be served. A renewal that fails (the store's volume
+full, for instance) leaves the stored document served while its window is open; once the window has
+ended it is removed. The file in the store never decides whether a document is served: a read is
+answered only with a document this start issued and whose window is open, so when the removal fails
+too (a volume that became read-only) the request still answers 500, and the log says that the stored
+document could not be removed. After a failed start and after a failed renewal alike, with a usable
+period, a read tries again a twentieth of the period after the attempt that failed (36 hours with
+`P30D`), so the document comes back with no restart once the cause is gone. Without a usable period
+nothing is tried again: the setting cannot change while the TSPA runs.
 
 **Setting before image.** `well-known.validity` has to be in the TSPA's configuration when an image
 with 0004 starts. Without it there is no did-configuration, the resolver's DID check fails, and a

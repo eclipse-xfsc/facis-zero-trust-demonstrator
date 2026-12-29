@@ -9,7 +9,8 @@
 #         JSON-LD would otherwise drop from what the proof signs;
 #   0004  the did-configuration's expirationDate = issuance + well-known.validity (an ISO-8601
 #         duration), in place of upstream's stale 2025 date; it is issued again, on a read, once half
-#         of that period has passed, and without the setting none is issued or left in the store.
+#         of that period has passed; without the setting none is issued, and a read is answered only
+#         with a document this start issued, whatever the store holds.
 # Otherwise upstream's own Dockerfile: a Maven build, the WAR on Tomcat, port 16003, with the
 # distribution's glibc security update on the Tomcat image.
 #

@@ -57,6 +57,13 @@ methods. Every other member is refused by name, a private key in any of its form
 {{- if not (has $member (list "kty" "crv" "x" "y" "n" "e" "alg" "kid" "use")) }}{{ fail (printf "releaseKeys.document: a publicKeyJwk carries the member %q; only the members of a public key are served" $member) }}{{ end }}
 {{- end }}
 {{- if not (has (get $jwk "kty" | toString) (list "EC" "OKP" "RSA")) }}{{ fail (printf "releaseKeys.document: a publicKeyJwk of key type %q; only EC, OKP and RSA public keys are served" (get $jwk "kty" | toString)) }}{{ end }}
+{{- /* A key without its public value is no key: a verifier finds the method and can check nothing with it. */ -}}
+{{- $required := dict "EC" (list "crv" "x" "y") "OKP" (list "crv" "x") "RSA" (list "n" "e") }}
+{{- range (get $required (get $jwk "kty" | toString)) }}
+{{- $v := get $jwk . }}
+{{- if or (not (kindIs "string" $v)) (not $v) }}{{ fail (printf "releaseKeys.document: a publicKeyJwk of key type %s carries no %q; an %s public key needs %s" (get $jwk "kty") . (get $jwk "kty") (get $required (get $jwk "kty" | toString) | join ", ")) }}{{ end }}
+{{- if and (ne . "crv") (not (regexMatch "^[A-Za-z0-9_-]+$" $v)) }}{{ fail (printf "releaseKeys.document: the %q of a publicKeyJwk is not base64url; a public key's value is base64url without padding" .) }}{{ end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

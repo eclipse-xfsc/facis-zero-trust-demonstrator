@@ -15,7 +15,8 @@
 # then is removed once the window has ended, and each time the store has room again the next
 # attempt issues one, with no restart. Two more, one without the period and one with a period that
 # is no duration, serve none and remove the one an earlier start left in the store, while the one
-# without the period still signs a list.
+# without the period still signs a list. A last one, with the period and a store it cannot write,
+# serves none either, although the earlier document cannot be removed from it.
 #
 #   scripts/verify-tspa-vc/run.sh [--out DIR] [--image IMAGE]   default .dev/tspa-vc, ztd-tspa:local
 #
@@ -65,7 +66,7 @@ failures=0
 pass() { echo "PASS  $*" | tee -a "$out/run.txt"; }
 fail() { echo "FAIL  $*" | tee -a "$out/run.txt"; failures=$((failures + 1)); }
 cleanup() {
-  docker rm -f "$net-tspa" "$net-nokey" "$net-short" "$net-unset" "$net-malformed" "$net-keycloak" >/dev/null 2>&1 || true
+  docker rm -f "$net-tspa" "$net-nokey" "$net-short" "$net-unset" "$net-malformed" "$net-readonly" "$net-keycloak" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
@@ -124,6 +125,13 @@ seeded() {
 }
 seeded unset 'del(."well-known".validity) | .request.get.mapping = "http://tspa-unset:16003/tspa-service/tspa/v1/"'
 seeded malformed '."well-known".validity = "P1M"'
+# One more, with the period set and the store's well-known directory mounted read-only over such a
+# document: the new one cannot be written and the old one cannot be removed.
+mkdir -p "$work/store-ro/well-known"
+cp "$work/store/well-known/did-configuration.json" "$work/store-ro/well-known/"
+docker run -d --name "$net-readonly" --network "$net" --network-alias tspa-readonly \
+  -e SPRING_APPLICATION_JSON="$props" -v "$work/secret:/var/run/tspa:ro" \
+  -v "$work/store-ro/well-known:/tmp/train-tspa/well-known:ro" "$image" >/dev/null
 
 # In-network calls: Keycloak's iss and TSPA's request.get.mapping are the network names.
 in_net() { docker run --rm --network "$net" "$curl_image" "$@"; }
@@ -308,6 +316,22 @@ for period in unset malformed; do
     fail "did-configuration (period $period): GET answered $code and the stored one is $stored"
   fi
 done
+# A store that cannot be written: nothing is issued, and the document an earlier start left there
+# cannot be removed. It is refused all the same, on every read, while it stays in the store. (The
+# other way to the same state, a document of this start that expires on a store that became
+# read-only meanwhile, goes through the same refusal and has no case here.)
+wait_up tspa-readonly || true
+code=$(in_net -s -o "/dev/null" -w '%{http_code}' "http://tspa-readonly:16003/$wk_path" || true)
+again=$(in_net -s -o "/dev/null" -w '%{http_code}' "http://tspa-readonly:16003/$wk_path" || true)
+docker logs "$net-readonly" > "$work/readonly.log" 2>&1 || true
+stored=gone
+docker exec "$net-readonly" test -e /tmp/train-tspa/well-known/did-configuration.json && stored="still there"
+if [ "$code" = 500 ] && [ "$again" = 500 ] && [ "$stored" = "still there" ] \
+  && grep -q 'could not be removed; it is not served' "$work/readonly.log"; then
+  pass "did-configuration (store read-only): none served (GET answered $code, then $again) although the earlier one is $stored"
+else
+  fail "did-configuration (store read-only): GET answered $code, then $again, and the stored one is $stored"
+fi
 # Only that document is withheld: the TSPA without the period still creates a list and signs its VC.
 new_token
 unset_api=http://tspa-unset:16003/tspa-service/tspa/v1

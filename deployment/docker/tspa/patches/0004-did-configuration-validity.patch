@@ -2,9 +2,9 @@ Subject: [PATCH] Compute the did-configuration's expirationDate from
  well-known.validity and renew it while served
 
 ---
- .../tspa/controller/WellKnownController.java  |  4 +
- .../WellKnownConfiguration.java               | 81 ++++++++++++++++++-
- 2 files changed, 83 insertions(+), 2 deletions(-)
+ .../train/tspa/controller/WellKnownController.java |  4 +
+ .../WellKnownConfiguration.java                    | 93 ++++++++++++++++++++-
+ 2 files changed, 95 insertions(+), 2 deletions(-)
 
 diff --git a/src/main/java/eu/xfsc/train/tspa/controller/WellKnownController.java b/src/main/java/eu/xfsc/train/tspa/controller/WellKnownController.java
 index 1e9cfad..05b1d82 100644
@@ -36,18 +36,19 @@ index 1e9cfad..05b1d82 100644
  			return new ResponseEntity<>(wellKnownVC, HttpStatus.OK);
  		} catch (FileEmptyException | IOException e) {
 diff --git a/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java b/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java
-index b62b5a6..08254f7 100644
+index b62b5a6..fd85fe9 100644
 --- a/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java
 +++ b/src/main/java/eu/xfsc/train/tspa/well_known_configuration/WellKnownConfiguration.java
-@@ -57,20 +57,66 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+@@ -57,20 +57,74 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
  	private String well_known_signer_type;
  	@Value("${well-known.signer.key}")
  	private String well_known_signer_key;
 +	// ISO-8601 duration (for example P30D): expirationDate = issuanceDate + this period. Required: a
-+	// did-configuration without a real validity window is never issued, and none stays in the store.
++	// did-configuration without a real validity window is never issued, and none is served.
 +	@Value("${well-known.validity:}")
 +	private String wkValidity;
-+	// When the stored document expires. Null while the store holds none.
++	// When the document this start issued expires. Null while there is none: nothing is served then,
++	// whatever the store holds.
 +	private java.time.Instant expiresAt;
 +	// When the next attempt to issue is due: half-way through the stored document's window, so the
 +	// one served has at least half of the period left, or, after an attempt that failed, a twentieth
@@ -66,11 +67,18 @@ index b62b5a6..08254f7 100644
 +	 * Issues the document again when an attempt is due or the stored one has expired; called before
 +	 * every read. The document is otherwise issued at start only, so without this it would expire
 +	 * while served.
++	 *
++	 * A read is refused unless this start issued a document whose window is open. The file in the
++	 * store does not decide that: after a failed attempt its removal can fail too (a volume that
++	 * became read-only), and it would then be an expired document, or one of an earlier start.
 +	 */
-+	public synchronized void renewIfDue() {
++	public synchronized void renewIfDue() throws IOException {
 +		java.time.Instant now = java.time.Instant.now();
 +		if (renewAt != null && (!now.isBefore(renewAt) || (expiresAt != null && !now.isBefore(expiresAt)))) {
 +			issue();
++		}
++		if (expiresAt == null || !java.time.Instant.now().isBefore(expiresAt)) {
++			throw new IOException("no valid did-configuration: none was issued, or the stored one has expired");
 +		}
 +	}
 +
@@ -106,7 +114,7 @@ index b62b5a6..08254f7 100644
  			JsonObject wellKnowJsonObject = VCUtil.resource_to_JsonObject(wellKnownResource);
  			JsonArray vcJsonarrArray = wellKnowJsonObject.getAsJsonArray("linked_dids");
  			JsonObject vcJsonObject = (JsonObject) vcJsonarrArray.get(0);
-@@ -84,7 +130,10 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+@@ -84,7 +138,10 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
  			SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
  			TimeZone timeZone = TimeZone.getTimeZone("CET");
  			dateFormat.setTimeZone(timeZone);
@@ -118,7 +126,7 @@ index b62b5a6..08254f7 100644
  
  			log.info("Issuer : {}", wkIssuer);
  			log.info("Credential subject ID : {} ", wellKnownCredentialSubjectID);
-@@ -93,6 +142,7 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+@@ -93,6 +150,7 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
  
  			vcJsonObject.addProperty("issuer", wkIssuer);
  			vcJsonObject.addProperty("issuanceDate", issuancedateString);
@@ -126,7 +134,7 @@ index b62b5a6..08254f7 100644
  			JsonObject credentialSubjectJsonObject = vcJsonObject.getAsJsonObject("credentialSubject");
  
  			credentialSubjectJsonObject.addProperty("id", wellKnownCredentialSubjectID);
-@@ -130,11 +180,38 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
+@@ -130,11 +188,42 @@ public class WellKnownConfiguration implements ApplicationListener<ContextRefres
  
  			// System.out.println(prettyJsonString);
  
@@ -159,7 +167,11 @@ index b62b5a6..08254f7 100644
 +					// Nothing is served rather than an expired document, or one of an earlier start or
 +					// an earlier image.
 +					expiresAt = null;
-+					new java.io.File(wkPath, "did-configuration.json").delete();
++					java.io.File stale = new java.io.File(wkPath, "did-configuration.json");
++					if (!stale.delete() && stale.exists()) {
++						// Refused on every read all the same (renewIfDue), whatever the store holds.
++						log.error("The did-configuration in the store could not be removed; it is not served");
++					}
 +					log.error("No did-configuration is served: issuing it failed");
 +				}
 +			}
