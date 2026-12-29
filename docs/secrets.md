@@ -350,21 +350,26 @@ and reported (`role-restore:`). The mode does not put back an `auth/kubernetes/c
 over.
 
 **A root token the run did not receive.** The run takes its temporary administrator from root
-generation with the unseal key. If the answer to the key's submission is lost, cannot be decoded or
-decodes to a token that is not the generated one, and the attempt is no longer this run's, OpenBao
-may have generated a root token that the run never held and so cannot revoke. The run then ends as
-failed with `root-token-may-be-unrevoked` in its record (`cleanup incomplete`); the listener is
-still closed again. To find and revoke the token, take
-a new administrator by hand (steps 1 and 2 of the recovery under [Service tokens](#service-tokens),
-with the token kept in a private file instead of the Secret), and with it:
+generation with the unseal key. If the answer to the key's submission is lost, does not say whether
+it completed, cannot be decoded or decodes to a token that is not the generated one, and the attempt
+is no longer this run's, OpenBao may have generated a root token that the run never held and so
+cannot revoke. The run then ends as failed with `root-token-may-be-unrevoked` in its record
+(`cleanup incomplete`); the listener is still closed again. To find and revoke the token, take a new
+administrator by hand (steps 1 and 2 of the recovery under [Service tokens](#service-tokens), with
+the token kept in a private file instead of the Secret), and with it:
 
-1. list the accessors (`bao list auth/token/accessors`) and look each one up
-   (`bao token lookup -accessor <accessor>`);
-2. revoke the token with the `root` policy created at or after the record's `started` time that is
-   not your own (`bao token revoke -accessor <accessor>`); if more than one matches, find out whose
-   each is before revoking;
-3. revoke your own token (`bao token revoke -self`), take the line out of the ConfigMap and close
+1. read your own token's accessor (`bao token lookup`) and leave it out of what follows;
+2. list the accessors (`bao list auth/token/accessors`) and look each other one up
+   (`bao token lookup -accessor <accessor>`): the candidates are the tokens with the `root` policy
+   created at or after the record's `started` time;
+3. the time and the policy do not say whose a token is, even when only one matches: confirm where
+   each candidate came from, with whoever else administers that zone's OpenBao, before revoking it
+   (`bao token revoke -accessor <accessor>`);
+4. revoke your own token (`bao token revoke -self`), take the line out of the ConfigMap and close
    root generation (steps 3 and 5).
+
+While the tool runs, nobody else changes roles, keys, policies or tokens in that zone's OpenBao:
+the cleanup assumes it.
 
 `--wallet-service-token` issues the OCM wallet's service token with the temporary administrator, so
 that no root token has to be put back into the bootstrap Secret: the transit engines `ocm/zone-b`

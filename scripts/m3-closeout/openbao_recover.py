@@ -444,10 +444,14 @@ class Provision:
         self.root_unaccounted = True
         self.checkpoint()
         _, result = self.api.call('POST', 'sys/generate-root/update', {'nonce': self.nonce, 'key': self.share})
-        if not result.get('complete'):
+        if result.get('complete') is False:
+            # Only an answer that says so: no token was generated.
             self.root_unaccounted = False
             self.checkpoint()
             raise RuntimeError('root generation did not complete with the approved share')
+        if result.get('complete') is not True:
+            # An answer that does not say: a token may have been generated, and the doubt stays.
+            raise RuntimeError('root generation answered without saying whether it completed')
         encoded = result.get('encoded_token') or result.get('encoded_root_token')
         raw = base64.b64decode(encoded + '=' * (-len(encoded) % 4))
         mask = otp.encode()

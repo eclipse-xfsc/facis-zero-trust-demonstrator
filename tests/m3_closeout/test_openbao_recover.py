@@ -315,6 +315,11 @@ class RootAnswerTests(unittest.TestCase):
             (True, {'complete': True, 'encoded_token': 'AAAA'}, 'lengths differ', True),
             # Not complete: no token, and the attempt still started is cancelled.
             (False, {'complete': False}, 'did not complete', False),
+            # An answer that does not say, from an attempt no longer started: the doubt stays.
+            (True, {}, 'without saying whether it completed', True),
+            (True, {'complete': None, 'encoded_token': ''}, 'without saying whether it completed', True),
+            # The same answer while the attempt is still this run's: no token, and it is cancelled.
+            (False, {}, 'without saying whether it completed', False),
         ]
         for completed, answer, error, unaccounted in cases:
             with self.subTest(error=error), tempfile.TemporaryDirectory() as directory:
