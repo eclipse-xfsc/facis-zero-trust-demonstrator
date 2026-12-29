@@ -334,6 +334,19 @@ jobs:
       - name: Run the reconciler's cases against the TSPA stand-in
         run: bash scripts/train-trust-list/reconcile_test.sh
 
+      # The check of the image-signing trust anchor (scripts/trust-anchor/check.sh), which reads the
+      # anchor through the trust list this job validates: its cases against two loopback stand-ins,
+      # an HTTPS server and a resolver, one for each way the document served or the link over TRAIN
+      # can be wrong and for each wrong answer the check must not take for a right one. No cluster;
+      # the proof on kind, scripts/verify-trust-anchor/verify.sh, is run by hand.
+      - name: Run the trust anchor check's cases against the loopback stand-ins
+        run: bash scripts/trust-anchor/check_test.sh
+
+      # The proof on kind deletes only a cluster it created: its cases against a kind stand-in that
+      # records what the run asks of it. No cluster is made.
+      - name: Run the cases of how the trust anchor proof treats kind clusters
+        run: bash scripts/verify-trust-anchor/cluster_test.sh
+
   # The TRAIN resolution at the handshake: the gateway's resolver (internal/trainresolve) through
   # its probe, against the publisher's entries in the TSPA stand-in and the resolver stand-in that
   # answers the TCR's API over them; one case per outcome a verdict can have (accepted, cache,

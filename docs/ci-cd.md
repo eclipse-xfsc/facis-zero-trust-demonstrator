@@ -547,12 +547,55 @@ The anchor's place is decided by the project lead: the image-signing trust ancho
 since one host has one root document. `cmd/didweb` maps that DID to that URL (path form, not
 `.well-known`), held by its test.
 
-Activation: set the repository variable `SIGNING_DID_WEB` to `tspa.facis.cloud/ztd/release-keys`;
-cut a release; have TSPA's web server serve the release's `did.json`, unchanged, at
-`https://tspa.facis.cloud/ztd/release-keys/did.json`; check it
-(`curl -fsS https://tspa.facis.cloud/ztd/release-keys/did.json | cmp - did.json`); and register
-`did:web:tspa.facis.cloud:ztd:release-keys` in the trust list through TSPA. A new signing key (a change
-of key source) means a new `did.json` from the next release, served in place of the old one.
+What serves it is TRAIN's public entry, the Caddy in front of TSPA (`ztd-train/tspa-public` on zone B),
+whose configuration is the chart [`deployment/helm/tspa-public`](../deployment/helm/tspa-public/README.md).
+Given the release's `did.json`, the chart adds one route, `/ztd/release-keys/did.json`, which serves
+that file from a ConfigMap byte for byte, beside TSPA's own document; it refuses a document of another
+DID and one that holds anything beyond what `cmd/didweb` writes, a private key in any form among
+them. `scripts/trust-anchor/serve.sh` installs it and
+`scripts/trust-anchor/check.sh` checks both halves of ZT-11, the document served and the DID linked
+([the two scripts](../scripts/trust-anchor/README.md)). Their proof on kind, with a document generated
+by `cmd/didweb` from a key made for the run, is `scripts/verify-trust-anchor/verify.sh`, run by hand. The
+check's own cases, `scripts/trust-anchor/check_test.sh`, need no cluster and run in the
+`TRAIN trust lists` job of the CI workflow on every pull request, as do the cases of how the proof
+treats kind clusters, `scripts/verify-trust-anchor/cluster_test.sh`. The link holds only while the
+trust list's credential is within its validity: the resolver does not look at the credential's
+dates, so the check reads the credential itself and fails on one that has expired, and it wants the
+entry's supply point to be the document's URL.
+
+Activation, in this order:
+
+1. Set the repository variable `SIGNING_DID_WEB` to `tspa.facis.cloud/ztd/release-keys` and cut a
+   release. It carries `did.json`, and its manifest names the DID as `trustAnchor`.
+2. Serve the document on zone B, first with `--dry-run`:
+   `KUBE_CONTEXT=<zone B> scripts/trust-anchor/serve.sh --did-json did.json --values deployment/helm/tspa-public/zones/zone-b.yaml`.
+   The first run takes over the entry that runs on the zone, which was created with `kubectl`: it
+   stops, with nothing written, when the entry's Caddyfile is no longer the one the chart renders or
+   its Deployment differs from the chart's in a field the release would overwrite, and it leaves the
+   Service (the public address), the certificate's claim and TSPA's own DID document untouched. One
+   new pod starts, and the entry is away for the seconds that takes. From then on the
+   entry serves a fifth public document; the documents that describe the entry are updated with it.
+3. Check that it is served, from the repository's root (the manifest's `publicKey` is the key's file
+   under `docs/contracts/keys/`):
+   `WAIT=180 scripts/trust-anchor/check.sh --did-json did.json --key "$(jq -r .publicKey release-manifest.json)" --manifest release-manifest.json`.
+4. Only then link it: add the issuer to the framework's trust-list file,
+   `deployment/train/trust-lists/trust.facis.cloud.json` ([TRAIN trust lists](train-trust-lists.md)),
+   with `"id": "release-keys"`, `"serviceTypeIdentifier": "did:web:tspa.facis.cloud:ztd:release-keys"`,
+   `"serviceName": "release-signing"` and the document's URL as `"supplyPoint"`. It is published by
+   `scripts/train-trust-list/reconcile.sh apply`. The entry stays out of that file until step 3 has passed: nothing on the
+   publishing or resolving side reads the document of a DID the list names, so an entry merged earlier
+   is published, and resolves as verified, with no document behind it.
+5. Check the link through the zone's resolver:
+   `scripts/trust-anchor/check.sh --did-json did.json --tcr <resolver URL> --pointer zone-a.trust.facis.cloud --pointer zone-b.trust.facis.cloud --service-name release-signing --require-did-verified`.
+   It passes only when every pointer is followed and, for every framework they lead to, the resolver
+   reports no error, verified the list's credential and its DID configuration, and the list names the
+   DID as the active service `release-signing`; every active entry for the DID carries the document's
+   URL as its supply point; and the list's credential, which the check reads itself, has not passed
+   its `expirationDate`.
+
+A new signing key (a change of key source) means a new `did.json` from the next release: steps 2 and 3
+again with it. The DID, its URL and the trust-list entry stay as they are, and the document reaches the
+running pod without a restart.
 
 ### Image registry
 
@@ -650,11 +693,11 @@ the image's Dockerfile may exclude named paths from the gate, or, with `ignoreUn
 findings a distribution base records no fix for (Trivy's `--ignore-unfixed`). It must carry an
 expiry date, the reason and the tracking of the upstream fix; the job prints it into the run summary
 and fails the build once it has expired. The ORCE image carries one for the upstream ORCE runtime and
-kubectl, expiring 31 December 2026; the Helm it builds from source is back under the gate. The TSPA
+kubectl, expiring 28 February 2027; the Helm it builds from source is back under the gate. The TSPA
 image carries one for the dependencies of the upstream TRAIN trust-framework manager inside its WAR,
-expiring 31 December 2026; the Tomcat it runs on and its operating system packages stay under the
-gate. The TRAIN zone manager image carries one for the Debian packages of its base that Debian has
-no fix for, expiring 31 December 2026.
+expiring 28 February 2027; the Tomcat it runs on and its operating system packages stay under the
+gate. The TRAIN zone manager image carries one for the Debian packages, of its base and
+the ones it installs, that Debian has no fix for, expiring 28 February 2027.
 
 ## Repository protection and least privilege
 
