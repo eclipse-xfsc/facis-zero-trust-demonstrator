@@ -266,6 +266,13 @@ def private_write(path, value):
         os.close(folder)
 
 
+class Refused(RuntimeError):
+    """The server answered, with a status the call does not accept."""
+    def __init__(self, message, status):
+        super().__init__(message)
+        self.status = status
+
+
 class API:
     def __init__(self, address):
         self.address = address
@@ -282,7 +289,7 @@ class API:
         except urllib.error.HTTPError as error:
             status, body = error.code, error.read()
         if status not in accepted:
-            raise RuntimeError(method + ' ' + path + ': HTTP ' + str(status))
+            raise Refused(method + ' ' + path + ': HTTP ' + str(status), status)
         return status, json.loads(body) if body else {}
 
     def wait(self, timeout=90):
@@ -340,6 +347,20 @@ def role_as_reviewed(body, spec):
     return all(data.get(k) == v for k, v in spec.items()) and not data.get(NAMESPACE_SELECTOR)
 
 
+# What a role's read gives besides its settings: the deprecated names OpenBao still answers with,
+# mirrors of a token_ setting. A write takes the token_ value over them, so a role is put back
+# without them.
+ROLE_READ_ONLY = ('policies', 'ttl', 'max_ttl', 'period', 'num_uses', 'bound_cidrs')
+
+
+def role_restorable(data):
+    """A Kubernetes auth role as read, as the body that writes it back. The read leaves out an empty
+    audience and a write without one keeps the stored value, so an empty one is written as such."""
+    body = {k: v for k, v in data.items() if k not in ROLE_READ_ONLY}
+    body.setdefault('audience', '')
+    return body
+
+
 class Provision:
     def __init__(self, api, share, private, record, tokens_only=False, kube_auth=False, wallet=False,
                  store=None, unstore=None, check_stored=None, wstack=False, back_out=None, secrets=None,
@@ -379,13 +400,22 @@ class Provision:
         self.store_attempted = False
         self.stored = False
         self.auth_enabled = False
+        # The roles this run created (deleted if it fails), and those it found and wrote over, as
+        # they were (written back if it fails): a role that existed may be in use.
         self.roles_written = []
+        self.roles_replaced = {}
+        # Set while the administrator may exist without the run holding it: from the share's
+        # submission until the token is decoded, or the answer says no token was generated.
+        self.root_unaccounted = False
         self.root = None
         self.nonce = None
         self.tokens = {}
         self.accessors = {}
         self.policies = []
         self.created_keys = []
+        # The roles of the default mode a token was asked for: their keys stay if the run fails.
+        self.token_roles_attempted = []
+        self.created_keys_kept = []
         self.success = False
 
     def checkpoint(self):
@@ -393,6 +423,8 @@ class Provision:
             'createdKeys': self.created_keys, 'createdPolicies': self.policies,
             'tokenAccessors': self.accessors, 'attemptNonce': self.nonce,
             'kubernetesAuthEnabled': self.auth_enabled, 'kubernetesRoles': self.roles_written,
+            'kubernetesRolesReplaced': self.roles_replaced, 'rootTokenUnaccounted': self.root_unaccounted,
+            'createdKeysKept': self.created_keys_kept, 'tokenRolesAttempted': self.token_roles_attempted,
             'createdMounts': self.created_mounts, 'walletSecretStored': self.stored,
             'walletSecretStoreAttempted': self.store_attempted,
             'wstackCreatedKeys': self.wstack_keys, 'wstackExposedKeys': self.exposed_keys,
@@ -407,9 +439,14 @@ class Provision:
             raise RuntimeError('another root generation attempt exists; refusing to interfere')
         _, state = self.api.call('POST', 'sys/generate-root/attempt', {})
         self.nonce, otp = state['nonce'], state['otp']
+        # From here a root token may be generated whose value the run never holds (an answer lost on
+        # the way back, one that cannot be decoded): the cleanup cannot revoke it, and says so.
+        self.root_unaccounted = True
         self.checkpoint()
         _, result = self.api.call('POST', 'sys/generate-root/update', {'nonce': self.nonce, 'key': self.share})
         if not result.get('complete'):
+            self.root_unaccounted = False
+            self.checkpoint()
             raise RuntimeError('root generation did not complete with the approved share')
         encoded = result.get('encoded_token') or result.get('encoded_root_token')
         raw = base64.b64decode(encoded + '=' * (-len(encoded) % 4))
@@ -420,6 +457,9 @@ class Provision:
         _, lookup = self.api.call('GET', 'auth/token/lookup-self', token=self.root)
         if lookup['data'].get('policies') != ['root']:
             raise RuntimeError('generated token does not have the expected root policy')
+        # The token decoded is the one generated: the cleanup revokes it.
+        self.root_unaccounted = False
+        self.checkpoint()
         self.accessors['temporary-root'] = lookup['data']['accessor']
         self.checkpoint()
         self.record.event('temporary-administrator-created')
@@ -462,18 +502,29 @@ class Provision:
         for role, key in ROLES.items():
             policy = 'ztd-m3-' + role
             if not self.tokens_only:
-                self.api.call('POST', 'transit/keys/' + key,
-                    {'type': 'ecdsa-p256', 'exportable': False, 'allow_plaintext_backup': False}, self.root)
+                # By the attempt: a creation whose answer was lost may still have made the key, whose
+                # name was read free above.
                 self.created_keys.append(key)
                 self.checkpoint()
+                self.api.call('POST', 'transit/keys/' + key,
+                    {'type': 'ecdsa-p256', 'exportable': False, 'allow_plaintext_backup': False}, self.root)
                 policy_text = (REPO / ('deployment/m3/openbao-' + role + '.hcl')).read_text()
-                self.api.call('PUT', 'sys/policies/acl/' + policy, {'policy': policy_text}, self.root)
                 self.policies.append(policy)
                 self.checkpoint()
-            _, response = self.api.call('POST', 'auth/token/create-orphan', {
-                'policies': [policy], 'period': '24h', 'explicit_max_ttl': '168h',
-                'display_name': policy, 'no_default_policy': False,
-            }, self.root)
+                self.api.call('PUT', 'sys/policies/acl/' + policy, {'policy': policy_text}, self.root)
+            self.token_roles_attempted.append(role)
+            self.checkpoint()
+            try:
+                _, response = self.api.call('POST', 'auth/token/create-orphan', {
+                    'policies': [policy], 'period': '24h', 'explicit_max_ttl': '168h',
+                    'display_name': policy, 'no_default_policy': False,
+                }, self.root)
+            except Refused as error:
+                # Refused, not lost: no token was made, and the key has signed nothing.
+                if 400 <= error.status < 500:
+                    self.token_roles_attempted.remove(role)
+                    self.checkpoint()
+                raise
             auth = response['auth']
             self.tokens[role], self.accessors[role] = auth['client_token'], auth['accessor']
             self.checkpoint()
@@ -965,14 +1016,29 @@ class Provision:
         else:
             # Before the roles are written: a refusal after it would undo by deleting the live roles.
             self.check_other_kubernetes_roles()
+        # Each role as it is before the run writes it: one this run creates is deleted if the run
+        # fails, one that exists (it may be in use) is written back as it was.
+        before = {}
+        for role in KUBE_ACCOUNTS:
+            name = 'ztd-m3-' + role
+            status, body = self.api.call('GET', 'auth/kubernetes/role/' + name, token=self.root, accepted=(200, 404))
+            data = (body or {}).get('data') or {}
+            before[name] = role_restorable(data) if status == 200 and data else None
         # The server reviews each login with its own pod's CA and rotating token (auth-delegator).
         self.api.call('POST', 'auth/kubernetes/config', KUBE_CONFIG, self.root)
         for role in KUBE_ACCOUNTS:
             name = 'ztd-m3-' + role
-            self.api.call('POST', 'auth/kubernetes/role/' + name, kube_role(role), self.root)
-            self.roles_written.append(name)
+            # By the attempt, before the write: a write whose answer was lost may have happened.
+            if before[name] is None:
+                self.roles_written.append(name)
+            else:
+                self.roles_replaced[name] = before[name]
             self.checkpoint()
+            self.api.call('POST', 'auth/kubernetes/role/' + name, kube_role(role), self.root)
         self.verify_kubernetes_auth()
+        # The real logins before the run counts as a success: a role they refuse is still undone.
+        if self.check_logins:
+            self.check_logins()
         self.record.event('kubernetes-auth-configured', namespace=KUBE_NAMESPACE,
             roles={'ztd-m3-' + r: KUBE_ACCOUNTS[r] for r in KUBE_ACCOUNTS}, audience=KUBE_AUDIENCE,
             ttlSeconds=KUBE_TTL_SECONDS, newMount=self.auth_enabled)
@@ -1082,11 +1148,34 @@ class Provision:
                     except Exception:
                         failures.append('secret-removal:' + secret)
             if not self.success and self.kube_auth:
-                for name in self.roles_written:
+                # Only what this run created goes; a role it found is written back as it was and
+                # read back so.
+                for name in list(self.roles_written):
                     try:
                         self.api.call('DELETE', 'auth/kubernetes/role/' + name, token=self.root)
+                        self.roles_written.remove(name)
                     except Exception:
                         failures.append('role-removal:' + name)
+                def role_now(name):
+                    _, body = self.api.call('GET', 'auth/kubernetes/role/' + name, token=self.root)
+                    return role_restorable((body or {}).get('data') or {})
+
+                def holds(current, data):
+                    return all(current.get(k) == v for k, v in data.items())
+                for name, data in list(self.roles_replaced.items()):
+                    try:
+                        current = role_now(name)
+                        if not holds(current, data):
+                            # Only over this run's own write: a role someone changed since stays theirs.
+                            if not holds(current, kube_role(name[len('ztd-m3-'):])):
+                                raise RuntimeError('the role changed since the run wrote it')
+                            self.api.call('POST', 'auth/kubernetes/role/' + name, data, self.root)
+                            if not holds(role_now(name), data):
+                                raise RuntimeError('the role did not read back as it was')
+                        del self.roles_replaced[name]
+                        self.record.event('kubernetes-role-restored', role=name)
+                    except Exception:
+                        failures.append('role-restore:' + name)
                 if self.auth_enabled:
                     try:
                         self.api.call('DELETE', 'sys/auth/kubernetes', token=self.root)
@@ -1119,6 +1208,26 @@ class Provision:
                         undone.append('policy:' + name)
                     except Exception:
                         failures.append('policy-removal:' + name)
+                # A key of the default mode this attempt created goes while no token was asked for
+                # its role, so a new attempt finds its name free; once one was, the token may have
+                # signed with it, and the key stays, reported, as the W-Stack mode keeps its keys.
+                for role, key in ROLES.items():
+                    if key not in self.created_keys:
+                        continue
+                    if role in self.token_roles_attempted:
+                        self.created_keys.remove(key)
+                        self.created_keys_kept.append(key)
+                        self.record.event('key-kept-after-token', key=key)
+                        continue
+                    try:
+                        status, _ = self.api.call('GET', 'transit/keys/' + key, token=self.root, accepted=(200, 404))
+                        if status == 200:
+                            self.api.call('POST', 'transit/keys/' + key + '/config', {'deletion_allowed': True}, self.root)
+                            self.api.call('DELETE', 'transit/keys/' + key, token=self.root)
+                        self.created_keys.remove(key)
+                        undone.append('key:' + key)
+                    except Exception:
+                        failures.append('key-removal:' + key)
                 if self.wstack:
                     for name in list(self.roles_written):
                         try:
@@ -1196,17 +1305,32 @@ class Provision:
                 self.api.call('POST', 'auth/token/revoke-self', token=self.root)
                 self.api.call('GET', 'auth/token/lookup-self', token=self.root, accepted=(403,))
                 self.root = None
+                # It was live until its own revocation: the generated token, and gone.
+                self.root_unaccounted = False
                 self.record.event('temporary-administrator-revoked-and-refused')
             except Exception:
                 failures.append('temporary-administrator-revocation')
+                if self.root_unaccounted:
+                    # The decoded value was never proven the generated token: that one may be live.
+                    self.record.event('root-token-may-be-unrevoked',
+                        action='find and revoke it by hand: docs/secrets.md, "A root token the run did not receive"')
+                    failures.append('root-token-may-be-unrevoked')
         elif self.nonce:
             try:
                 _, state = self.api.call('GET', 'sys/generate-root/attempt')
                 if state.get('started') and state.get('nonce') == self.nonce:
+                    # Still started: the share did not complete it, so no token was generated.
                     self.api.call('DELETE', 'sys/generate-root/attempt')
+                    self.root_unaccounted = False
                     self.record.event('owned-generation-attempt-cancelled')
             except Exception:
                 failures.append('generation-attempt-cleanup')
+            if self.root_unaccounted:
+                # The share was submitted and the attempt is no longer this run's started one: a root
+                # token may exist that the run never received. It cannot be revoked from here.
+                self.record.event('root-token-may-be-unrevoked',
+                    action='find and revoke it by hand: docs/secrets.md, "A root token the run did not receive"')
+                failures.append('root-token-may-be-unrevoked')
         try:
             self.checkpoint()
         except Exception:
@@ -1344,6 +1468,80 @@ def self_test(args, record):
                 api.call('GET', 'sys/generate-root/attempt', accepted=(405,))
                 if kube.root is not None:
                     raise RuntimeError('temporary administrator not revoked')
+            # A rerun whose final check fails after it wrote over the two live roles: its undo
+            # writes them back as the server read them, and deletes neither.
+            class FailingCheck:
+                def __init__(self, inner):
+                    self.inner, self.roles = inner, {}
+                def call(self, method, path, data=None, token=None, accepted=(200, 204)):
+                    if method == 'GET' and path == 'auth/kubernetes/config':
+                        raise RuntimeError('injected failure of the final check')
+                    status, body = self.inner.call(method, path, data, token, accepted)
+                    if method == 'GET' and path.startswith('auth/kubernetes/role/ztd-m3-') and path not in self.roles:
+                        self.roles[path] = (body or {}).get('data')
+                    return status, body
+            private_write(config, enabled)
+            run(['docker', 'restart', name])
+            api.address = 'http://' + run(['docker', 'port', name, '8200/tcp']).strip()
+            api.unseal(share)
+
+            def administered(step, action):
+                # A temporary administrator, as the run takes one, for the self-test's own reads and writes.
+                admin = Provision(api, share, temp / step, record)
+                admin.generate()
+                try:
+                    return action(admin.root)
+                finally:
+                    api.call('POST', 'auth/token/revoke-self', token=admin.root)
+            # The live roles hold other values than the run writes: a longer ttl, and no audience.
+            live = {'ztd-m3-connector': dict(kube_role('connector'), token_ttl=7200, token_max_ttl=7200),
+                'ztd-m3-token-store': dict(kube_role('token-store'), audience='')}
+            administered('kube-live', lambda root: [api.call('POST', 'auth/kubernetes/role/' + n, body, root)
+                for n, body in live.items()])
+            failing = FailingCheck(api)
+            kube = Provision(failing, share, temp / 'kube-failed', record, kube_auth=True)
+            stopped = False
+            try:
+                kube.create()
+            except RuntimeError as error:
+                if 'injected failure' not in str(error):
+                    raise
+                stopped = True
+            finally:
+                # The undo reads each role back after writing it, and fails unless it is as it was.
+                try:
+                    kube.cleanup()
+                finally:
+                    private_write(config, original)
+                    run(['docker', 'restart', name])
+                    api.address = 'http://' + run(['docker', 'port', name, '8200/tcp']).strip()
+                    api.unseal(share)
+            restored = [e['role'] for e in record.data['events'] if e['step'] == 'kubernetes-role-restored']
+            if not stopped or kube.roles_written or kube.roles_replaced or kube.root is not None \
+                    or sorted(restored[-len(KUBE_ACCOUNTS):]) != sorted('ztd-m3-' + r for r in KUBE_ACCOUNTS) \
+                    or len(failing.roles) != len(KUBE_ACCOUNTS):
+                raise RuntimeError('the failed rerun did not write both live roles back as they were')
+            private_write(config, enabled)
+            run(['docker', 'restart', name])
+            api.address = 'http://' + run(['docker', 'port', name, '8200/tcp']).strip()
+            api.unseal(share)
+            try:
+                def compare_and_reset(root):
+                    for n, body in live.items():
+                        _, read = api.call('GET', 'auth/kubernetes/role/' + n, token=root)
+                        now_body = role_restorable(read.get('data') or {})
+                        if any(now_body.get(k) != v for k, v in body.items()):
+                            raise RuntimeError('a live role is not as it was before the failed rerun: ' + n)
+                    # The reviewed roles again, for the modes after this one.
+                    for role in KUBE_ACCOUNTS:
+                        api.call('POST', 'auth/kubernetes/role/ztd-m3-' + role, kube_role(role), root)
+                administered('kube-compare', compare_and_reset)
+            finally:
+                private_write(config, original)
+                run(['docker', 'restart', name])
+                api.address = 'http://' + run(['docker', 'port', name, '8200/tcp']).strip()
+                api.unseal(share)
+            record.event('exact-image-kubernetes-role-restore-verified')
             reissue.verify()
             record.event('exact-image-kubernetes-auth-test-passed', image=IMAGE)
             # Fourth pass: the wallet's service token with a temporary administrator. The Secret is
@@ -1785,11 +1983,10 @@ class Cluster:
                 check_stored=self.verify_wallet_secret, wstack=wstack, back_out=self.back_out,
                 secrets=SimpleNamespace(create=self.secret_create, read=self.secret_info, delete=self.secret_delete,
                     check=self.secrets_check),
-                check_logins=lambda: self.verify_wstack_logins(True))
+                check_logins=self.verify_kubernetes_login if self.args.configure_kubernetes_auth
+                    else lambda: self.verify_wstack_logins(True))
             self.provision.create()
-            if self.args.configure_kubernetes_auth:
-                self.verify_kubernetes_login()
-            elif self.back_out is not None:
+            if self.back_out is not None:
                 self.verify_wstack_logins(False)
         finally:
             CLEANING['active'] = True

@@ -332,6 +332,40 @@ one mode: the scoped keys, policies and tokens (no flag), `--tokens-only`,
 `--configure-kubernetes-auth`, `--wallet-service-token`, `--wstack-presentation`, or
 `--wstack-back-out`.
 
+**A failure in the default mode or `--configure-kubernetes-auth`.** The default mode removes the
+policies it wrote and each key it created whose role no token was asked for yet, or whose token the
+server refused: such a key has signed nothing, and a new attempt finds its name free (the key is
+made deletable, then deleted). A key whose role's token was asked for and not refused stays,
+reported as `key-kept-after-token`, since the token may have signed with it; the residual-state file
+lists those roles (`tokenRolesAttempted`). While it stays, neither the default mode (the key exists)
+nor `--tokens-only` (the policies went) runs: once the key is no longer needed, take an
+administrator as for a root token the run did not receive (below), delete the key with it
+(`bao write transit/keys/<name>/config deletion_allowed=true`, then `bao delete
+transit/keys/<name>`), revoke the administrator and close root generation, and run the default mode
+again. `--configure-kubernetes-auth` reads its two roles before it writes them, and checks the
+real logins before the run counts as a success: on a failure, a role it created is deleted, and one
+that existed, which may be in use, is written back as it was read and read back so
+(`kubernetes-role-restored`). A role changed by someone else since the run wrote it is left as it is
+and reported (`role-restore:`). The mode does not put back an `auth/kubernetes/config` that it wrote
+over.
+
+**A root token the run did not receive.** The run takes its temporary administrator from root
+generation with the unseal key. If the answer to the key's submission is lost, cannot be decoded or
+decodes to a token that is not the generated one, and the attempt is no longer this run's, OpenBao
+may have generated a root token that the run never held and so cannot revoke. The run then ends as
+failed with `root-token-may-be-unrevoked` in its record (`cleanup incomplete`); the listener is
+still closed again. To find and revoke the token, take
+a new administrator by hand (steps 1 and 2 of the recovery under [Service tokens](#service-tokens),
+with the token kept in a private file instead of the Secret), and with it:
+
+1. list the accessors (`bao list auth/token/accessors`) and look each one up
+   (`bao token lookup -accessor <accessor>`);
+2. revoke the token with the `root` policy created at or after the record's `started` time that is
+   not your own (`bao token revoke -accessor <accessor>`); if more than one matches, find out whose
+   each is before revoking;
+3. revoke your own token (`bao token revoke -self`), take the line out of the ConfigMap and close
+   root generation (steps 3 and 5).
+
 `--wallet-service-token` issues the OCM wallet's service token with the temporary administrator, so
 that no root token has to be put back into the bootstrap Secret: the transit engines `ocm/zone-b`
 and `ocm/zone-b-storage`, the policy `ztd-svc-ocm-wallet` (the reviewed text in

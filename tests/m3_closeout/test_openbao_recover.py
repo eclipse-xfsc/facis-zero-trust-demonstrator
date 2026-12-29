@@ -214,11 +214,249 @@ class RecoveryTests(unittest.TestCase):
             self.assertNotIn('restoration-or-revocation-unverified', obj.record.steps)
             self.assertFalse(obj.modified)
 
+    def test_the_kubernetes_auth_logins_run_inside_the_attempt_so_a_refused_one_undoes_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            obj = recover.Cluster.__new__(recover.Cluster)
+            obj.args = SimpleNamespace(plan=Path(directory), private_dir=Path(directory) / 'private',
+                tokens_only=False, configure_kubernetes_auth=True)
+            obj.record = Record()
+            obj.base = ['kubectl']
+            obj.modified = obj.restart_attempted = False
+            obj.provision = None
+            obj.back_out = None
+            obj.api = API()
+            obj.forward = SimpleNamespace(poll=lambda: None)
+            obj.verify_token = 'test-only'
+            obj.fixture_hash = hashlib.sha256(json.dumps({'preserved': True}, sort_keys=True).encode()).hexdigest()
+            obj.disconnect = lambda: None
+            obj.preflight = lambda: None
+            obj.share = 'test-share'
+            obj.restart = lambda: None
+            obj.plan = {'field': 'config', 'temporarySHA256': hashlib.sha256(b'temporary').hexdigest(),
+                        'beforeSHA256': hashlib.sha256(b'original').hexdigest()}
+            obj.get = lambda *_: {'data': {'config': 'original'}}
+            logins, seen = [], {}
+            def refused():
+                logins.append(True)
+                raise RuntimeError('injected login refusal')
+            obj.verify_kubernetes_login = refused
+
+            class Attempt:
+                success, root = False, None
+                def __init__(self, *_, check_logins=None, **__):
+                    seen['check_logins'] = check_logins
+                def create(self):
+                    seen['check_logins']()
+                def cleanup(self):
+                    seen['cleaned'] = self.success
+
+            with patch.object(recover, 'run', lambda *a, **k: ''), patch.object(recover, 'Provision', Attempt):
+                with self.assertRaisesRegex(RuntimeError, 'injected login refusal'):
+                    obj.execute()
+            # Once, inside the attempt: the cleanup sees a run that did not succeed.
+            self.assertEqual((logins, seen['cleaned']), ([True], False))
+
+
+class GenerateAPI:
+    """sys/generate-root: an attempt that answers with a nonce; the share's submission loses its answer,
+    after the server completed the attempt or before it took the share."""
+    def __init__(self, completed, answer=None):
+        self.calls, self.completed, self.started, self.answer = [], completed, False, answer
+
+    def call(self, method, path, data=None, token=None, accepted=(200, 204)):
+        self.calls.append((method, path))
+        if path == 'sys/generate-root/attempt':
+            if method == 'POST':
+                self.started = True
+                return 200, {'started': True, 'nonce': 'test-nonce', 'otp': 'test-otp'}
+            if method == 'DELETE':
+                self.started = False
+                return 204, {}
+            return 200, {'started': self.started, 'nonce': 'test-nonce' if self.started else ''}
+        if path == 'sys/generate-root/update':
+            if self.completed:
+                self.started = False
+            if self.answer is not None:
+                return 200, self.answer
+            raise RuntimeError('injected lost answer')
+        return 200, {}
+
+
+class RootGenerationTests(unittest.TestCase):
+    def test_a_lost_answer_to_the_share_ends_with_a_root_token_that_may_be_left_and_says_so(self):
+        for completed in (True, False):
+            with self.subTest(completed=completed), tempfile.TemporaryDirectory() as directory:
+                api, record = GenerateAPI(completed), Record()
+                provision = recover.Provision(api, 'test-share', Path(directory), record)
+                with self.assertRaisesRegex(RuntimeError, 'injected lost answer'):
+                    provision.generate()
+                state = json.loads((Path(directory) / 'revocation.json').read_text())
+                self.assertTrue(state['rootTokenUnaccounted'])
+                if completed:
+                    # The attempt is over and the token, if made, was never received: an error.
+                    with self.assertRaisesRegex(RuntimeError, 'cleanup incomplete'):
+                        provision.cleanup()
+                    self.assertIn('root-token-may-be-unrevoked', record.steps)
+                    failed = next(e for e in record.events if e['step'] == 'cleanup-failed')
+                    self.assertIn('root-token-may-be-unrevoked', failed['operations'])
+                else:
+                    # Still started with this run's nonce: cancelled, and no token was generated.
+                    provision.cleanup()
+                    self.assertIn(('DELETE', 'sys/generate-root/attempt'), api.calls)
+                    self.assertNotIn('root-token-may-be-unrevoked', record.steps)
+                state = json.loads((Path(directory) / 'revocation.json').read_text())
+                self.assertEqual(state['rootTokenUnaccounted'], completed)
+
+
+class RootAnswerTests(unittest.TestCase):
+    def test_an_answer_that_cannot_be_decoded_fails_the_run_and_an_incomplete_one_does_not(self):
+        cases = [
+            # Complete, with a token of another length than the one-time password: never held.
+            (True, {'complete': True, 'encoded_token': 'AAAA'}, 'lengths differ', True),
+            # Not complete: no token, and the attempt still started is cancelled.
+            (False, {'complete': False}, 'did not complete', False),
+        ]
+        for completed, answer, error, unaccounted in cases:
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as directory:
+                api, record = GenerateAPI(completed, answer), Record()
+                provision = recover.Provision(api, 'test-share', Path(directory), record)
+                with self.assertRaisesRegex(RuntimeError, error):
+                    provision.generate()
+                if unaccounted:
+                    with self.assertRaisesRegex(RuntimeError, 'cleanup incomplete'):
+                        provision.cleanup()
+                    self.assertIn('root-token-may-be-unrevoked', record.steps)
+                else:
+                    provision.cleanup()
+                    self.assertIn(('DELETE', 'sys/generate-root/attempt'), api.calls)
+                    self.assertNotIn('root-token-may-be-unrevoked', record.steps)
+
+
+class RootProvenTests(unittest.TestCase):
+    def test_a_decoded_token_whose_lookup_answer_was_lost_counts_once_it_is_revoked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            # A complete answer that decodes against the one-time password; the lookup's answer is lost.
+            api = GenerateAPI(True, {'complete': True, 'encoded_token': 'AAAAAAAAAAA='})
+            served = api.call
+            def call(method, path, data=None, token=None, accepted=(200, 204)):
+                if path == 'auth/token/lookup-self':
+                    if accepted == (403,):
+                        return 403, {}
+                    raise OSError('injected lost answer')
+                return served(method, path, data, token, accepted)
+            api.call = call
+            provision = recover.Provision(api, 'test-share', Path(directory), Record())
+            with self.assertRaisesRegex(OSError, 'injected lost answer'):
+                provision.generate()
+            self.assertTrue(provision.root_unaccounted)
+            provision.cleanup()
+            stored = json.loads((Path(directory) / 'revocation.json').read_text())
+            self.assertEqual((provision.root, stored['rootTokenUnaccounted']), (None, False))
+
+
+class DefaultModeAPI:
+    """The default mode's names: keys and policies as written, an optional failed policy write, tokens
+    that answer; the administrator's revocation and the mounts the mode checks."""
+    def __init__(self, fail_policy=None, refuse_token=False):
+        self.calls, self.keys, self.policies, self.fail_policy = [], {}, {}, fail_policy
+        self.refuse_token = refuse_token
+
+    def call(self, method, path, data=None, token=None, accepted=(200, 204)):
+        self.calls.append((method, path))
+        if path == 'sys/mounts/secret':
+            return 200, {'data': {'type': 'kv', 'options': {'version': '2'}}}
+        if path == 'sys/mounts/transit':
+            return 200, {'data': {'type': 'transit'}}
+        if path.startswith('transit/keys/'):
+            name = path[len('transit/keys/'):]
+            if name.endswith('/config'):
+                self.keys[name[:-len('/config')]]['deletion_allowed'] = True
+                return 204, {}
+            if method == 'POST':
+                self.keys[name] = dict(data)
+                return 204, {}
+            if method == 'DELETE':
+                if not self.keys[name].get('deletion_allowed'):
+                    raise RuntimeError('deletion is not allowed for this key')
+                del self.keys[name]
+                return 204, {}
+            return (200, {'data': self.keys[name]}) if name in self.keys else (404, {})
+        if path.startswith('sys/policies/acl/'):
+            name = path[len('sys/policies/acl/'):]
+            if method == 'PUT':
+                if name == self.fail_policy:
+                    raise RuntimeError('injected policy failure')
+                self.policies[name] = data['policy']
+                return 204, {}
+            if method == 'DELETE':
+                self.policies.pop(name, None)
+                return 204, {}
+            return (200, {'data': {'policy': self.policies[name]}}) if name in self.policies else (404, {})
+        if path == 'auth/token/create-orphan':
+            if self.refuse_token:
+                raise recover.Refused('POST ' + path + ': HTTP 400', 400)
+            n = sum(1 for c in self.calls if c[1] == path)
+            return 200, {'auth': {'client_token': 'test-token-' + str(n), 'accessor': 'accessor-' + str(n),
+                'renewable': True, 'lease_duration': 86400}}
+        return (403 if accepted == (403,) else 200), {}
+
+
+class DefaultModeTests(unittest.TestCase):
+    def attempt(self, api, directory):
+        p = recover.Provision(api, 'test-share', Path(directory), Record())
+        p.generate = lambda: setattr(p, 'root', 'test-only')
+        return p
+
+    def test_a_key_made_before_a_failed_policy_write_goes_and_a_retry_finds_the_names_free(self):
+        with tempfile.TemporaryDirectory() as directory:
+            api = DefaultModeAPI(fail_policy='ztd-m3-connector')
+            p = self.attempt(api, Path(directory) / 'first')
+            with self.assertRaisesRegex(RuntimeError, 'injected policy failure'):
+                p.create()
+            p.cleanup()
+            self.assertEqual((api.keys, api.policies, p.created_keys, p.created_keys_kept), ({}, {}, [], []))
+            # A new attempt passes the name checks: the key the first one made went.
+            api.fail_policy = None
+            retry = self.attempt(api, Path(directory) / 'second')
+            with patch.object(recover.Provision, 'verify', lambda self: None):
+                retry.create()
+            self.assertEqual(set(api.keys), set(recover.ROLES.values()))
+
+    def test_a_key_a_token_was_asked_for_stays_and_the_others_go(self):
+        # The connector's token was issued before the store's policy write failed: the connector's key
+        # may have signed something and stays, reported; the store's key goes.
+        with tempfile.TemporaryDirectory() as directory:
+            api, record = DefaultModeAPI(fail_policy='ztd-m3-token-store'), Record()
+            p = recover.Provision(api, 'test-share', Path(directory), record)
+            p.generate = lambda: setattr(p, 'root', 'test-only')
+            with self.assertRaisesRegex(RuntimeError, 'injected policy failure'):
+                p.create()
+            p.cleanup()
+            self.assertEqual(set(api.keys), {recover.ROLES['connector']})
+            self.assertEqual((p.created_keys, p.created_keys_kept), ([], [recover.ROLES['connector']]))
+            self.assertIn('key-kept-after-token', record.steps)
+            self.assertEqual(api.policies, {})
+            self.assertIn(('POST', 'auth/token/revoke-accessor'), api.calls)
+            state = json.loads((Path(directory) / 'revocation.json').read_text())
+            self.assertEqual(state['tokenRolesAttempted'], ['connector'])
+
+    def test_a_token_creation_the_server_refused_leaves_no_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            api = DefaultModeAPI(refuse_token=True)
+            p = self.attempt(api, directory)
+            with self.assertRaisesRegex(RuntimeError, 'HTTP 400'):
+                p.create()
+            p.cleanup()
+            self.assertEqual((api.keys, api.policies, p.created_keys_kept), ({}, {}, []))
+
 
 class KubeAPI:
-    """sys/auth without kubernetes/; role reads answer what was written; optional role-write failure."""
-    def __init__(self, fail_role=False, foreign=False, mounted=False):
+    """sys/auth without kubernetes/; role writes merge into the stored role and reads leave out an empty
+    audience, as OpenBao's; optional role-write failure."""
+    def __init__(self, fail_role=False, foreign=False, mounted=False, fail_check=False):
         self.calls, self.roles, self.fail_role, self.foreign, self.mounted = [], {}, fail_role, foreign, mounted
+        self.fail_check = fail_check
+        self.writes = []
         self.verifier_policy = recover.wstack_policies()[recover.WSTACK_ROLE]
 
     def call(self, method, path, data=None, token=None, accepted=(200, 204)):
@@ -232,6 +470,8 @@ class KubeAPI:
             kubernetes = {'kubernetes/': {'type': 'jwt' if self.foreign else 'kubernetes'}} if self.foreign or self.mounted else {}
             return 200, {'data': {'token/': {'type': 'token'}, **kubernetes}}
         if path == 'auth/kubernetes/config':
+            if self.fail_check and method == 'GET':
+                return 200, {'data': {'kubernetes_host': 'https://elsewhere'}}
             return 200, {'data': dict(recover.KUBE_CONFIG)}
         if path == 'auth/kubernetes/role?list=true':
             return 200, {'data': {'keys': list(self.roles)}}
@@ -240,8 +480,13 @@ class KubeAPI:
             if method == 'POST':
                 if self.fail_role and self.roles:
                     raise RuntimeError('injected role failure')
-                self.roles[name] = data
-            return 200, {'data': self.roles.get(name, {})}
+                self.roles[name] = {**self.roles.get(name, {}), **data}
+                self.writes.append((name, data))
+            elif method == 'DELETE':
+                self.roles.pop(name, None)
+            elif name not in self.roles and 404 in accepted:
+                return 404, {}
+            return 200, {'data': {k: v for k, v in self.roles.get(name, {}).items() if not (k == 'audience' and v == '')}}
         return 200, {}
 
 
@@ -275,6 +520,58 @@ class KubernetesAuthTests(unittest.TestCase):
             self.assertIn(('DELETE', 'sys/auth/kubernetes'), api.calls)
             self.assertIn(('POST', 'auth/token/revoke-self'), api.calls)
             self.assertIsNone(p.root)
+
+    def test_a_failure_writes_back_the_roles_that_existed_and_deletes_only_those_it_created(self):
+        # A rerun on a zone whose connector role is live: the final check fails after both roles were
+        # written. The live role must be there again as it was, and only the new one deleted.
+        with tempfile.TemporaryDirectory() as directory:
+            api = KubeAPI(mounted=True, fail_check=True)
+            live = dict(recover.kube_role('connector'), token_ttl=7200, token_max_ttl=7200, token_type='default',
+                audience='')
+            # As OpenBao answers a read: with the deprecated mirror of a token_ setting, without the
+            # empty audience.
+            api.roles['ztd-m3-connector'] = dict(live, ttl=7200)
+            p = self.provision(api, directory)
+            with self.assertRaisesRegex(RuntimeError, 'configuration differs'):
+                p.configure_kubernetes_auth()
+            self.assertEqual((p.roles_written, list(p.roles_replaced)), (['ztd-m3-token-store'], ['ztd-m3-connector']))
+            p.cleanup()
+            self.assertNotIn(('DELETE', 'auth/kubernetes/role/ztd-m3-connector'), api.calls)
+            self.assertIn(('DELETE', 'auth/kubernetes/role/ztd-m3-token-store'), api.calls)
+            # The audience the run wrote is cleared again, not kept by the merge.
+            self.assertEqual(api.roles, {'ztd-m3-connector': dict(live, ttl=7200)})
+            self.assertEqual(api.writes[-1], ('ztd-m3-connector', live))
+            self.assertNotIn(('DELETE', 'sys/auth/kubernetes'), api.calls)
+            self.assertEqual((p.roles_written, p.roles_replaced, p.root), ([], {}, None))
+
+    def test_a_failure_of_the_real_logins_still_undoes_the_roles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            api = KubeAPI(mounted=True)
+            live = dict(recover.kube_role('token-store'), token_ttl=7200, token_max_ttl=7200)
+            api.roles['ztd-m3-token-store'] = dict(live)
+            p = self.provision(api, directory)
+            def refused():
+                raise RuntimeError('injected login refusal')
+            p.check_logins = refused
+            with self.assertRaisesRegex(RuntimeError, 'injected login refusal'):
+                p.configure_kubernetes_auth()
+            self.assertNotIn('kubernetes-auth-configured', p.record.steps)
+            p.cleanup()
+            self.assertEqual(api.roles, {'ztd-m3-token-store': live})
+
+    def test_a_role_changed_since_the_run_wrote_it_is_left_and_reported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            api = KubeAPI(mounted=True, fail_check=True)
+            live = dict(recover.kube_role('connector'), token_ttl=7200, token_max_ttl=7200)
+            api.roles['ztd-m3-connector'] = dict(live)
+            p = self.provision(api, directory)
+            with self.assertRaisesRegex(RuntimeError, 'configuration differs'):
+                p.configure_kubernetes_auth()
+            api.roles['ztd-m3-connector']['token_ttl'] = 60
+            with self.assertRaisesRegex(RuntimeError, 'cleanup incomplete'):
+                p.cleanup()
+            self.assertEqual(api.roles['ztd-m3-connector']['token_ttl'], 60)
+            self.assertIn('ztd-m3-connector', p.roles_replaced)
 
     def test_foreign_method_at_the_path_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
