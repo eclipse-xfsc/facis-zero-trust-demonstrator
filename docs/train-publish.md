@@ -48,7 +48,10 @@ publication is a `PUT` and every later one a `PATCH` of the same entry; the list
 stale entries and the verifier never has to guess which is current. The measurement rides in
 `TSPInformation.TSPCertificationList.TSPCertification` as `{Type: TEEM-sha256, Value: <hex>}`, one
 pair per value in force; `{Type: image-digest, Value: sha256:…}` pairs follow the same rule, so a
-reader can tie the entry to the image a pod reports. `ServiceTypeIdentifier` carries the
+reader can tie the entry to the image a pod reports. `{Type: publication, Value:
+<uuid>;image-digest=sha256:…;TEEM-sha256=…}` names the last publication made with a record that carries one, with
+the image and the measurement it was made for; a single pair, replaced by the next such publication and kept
+by `prune`. Readers of measurements ignore it. `ServiceTypeIdentifier` carries the
 connector's identifier, the field the TCR matches. `publish` writes the union of the values already
 there and the record's; `prune` writes the record's alone; `verify` only reads back. Details,
 outcomes and configuration: [scripts/train-publish](../scripts/train-publish/README.md). The
@@ -69,7 +72,7 @@ record, two steps join it:
 | after the release is ready | `prune` | `pruneNotProven`: the release stays deployed and ready and the result still carries its revision and inventory; the entry was not proven pruned (it may hold both values, or the read-back alone may have failed), and the step reports a failure so the leftover is seen and `prune` is run again |
 
 An uninstall leaves the TRAIN entry as it is: removing a component's measurement from TRAIN is an
-operator's decision, not a side effect of removing a release (the publisher has no delete). The
+operator's decision, not a side effect of removing a release (`publish.sh remove` is the operator's). The
 zone installer runs every release through the same script with the environment it inherits, so
 `LIFECYCLE_PUBLISH_RECORD` is set for the one deploy it describes, never exported around the
 seven releases of a zone.
@@ -94,7 +97,7 @@ reported rather than swallowed because ADR-0011 does not want that union to beco
 
 | Proof | Runs | Holds the step to |
 |---|---|---|
-| `scripts/train-publish/publish_test.sh` | the `TRAIN publication step` job of the CI workflow, every pull request; seconds | every outcome of the publisher against a stand-in that copies the API's write semantics and validates entries against upstream's entry schema; stable UUIDs; the union during a rollout; both race directions; no secret in any output |
+| `scripts/train-publish/publish_test.sh` | the `TRAIN publication step` job of the CI workflow, every pull request; seconds | every outcome of the publisher against a stand-in that copies the API's write semantics and validates entries against upstream's entry schema; each publication told from the others of the same measurement, and held to the one image and measurement it was made for; stable UUIDs; the union during a rollout; both race directions; no secret in any output |
 | `scripts/lifecycle_test.sh` | `train-publish.yml`, when the step or its inputs change; seconds | without a record nothing changes; `publish` proven before the dry-run and `prune` after the release is ready, both evidence lines in the result; a publication not proven or refused stops the deployment before Helm; a prune not proven is `pruneNotProven` with the release deployed |
 | `scripts/verify-train-publish/verify.sh` | `train-publish.yml` on kind (the TSPA image cached per upstream commit); locally, [`evidence.md`](../scripts/verify-train-publish/evidence.md) is the last run | against upstream's real TSPA: two real measurement records (same rootfs hash, another configuration hash), the publisher gating a stand-in's rollouts through the induced days of `matrix.tsv`; every ready pod's `imageID` equals the published digest and the `config.json` inside it is the file measured |
 

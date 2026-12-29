@@ -1,0 +1,49 @@
+{
+	admin off
+	skip_install_trust
+	https_port 8443
+	http_port 8080
+	auto_https disable_redirects
+	storage file_system /data
+	servers {
+		protocols h1 h2
+	}
+}
+{{ .Values.host }} {
+	tls {
+		protocols tls1.3
+{{- if .Values.tls.acme }}
+		issuer acme {
+			disable_http_challenge
+		}
+{{- end }}
+		issuer internal
+	}
+	header -Server
+	handle /.well-known/did-configuration.json {
+		@other not method GET HEAD
+		respond @other 405
+		rewrite * /tspa-service/.well-known/did-configuration.json
+		reverse_proxy {{ include "tspa-public.upstream" . }}
+	}
+	handle /.well-known/did.json {
+		root * /srv
+		file_server
+	}
+{{- if .Values.releaseKeys.document }}
+	handle /{{ .Values.releaseKeys.path }}/did.json {
+		root * /srv
+		file_server
+	}
+{{- end }}
+	@read {
+		method GET HEAD
+		path_regexp ^/tspa-service/tspa/v1/[A-Za-z0-9.-]+/(vc/)?trust-list$
+	}
+	handle @read {
+		reverse_proxy {{ include "tspa-public.upstream" . }}
+	}
+	handle {
+		respond 404
+	}
+}
