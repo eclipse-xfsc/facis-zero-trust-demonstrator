@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "framework": "trust.facis.cloud",
+  "operator": "FACIS Zero Trust Demonstrator",
+  "zones": [
+    { "name": "a", "domain": "zone-a.trust.facis.cloud" },
+    { "name": "b", "domain": "zone-b.trust.facis.cloud" }
+  ],
+  "issuers": [
+    {
+      "id": "connector-a",
+      "name": "ZT Connector A, counter-connector of the zone B entry",
+      "serviceTypeIdentifier": "did:web:connector-a.trust.facis.cloud",
+      "serviceName": "zero-trust-connector",
+      "zone": "a"
+    }
+  ]
+}
