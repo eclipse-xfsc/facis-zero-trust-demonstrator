@@ -126,6 +126,10 @@ separate process). CI runs the guard bundle's Rego tests in OPA at the TSA's ver
 Apache-2.0, `OPA_IMAGE`), a test tool only. The TSA integration adds no Go or npm dependency: bundle verification reuses the
 first-party OCI client and cosign verifier, the rest is the standard library.
 
+TRAIN's public entry, the read-only door in front of TSPA, runs Caddy unmodified (`caddy:2.11.9`,
+Apache-2.0, a Docker Hub image pulled by the digest in `deployment/helm/tspa-public/values.yaml`); it
+is a runtime image, not linked into project code.
+
 The OCM W-Stack wallet lane ([OCM wallet](ocm-wallet.md)) runs these published XFSC images, by
 digest, from the XFSC Harbor on the client's registry host; the digests are in
 `scripts/tools/pins.env`. All are Apache-2.0.
