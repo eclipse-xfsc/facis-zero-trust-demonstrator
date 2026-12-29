@@ -1,0 +1,53 @@
+name: OpenBao recovery tool
+
+# The unit tests of scripts/m3-closeout/openbao_recover.py: its modes against stand-ins of OpenBao and
+# Kubernetes, and the policy texts it writes. They run when the script, its tests or a policy file it
+# reads changes. The tool's self-test against the pinned OpenBao image needs Docker and runs by hand.
+on:
+  pull_request:
+    paths:
+      - 'scripts/m3-closeout/**'
+      - 'tests/m3_closeout/**'
+      - 'deployment/m3/openbao-*.hcl'
+      - 'deployment/zone-b/openbao-*.hcl'
+      - 'deployment/helm/ztd-openbao/templates/_helpers.tpl'
+      - 'scripts/tools/pins.env'
+      - 'scripts/tools/install.sh'
+      - '.github/workflows/openbao-recovery.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/m3-closeout/**'
+      - 'tests/m3_closeout/**'
+      - 'deployment/m3/openbao-*.hcl'
+      - 'deployment/zone-b/openbao-*.hcl'
+      - 'deployment/helm/ztd-openbao/templates/_helpers.tpl'
+      - 'scripts/tools/pins.env'
+      - 'scripts/tools/install.sh'
+      - '.github/workflows/openbao-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per ref: a newer push replaces a run of the same PR.
+concurrency:
+  group: openbao-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: OpenBao recovery tool tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # One test runs the pinned kubectl against a local stand-in of the API server, to show that a
+      # delete keeps its preconditions.
+      - name: Install the pinned kubectl
+        run: scripts/tools/install.sh "$RUNNER_TEMP/bin" kubectl
+
+      - name: Run the unit tests
+        run: M3_KUBECTL="$RUNNER_TEMP/bin/kubectl" python3 -m unittest -v tests.m3_closeout.test_openbao_recover
