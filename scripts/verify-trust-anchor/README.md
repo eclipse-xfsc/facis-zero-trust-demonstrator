@@ -11,7 +11,10 @@ scripts/verify-trust-anchor/verify.sh --out <dir>     # CLUSTER=<name> to name t
 ```
 
 A cluster of that name that exists already is not touched: the run stops, unless `REUSE=1` says to run
-in it (its namespace `ztd-train` is then made anew). A cluster the run did not make is never deleted.
+in it (its namespace `ztd-train` is then made anew). A cluster the run did not make is never deleted:
+the cluster is made before anything else, the run counts it as its own only once kind has created
+it, and it stops when kind cannot list the clusters. `cluster_test.sh` holds these cases against a
+kind stand-in that records what the run asks of it; it makes no cluster.
 
 It needs kind, kubectl, helm (v4), jq, curl, openssl, go and python3, and for the check's own cases
 a python3 whose `ssl` module speaks TLS 1.3 (`PYTHON` names one). It takes about five minutes, a good

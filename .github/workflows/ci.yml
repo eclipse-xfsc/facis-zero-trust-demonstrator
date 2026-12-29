@@ -342,6 +342,11 @@ jobs:
       - name: Run the trust anchor check's cases against the loopback stand-ins
         run: bash scripts/trust-anchor/check_test.sh
 
+      # The proof on kind deletes only a cluster it created: its cases against a kind stand-in that
+      # records what the run asks of it. No cluster is made.
+      - name: Run the cases of how the trust anchor proof treats kind clusters
+        run: bash scripts/verify-trust-anchor/cluster_test.sh
+
   # The TRAIN resolution at the handshake: the gateway's resolver (internal/trainresolve) through
   # its probe, against the publisher's entries in the TSPA stand-in and the resolver stand-in that
   # answers the TCR's API over them; one case per outcome a verdict can have (accepted, cache,

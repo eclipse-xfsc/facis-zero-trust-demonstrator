@@ -75,15 +75,28 @@ scripts/trust-anchor/check.sh --did-json <the release's did.json> [--key <PEM pu
 | `served` | the URL the DID resolves to answers 200 as JSON; the same request offered TLS 1.2 at most is refused by the entry itself, with its protocol-version alert (a connection that is lost or cut is not a refusal); the body is the release's `did.json` byte for byte |
 | `key` (`--key`) | the release's `did.json` is exactly what `cmd/didweb` writes for that public key at that place |
 | `release` (`--manifest`) | the release manifest names the DID as `trustAnchor` and the file's sha256 as its `did.json` asset |
-| `linked` (`--tcr`) | every `--pointer` asked is answered and leads to a trust framework; for every framework they lead to, the resolver reports no error, verified the list's credential, and the list names the DID as an active service (with `--service-name`, under that service name; with `--require-did-verified`, under a DID configuration it verified too) |
+| `linked` (`--tcr`) | every `--pointer` asked is answered and leads to a trust framework; for every framework they lead to, the resolver reports no error, verified the list's credential, and the list names the DID as an active service (with `--service-name`, under that service name; with `--require-did-verified`, under a DID configuration it verified too); every active entry for the DID, whatever its service name, carries the document's URL as its `ServiceSupplyPoint`; and each trust-list credential, read at the `vcUri` the answer names, carries an `expirationDate` that has not passed |
 
 The `linked` stage judges the whole answer, as the project's own reader of a resolver's answer does
 (`internal/trainresolve`): one error, one credential the resolver did not verify or one pointer it
 did not follow fails the link, wherever else the DID is found.
 
+Two things the resolver's answer does not settle are checked beside it. The resolver verifies a
+trust-list credential's proof and the list's hash and does not look at its dates, so `vcVerified` is
+true for a list whose credential has expired: the check reads each credential itself, at the `vcUri`
+of every endpoint in the answer, and fails the link when one cannot be read, carries no
+`expirationDate`, carries one that is not an RFC 3339 date of the calendar, or has passed it; an
+answer that leads to no credential read at all fails too. And an entry is the anchor's only when it
+points at the document the `served` stage read: an active entry for the DID whose
+`ServiceSupplyPoint` is `n/a`, or still an earlier document's URL, fails the link, under whatever
+service name it stands. The check does not verify a credential's proof itself; that stays the
+resolver's `vcVerified`.
+
 The exit status is the number of failed checks. `WAIT=<seconds>` keeps asking for the served document
 (a new one reaches the pod with the kubelet's next sync, not at once). `CACERT` and `CONNECT_TO` are
-for an entry that is not on public DNS under a public certificate (kind).
+for an entry that is not on public DNS under a public certificate (kind), and apply to the reads of
+the credentials as well; a credential is read over the scheme its `vcUri` names, http or https, and
+no redirect is followed.
 
 On the zones, from the repository's root at the release's tag, with the release's assets downloaded
 into it. The public key is the one the manifest names (`publicKey`, a path of the repository):
@@ -100,10 +113,12 @@ scripts/trust-anchor/check.sh --did-json did.json --tcr http://127.0.0.1:8087 \
   --service-name release-signing --require-did-verified
 ```
 
-`check_test.sh` holds the check's own cases: 31 of them against two loopback stand-ins, an HTTPS
-server and a resolver, one for each way the document or the link can be wrong and for each wrong
-answer the check must not take for a right one (an entry that accepts TLS 1.2, a TLS 1.2 probe that
-failed for another reason, an answer that is right for one pointer and wrong for another). It needs
+`check_test.sh` holds the check's own cases: 56 of them against two loopback stand-ins, an HTTPS
+server and a resolver that also serves the credentials its answers name, one for each way the
+document or the link can be wrong and for each wrong answer the check must not take for a right one
+(an entry that accepts TLS 1.2, a TLS 1.2 probe that failed for another reason, an answer that is
+right for one pointer and wrong for another, a verified list whose credential has expired, an entry
+whose supply point is not the document's URL). It needs
 no cluster, and a python3 whose `ssl` module speaks TLS 1.3 (`PYTHON` names one). The
 `TRAIN trust lists` job of the CI workflow runs it on every pull request.
 

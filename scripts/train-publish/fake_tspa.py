@@ -24,7 +24,7 @@ appended as a JSON line to --log.
 
   fake_tspa.py --port PORT [--log FILE]
 """
-import argparse, hashlib, json, os, sys, time
+import argparse, datetime, hashlib, json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
@@ -32,6 +32,10 @@ CTX = "/tspa-service"
 API = CTX + "/tspa/v1"
 TOKEN_PATH = "/realms/test/protocol/openid-connect/token"
 SECRET = os.environ.get("FAKE_TSPA_SECRET", "s3cret-for-tests")
+# The dates of the trust-list credential: issued when the stand-in started and valid for thirty days,
+# the same at every read, so that the credential of an unchanged list is the same bytes.
+VC_ISSUED = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+VC_EXPIRES = VC_ISSUED + datetime.timedelta(days=30)
 TOKENS = {"enrolltf-token": "enrolltf", "plain-token": "none", "ghost-token": "ghost"}
 
 SCHEMA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tsp-schema.json"), encoding="utf-8"))
@@ -187,6 +191,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._end(404, {"message": "Trustlist not found", "status": 404})
                 raw = json.dumps(self._list_doc(fw), sort_keys=True).encode()
                 vc = {"type": ["VerifiableCredential"], "issuer": "did:example:fake-tspa",
+                      "issuanceDate": VC_ISSUED.isoformat().replace("+00:00", "Z"),
+                      "expirationDate": VC_EXPIRES.isoformat().replace("+00:00", "Z"),
                       "credentialSubject": {"trustlisttype": "JSON based Trust-lists",
                                             "trustlistURI": f"{API}/{fw}/trust-list",
                                             "hash": hashlib.sha256(raw).hexdigest()}}

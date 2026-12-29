@@ -6,9 +6,12 @@
 #
 #   scripts/verify-trust-anchor/verify.sh --out <dir>
 #
-# The run, on a one-node kind cluster it makes (CLUSTER, default rta-anchor; KEEP=1 leaves it). A
-# cluster of that name that exists already is not touched: the run stops, unless REUSE=1 says to use
-# it (its namespace ztd-train is then made anew); a cluster the run did not make is never deleted.
+# The run, on a one-node kind cluster it makes before anything else (CLUSTER, default rta-anchor;
+# KEEP=1 leaves it). A cluster of that name that exists already is not touched: the run stops, unless
+# REUSE=1 says to use it (its namespace ztd-train is then made anew). A cluster the run did not make
+# is never deleted: the run counts a cluster as its own only once kind has created it, and stops when
+# kind cannot list the clusters, since it then cannot tell whether the name is taken
+# (cluster_test.sh holds the cases).
 #   check     the cases of scripts/trust-anchor/check.sh (check_test.sh), on loopback stand-ins
 #   chart     what the chart renders and refuses, without a cluster
 #   as found  as-found.yaml applied with kubectl, its Caddyfile then written with kubectl patch and its
@@ -80,6 +83,25 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+
+# ---- the cluster --------------------------------------------------------------------------------
+# First, so that a run that cannot have its cluster stops before it does anything else. The cluster is
+# this run's, to delete at the end, only once kind has created it: a creation that fails says nothing
+# about whose cluster carries the name (another run may have made it since the listing). The price:
+# a run interrupted while kind is creating the cluster leaves what kind had made by then, to be
+# removed by hand (kind delete cluster --name <CLUSTER>).
+clusters=$(kind get clusters 2>"$work/kind.log") \
+  || { cat "$work/kind.log" >&2; echo "verify: kind could not list the clusters, so whether $cluster exists is not known: nothing is made, nothing deleted" >&2; exit 64; }
+if grep -qxF -- "$cluster" <<<"$clusters"; then
+  [ "${REUSE:-0}" = 1 ] || { echo "verify: a kind cluster named $cluster exists and is not this run's: name another in CLUSTER, or REUSE=1 to run in it (its namespace $ns is made anew)" >&2; exit 64; }
+else
+  kind create cluster --name "$cluster" --wait 180s >"$work/kind.log" 2>&1 \
+    || { cat "$work/kind.log" >&2; echo "verify: kind could not create the cluster $cluster; a cluster of that name, if there is one, is not this run's and is left as it is" >&2; exit 64; }
+  made_cluster=true
+fi
+kind get kubeconfig --name "$cluster" >"$work/kubeconfig"
+chmod 600 "$work/kubeconfig"
+export KUBECONFIG="$work/kubeconfig"
 
 failures=0 checks=0 rc=0
 pass() { checks=$((checks + 1)); echo "PASS  $1" | tee -a "$out/verdict.txt"; }
@@ -162,18 +184,8 @@ ok "a document path with a dot segment is refused" refuses 'releaseKeys.path mus
 ok "tls.acme given as the string false, which a template reads as true, is refused" refuses 'tls.acme must be true or false' render --set-string tls.acme=false
 ok "an image repository given with its tag is refused" refuses 'image.repository must be an image repository' render --set-string image.repository=docker.io/library/caddy:2.11.9
 
-# ---- the cluster and the entry as found --------------------------------------------------------
+# ---- the entry as found ------------------------------------------------------------------------
 section "as found"
-if kind get clusters 2>/dev/null | grep -x "$cluster" >/dev/null; then
-  [ "${REUSE:-0}" = 1 ] || { echo "verify: a kind cluster named $cluster exists and is not this run's: name another in CLUSTER, or REUSE=1 to run in it (its namespace $ns is made anew)" >&2; exit 64; }
-else
-  made_cluster=true
-  kind create cluster --name "$cluster" --wait 180s >"$work/kind.log" 2>&1 \
-    || { cat "$work/kind.log" >&2; echo "verify: kind could not create the cluster" >&2; exit 64; }
-fi
-kind get kubeconfig --name "$cluster" >"$work/kubeconfig"
-chmod 600 "$work/kubeconfig"
-export KUBECONFIG="$work/kubeconfig"
 ctx=kind-$cluster
 kc() { kubectl --namespace "$ns" "$@"; }
 kubectl delete namespace "$ns" --ignore-not-found --wait=true >/dev/null 2>&1 || true

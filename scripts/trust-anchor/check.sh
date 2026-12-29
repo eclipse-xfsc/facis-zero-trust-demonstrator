@@ -13,9 +13,14 @@
 #                         (_scheme._trust.<pointer>, the framework's DID, its trust-list credential)
 #                         answers for exactly those pointers, reports no error and no unverified
 #                         credential anywhere in its answer, and finds the DID as an active service
-#                         in the trust list of every framework the pointers lead to. An answer that
+#                         in the trust list of every framework the pointers lead to, each
+#                         active entry for the DID, whatever its service name, with the
+#                         document's URL as its ServiceSupplyPoint. An answer that
 #                         is right for one pointer and wrong for another fails, as it does in the
-#                         connector's own reader (internal/trainresolve)
+#                         connector's own reader (internal/trainresolve). The resolver does not
+#                         look at a credential's dates: the check reads each trust-list credential
+#                         at the vcUri the answer names, and one that cannot be read, carries no
+#                         expirationDate or has passed it fails the link
 #
 # The resolver does not read the anchor's own document (it resolves the framework's DID, not an
 # entry's): `linked` proves that the framework vouches for the DID, `served` that the DID's document is
@@ -33,9 +38,12 @@
 # Environment: WAIT (seconds to keep asking for the served document, default 0: a new document
 # reaches the entry's pod with the kubelet's next sync, not at once); CACERT (a CA file for the entry,
 # instead of the system's roots) and CONNECT_TO (curl's --connect-to, HOST:PORT:ADDRESS:PORT), both for
-# an entry that is not on public DNS under a public certificate (kind).
+# an entry that is not on public DNS under a public certificate (kind); both also hold for the reads
+# of the trust-list credentials.
 # Writes into --out, when given: verdict.txt, served.json and served.headers (the last answer),
-# resolve.json (the resolver's answer), environment.json (which also says whether the entry was
+# resolve.json (the resolver's answer), credentials.txt (one line for each trust-list credential
+# asked for: its framework, its vcUri, the status, and its expirationDate or why it does not
+# count), environment.json (which also says whether the entry was
 # reached by its public name and trusted through the system's roots). Needs curl and jq; go for --key.
 # Exit status: the number of failed checks; 64 for a bad argument.
 set -euo pipefail
@@ -100,7 +108,7 @@ url="https://$host$url_path/did.json"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-[ -z "$out" ] || { mkdir -p "$out"; : >"$out/verdict.txt"; }
+[ -z "$out" ] || { mkdir -p "$out"; : >"$out/verdict.txt"; rm -f "$out/credentials.txt"; }
 failures=0
 pass() { echo "PASS  $1"; [ -z "$out" ] || echo "PASS  $1" >>"$out/verdict.txt"; }
 fail() { echo "FAIL  $1"; [ -z "$out" ] || echo "FAIL  $1" >>"$out/verdict.txt"; failures=$((failures + 1)); }
@@ -190,9 +198,10 @@ if [ -n "$tcr" ]; then
       fail "linked: every pointer asked leads to a trust framework: asked ${pointers[*]}, answered $(jq -c '[.trustSchemePointers[]? | {pointer, dids, error}]' "$work/resolve.json" | cut -c1-300)"
     fi
     # What is wrong with the answer, one line each; none means the link holds.
-    jq -r --arg did "$did" --arg name "$service_name" --argjson requireDid "$require_did" '
+    jq -r --arg did "$did" --arg url "$url" --arg name "$service_name" --argjson requireDid "$require_did" '
       def services: [.trustList.TSPServices.TSPService[]? | select(.ServiceTypeIdentifier == $did)];
-      def linked: any(services[]; .ServiceCurrentStatus == "active" and ($name == "" or .ServiceName == $name));
+      def counted: services[] | select(.ServiceCurrentStatus == "active" and ($name == "" or .ServiceName == $name));
+      def linked: any(counted; true);
       ([.trustSchemePointers[]?.dids[]?] | unique) as $frameworks
       | (.resolvedResults // []) as $results
       | ($frameworks[] | select(. as $f | all($results[]; .did != $f)) | "no result for the framework \(.)"),
@@ -201,16 +210,59 @@ if [ -n "$tcr" ]; then
            (select((.resolvedDoc.endpoints // []) | length == 0) | "no trust-list endpoint for \(.did)"),
            (select($requireDid and .resolvedDoc.didVerified != true) | "the DID configuration of \(.did) was not verified"),
            (.did as $f | .resolvedDoc.endpoints[]? | select(.vcVerified != true) | "the trust-list credential of \($f) at \(.vcUri) was not verified"),
+           (.did as $f | .resolvedDoc.endpoints[]? | services[] | select(.ServiceCurrentStatus == "active")
+            | .AdditionalServiceInformation.ServiceSupplyPoint | select(. != $url)
+            | "the entry in the trust list of \($f) gives \(tojson) as its ServiceSupplyPoint, not the document\u0027s URL \($url)"),
            (select(.did as $f | $frameworks | index($f))
             | select([.resolvedDoc.endpoints[]? | select(.vcVerified == true) | linked] | any | not)
             | "the trust list of \(.did) does not name it as an active service\(if $name == "" then "" else " " + $name end) (found: \([.resolvedDoc.endpoints[]? | services[] | "\(.ServiceName) \(.ServiceCurrentStatus)"] | if length == 0 then "no entry" else join(", ") end))"))' \
       "$work/resolve.json" >"$work/link.wrong" 2>"$work/link.err" || echo "the resolver's answer could not be read: $(head -1 "$work/link.err")" >>"$work/link.wrong"
     [ "$(jq '[.trustSchemePointers[]?.dids[]?] | length' "$work/resolve.json" 2>/dev/null || echo 0)" != 0 ] || echo 'the pointers lead to no framework' >>"$work/link.wrong"
-    what="linked: $did is an active service${service_name:+ $service_name} in the verified trust list of every framework the pointers lead to$([ "$require_did" = false ] || echo ', each under a verified DID configuration')"
+    # Each trust-list credential, read where the answer says it is: the resolver verifies its proof and
+    # the list's hash and does not look at its dates, so a list whose credential has expired is still
+    # vcVerified. No redirect is followed and the address is taken as written (no curl globbing). A date
+    # is read as RFC 3339, with Z or a numeric offset, and must be a date of the calendar. The body must
+    # be one JSON document. An answer whose endpoints cannot be listed, or that leads to no credential
+    # read at all, fails: no credential read is never taken for every credential valid.
+    : >"$work/credentials.txt"
+    jq -r '[.resolvedResults[]? | (.did | if type == "string" and . != "" then . else tojson end) as $f
+            | .resolvedDoc.endpoints[]? | [$f, (.vcUri | if type == "string" then . else "" end)]] | unique | .[] | @tsv' \
+      "$work/resolve.json" >"$work/credentials.tsv" 2>/dev/null \
+      || { : >"$work/credentials.tsv"; echo "the endpoints of the resolver's answer could not be listed" >>"$work/link.wrong"; }
+    [ -s "$work/credentials.tsv" ] || echo 'the answer names no trust-list credential to read' >>"$work/link.wrong"
+    while IFS=$'\t' read -r framework vc_uri; do
+      if [[ ! $vc_uri =~ ^[Hh][Tt][Tt][Pp][Ss]?://[^[:space:]]+$ ]]; then
+        echo "the trust-list credential of $framework has no address to be read at (vcUri '$(cut -c1-120 <<<"$vc_uri")')" >>"$work/link.wrong"
+        continue
+      fi
+      vc_args=(-sS -g --max-time 20 --proto '=http,https')
+      [ -z "${CACERT:-}" ] || vc_args+=(--cacert "$CACERT")
+      [ -z "${CONNECT_TO:-}" ] || vc_args+=(--connect-to "$CONNECT_TO")
+      : >"$work/credential.json"
+      vc_code=$(curl "${vc_args[@]}" -o "$work/credential.json" -w '%{http_code}' "$vc_uri" 2>"$work/credential.err") || vc_code=000
+      verdict=$(jq -rs 'def instant: (capture("\\A(?<d>[0-9]{4}-[0-9]{2}-[0-9]{2})[Tt](?<t>[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\\.[0-9]+)?(?<z>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])\\z")
+            | (.d + "T" + .t + "Z") as $utc | ($utc | fromdateiso8601) as $base
+            | if ($base | todate) != $utc then error("not a date of the calendar") else . end
+            | $base - (if (.z | ascii_downcase) == "z" then 0
+                 else ((.z[1:3] | tonumber) * 3600 + (.z[4:6] | tonumber) * 60) * (if .z[0:1] == "-" then -1 else 1 end) end));
+          if length != 1 then "unreadable\tis not one JSON document (\(length))" else .[0]
+          | if type != "object" then "unreadable\tis not a JSON object"
+          elif (.expirationDate | type) != "string" then "undated\tcarries no expirationDate"
+          else .expirationDate as $e | ([$e | try instant catch empty] | first) as $at
+            | if $at == null then "undated\tcarries an expirationDate that is not a date (\($e | .[0:60] | tojson))"
+              elif $at <= now then "expired\texpired at \($e)"
+              else "valid\t\($e)" end
+          end end' "$work/credential.json" 2>/dev/null) || verdict=$'unreadable\tis not JSON'
+      [ "$vc_code" = 200 ] || verdict=$'unreadable\t'"could not be read (status $vc_code$(sed 's/^curl: ([0-9]*) /, /' "$work/credential.err" | tr '\n' ' ' | cut -c1-120))"
+      printf '%s\t%s\t%s\t%s\n' "$framework" "$vc_uri" "$vc_code" "${verdict#*$'\t'}" >>"$work/credentials.txt"
+      [ "${verdict%%$'\t'*}" = valid ] || echo "the trust-list credential of $framework at $vc_uri ${verdict#*$'\t'}" >>"$work/link.wrong"
+    done <"$work/credentials.tsv"
+    [ -z "$out" ] || cp "$work/credentials.txt" "$out/credentials.txt"
+    what="linked: $did is an active service${service_name:+ $service_name} in the verified trust list of every framework the pointers lead to, each entry with the document's URL as its supply point and each list's credential within its validity$([ "$require_did" = false ] || echo ', each under a verified DID configuration')"
     if [ ! -s "$work/link.wrong" ]; then
       pass "$what ($(jq -r --arg did "$did" '[.resolvedResults[] | . as $r | .resolvedDoc.endpoints[] | select(.trustList != null)
         | (.trustList.TSPServices.TSPService[] | select(.ServiceTypeIdentifier == $did and .ServiceCurrentStatus == "active") | .ServiceName) as $n
-        | "entry \(.trustList.UUID) of \($r.did), service \($n), vcVerified \(.vcVerified), didVerified \($r.resolvedDoc.didVerified)"] | unique | join("; ")' "$work/resolve.json"))"
+        | "entry \(.trustList.UUID) of \($r.did), service \($n), vcVerified \(.vcVerified), didVerified \($r.resolvedDoc.didVerified)"] | unique | join("; ")' "$work/resolve.json"); credentials valid until $(cut -f4 "$work/credentials.txt" | sort -u | tr '\n' ' ' | sed 's/ $//; s/ /, /g'))"
     else
       fail "$what: $(tr '\n' ';' <"$work/link.wrong" | sed 's/;$//; s/;/; /g' | cut -c1-600)"
     fi
