@@ -40,6 +40,51 @@ metadata:
   namespace: {{ .Release.Namespace }}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ztd-access-runner-revocations}
 subjects: [{kind: ServiceAccount, name: ztd-access-runner, namespace: {{ .Release.Namespace }}}]
+---
+# Cluster administration through approved grants only (cluster-admin-credential): per grant, the
+# runner creates a ServiceAccount here, binds it to cluster-admin, issues its token, and deletes both
+# when the grant ends or is revoked. Holding "bind" on cluster-admin makes the runner itself a root of
+# trust for the cluster: whoever controls it or its ServiceAccount controls the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ztd-access-runner-admin-grants
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [create, get, list, delete]
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ztd-access-runner-admin-grants
+  namespace: {{ .Release.Namespace }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ztd-access-runner-admin-grants}
+subjects: [{kind: ServiceAccount, name: ztd-access-runner, namespace: {{ .Release.Namespace }}}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ztd-access-runner-admin-grants-{{ .Release.Namespace }}
+rules:
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterrolebindings]
+    verbs: [create, get, list, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    resourceNames: [cluster-admin]
+    verbs: [bind]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ztd-access-runner-admin-grants-{{ .Release.Namespace }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ztd-access-runner-admin-grants-{{ .Release.Namespace }}}
+subjects: [{kind: ServiceAccount, name: ztd-access-runner, namespace: {{ .Release.Namespace }}}]
 {{- range .Values.planeNamespaces }}
 ---
 # What the runner's operations need in a plane namespace, and nothing more. RBAC cannot limit a

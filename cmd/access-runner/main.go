@@ -103,6 +103,25 @@ func run() error {
 	defer cancel()
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServeTLS(cfg.TLSCertFile, cfg.TLSKeyFile) }()
+	// Cluster-admin credentials end with their grant: the sweep removes them once it ends or is revoked.
+	go func() {
+		tick := time.NewTicker(accessrunner.SweepEverySecond * time.Second)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+			ended, err := s.Kube.Sweep(ctx, time.Now())
+			for _, id := range ended {
+				log.Info("cluster-admin credential ended", "grant_id", id)
+			}
+			if err != nil {
+				log.Error("cluster-admin sweep failed", "reason", err.Error())
+			}
+		}
+	}()
 	log.Info("access runner listening", "addr", cfg.Addr, "target", cfg.Trust.Target, "policy_version", accessrunner.PolicyVersion())
 	select {
 	case <-ctx.Done():

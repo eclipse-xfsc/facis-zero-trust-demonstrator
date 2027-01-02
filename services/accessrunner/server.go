@@ -99,7 +99,7 @@ func (s *Server) operate(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	result, err := s.dispatch(ctx, operation, p)
+	result, err := s.dispatch(ctx, operation, p, grant)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrPrivilegedTarget), errors.Is(err, ErrNoSuchUser):
@@ -131,7 +131,7 @@ func (s *Server) check(operation string, p params) error {
 		if !username.MatchString(p.Username) || p.Namespace != "" || p.Deployment != "" || p.Pod != "" || p.Container != "" || p.Lines != 0 {
 			return ErrParams
 		}
-	case OpListUsers:
+	case OpListUsers, OpClusterAdmin:
 		if p != (params{}) {
 			return ErrParams
 		}
@@ -141,8 +141,10 @@ func (s *Server) check(operation string, p params) error {
 	return nil
 }
 
-func (s *Server) dispatch(ctx context.Context, operation string, p params) (any, error) {
+func (s *Server) dispatch(ctx context.Context, operation string, p params, g Grant) (any, error) {
 	switch operation {
+	case OpClusterAdmin:
+		return s.Kube.IssueAdmin(ctx, g.ID, time.Unix(g.NotAfter, 0), s.now())
 	case OpClusterRestart:
 		return nil, s.Kube.Restart(ctx, p.Namespace, p.Deployment, s.now())
 	case OpClusterLogs:
