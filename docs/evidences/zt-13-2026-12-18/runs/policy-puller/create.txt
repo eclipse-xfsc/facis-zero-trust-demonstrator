@@ -1,0 +1,6 @@
+configmap/ztd-ic-policy-puller-doubles created
+secret/ztd-ic-policy-puller-tls created
+secret/ztd-ic-policy-puller-signer created
+secret/ztd-ic-policy-puller-sa created
+configmap/ztd-ic-policy-puller-trust created
+pod/ztd-ic-policy-puller created

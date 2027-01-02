@@ -1,0 +1,33 @@
+{
+  "mode": "token",
+  "state": "ready",
+  "attempt": 1,
+  "lastErrorCode": "",
+  "history": [
+    {
+      "state": "registering",
+      "reason": "step_started",
+      "at": "2026-12-17T15:31:05.429915513Z"
+    },
+    {
+      "state": "registered",
+      "reason": "step_completed",
+      "at": "2026-12-17T15:31:05.631060394Z"
+    },
+    {
+      "state": "presenting",
+      "reason": "step_started",
+      "at": "2026-12-17T15:31:05.631242744Z"
+    },
+    {
+      "state": "acquiring_token",
+      "reason": "step_started",
+      "at": "2026-12-17T15:31:05.631892157Z"
+    },
+    {
+      "state": "ready",
+      "reason": "step_completed",
+      "at": "2026-12-17T15:31:06.308893089Z"
+    }
+  ]
+}

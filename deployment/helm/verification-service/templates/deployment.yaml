@@ -50,7 +50,13 @@ spec:
                   key: {{ .Values.database.secretKey | quote }}
             - {name: VERIFICATION_SERVICE_PUBLIC_URL, value: {{ printf "http://%s.%s.svc:8080" (include "verification-service.name" .) .Release.Namespace | quote }}}
             - {name: VERIFICATION_SERVICE_OPENBAO_URL, value: {{ .Values.openbao.address | quote }}}
+            {{- if eq .Values.openbao.auth.method "kubernetes" }}
+            - {name: VERIFICATION_SERVICE_OPENBAO_AUTH_ROLE, value: {{ .Values.openbao.auth.role | quote }}}
+            - {name: VERIFICATION_SERVICE_OPENBAO_AUTH_MOUNT, value: {{ .Values.openbao.auth.mount | quote }}}
+            - {name: VERIFICATION_SERVICE_OPENBAO_JWT_FILE, value: /var/run/secrets/openbao/token}
+            {{- else }}
             - {name: VERIFICATION_SERVICE_OPENBAO_TOKEN_FILE, value: {{ printf "/var/run/verification-service/credentials/%s" .Values.openbao.tokenKey | quote }}}
+            {{- end }}
             - {name: VERIFICATION_SERVICE_SIGNING_KEY, value: {{ .Values.openbao.signingKey | quote }}}
             - {name: VERIFICATION_SERVICE_ISSUER, value: {{ .Values.issuer | quote }}}
             - {name: VERIFICATION_SERVICE_CALLERS, value: {{ join "," .Values.callers | quote }}}
@@ -64,9 +70,18 @@ spec:
             - {name: VERIFICATION_SERVICE_TRUST_REFRESH, value: {{ .Values.trust.refresh | quote }}}
             - {name: VERIFICATION_SERVICE_ACCEPTED_VCT, value: {{ join "," .Values.acceptedVCT | quote }}}
             - {name: VERIFICATION_SERVICE_STATUS_PREFIXES, value: {{ join "," .Values.statusPrefixes | quote }}}
+            {{- $wstack := .Values.wstack | default dict }}
+            {{- with $wstack.url }}
+            - {name: VERIFICATION_SERVICE_WSTACK_URL, value: {{ . | quote }}}
+            - {name: VERIFICATION_SERVICE_WSTACK_TIMEOUT, value: {{ $wstack.timeout | toString | quote }}}
+            {{- end }}
           volumeMounts:
             - {name: trust, mountPath: /etc/verification-service, readOnly: true}
+            {{- if eq .Values.openbao.auth.method "kubernetes" }}
+            - {name: openbao-sa-token, mountPath: /var/run/secrets/openbao, readOnly: true}
+            {{- else }}
             - {name: credentials, mountPath: /var/run/verification-service/credentials, readOnly: true}
+            {{- end }}
           ports:
             - name: http
               containerPort: 8080
@@ -94,7 +109,20 @@ spec:
         - name: trust
           configMap:
             name: {{ .Values.trust.existingConfigMap | quote }}
+        {{- if eq .Values.openbao.auth.method "kubernetes" }}
+        # An audience-bound token for the OpenBao login only: the API server refuses it (wrong
+        # audience), and the pod still mounts no API token (automountServiceAccountToken: false).
+        - name: openbao-sa-token
+          projected:
+            defaultMode: 0440
+            sources:
+              - serviceAccountToken:
+                  audience: {{ .Values.openbao.auth.audience | quote }}
+                  expirationSeconds: {{ int .Values.openbao.auth.expirationSeconds }}
+                  path: token
+        {{- else }}
         - name: credentials
           secret:
             secretName: {{ .Values.openbao.existingSecret | quote }}
             defaultMode: 0440
+        {{- end }}

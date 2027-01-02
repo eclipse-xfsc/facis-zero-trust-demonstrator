@@ -1,0 +1,74 @@
+# The framework whose trust list this release writes; its file is
+# deployment/train/trust-lists/<framework>.json in the upstream repository.
+framework: ""
+
+upstream:
+  # owner/name of the repository whose branch is applied, and the branch
+  repo: ""
+  branch: main
+# owner/name of the submission repository the receipts are posted to as check runs
+mirrorRepo: ""
+githubApi: https://api.github.com
+
+tspa:
+  # the TSPA's base URL up to its context path, e.g. http://tspa.ztd-train.svc:16003/tspa-service
+  url: ""
+  # the token endpoint of the realm the TSPA trusts
+  tokenUrl: ""
+
+# OpenBao (the management plane's): the writer logs in with the Kubernetes auth role below, a
+# projected token of audience openbao, and reads secret/train/receipt-app and secret/train/tspa-client
+# (scripts/train-writer/openbao, added by an administrator, not by this chart).
+openbao:
+  address: ""
+  role: train-writer
+
+pollSeconds: 60
+
+# Re-signing (D4): the writer re-publishes the list once its VC is older than afterSeconds (six
+# days), whether or not a commit changed it. Off until the migration from the weekly tspa-republish
+# CronJob: suspend that CronJob and wait for its Jobs, then enable this; never both.
+resign:
+  enabled: false
+  afterSeconds: 518400
+
+image:
+  repository: ""
+  digest: ""
+
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {memory: 256Mi}
+
+# Egress: DNS, the Kubernetes API, the TSPA, the token endpoint, OpenBao and GitHub, nothing else;
+# no ingress. Each in-cluster destination is a namespace and the labels of its pods, with its port.
+networkPolicy:
+  # The cluster DNS pods and their pod port: Cilium matches the port after the Service's
+  # translation, so a cluster whose CoreDNS listens on 8053 (the zone file's networkPolicy.dns.ports)
+  # states it, or the lookups bypass Cilium's DNS proxy and the GitHub names are never learned.
+  dns:
+    namespace: kube-system
+    podSelector: {k8s-app: kube-dns}
+    ports: [53]
+  # The TSPA and Keycloak run in the TRAIN namespace ztd-train (unmeshed); the writer in its own.
+  # Their podSelector is required: the zone's labels of those pods (an empty one is refused).
+  tspa:
+    namespace: ztd-train
+    podSelector: {}
+    port: 16003
+  keycloak:
+    namespace: ztd-train
+    podSelector: {}
+    port: 8080
+  # The Kubernetes API server (Cilium's kube-apiserver entity), on these ports only: the address the
+  # Service kubernetes.default forwards to listens on 443 or 6443, depending on the cluster.
+  kubeApi:
+    ports: [443, 6443]
+  openbao:
+    namespace: ztd-mgmt
+    podSelector: {app.kubernetes.io/name: openbao}
+    port: 8200
+
+# GitHub by name and the Kubernetes API as an entity need Cilium: a CiliumNetworkPolicy with toFQDNs
+# (D8). The chart renders it always; a cluster without Cilium cannot install it.
+githubHosts: [api.github.com, github.com, codeload.github.com]

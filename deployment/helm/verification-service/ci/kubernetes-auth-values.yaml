@@ -1,0 +1,7 @@
+# The service logging in to OpenBao with Kubernetes auth (openbao.auth), layered on values.yaml:
+# no credentials Secret is named, none is required or mounted.
+openbao:
+  existingSecret: ""
+  auth:
+    method: kubernetes
+    role: verification-service

@@ -102,7 +102,7 @@ trust-scheme pointers for peer identities that carry no trust domain; empty, the
 the peer identity URI. Off (`train.enabled: false`) for a zone or a render without a resolver: the
 decision then rests on the attestation verdict alone.
 
-Every decision is one JSON line on stdout: `started` with `evidence_verified`; `established` with
+Every decision is one JSON line on stdout: `started` with `evidence_verified` (with `train.enabled`, also the TRAIN entry of its own measurement, without which it does not serve); `established` with
 `mutual_attestation`, the peer identity, the channel binding, the TLS version and, with the TRAIN check,
 `train` (the entry that vouched for the peer, how many values it held, whether the resolution came
 from the cache); `refused` with the reason (`atls: peer does not speak attested TLS 1.3`,
@@ -135,16 +135,18 @@ there: the chart refuses a `sidecar.istio.io/proxyImage` override, which zone-po
 `atlsGateway.values` as this chart's values, `trustDomain` from `zone.trustDomain` and, unless the
 values give it, `attestation.zone` from `deployment/attestation/<zone.name>.json`; `install.sh render
 ztd-atls-gateway` renders it the same way, and the policy checks (`scripts/ci/render-zones.sh`) render
-it for every shipped zone file that sets it. The attester release `ztd-cmcd` is installed first
-(`cmcd.install`). The two Secrets, `tlsSecret` and the attester's material, are the zone's facts:
+it for every shipped zone file that sets it. Each install and upgrade needs the gateway's measurement
+record, and stops before its first release unless that measurement is proven in TRAIN
+([TRAIN publication step](../../../docs/train-publish.md#the-gate-in-the-lifecycle-step)); a Helm command
+of one's own skips that gate. The attester release `ztd-cmcd` is installed first (`cmcd.install`). The two Secrets, `tlsSecret` and the attester's material, are the zone's facts:
 created before the releases, never committed.
 
 `ci/values.yaml` (both roles), `ci/egress-only-values.yaml`, `ci/ingress-only-values.yaml`,
-`ci/no-startup-check-values.yaml`, `ci/tls-upstream-values.yaml` (the ingress forwarding to a TLS
-upstream), `ci/fixed-address-values.yaml` (the ingress's fixed address), `ci/per-node-values.yaml` (the
-ingress as a DaemonSet, `ingress.perNode`), `ci/envoy-caller-values.yaml` (the egress admitting the
-Connector's zone gateway), `ci/train-values.yaml` (the TRAIN check over an http origin) and
-`ci/train-https-values.yaml` (over TLS, with the resolver's CA) carry
+`ci/no-startup-check-values.yaml`, `ci/train-values.yaml` (the TRAIN check over an http origin),
+`ci/train-https-values.yaml` (over TLS, with the resolver's CA), `ci/tls-upstream-values.yaml` (the
+ingress forwarding to a TLS upstream), `ci/fixed-address-values.yaml` (the ingress's fixed address),
+`ci/per-node-values.yaml` (the ingress as a DaemonSet, `ingress.perNode`) and
+`ci/envoy-caller-values.yaml` (the egress admitting the Connector's zone gateway) carry
 documentation addresses and placeholder material for rendering only; `ci/refused/` holds the
 values the chart refuses. `scripts/verify-atls-gateway/verify.sh --kind` installs two zones on kind and
 proves the channel between them.

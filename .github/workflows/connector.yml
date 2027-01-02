@@ -5,10 +5,11 @@ name: Connector
 # the tool installer and the pinned images): the token-store chart prepares the schema, the
 # connector installs and comes up ready on a kind cluster against PostgreSQL and OpenBao, a client
 # registers through the registrar with the connector's own image, a registration the policy
-# refuses is refused with its specific error, and both decisions are in the audit trail and on the
-# security-state feed. The connector's Go tests run in the Token store workflow, which covers the
-# service and the shared packages against PostgreSQL and OpenBao in both token modes. Nothing is
-# committed; the records are the run's artefact.
+# refuses is refused with its specific error, both decisions are in the audit trail and on the
+# security-state feed, and the connector fails closed when PostgreSQL or OpenBao is lost after the
+# start and recovers without a restart once it is back. The connector's Go tests run in the Token
+# store workflow, which covers the service and the shared packages against PostgreSQL and OpenBao
+# in both token modes. Nothing is committed; the records are the run's artefact.
 on:
   pull_request:
     paths:
@@ -66,7 +67,7 @@ jobs:
         run: scripts/tools/install.sh "$RUNNER_TEMP/bin" kind kubectl istio-crds
 
       # The records go to the runner's temp directory, outside the checkout.
-      - name: Install the charts, register a client, refuse one, read the audit trail
+      - name: Install the charts, register a client, refuse one, read the audit trail, cut its dependencies
         run: BIN="$RUNNER_TEMP/bin" scripts/verify-connector/verify.sh --out "$RUNNER_TEMP/evidence"
 
       - name: Write the verdict to the job summary

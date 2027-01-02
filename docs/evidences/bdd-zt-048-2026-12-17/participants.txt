@@ -1,0 +1,23 @@
+# The Resource's answers to the participants (the feed of TestApplicationFeedEndToEnd): how often, outcome, reason, role
+   1 denied APP-AUDIENCE-MISMATCH access role=not_evaluated
+   1 denied APP-PROOF-ABSENT access role=not_evaluated
+   1 denied APP-PROOF-REPLAYED access role=not_evaluated
+   1 denied APP-RESOURCE-SCOPE-INSUFFICIENT access role=unauthorized
+   2 success APP-RESOURCE-REPORT-RETURNED access role=reader
+   1 success APP-RESOURCE-REPORT-RETURNED access role=reader_and_viewer
+   2 success APP-RESOURCE-SUMMARY-RETURNED access role=viewer
+
+# The guard's catalogue: case, status, reason, rule, forwarded to the Resource
+allowed (control) | 200 | - | m3-report-summary | forwarded
+no token | 401 | TOK-MISSING | - | not forwarded
+missing proof | 401 | TOK-PROOF-INVALID | - | not forwarded
+proof signed by the wrong key | 401 | TOK-JKT-MISMATCH | - | not forwarded
+insufficient scope | 403 | POL-RULE-DENY | m3-scope-required | not forwarded
+policy-only denial | 403 | POL-RULE-DENY | m3-client-blocked | not forwarded
+presentation required | 401 | POL-PRESENTATION-REQUIRED | m3-presentation-required | not forwarded
+wrong audience | 401 | TOK-INVALID | - | not forwarded
+replayed proof | 401 | TOK-REPLAY | - | not forwarded
+wrong mesh caller | 403 | MESH-PAIR-DENIED | - | not forwarded
+policy engine down | 503 | POL-PDP-UNAVAILABLE | - | not forwarded
+token store down | 503 | TOK-STORE-UNAVAILABLE | - | not forwarded
+expired token | 401 | TOK-EXPIRED | - | not forwarded

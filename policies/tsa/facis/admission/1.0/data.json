@@ -1,0 +1,5 @@
+{
+  "config": {
+    "require_run_as_non_root": false
+  }
+}

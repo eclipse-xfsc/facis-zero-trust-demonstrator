@@ -1,0 +1,17 @@
+step	change_id	pr_url	progress	receipt_revision
+participant-backend change	bf98610d-b856-4e2d-b911-104568379e8e	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/18	review	null
+participant-backend change settled	bf98610d-b856-4e2d-b911-104568379e8e	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/18	verified	61f2284386033192ea774fe6a355a55b52690447
+participant-backend revert	766daefd-13b9-4893-bf45-e5b3d04f9dfe	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/19	review	null
+participant-backend revert settled	766daefd-13b9-4893-bf45-e5b3d04f9dfe	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/19	rolled-back	201582079fe8ea0fac8b144c00e1535727317486
+mock-replacement change	e2575810-3472-4774-ad19-9f3ea6abf9ae	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/20	review	null
+mock-replacement change settled	e2575810-3472-4774-ad19-9f3ea6abf9ae	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/20	verified	affb5c714110112cbeba33d4fb188011ce227b83
+mock-replacement revert	81e3c897-c393-4466-92ce-87ba4762a64f	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/21	review	null
+mock-replacement revert settled	81e3c897-c393-4466-92ce-87ba4762a64f	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/21	rolled-back	843444e866a6b27f4858ff18ba765b3428369932
+attestation-procedure change	d6dee758-fc87-44b0-82df-115355065d4e	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/22	review	null
+attestation-procedure change settled	d6dee758-fc87-44b0-82df-115355065d4e	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/22	verified	0cfe574f1902723393380fce37335e5148e007b2
+attestation-procedure revert	3346b244-be88-4741-9ccd-3b5d6ae0203e	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/23	review	null
+attestation-procedure revert settled	3346b244-be88-4741-9ccd-3b5d6ae0203e	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/23	rolled-back	c07ab74b8a6d2f9660c13f9a5232ba32828f703b
+dns-record change	7443a1ba-736e-4786-b765-c4c09d323521	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/25	review	null
+dns-record change settled	7443a1ba-736e-4786-b765-c4c09d323521	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/25	verified	da113d69ef37504fb20ed99862b976f89bc95d6d
+dns-record revert	58fa9dfc-37ef-417c-9a46-f2edf09fb556	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/26	review	null
+dns-record revert settled	58fa9dfc-37ef-417c-9a46-f2edf09fb556	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/26	rolled-back	354b0faec7f876770b68c292b386a0ad35ef2008

@@ -8,18 +8,26 @@
 #
 # ROLE (required) names what the zone holds; every section of that role is mandatory, and a missing
 # release, policy or target fails the run instead of skipping a section:
-#   egress   the gateway GATEWAY in ROUTE_NAMESPACE. egress-route: its lane out of the cluster is the one
-#            CiliumNetworkPolicy <gateway>-peer, bound to the gateway's service account; the admitted
-#            caller reaches the peer zone through it, the gateway's access log records the request and
-#            its upstream, PEER_LOG_CMD shows it arriving at the peer; an impostor with the caller's labels
-#            is refused by the gateway's proxy (403 and a denial line naming it); a pod carrying the
+#   egress   the gateway GATEWAY in ROUTE_NAMESPACE. egress-route: in its direct mode, its lane out of the
+#            cluster is the one CiliumNetworkPolicy <gateway>-peer, bound to the gateway's service account;
+#            in its channel mode (its NetworkPolicy <gateway>-channel exists), the gateway has no lane out
+#            and sends to the attested egress of its namespace, whose lane out is the one
+#            CiliumNetworkPolicy ztd-atls-gateway-peer, bound to the shared account atls-gateway and
+#            the egress role's label. Either way no route NetworkPolicy has an egress rule to an
+#            address; the admitted caller reaches the peer zone, the gateway's access log records the
+#            request and its upstream (the peer entry, or in the channel mode the attested egress
+#            Service on 8080), PEER_LOG_CMD shows it arriving at the peer; an impostor with the caller's
+#            labels is refused by the gateway's proxy (403 and a denial line naming it); a pod carrying the
 #            gateway's own label under another identity gets no lane out (Hubble's policy drop).
-#   ingress  the entry ENTRY_NAME in ENTRY_NAMESPACE. entry: it forwards every request to one upstream,
-#            and every Service of type LoadBalancer or NodePort in the cluster is the entry or one of
-#            DECLARED_FILE, compared as (namespace/Service, port, protocol) tuples in both directions; every
-#            declared entry is held to every scope assertion of the file, sent from the proof host (outside
-#            the cluster) to the Service's load-balancer address. DIRECT_TARGETS and DIRECT_EXTERNAL are
-#            required.
+#   ingress  the entry ENTRY_NAME in ENTRY_NAMESPACE, exposed by the Service ENTRY_SERVICE (default
+#            ENTRY_NAME; behind the attested channel, ztd-atls-gateway-ingress). entry: every route of
+#            the entry goes to one upstream cluster, and everything exposed outside the cluster (every
+#            port of a LoadBalancer or NodePort Service, every port of a Service with externalIPs, every
+#            port of a pod with hostNetwork or a hostPort in the entry's or the caller's namespace) is the entry Service's or
+#            one of DECLARED_FILE, compared as (namespace/name, port, protocol) tuples in both directions;
+#            every declared entry is held to every scope assertion of the file, sent from the proof host
+#            (outside the cluster) to the Service's load-balancer address. DIRECT_TARGETS and
+#            DIRECT_EXTERNAL are required.
 # Both roles: direct-path, the caller's attempt at the peer entry (egress), at every DIRECT_EXTERNAL and
 # every DIRECT_TARGETS is denied, with evidence: a network denial counts only with the policy drop Hubble
 # recorded for the flow (no Hubble on the node fails the check), a mesh denial only with the destination
@@ -43,6 +51,8 @@
 #   DIRECT_EXTERNAL    space-separated <IPv4>:<port>/<http|https> outside the cluster the caller must not reach
 #   DIRECT_TARGETS     space-separated <namespace>/<service>:<port>/<http|https> inside the zone
 #   ENTRY_NAMESPACE, ENTRY_NAME   the entry; ENTRY_PORTS its exposed <port>/<PROTO> (default 443/TCP)
+#   ENTRY_SERVICE      the Service that exposes the entry (default ENTRY_NAME; the attested ingress's
+#                      ztd-atls-gateway-ingress when the entry is behind the attested channel)
 #   DECLARED_FILE      the zone's declared public entries (committed: declared/<zone>.txt): lines
 #                        entry <ns>/<svc>:<port>/<PROTO>
 #                        probe <ns>/<svc>|https|<METHOD> <host> <path> [<JSON body>]|<code, or 404/405>
@@ -168,14 +178,38 @@ if [ "$ROLE" = egress ]; then
   if ! k -n "$NS" get deploy "$GW" >/dev/null 2>"$WORK/gw.err"; then
     check 1 "the egress gateway $GW exists in $NS" "$(head -1 "$WORK/gw.err")"
   else
-    cnp=$(k -n "$NS" get ciliumnetworkpolicy "$GW-peer" -o json 2>/dev/null)
+    # The channel mode: the gateway's lane is to the attested egress of its namespace (<gateway>-channel),
+    # whose own lane out (ztd-atls-gateway-peer) is the only one; the direct mode: <gateway>-peer.
+    if k -n "$NS" get networkpolicy "$GW-channel" >/dev/null 2>&1; then mode=channel lane=ztd-atls-gateway-peer want_sa=atls-gateway
+    else mode=direct lane=$GW-peer want_sa=$GW; fi
+    cnp=$(k -n "$NS" get ciliumnetworkpolicy "$lane" -o json 2>/dev/null)
     peer=$(jq -r '.spec.egress[0].toCIDR[0] // empty | sub("/32$"; "")' <<<"$cnp" 2>/dev/null)
     pport=$(jq -r '.spec.egress[0].toPorts[0].ports[0].port // empty' <<<"$cnp" 2>/dev/null)
     sa=$(jq -r '.spec.endpointSelector.matchLabels["io.cilium.k8s.policy.serviceaccount"] // empty' <<<"$cnp" 2>/dev/null)
-    lanes=$(k -n "$NS" get networkpolicy -o json | jq '[.items[] | select(.metadata.annotations["ztd.facis.io/connector-route"] != null) | (.spec.egress // [])[]] | length')
-    [ -n "$peer" ] && [ -n "$pport" ] && [ "$sa" = "$GW" ] && [ "$(jq '.spec.egress | length' <<<"$cnp")" = 1 ] && [ "$lanes" = 0 ]
-    check $? "the gateway's one lane out of the cluster is $GW-peer, bound to its service account, to the peer entry $peer:$pport" \
-      "endpoint selector: service account ${sa:-none}; route NetworkPolicies with an egress rule: $lanes"
+    comp=$(jq -r '.spec.endpointSelector.matchLabels["app.kubernetes.io/component"] // empty' <<<"$cnp" 2>/dev/null)
+    # Route NetworkPolicies (annotated with a Connector route) with an egress rule to an address: none in
+    # either mode. In the direct mode the gateway's route policies have no egress rule at all; in the channel
+    # mode its one route egress rule (<gateway>-channel) is to the attested egress pods on 8080.
+    route_np=$(k -n "$NS" get networkpolicy -o json | jq -c '[.items[] | select(.metadata.annotations["ztd.facis.io/connector-route"] != null)]')
+    addressed=$(jq '[.[] | (.spec.egress // [])[] | select([(.to // [])[] | has("ipBlock")] | any)] | length' <<<"$route_np")
+    if [ "$mode" = channel ]; then
+      lanes=$(jq --arg gw "$GW" '[.[] | select(.metadata.name == ($gw + "-channel")) | (.spec.egress // [])[]
+        | select(.to == [{podSelector: {matchLabels: {"app.kubernetes.io/name": "atls-gateway", "app.kubernetes.io/component": "egress"}}}]
+                 and .ports == [{protocol: "TCP", port: 8080}])] | length' <<<"$route_np")
+      others=$(jq --arg gw "$GW" '[.[] | select(.metadata.name != ($gw + "-channel") and (.metadata.name | startswith($gw))) | (.spec.egress // [])[]] | length' <<<"$route_np")
+      own=$(k -n "$NS" get ciliumnetworkpolicy "$GW-peer" -o name 2>/dev/null)
+      upstream=$(k -n "$NS" get service ztd-atls-gateway-egress -o jsonpath='{.spec.clusterIP}' 2>/dev/null):8080
+      [ -n "$peer" ] && [ -n "$pport" ] && [ "$sa" = "$want_sa" ] && [ "$comp" = egress ] && [ "$(jq '.spec.egress | length' <<<"$cnp")" = 1 ] \
+        && [ "$addressed" = 0 ] && [ "$lanes" = 1 ] && [ "$others" = 0 ] && [ -z "$own" ] && [ "$upstream" != :8080 ]
+      check $? "channel mode: the gateway has no lane out of the cluster, one lane to the attested egress on 8080 ($GW-channel), and the one lane out is $lane, bound to the shared account and the egress role's label, to the peer's attested ingress $peer:$pport" \
+        "endpoint selector: service account ${sa:-none}, component ${comp:-none}; the gateway's own lane out: ${own:-none}; its lanes to the attested egress: $lanes, other route egress rules: $others; route egress rules to an address: $addressed"
+    else
+      lanes=$(jq '[.[] | (.spec.egress // [])[]] | length' <<<"$route_np")
+      upstream=$peer:$pport
+      [ -n "$peer" ] && [ -n "$pport" ] && [ "$sa" = "$want_sa" ] && [ "$(jq '.spec.egress | length' <<<"$cnp")" = 1 ] && [ "$lanes" = 0 ]
+      check $? "the gateway's one lane out of the cluster is $GW-peer, bound to its service account, to the peer entry $peer:$pport" \
+        "endpoint selector: service account ${sa:-none}; route NetworkPolicies with an egress rule: $lanes"
+    fi
     direct="$direct $peer:$pport/https"
     k -n "$NS" wait --for=condition=Available "deploy/$GW" --timeout=120s >/dev/null
     check $? "the gateway is available"
@@ -193,8 +227,8 @@ if [ "$ROLE" = egress ]; then
       line=$(k -n "$NS" logs "$gwpod" -c envoy 2>/dev/null | grep -F "\"$UA\"" | tail -1)
       [ -n "$line" ] && break; sleep 5
     done
-    jq -e --arg u "$peer:$pport" '(.status | tostring) == "200" and .upstream == $u' <<<"$line" >/dev/null 2>&1
-    check $? "the gateway's access log records the request and its upstream, the peer entry" "$line"
+    jq -e --arg u "$upstream" '(.status | tostring) == "200" and .upstream == $u' <<<"$line" >/dev/null 2>&1
+    check $? "the gateway's access log records the request and its upstream, $( [ "$mode" = channel ] && echo "the attested egress Service on 8080" || echo "the peer entry")" "$line"
     for _ in $(seq 12); do
       peer_log >"$WORK/peer.after"
       seen=$(diff "$WORK/peer.before" "$WORK/peer.after" | grep -F "\"$UA\"" | head -1)
@@ -265,16 +299,33 @@ for l in c["static_resources"]["listeners"]:
     for f in fc["filters"]:
       for vh in f["typed_config"]["route_config"]["virtual_hosts"]:
         for r in vh["routes"]: print(l["address"]["socket_address"]["port_value"], r["match"], r["route"]["cluster"])
+# Only the clusters a route sends to: other clusters of the entry (the authorisation service of the allow
+# list, for one) are no upstream of a request.
+routed = set()
+for l in c["static_resources"]["listeners"]:
+  for fc in l["filter_chains"]:
+    for f in fc["filters"]:
+      for vh in f["typed_config"]["route_config"]["virtual_hosts"]:
+        for r in vh["routes"]: routed.add(r["route"]["cluster"])
 for cl in c["static_resources"]["clusters"]:
+  if cl["name"] not in routed: continue
   for e in cl["load_assignment"]["endpoints"]:
     for le in e["lb_endpoints"]: a=le["endpoint"]["address"]["socket_address"]; print("cluster", cl["name"], a["address"], a["port_value"])' <<<"$cfg" 2>/dev/null)
   [ "$(grep -c '^cluster ' <<<"$routes")" = 1 ]
-  check $? "the entry $ENTRY_NAMESPACE/$ENTRY_NAME forwards every request to one upstream" "$(paste -sd';' - <<<"$routes")"
-  # Every (namespace/Service, port, protocol) exposed outside the cluster must be the entry's or declared:
-  # an extra port on a declared Service fails as an undeclared entry would.
-  exposed=$(k get svc -A -o json | jq -r '.items[] | select(.spec.type == "LoadBalancer" or .spec.type == "NodePort")
-    | "\(.metadata.namespace)/\(.metadata.name)" as $s | .spec.ports[] | "\($s):\(.port)/\(.protocol)"' | sort)
-  declared=$( { for t in ${ENTRY_PORTS:-443/TCP}; do echo "$ENTRY_NAMESPACE/$ENTRY_NAME:$t"; done
+  check $? "the entry $ENTRY_NAMESPACE/$ENTRY_NAME routes every request to one upstream" "$(paste -sd';' - <<<"$routes")"
+  # Every (namespace/name, port, protocol) exposed outside the cluster must be the entry Service's or
+  # declared: an extra port on a declared Service fails as an undeclared entry would. Exposed: every port of
+  # a LoadBalancer or NodePort Service, every port of a Service with externalIPs, and every port of a pod on
+  # the host's network or with a hostPort in the route's namespaces (the entry's and the caller's; the node
+  # agents of other namespaces, the node collector and SPIRE's agent, run on the host's network by design),
+  # named by the pod's app.kubernetes.io/name.
+  exposed=$( { k get svc -A -o json | jq -r '.items[] | select(.spec.type == "LoadBalancer" or .spec.type == "NodePort" or ((.spec.externalIPs // []) | length > 0))
+      | "\(.metadata.namespace)/\(.metadata.name)" as $s | .spec.ports[] | "\($s):\(.port)/\(.protocol)"'
+    k get pod -A -o json | jq -r --arg e "$ENTRY_NAMESPACE" --arg n "$NS" '.items[] | select(.metadata.namespace == $e or .metadata.namespace == $n)
+      | .spec.hostNetwork as $h | "\(.metadata.namespace)/pod/\(.metadata.labels["app.kubernetes.io/name"] // .metadata.name)" as $s
+      | .spec.containers[] | (.ports // [])[] | select($h == true or .hostPort != null)
+      | "\($s):\(.hostPort // .containerPort)/\(.protocol // "TCP")"'; } | sort -u)
+  declared=$( { for t in ${ENTRY_PORTS:-443/TCP}; do echo "$ENTRY_NAMESPACE/${ENTRY_SERVICE:-$ENTRY_NAME}:$t"; done
                 [ -n "${DECLARED_FILE:-}" ] && sed -n 's/^entry  *//p' "$DECLARED_FILE"; } | sort)
   extra=$(comm -23 <(printf '%s\n' "$exposed") <(printf '%s\n' "$declared"))
   missing=$(comm -13 <(printf '%s\n' "$exposed") <(printf '%s\n' "$declared"))

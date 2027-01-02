@@ -1,0 +1,1 @@
+{"source":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard","destination":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-token-store","security":"mutual_tls","response_code":"200","requests":35}

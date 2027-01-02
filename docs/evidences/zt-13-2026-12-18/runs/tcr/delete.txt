@@ -1,0 +1,2 @@
+configmap "ztd-ic-tcr-config" deleted from ztd-imagecheck namespace
+pod "ztd-ic-tcr" deleted from ztd-imagecheck namespace

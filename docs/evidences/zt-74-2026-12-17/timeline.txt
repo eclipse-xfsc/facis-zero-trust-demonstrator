@@ -1,0 +1,13 @@
+2026-12-17T16:33:10Z  cert-manager
+2026-12-17T16:33:16Z  The node collector and the central entry (rendered chain, two processes)
+2026-12-17T16:33:17Z  A fresh Participant process and the producers' run IDs
+2026-12-17T16:33:23Z  The feed bridge (tls-proxy) and its forwarder
+2026-12-17T16:33:28Z  Local CA and the TLS front's certificate for ui.zt74.test and id.zt74.test
+2026-12-17T16:33:28Z  Keycloak with PostgreSQL and the facis-ztd realm
+2026-12-17T16:33:29Z  The application ORCE's user directory: the image's /data, then install.mjs apply --initialize
+2026-12-17T16:33:59Z  The TLS front and the application ORCE
+2026-12-17T16:34:02Z  Port-forward the front and the startup check (anonymous 401, flow build, nine assets)
+2026-12-17T16:34:08Z  The scenario: one served request and one refused while the policy evaluator is away
+2026-12-17T16:34:21Z  The browser: PKCE login as operator and observer, the Security feed
+2026-12-17T16:34:29Z  Records: producer lines, the entry's file, the forwarder, the bridge as the ORCE reads it
+2026-12-17T16:34:36Z  done (0 failed checks)

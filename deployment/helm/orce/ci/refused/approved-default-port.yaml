@@ -1,0 +1,4 @@
+# The default port, which the flows would not match.
+# expect: approvedRealTargets.participant-backend names its scheme
+approvedRealTargets:
+  participant-backend: https://ztd-participant-b.ztd-data.svc:443

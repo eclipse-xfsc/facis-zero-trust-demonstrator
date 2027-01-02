@@ -3,6 +3,7 @@ package atls_test
 import (
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -33,7 +34,8 @@ func TestHandshakeInEachMode(t *testing.T) {
 	for _, m := range modes {
 		t.Run(m.mode.String(), func(t *testing.T) {
 			f := newFixture(t) // server zone a, client zone b
-			cli, srv := pair(t, withMode(f.a.Config(t, f.b), m.mode), withMode(f.b.Config(t, f.a), m.mode))
+			sc, cc := withMode(f.a.Config(t, f.b), m.mode), withMode(f.b.Config(t, f.a), m.mode)
+			cli, srv := pair(t, sc, cc)
 			want := func(attested bool) atls.Verdict {
 				if attested {
 					return atls.VerdictSuccess
@@ -44,8 +46,13 @@ func TestHandshakeInEachMode(t *testing.T) {
 				name     string
 				conn     *atls.Conn
 				attested bool
-			}{{"client's view of the server", cli, m.server}, {"server's view of the client", srv, m.client}} {
+				identity string // the identity this end expects of its peer
+			}{{"client's view of the server", cli, m.server, cc.ExpectedPeerIdentity}, {"server's view of the client", srv, m.client, sc.ExpectedPeerIdentity}} {
 				p := end.conn.Peer()
+				// The identity the peer's certificate matched, attested or not.
+				if end.identity == "" || p.Identity != end.identity {
+					t.Errorf("%s: identity %q, want %q", end.name, p.Identity, end.identity)
+				}
 				if p.Verdict != want(end.attested) || p.AttestedAt.IsZero() == end.attested || p.PeerID == "" || p.ValidUntil.IsZero() ||
 					(!end.attested && len(p.Measurements) > 0) {
 					t.Errorf("%s: verdict %q, attested at %v, %d measurements, PeerID %q, ValidUntil %v",
@@ -113,8 +120,8 @@ func TestModeConfiguration(t *testing.T) {
 }
 
 // ZT-29 and ZT-30 on the wire: the server's request is machine-readable JSON stating its mode;
-// its response carries a report exactly when the mode makes the server present one; and what
-// the request and the response carry besides the report is smaller than the report.
+// its response carries a report exactly when the mode makes the server present one; and each
+// request and response meets its size bound.
 func TestModeOnTheWire(t *testing.T) {
 	for _, m := range modes {
 		t.Run(m.mode.String(), func(t *testing.T) {
@@ -158,22 +165,23 @@ func TestModeOnTheWire(t *testing.T) {
 	}
 }
 
-// requestBound and emptyResponseBound bound what a message may carry when no report sets the
-// limit: a request no report answers, and a response that presents none (ZT-30's empty report).
-const (
-	requestBound       = 128
-	emptyResponseBound = 64
-)
+// emptyResponseBound bounds a response that presents no report (ZT-30).
+const emptyResponseBound = 64
 
 // checkSizes applies the size rule of ZT-29 and ZT-30 to one end's messages: its request against
 // the report that answers it, its response besides its report against that report.
 func checkSizes(t *testing.T, end string, request, answeringReport, response, ownReport []byte) {
 	t.Helper()
-	switch {
-	case len(answeringReport) > 0 && len(request) >= len(answeringReport):
-		t.Errorf("%s: request %d bytes, the report answering it %d bytes", end, len(request), len(answeringReport))
-	case len(answeringReport) == 0 && len(request) > requestBound:
-		t.Errorf("%s: request %d bytes with no report answering it", end, len(request))
+	var req attestedtls.AtlsHandshakeRequest
+	if err := json.Unmarshal(request, &req); err != nil {
+		t.Fatal(err)
+	}
+	bare, err := json.Marshal(attestedtls.AtlsHandshakeRequest{Version: req.Version, Attest: req.Attest})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if extra := len(request) - len(bare); extra > len(answeringReport) {
+		t.Errorf("%s: %d optional request bytes, %d answering report bytes", end, extra, len(answeringReport))
 	}
 	rest := len(withoutReport(t, response))
 	switch {
@@ -261,8 +269,10 @@ func TestOneSidedModeLimitations(t *testing.T) {
 			t.Fatalf("CMC now treats an unsolicited report differently: %v", a.err)
 		}
 	})
-	// N11: when this end's own report cannot be produced, CMC tells only the peer. An honest peer
-	// refuses, and so the channel fails at both ends; a peer that claims success anyway gets it.
+	// N11: when this end's own report cannot be produced, CMC tells only the peer, and here, where
+	// this end has no verdict of its own to give, its handshake-complete message still says
+	// success. An honest peer refuses, and so the channel fails at both ends; a peer that claims
+	// success anyway is refused by the wrapper, which returns no channel without its own report.
 	t.Run("own attester down", func(t *testing.T) {
 		f := newFixture(t)
 		server := withMode(f.a.Config(t, f.b), atls.ModeServer)
@@ -272,9 +282,11 @@ func TestOneSidedModeLimitations(t *testing.T) {
 		if _, err := dial(t, ln.Addr().String(), withMode(f.b.Config(t, f.a), atls.ModeServer)); err == nil {
 			t.Fatal("an honest client accepted a server without a report")
 		}
-		if a := <-acc; a.err == nil {
+		a := <-acc
+		if a.conn != nil {
 			t.Fatal("the server kept a channel its honest client refused")
 		}
+		assertRefusal(t, a.err, atls.ErrAttesterUnavailable)
 		acc = acceptOne(ln, 15*time.Second)
 		c := fakeTLSClient(t, ln.Addr().String(), f.b)
 		sendMsg(t, c, attestedtls.AtlsHandshakeRequest{Version: atlsVersion, Attest: attestedtls.Attest_Server})
@@ -282,13 +294,123 @@ func TestOneSidedModeLimitations(t *testing.T) {
 		sendMsg(t, c, attestedtls.AtlsHandshakeResponse{Version: atlsVersion})
 		resp := recvMsg(t, c)
 		sendMsg(t, c, attestedtls.AtlsHandshakeComplete{Version: atlsVersion, Success: true})
-		recvMsg(t, c)
+		done := recvMsg(t, c)
 		var r attestedtls.AtlsHandshakeResponse
 		if err := json.Unmarshal(resp, &r); err != nil || r.Error == "" || len(r.Report) != 0 {
 			t.Fatalf("CMC no longer reports its failure to the peer: %s", resp)
 		}
-		if a := <-acc; a.err != nil {
-			t.Fatalf("CMC now refuses on its own failed report: %v", a.err)
+		var said attestedtls.AtlsHandshakeComplete
+		if err := json.Unmarshal(done, &said); err != nil || !said.Success {
+			t.Fatalf("CMC now tells the peer of its own failed report: %s", done)
 		}
+		a = <-acc
+		if a.conn != nil {
+			t.Fatal("the server returned a channel without its own report")
+		}
+		assertRefusal(t, a.err, atls.ErrAttesterUnavailable)
+		expectClosed(t, c)
 	})
+}
+
+// completeAfter reads the server's messages after the fake client's last one until its
+// handshake-complete message, and returns that message. A response met on the way is returned too.
+func completeAfter(t *testing.T, c *tls.Conn) (attestedtls.AtlsHandshakeComplete, []byte) {
+	t.Helper()
+	var response []byte
+	for range 2 {
+		raw := recvMsg(t, c)
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatalf("the server sent a message that is not JSON: %q", raw)
+		}
+		if _, ok := m["success"]; ok {
+			var done attestedtls.AtlsHandshakeComplete
+			_ = json.Unmarshal(raw, &done)
+			return done, response
+		}
+		response = raw
+	}
+	t.Fatal("the server sent no handshake-complete message")
+	return attestedtls.AtlsHandshakeComplete{}, nil
+}
+
+// ZT-29: a malformed request, or one asking for attestation information this end does not
+// support, does not advance the handshake: the listener presents no report, tells the client the
+// attestation failed and returns no channel.
+func TestMalformedRequestDoesNotAdvance(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"not JSON":        []byte("GET / HTTP/1.1\r\nHost: zone-b\r\n\r\n"),
+		"unknown version": []byte(`{"version":"0.0.1","attest":0}`),
+		"unknown mode":    []byte(`{"version":"` + atlsVersion + `","attest":7}`),
+		"no attestation":  []byte(`{"version":"` + atlsVersion + `","attest":3}`),
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			ln := listen(t, f.b.Config(t, f.a))
+			acc := acceptOne(ln, 15*time.Second)
+			c := fakeTLSClient(t, ln.Addr().String(), f.a)
+			recvMsg(t, c) // the server's own request
+			if err := attestedtls.Write(raw, c); err != nil {
+				t.Fatal(err)
+			}
+			done, response := completeAfter(t, c)
+			if response != nil || done.Success || done.Error == "" {
+				t.Fatalf("after a malformed request: response %q, complete %+v", response, done)
+			}
+			_ = c.Close()
+			assertAnyRefusal(t, (<-acc).err)
+			if attest, verify := f.b.CmcdCalls(); attest != 0 || verify != 0 {
+				t.Errorf("the server's cmcd made %d reports and %d verifications", attest, verify)
+			}
+		})
+	}
+}
+
+// ZT-30: a malformed response is rejected by the receiving end: the listener verifies nothing it
+// cannot read, tells the client the attestation failed and returns no channel.
+func TestMalformedResponseRejected(t *testing.T) {
+	for name, c := range map[string]struct {
+		raw      func(t *testing.T, c *tls.Conn) []byte
+		verified int64 // whether the server's cmcd was asked to verify what it received
+	}{
+		"not JSON": {raw: func(*testing.T, *tls.Conn) []byte { return []byte("not an attestation response") }, verified: 0},
+		"unknown version": {raw: func(*testing.T, *tls.Conn) []byte {
+			return []byte(`{"version":"0.0.1","report":"` + base64.StdEncoding.EncodeToString([]byte("{}")) + `"}`)
+		}, verified: 0},
+		"no report where one is required": {raw: func(*testing.T, *tls.Conn) []byte {
+			return []byte(`{"version":"` + atlsVersion + `"}`)
+		}, verified: 1},
+		"report that is not a report": {raw: func(*testing.T, *tls.Conn) []byte {
+			return []byte(`{"version":"` + atlsVersion + `","report":"` + base64.StdEncoding.EncodeToString([]byte("garbage")) + `"}`)
+		}, verified: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			ln := listen(t, f.b.Config(t, f.a))
+			acc := acceptOne(ln, 15*time.Second)
+			conn := fakeTLSClient(t, ln.Addr().String(), f.a)
+			sendMsg(t, conn, attestedtls.AtlsHandshakeRequest{Version: atlsVersion, Attest: attestedtls.Attest_Mutual})
+			recvMsg(t, conn) // the server's request
+			// The server's response is read before the malformed message goes out: CMC v0.9.15
+			// writes its refusal while its own response may still be on the way, and the two can
+			// arrive interleaved (N5).
+			recvMsg(t, conn)
+			if err := attestedtls.Write(c.raw(t, conn), conn); err != nil {
+				t.Fatal(err)
+			}
+			done, _ := completeAfter(t, conn)
+			if done.Success || done.Error == "" {
+				t.Fatalf("after a malformed response the server completed with %+v", done)
+			}
+			_ = conn.Close()
+			a := <-acc
+			assertAnyRefusal(t, a.err)
+			if a.conn != nil {
+				t.Fatal("a channel was returned")
+			}
+			if _, verify := f.b.CmcdCalls(); verify != c.verified {
+				t.Errorf("the server's cmcd verified %d times, want %d", verify, c.verified)
+			}
+		})
+	}
 }

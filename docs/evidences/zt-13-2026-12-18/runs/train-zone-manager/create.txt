@@ -1,0 +1,3 @@
+configmap/ztd-ic-train-zone-manager-zone unchanged
+secret/ztd-ic-train-zone-manager-auth configured
+pod/ztd-ic-train-zone-manager created

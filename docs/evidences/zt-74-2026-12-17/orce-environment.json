@@ -1,0 +1,9 @@
+{
+  "NODE_RED_CREDENTIAL_SECRET": "<from Secret>",
+  "NODE_EXTRA_CA_CERTS": "/etc/zt74/local-ca/ca.crt",
+  "FACIS_IF01_BASE_URL": "https://ztd-feed-bridge.ztd-observability.svc:8443",
+  "FACIS_IF01_CA_FILE": "/etc/ztd/if01-feed/ca.crt",
+  "FACIS_IF01_GUARD_RUN_ID": "guard-20261217T152113.493921680Z",
+  "FACIS_IF01_POLICY_RUN_ID": "policy-20261217T162742.932523846Z",
+  "FACIS_IF01_PARTICIPANT_RUN_ID": "participant-b-63a241304ccdb4649dbe76e1"
+}

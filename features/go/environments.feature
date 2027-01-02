@@ -14,7 +14,7 @@ Feature: Target environments
     When the visualization stack is deployed
     Then the FACIS Zero Trust Demonstrator visualization is reachable and operational on IONOS Cloud.
 
-  @TDR-BDD-10 @BDD-TDR-010 @pending
+  @TDR-BDD-10 @BDD-TDR-010 @cluster
   Scenario: External dependency reachability
     Given the target deployment
     When dependency health/connectivity checks are executed

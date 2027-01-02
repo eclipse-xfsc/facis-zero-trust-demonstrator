@@ -1,0 +1,5 @@
+secret "ztd-ic-seed-credential-in" deleted from ztd-imagecheck namespace
+secret "ztd-ic-seed-credential-sa" deleted from ztd-imagecheck namespace
+secret "ztd-ic-seed-credential-openbao" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-seed-credential-doubles" deleted from ztd-imagecheck namespace
+pod "ztd-ic-seed-credential" deleted from ztd-imagecheck namespace

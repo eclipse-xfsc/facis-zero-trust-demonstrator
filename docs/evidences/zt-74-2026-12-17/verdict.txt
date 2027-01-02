@@ -1,0 +1,18 @@
+PASS  startup check: ready, flow build 14bad529b7b1..., 9 assets
+PASS  the browser capture completed
+PASS  served request 1168f632ec01bda2c470eebe52d739fa: 200 success with data
+PASS  refused request 33570a830d5a11fa1cb759fb0dc961f7: 503 unavailable, no data
+PASS  during this run the Connector and the guard served the Participant's identity over mutual_tls: connector 200 x2, guard 200 x1, guard 503 x1
+PASS  the Participant wrote 7 IF-01 v2 events under run participant-b-63a241304ccdb4649dbe76e1, sequence 0..6
+PASS  the entry's zone-b file holds each of them unchanged, stamped ztd.source=collector, zone zone-b, namespace ztd-m3
+PASS  the forwarder's checkpoint names that file (inode 693925) and stands at offset 112417741, past every record line of the run
+PASS  the forwarder logged each of them as taken by the bridge (run, seq, source, correlation id; 7 receipts)
+PASS  no sequence of the run appears twice in the entry's file or at the bridge
+PASS  the bridge, read by the ORCE pod with its CA, holds each event with the producer's fields
+PASS  the operator's browser (demo-operator · ztd-operator) shows run participant-b-63a241304ccdb4649dbe76e1, Connected, and exactly the run's 7 events in order, every cell equal
+PASS  the observer's browser (demo-observer · ztd-observer) shows run participant-b-63a241304ccdb4649dbe76e1, Connected, and exactly the run's 7 events in order, every cell equal
+PASS  registration registered: one event (seq [1]), shown in both browsers
+PASS  status ready: one event (seq [4]), shown in both browsers
+PASS  request success: one event (seq [5]), shown in both browsers
+PASS  request unavailable: one event (seq [6]), shown in both browsers
+PASS  no success event under the refused request 33570a830d5a11fa1cb759fb0dc961f7 at the producer, the entry's file, the bridge or the browser

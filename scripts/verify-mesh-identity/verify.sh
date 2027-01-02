@@ -1721,9 +1721,10 @@ if [ "$keep_zone" != 1 ]; then
   [ "$(wc -w <<<"$CRDS_KEEP")" -eq 3 ] && ! grep -q '=keep' <<<"$CRDS_KEEP"
   check $? "the three SPIRE CRDs carry no helm.sh/resource-policy keep, so the uninstall of spire-crds removes them through Helm alone (the installer deletes CRDs itself only for istio-base)" "$CRDS_KEEP"
   "$INSTALL" uninstall >"$work/uninstall.log" 2>&1; rc=$?
-  # The first release removed (a participant zone's telemetry releases come later in its order, and
-  # this proof does not install them: the installer reports them not installed).
-  first=$(grep -v ': not installed$' "$work/uninstall.log" | head -1)
+  # The first release removed: the first line that reports a removal. The lines before it are the
+  # installer's own (the mesh path) and the releases this proof does not install (a participant
+  # zone's telemetry releases come later in its order: the installer reports them not installed).
+  first=$(grep -m1 -E '^uninstall [a-z0-9-]+: done$' "$work/uninstall.log")
   [ "$first" = 'uninstall ztd-openbao: done' ] || rc=1
   check $rc "the installer uninstalls the eight releases in reverse order, ztd-openbao first" "$(grep -c 'done$' "$work/uninstall.log") releases removed; first: ${first:-none}"
   code "$(cat "$work/uninstall.log")"

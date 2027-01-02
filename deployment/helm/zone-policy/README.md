@@ -16,7 +16,8 @@ namespace):
 - **`ValidatingAdmissionPolicy` `proxy-takes-spire-socket`** and its binding: in every namespace
   with the plane label, a pod may not choose its injection templates (`inject.istio.io/templates`),
   and every mesh proxy of a pod (a container, init container or ephemeral container named
-  `istio-proxy`, running the `proxyv2` image, or naming `pilot-agent`; the injector's
+  `istio-proxy`, running a proxy image (`proxyv2`, or the name of an image in
+  `proxySocketPolicy.proxyImage` or `namespaceProxyImages`), or naming `pilot-agent`; the injector's
   `istio-validation` init container aside) must mount the `csi.spiffe.io` volume `workload-socket`
   at `/var/run/secrets/workload-spiffe-uds`. Without it a pod could drop the `spire` injection
   template, or run Istio's agent under another name, and that agent would take a certificate from
@@ -24,7 +25,9 @@ namespace):
   after injection, on pod creation, pod updates and ephemeral containers; pods without a proxy are
   not concerned by this socket rule (STRICT leaves them outside the mesh), but the capture rule
   below refuses them. A program without these marks can still ask istiod's CA for a certificate;
-  no peer trusts it (docs/workload-identity.md, "The proxy").
+  no peer trusts it (docs/workload-identity.md, "The proxy"). An image is recognised by its name: a
+  copy of a proxy image under another name bears none of the marks, and neither this rule nor the
+  proxy rule holds it.
   The same policy holds **the capture rule** and **the proxy rule** (see below).
 - **`ValidatingAdmissionPolicy` `l7-owner-is-the-mesh`** and its two bindings (see
   [The L7 owner rule](#the-l7-owner-rule)): a Cilium policy in a plane namespace, or any cluster-wide
@@ -86,7 +89,9 @@ naming a path, a method, a host or an address:
   so the guard and the token store, which take their caller from it, see only the authenticated
   caller. It is mesh-wide and not per pod because the proxy rule below refuses `proxy.istio.io/config`
   and any `PROXY_CONFIG` but `{}`; `meshConfig.defaultConfig.proxyHeaders` would be written into
-  every pod's `PROXY_CONFIG` by the injector.
+  every pod's `PROXY_CONFIG` by the injector. It also forwards the verified client certificate itself
+  (`Cert`, URL-encoded PEM): the guard refuses a request once that certificate has expired, on a
+  reused or resumed connection too (ZT-52, [Fail-closed behaviour](../../../docs/fail-closed.md#spire)).
 - **The denial log.** `mesh-default`, a `Telemetry` in the mesh root namespace, enables the
   access-log provider `denialLog.provider` (`denial-log`, defined by the `istiod` release in
   `deployment/helm/values/istiod.yaml`) with the filter
@@ -105,13 +110,14 @@ naming a path, a method, a host or an address:
   its denials reach this provider has not been shown yet (a render does not show it; the cluster
   proof will).
 
-The pairs come from three places, rendered by one template here or by the release that owns them:
+The pairs come from four places, rendered by one template here or by the release that owns them:
 
 | Where a pair is declared | How it reaches a rule |
 |---|---|
 | a row of the umbrella's `allowMatrix` (data plane → management plane), with the caller's `serviceAccount`, or a whole-plane source (`podSelector: {}`) | `scripts/install-zone/install.sh` copies the merged rows into `pairs`; the umbrella renders the network-policy lane of the same row |
 | an entry of the umbrella's `intraPlanePairs` (two components of different releases in one plane) | copied after the rows into `pairs`; the umbrella renders nothing for it, as the network layer is open inside a plane |
 | a release whose own pods call one another (the secret store's jobs → its server) | that release's chart renders its own `AuthorizationPolicy` (`deployment/helm/ztd-openbao`), not this one |
+| a release whose service accounts carry its release name, calling another release's pods in the same plane (the OCM wallet → the OpenBao server, NATS, Cassandra) | the caller's chart renders the `AuthorizationPolicy`, by its principal and the destination's port (`deployment/helm/ocm-wallet`), not this one, so that the zone values need not repeat a release name chosen at install. Like a release's own pairs, these rules are outside the installer's coupling check below |
 
 The installer refuses a zone whose rendered `allow-*` rules are not exactly one per row and
 intra-plane pair, with the row's namespaces, selector, principal or source namespace and ports
@@ -158,7 +164,7 @@ plane label:
   applies in those namespaces too.
 
 **The proxy rule** (fourth validation): every mesh proxy must be the injector's own. A proxy of
-another image, or a second `proxyv2` container with its own `--templateFile`, `PROXY_CONFIG` or
+another image, or a second proxy container with its own `--templateFile`, `PROXY_CONFIG` or
 bootstrap, that mounts the SPIRE socket would pass the socket rule and could accept plaintext on the
 inbound capture port, and `proxy.istio.io/overrides` does not catch every path (a pod that arrives
 with `sidecar.istio.io/status` already set has its own `istio-proxy` merged over the injected one
@@ -448,7 +454,7 @@ before.
 | `checks.timeoutSeconds` | `180` | How long each check waits before it fails the release |
 
 `ci/values.yaml` is the kind zone, the file the CI chart job renders with: its trust domain, its
-plane namespaces, the five `allowMatrix` rows in the shape the installer hands over, and one
+plane namespaces, the six `allowMatrix` rows in the shape the installer hands over, and one
 intra-plane pair that exists only there, so the render shows a same-plane rule as well.
 
 ```bash

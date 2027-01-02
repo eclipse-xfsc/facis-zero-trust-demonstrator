@@ -1,0 +1,4 @@
+# Zone A: what `install.sh revocation-route` adds to ztd-protected-resource, over ../ztd-resource.yaml:
+# POST /reset and GET /state admitted to the scenario-hook runner alone (<name>-reset). Same image.
+trustDomain: zone-a.trust.facis.cloud
+resetCallers: [{namespace: ztd-data, name: scenario-hooks}]

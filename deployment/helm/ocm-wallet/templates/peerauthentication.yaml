@@ -1,9 +1,12 @@
 {{- if and .Values.mesh.enabled (not .Values.edge.serviceOnly) }}
 {{- /*
-With the zone's sidecar mesh: mutual TLS between the lane's pods, STRICT. The edge is not one of
-them: it runs outside the mesh, in its own namespace, and nginx secures its port itself.
+With the zone's sidecar mesh: mutual TLS between the lane's pods, STRICT, the sd-jwt-service's
+included with presentationVerify.enabled. The edge is not one of them: it runs outside the mesh, in
+its own namespace, and nginx secures its port itself.
 */ -}}
-{{- range $c := list "signer" "storage" "retrieval" }}
+{{- $components := list "signer" "storage" "retrieval" }}
+{{- if .Values.presentationVerify.enabled }}{{ $components = append $components "sdjwt" }}{{ end }}
+{{- range $c := $components }}
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

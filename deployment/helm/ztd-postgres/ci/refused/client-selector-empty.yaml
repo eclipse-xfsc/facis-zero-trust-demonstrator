@@ -1,0 +1,3 @@
+# An empty selector is every pod.
+# expect: /networkPolicy/ingressFrom/0/podSelector
+networkPolicy: {ingressFrom: [{podSelector: {}}]}

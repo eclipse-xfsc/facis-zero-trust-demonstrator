@@ -5,9 +5,11 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -206,4 +208,69 @@ func expectClosed(t *testing.T, c net.Conn) {
 	if err != io.EOF {
 		t.Logf("read after refusal: %v", err)
 	}
+}
+
+// toldFailure checks that a refusal came from the peer's handshake-complete message with
+// success:false (CMC's "reports failed attestation"), not from a connection the peer closed.
+func toldFailure(t *testing.T, err error) {
+	t.Helper()
+	assertRefusal(t, err, atls.ErrNotAttested)
+	if !strings.Contains(err.Error(), "reports failed attestation") {
+		t.Fatalf("the refusal did not come from the peer's success:false message: %v", err)
+	}
+}
+
+// acceptAll accepts and closes every channel of ln until it is closed.
+func acceptAll(ln *atls.Listener) {
+	go func() {
+		for {
+			c, err := ln.Accept(context.Background())
+			if c != nil {
+				_ = c.Close()
+			}
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+		}
+	}()
+}
+
+// relayToServer forwards one connection to target. When target ends its side, the relay stops
+// forwarding and hands over the client's side, still open, so that a test can watch whether the
+// client closes it.
+func relayToServer(t *testing.T, target string) (string, <-chan net.Conn) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	out := make(chan net.Conn, 1)
+	go func() {
+		c, err := l.Accept()
+		if err != nil {
+			out <- nil
+			return
+		}
+		s, err := net.Dial("tcp", target)
+		if err != nil {
+			_ = c.Close()
+			out <- nil
+			return
+		}
+		up := make(chan struct{})
+		go func() { defer close(up); _, _ = io.Copy(s, c) }()
+		_, _ = io.Copy(c, s) // until the server ends its side
+		_ = s.Close()
+		// Stop the upward copy without closing the client's side.
+		if err := c.SetReadDeadline(time.Now()); err != nil {
+			t.Errorf("relay: %v", err)
+		}
+		<-up
+		if err := c.SetReadDeadline(time.Time{}); err != nil {
+			t.Errorf("relay: %v", err)
+		}
+		out <- c
+	}()
+	return l.Addr().String(), out
 }

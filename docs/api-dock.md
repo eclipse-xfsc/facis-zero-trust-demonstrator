@@ -24,16 +24,22 @@ Behind that interface the Resource calls a `ResourceAdapter`
 PROTECTED_RESOURCE_ADAPTER_MODE=cloud-api
 PROTECTED_RESOURCE_CLOUD_TOKEN_FILE=/var/run/cloud-api/token
 # optional: another base URL for the same API (HTTPS only), and the CA bundle of a private endpoint
-# PROTECTED_RESOURCE_CLOUD_API_URL=https://api.ionos.com/cloudapi/v6
+# PROTECTED_RESOURCE_CLOUD_API_URL=https://api.github.com
 # PROTECTED_RESOURCE_CLOUD_CA_FILE=/var/run/cloud-api/ca.pem
 ```
 
-The adapter makes one read-only call, the IONOS Cloud API's list operation
-`GET {base}/datacenters?depth=0&limit=100` with `Authorization: Bearer <token>`
-([provider reference](https://api.ionos.com/docs/cloud/v6/): server `https://api.ionos.com/cloudapi/v6`,
-`GET /datacenters`, query parameters `depth` and `limit`, token authentication, answer a `collection`
-whose `items` are of type `datacenter`). It returns the documented report with the number of data
-centers on that first page; no provider string, identifier or metadata is forwarded or logged. The
+The adapter makes one read-only call, the GitHub REST API's list of the open pull requests of this
+project's public repository,
+`GET {base}/repos/eclipse-xfsc/facis-zero-trust-demonstrator/pulls?state=open&per_page=100` with
+`Authorization: Bearer <token>`, `Accept: application/vnd.github+json` and
+`X-GitHub-Api-Version: 2022-11-28`
+([provider reference](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests): server
+`https://api.github.com`, query parameters `state` and `per_page`, answer a JSON array of pull
+requests). The answer must be an array of at most 100 pull requests, each open, with a positive `number`, an
+`html_url` ending in `/pull/<number>` and `head` and `base` commits by 40-hex SHA. This checks the
+interface, not who answers: the provider is fixed by the base URL and TLS. The token is a fine-grained personal access token with read-only access to
+public repositories, so it can read nothing that is not already public and can change nothing. It
+returns the documented report with the number of open pull requests on that first page; no provider string, identifier or metadata is forwarded or logged. The
 token is read from the mounted file on every call (rotation; a lost file fails closed), never from an
 environment value. Redirects are refused, TLS is verified, the request deadline applies, the answer is
 limited to 1 MiB. Failures carry fixed reason codes (`CLOUD_ACCESS_DENIED`, `CLOUD_UPSTREAM_UNAVAILABLE`,
@@ -49,7 +55,7 @@ The Resource does not start when its dock is misconfigured:
 - an unknown adapter name, a missing, empty or malformed token file, a base URL that is not HTTPS or
   carries credentials or a query, an unreadable CA bundle: refused when the configuration is loaded;
 - an API that does not answer as the documented interface: before serving, the Resource makes the
-  adapter's one call (`CheckInterface`). Anything but the documented collection is refused and logged
+  adapter's one call (`CheckInterface`). Anything but the documented list is refused and logged
   as `protected resource configuration rejected` with `reasonCode` `CLOUD_INTERFACE_REJECTED` and the
   cause (`CLOUD_RESPONSE_INVALID`, `CLOUD_ACCESS_DENIED`, `CLOUD_UPSTREAM_UNAVAILABLE`,
   `CLOUD_REQUEST_FAILED`), and the process exits. A provider that is unreachable at start is therefore a
@@ -104,6 +110,12 @@ Participant's existing token; a second participant backend, registered through D
 the Connector's interface only, makes the same call; the Connector's keys and the Resource's trust
 settings are compared before and after; an API answering another interface is refused at
 configuration time. That decides ZT-07.
+
+On a cluster, `scripts/verify-second-participant/verify.sh` installs a second Participant on the token
+path's slice on kind, next to the first. It has its own ServiceAccount, its own client registered by
+`scripts/install-token-path/install.sh` and another role and scope. The guard admits both identities,
+the store's route of each scope carries each call, and a client the connector never registered is
+refused at the challenge. The script's README lists the cases.
 
 ZT-77 asks for a real-world API. `TestAPIDockLive` is the same journey with the provider itself docked
 and runs only when a token file is named:

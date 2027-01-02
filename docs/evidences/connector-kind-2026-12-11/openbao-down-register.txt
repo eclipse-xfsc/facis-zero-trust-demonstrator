@@ -1,0 +1,1 @@
+connector register: registrar token: connectorclient: server error from the peer (500)

@@ -14,7 +14,7 @@ Feature: Expected measurements and trust lists
     When connections are attempted from a listed and from an unlisted counter-connector
     Then the listed peer is admitted on the basis of the retrieved trust list AND the unlisted peer is refused.
 
-  @ZT-35 @BDD-ZT-035 @pending
+  @ZT-35 @BDD-ZT-035 @cluster
   Scenario: Hash Management/TRAIN Integration
     Given each attested-TLS endpoint has published its expected launch digest/measurement to TRAIN
     When a peer connection is established

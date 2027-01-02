@@ -120,21 +120,22 @@ jobs:
       # Run twice, once per access-token form the connector issues.
       # A skipped test means a missing dependency, so it fails the job. The OpenBao Kubernetes-auth
       # test needs a cluster's service-account tokens and runs in its own kind proof
-      # (scripts/verify-openbao-kubernetes-auth), so it is left out here. Left out for the same reason:
+      # (scripts/verify-openbao-kubernetes-auth, the workflow openbao-kubernetes-auth.yml), so it is left out here. Left out for the same reason:
       # the in-process CMC tests, which skip themselves under the race detector (the library races on
       # its process-global drivers; the handshake is covered over gRPC), the live API dock, which needs
       # a provider token, and the guarded gRPC call through Envoy, which policy-hook.yml runs.
       - name: Run the token path with opaque and with signed access tokens
         run: |
           set -o pipefail
-          # The guard's gRPC and REST path through the pinned Envoy, and its fail-closed proof with
-          # the pinned Prometheus, run here too (each would skip without its image, and a skip fails
-          # this job).
+          # The guard's fail-closed proof with the pinned Prometheus runs here too (it would skip
+          # without its image, and a skip fails this job); its gRPC path runs in policy-hook.yml.
+          # The rootfs and layer tests need root and run with sudo in attestation-provision.yml;
+          # TestSystemRootsChild runs only as the child of TestTrustTransportIsTLS13Only.
           . scripts/tools/pins.env
-          export GUARD_ENVOY_IMAGE="$ENVOY_IMAGE" PROMETHEUS_IMAGE="$PROMETHEUS_IMAGE"
+          export PROMETHEUS_IMAGE="$PROMETHEUS_IMAGE"
           for tokens in opaque jwt; do
             CONNECTOR_TEST_TOKENS=$tokens go test -count=1 -race -timeout 20m -v \
-              -skip '^(TestOpenBaoKubernetesAuth|TestAPIDockLive|TestGuardedGRPCThroughEnvoy|TestMutualHandshakeInProcess|TestCMCFinding1ServerDeadlineNotReset|TestCMCFinding2ClientAttestationPhaseUnbounded|TestCMCFinding4CallbackOnFailureBeforeReturn|TestCMCFinding4WarnIsSuccess|TestCMCFindingN1GoroutineLeakOnPeerError|TestCMCValidityFields)$' \
+              -skip '^(TestOpenBaoKubernetesAuth|TestAPIDockLive|TestGuardedGRPCThroughEnvoy|TestMutualHandshakeInProcess|TestCMCFinding1ServerDeadlineNotReset|TestCMCFinding2ClientAttestationPhaseUnbounded|TestCMCFinding4CallbackOnFailureBeforeReturn|TestCMCFinding4WarnIsSuccess|TestCMCFindingN1GoroutineLeakOnPeerError|TestCMCValidityFields|TestImageRootfs.*|TestApplyLayer.*|TestSystemRootsChild)$' \
               ./services/token-store/... ./services/connector/... ./internal/... \
               ./services/participant/... ./services/protectedresource/... ./services/verification-service/... \
               ./cmd/participant/... ./cmd/protected-resource/... ./cmd/sdjwt-fixture/... \

@@ -1,0 +1,6 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-postgres-runtime to node-4
+2026-12-18T05:36:04Z   Pulled      Container image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/postgres-runtime@sha256:b61e908a60eccaef80ab22bc27e6ee256d2499a371719126bc9b87129ae10053" already present on machine
+2026-12-18T05:36:05Z   Created     Created container: postgres-runtime
+2026-12-18T05:36:05Z   Started     Started container postgres-runtime
+2026-12-18T05:36:06Z   Unhealthy   Readiness probe failed: 127.0.0.1:5432 - no response
+

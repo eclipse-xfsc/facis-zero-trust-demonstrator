@@ -22,6 +22,7 @@ rather than leaving a journey without an outcome.
 | Credential issuance | Operator starts the issuing journey | Wallet receives the credential from the OCM W-Stack → credential unlocks the protected resource on the next call | Previously refused call now permitted |
 | Configuration change | Operator edits a trust zone or a policy in the UI | Change previewed → validated → applied as a pull request → effect visible on the next journey | Journey outcome changes, with the change traceable to its pull request |
 | Deployment lifecycle (`flows/lifecycle.json`) | `POST /lifecycle` (operator or acceptance run, [IF-08](api-docs.md)) | Body normalized → `ztd-lifecycle` node validates, acknowledges and runs the lifecycle script (validate → server dry-run → deploy, or uninstall) | `202` or `400` at once; the final result in the flow context, `lifecycle.jobs[requestId]` |
+| Tamper scenario hook (`flows/lifecycle.json`, tab *ZTD scenario hooks*) | `POST /scenario/tamper`, `POST /scenario/tamper/restore`, `GET /scenario/tamper` (UI backend, with the viewer's access token; [Scenario decisions](scenarios.md#tamper)) | Body normalized → `ztd-scenario-tamper` node validates, verifies the viewer's token and operator role, and only then runs the hook's worker (baseline check → writer's Lease → replacement through the measurement publisher → read-back → cache window; or the restore) | `202` once the baseline holds, or the refusal (`400`, `401`, `403`, `409`) with nothing changed; the final result in the flow context, `scenarioTamper.jobs[requestId]` |
 
 Each step reports its own result to the UI, so a journey that fails halfway shows *where* it
 stopped, not merely that it stopped.
@@ -53,6 +54,19 @@ can be configured without reading its source:
 It never creates namespaces, never logs the values, masks credentials in the Helm output, and
 writes one log record per result (`lifecycle.result` or `lifecycle.refused`, with the `requestId`).
 
+### ztd-scenario-tamper
+
+| Field | Meaning |
+|---|---|
+| Purpose | The ORCE side of the tamper hook: checks the viewer's operator role, then replaces the published measurement of `gateway-b` for the tampered-measurement journey, or restores the baseline ([Scenario decisions](scenarios.md#tamper)) |
+| Inputs | `msg.req.headers["x-forwarded-access-token"]`: the viewer's access token, required. `msg.payload`: `{requestId, gateway, measurement}` for tamper, `{requestId}` for restore; status reads `msg.req.query.requestId` |
+| Outputs | `msg.statusCode` and `msg.payload`: `{type: "result", ok, action, requestId, data, errors}`, the reason code in `errors.action`. Progress and the final result go to the flow context, `scenarioTamper.jobs[requestId]`; calls refused before the worker to `scenarioTamper.refused` |
+| Configuration | `name` (text); `operation` (`tamper`, `restore` or `status`); `script` (text, optional): path of the worker, default `/opt/ztd/scripts/scenario-tamper/tamper.sh`. The realm, the gateway's record, the probe and the writer's Lease come from the environment ([scripts/scenario-tamper](../scripts/scenario-tamper/README.md)) |
+
+It starts nothing for a viewer whose token it cannot verify or who is not an operator, never logs or
+stores a token, and writes one log record per call (`scenario.tamper.started`, `.result`, `.failed`
+or `.refused`, with the `requestId` and the operator's name).
+
 ### ORCE logging
 
 The ORCE image replaces the Node-RED console logger with a JSON handler (`logging` in
@@ -76,13 +90,26 @@ flow writes none: TDR-BDD-06 fails on any line of the ORCE log that is not a JSO
 A command body that is not JSON is refused by the flow itself, with `400` and the same result
 object as any other refusal. The admin API shares the root of the flow endpoints and would
 otherwise parse the body first and answer with an HTML error page and a stack trace in the log, so
-`httpAdminMiddleware` in `settings.js` hands the body of `POST /lifecycle` to the flow as text.
-The body is read with the limit (5 MB) and the decompression of the JSON parser it replaces, on
-the path as Express routes it (`/lifecycle`, any case, with or without a trailing slash); a body
+`httpAdminMiddleware` in `settings.js` hands the body of a command to its flow as text:
+`POST /lifecycle`, and the tamper hook's `POST /scenario/tamper` and
+`POST /scenario/tamper/restore`. The body is read with the limit (5 MB) of the JSON parser it
+replaces, on the path as Express routes it (any case, with or without a trailing slash); a body
 over the limit is refused with `413` in the same shape, before the flow, and so is not in the
-context. A refused malformed body has no `requestId` to file it under; the flow context holds the
-last one as `lifecycleMalformed`, `{result, time}`. `scripts/verify-orce-errors/verify.sh` proves
-this against a container of the ORCE image.
+context. A body that cannot be read at all (for example in a charset the reader cannot decode) is
+refused the same way, with `400` and `could not be read`. ORCE does not accept compressed request
+bodies: on every path Express serves (the flow endpoints, the editor and its admin API, and
+uibuilder's routes), a request whose
+`Content-Encoding` is anything but a single `identity` (any case) is refused with `415` before its
+body is read, a command in the same shape; only an `OPTIONS` request is answered first, with `204`
+by the CORS handler, which does not read the body either. WebSocket upgrades and the uibuilder
+Socket.IO path never reach Express, and decode no `Content-Encoding` either. A refused malformed
+`/lifecycle` body has no `requestId` to file it under; the lifecycle flow's context holds the last
+one as `lifecycleMalformed`, `{result, time}`. `scripts/verify-orce-errors/verify.sh` proves these
+refusals on the command paths and the admin API, and that record, against a container of the ORCE
+image. It also proves that uibuilder's telemetry is off (`uibuilder.telemetryEnabled: false` in
+`settings.js`): ORCE sends nothing to the plugin author's server. And it proves that the static file
+route is off (`httpStatic: false`) while the editor still loads its theme's stylesheets and script;
+the fonts and images those ask for under `/dynamicsrc/` are not served.
 
 A node that alters the security outcome of a journey does not decide it: the decision stays on the
 connector and guard path, and the node reports it. This is the same boundary

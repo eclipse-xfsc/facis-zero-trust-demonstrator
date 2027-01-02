@@ -1,0 +1,8 @@
+APPROVAL NEEDED: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/24 (waiting up to 60 min, from 2026-12-17T21:45:08Z)
+approved: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/24 by lfortes-dev
+APPROVAL NEEDED: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/27 (waiting up to 60 min, from 2026-12-17T21:49:47Z)
+approved: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/27 by lfortes-dev
+APPROVAL NEEDED: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/28 (waiting up to 60 min, from 2026-12-17T21:52:16Z)
+approved: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/28 by lfortes-dev
+APPROVAL NEEDED: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/29 (waiting up to 60 min, from 2026-12-17T21:59:36Z)
+approved: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/29 by lfortes-dev

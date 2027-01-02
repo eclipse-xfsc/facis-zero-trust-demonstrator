@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-orce-credentials
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  ORCE_ADMIN_USER: '<redacted: throwaway test value, deleted with the namespace>'
+  ORCE_ADMIN_PASSWORD_HASH: '<redacted: throwaway test value, deleted with the namespace>'
+  ORCE_HTTP_USER: '<redacted: throwaway test value, deleted with the namespace>'
+  ORCE_HTTP_PASSWORD_HASH: '<redacted: throwaway test value, deleted with the namespace>'
+  ORCE_READ_TOKEN: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-orce
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: orce
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:3f4448e8597924c592b33c7735717f14ee612b0b2a48343afc8bcd1d9cde63d8
+    envFrom:
+    - secretRef:
+        name: ztd-ic-orce-credentials
+    env:
+    - name: LIFECYCLE_TIMEOUT
+      value: 5m
+    ports:
+    - name: http
+      containerPort: 1880
+    readinessProbe:
+      tcpSocket:
+        port: http
+      periodSeconds: 5
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: '1'
+        memory: 1Gi
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault

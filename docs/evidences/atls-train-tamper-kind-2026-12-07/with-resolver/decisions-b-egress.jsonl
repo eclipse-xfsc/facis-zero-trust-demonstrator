@@ -1,0 +1,2 @@
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"0462266161947acc5c6d046ba900863cd976e54bee6b93e42e0e88061efa851e","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://127.0.0.1:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false}}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}

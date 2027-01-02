@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-policy-evaluator to node-4
+2026-12-18T05:16:41Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:90b96f64bead2346275352408e49b1f1db905832fbacdabebea878686df78c34"
+2026-12-18T05:16:42Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:90b96f64bead2346275352408e49b1f1db905832fbacdabebea878686df78c34" in 1.847s (1.847s including waiting). Image size: 3869849 bytes.
+2026-12-18T05:16:42Z   Created     Created container: policy-evaluator
+2026-12-18T05:16:43Z   Started     Started container policy-evaluator

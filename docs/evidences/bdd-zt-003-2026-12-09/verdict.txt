@@ -1,0 +1,4 @@
+PASS  zone a, read from context zerotrust-a: every check passed
+PASS  zone b, read from context zerotrust-b: every check passed
+PASS  the two records come from two clusters: contexts zerotrust-a and zerotrust-b, two kube-system UIDs
+0 check(s) failed

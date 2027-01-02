@@ -1,0 +1,30 @@
+[
+  {
+    "name": "admission-constraints",
+    "targetRevision": "feat/admission-gitops",
+    "revision": "1c9eea7cd24f10b1504ffc7f27646050f5217cac",
+    "sync": "Synced",
+    "health": "Healthy"
+  },
+  {
+    "name": "admission-exemptions",
+    "targetRevision": "feat/admission-gitops",
+    "revision": "1c9eea7cd24f10b1504ffc7f27646050f5217cac",
+    "sync": "Synced",
+    "health": "Healthy"
+  },
+  {
+    "name": "admission-templates",
+    "targetRevision": "feat/admission-gitops",
+    "revision": "1c9eea7cd24f10b1504ffc7f27646050f5217cac",
+    "sync": "Synced",
+    "health": "Healthy"
+  },
+  {
+    "name": "ztd-admission",
+    "targetRevision": "feat/admission-gitops",
+    "revision": "1c9eea7cd24f10b1504ffc7f27646050f5217cac",
+    "sync": "Synced",
+    "health": "Healthy"
+  }
+]

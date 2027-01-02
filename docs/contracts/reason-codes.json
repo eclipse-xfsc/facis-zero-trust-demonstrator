@@ -1,6 +1,6 @@
 {
   "$comment": "Reason-code registry, contracts v1. Validated by reason-codes.v1.schema.json. A family gives the layer, the default HTTP status and the UI state; a code may override the status. http null: the layer refuses without an HTTP response of its own (a connection, an admission, a display state).",
-  "version": "1.2.0",
+  "version": "1.8.0",
   "families": {
     "APP": {
       "layer": "application mock steps",
@@ -87,7 +87,13 @@
         "ADM-NOT-DIGEST": { "meaning": "The image is referenced by a mutable tag instead of a digest" },
         "ADM-REGISTRY-DENIED": { "meaning": "The image registry or repository is not on the allow-list" },
         "ADM-NAME-INVALID": { "meaning": "The workload or image name does not follow the project naming convention" },
-        "ADM-PROVIDER-DOWN": { "meaning": "The verification provider is unreachable, timed out or reported a system error - fail closed" }
+        "ADM-PROVIDER-DOWN": { "meaning": "The verification provider is unreachable, timed out or reported a system error - fail closed" },
+        "ADM-PRIVILEGED": { "meaning": "A container of the workload is privileged (the admission policy Gatekeeper loads from the TSA policy service, ZT-36)" },
+        "ADM-HOST-NAMESPACE": { "meaning": "The pod shares the node's network, process or IPC namespace: hostNetwork, hostPID or hostIPC (ZT-36)" },
+        "ADM-HOST-PATH": { "meaning": "A volume of the pod mounts a path of the node (ZT-36)" },
+        "ADM-RUN-AS-ROOT": { "meaning": "A container may run as root where the zone's policy data requires runAsNonRoot (ZT-36)" },
+        "ADM-KIND": { "meaning": "The object is of a kind the admission policy loaded from the TSA policy service does not decide, so it is refused (ZT-36)" },
+        "ADM-NO-POLICY": { "meaning": "The loader knows of no policy of the TSA policy service that Gatekeeper confirmed in force, so every object the policy's constraint selects is refused (ZT-36)" }
       }
     },
     "MESH": {
@@ -97,7 +103,8 @@
       "codes": {
         "MESH-NO-SVID": { "meaning": "The workload has no SPIFFE identity" },
         "MESH-PAIR-DENIED": { "meaning": "No authorization policy allows this service pair" },
-        "MESH-PLANE-DENIED": { "meaning": "A data-plane to management-plane path is denied (ZT-55)" }
+        "MESH-PLANE-DENIED": { "meaning": "A data-plane to management-plane path is denied (ZT-55)" },
+        "MESH-SVID-EXPIRED": { "meaning": "A mesh certificate of the request's path has expired, the caller's as its proxy presented it or the receiving workload's own, while SPIRE renews none - fail closed (ZT-52)", "http": 503 }
       }
     },
     "TOK": {
@@ -109,6 +116,7 @@
         "TOK-INVALID": { "meaning": "The token is unknown, malformed, not key-bound, or presented under the wrong scheme" },
         "TOK-EXPIRED": { "meaning": "The token has expired" },
         "TOK-JKT-MISMATCH": { "meaning": "The proof key does not match the token's cnf.jkt" },
+        "TOK-CALLER-MISMATCH": { "meaning": "The token is valid, but its client is bound to another workload than the mesh caller, or to none where the guard requires a binding", "http": 403 },
         "TOK-PROOF-INVALID": { "meaning": "The DPoP proof is missing where required or fails its checks (signature, typ, htm, htu, iat)" },
         "TOK-ATH-MISMATCH": { "meaning": "The proof's ath claim is missing or does not match the presented token" },
         "TOK-REPLAY": { "meaning": "The proof's jti was already used" },
@@ -121,6 +129,7 @@
         "TOK-CALLER-DENIED": { "meaning": "The caller's client certificate is not on the token store's allow-list", "http": 403 },
         "TOK-ROUTE-DENIED": { "meaning": "The peer zone, audience or target URI is not a configured route", "http": 403 },
         "TOK-ROUTE-UNKNOWN": { "meaning": "The named route is not one of the token store's configured routes (acquire, retire)", "http": 404 },
+        "TOK-RETIRE-FAILED": { "meaning": "The token store's database did not confirm a route's retirement, so it may have happened or not; a retry never leaves an older token active, but can make the route acquire again - fail closed", "http": 503 },
         "TOK-STORE-UNAVAILABLE": { "meaning": "The token or replay store cannot be read or written - fail closed", "http": 503 },
         "TOK-SERVER-ERROR": { "meaning": "An internal error in the authorization surface - fail closed", "http": 500 },
         "TOK-KEYSET-UNAVAILABLE": { "meaning": "The issuer's key set (JWKS) cannot be fetched or is past its staleness bound, so no token can be verified - a dependency outage, fail closed", "http": 503 }
@@ -175,7 +184,38 @@
       "codes": {
         "CFG-SCHEMA-INVALID": { "meaning": "The change payload fails its JSON Schema" },
         "CFG-SHAPE-INVALID": { "meaning": "The change payload fails its SHACL shape" },
-        "CFG-NOT-AUTHORISED": { "meaning": "The requester's role may not make this kind of change", "http": 403 }
+        "CFG-NOT-AUTHORISED": { "meaning": "The requester's role may not make this kind of change", "http": 403 },
+        "CFG-PROVIDER-UNAVAILABLE": { "meaning": "The publication provider is unavailable or cannot confirm the required checks", "http": 503 },
+        "CFG-REAL-API-UNAVAILABLE": { "meaning": "The requested live adapter is unavailable for this change", "http": 400 },
+        "CFG-REVERT-NOT-AVAILABLE": { "meaning": "The change has not been verified or a revert already exists", "http": 409 },
+        "CFG-REGISTRY-INVALID": { "meaning": "The registry does not confirm the requested policy bundle and revision" },
+        "CFG-BASELINE-INVALID": { "meaning": "The current configuration, revision or entry identity cannot serve as a restoration baseline" },
+        "CFG-BASELINE-CHANGED": { "meaning": "The current configuration, revision or entry identity differs from the verified change" },
+        "CFG-NO-CHANGE": { "meaning": "The requested configuration already matches the current value" },
+        "CFG-REVIEW-REJECTED": { "meaning": "The change was declined, or its pull request closed or reopened, before publication", "http": null },
+        "CFG-CHANGE-NOT-FOUND": { "meaning": "The requested change identifier has no retained record", "http": 404 },
+        "CFG-SUBMISSION-IN-PROGRESS": { "meaning": "The publication provider is still processing the submission", "http": 409 },
+        "CFG-PUBLISHER-CONFIG": { "meaning": "The publisher or reconciler was started with settings it does not accept", "http": null },
+        "CFG-UNSUPPORTED-KIND": { "meaning": "This deployment publishes no change of the requested kind", "http": null },
+        "CFG-NO-CONSUMER": { "meaning": "No running service in this deployment consumes the setting", "http": null },
+        "CFG-DUPLICATE-PR": { "meaning": "More than one pull request exists for one change identifier", "http": null },
+        "CFG-BRANCH-FOREIGN": { "meaning": "The change's branch holds a commit the publisher did not build on the expected baseline", "http": null },
+        "CFG-BASELINE-NOT-RUNNING": { "meaning": "The declared configuration is not what the consumer is running", "http": null },
+        "CFG-TRAIN-MAPPING-MISSING": { "meaning": "A trust-zone selection names only half of a TRAIN entry identity", "http": null },
+        "CFG-SUBMISSION-UNKNOWN": { "meaning": "No pull request exists yet for the change identifier", "http": null },
+        "CFG-MERGED-WITHOUT-APPROVAL": { "meaning": "The change was merged without an approval that counted at the merge", "http": null },
+        "CFG-HISTORY-TOO-LONG": { "meaning": "A pull request's history is longer than the publisher reads, so nothing is decided on a part of it", "http": null },
+        "CFG-UNMAPPED-FILES": { "meaning": "The pull request changes something other than one mapped configuration file", "http": null },
+        "CFG-VALUE-INVALID": { "meaning": "The reconciler refused the value in the pull request's configuration file", "http": null }
+      }
+    },
+    "UI": {
+      "layer": "demonstrator authorisation",
+      "http": 403,
+      "ui": "AUTHORISATION-STATE",
+      "codes": {
+        "UI-NOT-AUTHORISED": { "meaning": "The authenticated user lacks the role required for the requested action" },
+        "UI-AUTHORISED": { "meaning": "The requested action passed the role check and was recorded in the audit log", "http": null }
       }
     },
     "VIS": {

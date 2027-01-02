@@ -1,0 +1,10 @@
+[
+  {
+    "pod": "ztd-admission-provider-5dfb79c65c-4895d",
+    "ready": true
+  },
+  {
+    "pod": "ztd-admission-provider-5dfb79c65c-87cgb",
+    "ready": true
+  }
+]

@@ -1,0 +1,4 @@
+configmap "ztd-ic-atls-gateway-config" deleted from ztd-imagecheck namespace
+secret "ztd-ic-atls-gateway-tls" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-atls-gateway-trust" deleted from ztd-imagecheck namespace
+pod "ztd-ic-atls-gateway" deleted from ztd-imagecheck namespace

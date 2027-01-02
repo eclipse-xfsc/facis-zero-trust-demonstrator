@@ -1,0 +1,8 @@
+break-glass: binding recreated, the administrator kubeconfig lists namespaces again
+recovery administrator token request: token issued HTTP 200
+import with the recovery administrator: succeeded
+keycloak: bootstrap administrator recovery disabled, credentials removed
+kubernetes: clusterrolebinding kubeadm:cluster-admins deleted
+recovery administrator token request after closing again: invalid_grant HTTP 400
+admin administrator token request after closing again: invalid_grant HTTP 400
+administrator kubeconfig after closing again: Error from server (Forbidden): namespaces is forbidden: User "kubernetes-admin" cannot list resource "namespaces" in API group "" at the cluster scope

@@ -66,8 +66,11 @@ type Event struct {
 	Code string `json:"code,omitempty"`
 	// Detail is the cause of such a refusal in words: the verifier's reason, then its cause.
 	Detail string `json:"detail,omitempty"`
-	// Train is the TRAIN check that accepted the peer of an established channel, when configured.
+	// Train is the TRAIN check that accepted the peer of an established channel, when configured; on
+	// a start, the check of the gateway's own measurement under Identity.
 	Train *TrainRecord `json:"train,omitempty"`
+	// Identity is the gateway's own, from its certificate, on a decision about its own measurement.
+	Identity string `json:"identity,omitempty"`
 }
 type Record func(Event)
 

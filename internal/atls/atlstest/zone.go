@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -53,6 +54,7 @@ type Zone struct {
 	cmcdOnce sync.Once
 	cmcdAddr string
 	calls    cmcdCalls
+	attest   atomic.Int32
 }
 
 // ZoneOption adjusts a zone.

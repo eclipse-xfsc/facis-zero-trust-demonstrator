@@ -56,8 +56,8 @@ It runs as a non-root user with a read-only root filesystem and no service accou
 | `gatekeeper.namespace` | `gatekeeper-system` | Gatekeeper's namespace; must equal the release namespace |
 | `gatekeeper.certSecret` | `gatekeeper-webhook-server-cert` | Gatekeeper's webhook certificate Secret (its `ca.crt` is the client CA) |
 | `provider.name` | `ztd-image-verifier` | name of the `Provider` the constraints refer to |
-| `provider.timeoutSeconds` | `2` | Gatekeeper's deadline for a provider call |
-| `requestTimeout` | `1s` | the provider's own deadline; an image not verified by then is answered `ADM-PROVIDER-DOWN` |
+| `provider.timeoutSeconds` | `2` | Gatekeeper's deadline for a provider call; shorter than the webhook's timeout |
+| `requestTimeout` | `1s` | the provider's own deadline, in whole seconds and shorter than `provider.timeoutSeconds`; an image not verified by then is answered `ADM-PROVIDER-DOWN` |
 | `trust.repositories` | — (required) | allowed repository prefixes, `host/path` |
 | `trust.publicKeys` | — (required) | trusted cosign public keys, PEM (ECDSA P-256) |
 | `trust.allowedDigests` | `[]` | third-party images admitted by exact reference, `host/repository@sha256:<64 hex>`, no tag; rendered into `policy.json` only when non-empty |

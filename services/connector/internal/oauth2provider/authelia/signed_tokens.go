@@ -49,7 +49,8 @@ func newSignedStrategy(config *oauth2.Config, hmac *hoauth2.HMACCoreStrategy, si
 
 // GenerateAccessToken signs every access token, whatever the client. sub is the client id: no end
 // user is involved in either grant (RFC 9068 section 2.2). The header and claims are started afresh
-// so nothing a session carried before reaches the token.
+// so nothing a session carried before reaches the token. A client registered with a spiffe_id gets
+// it as a claim, taken from the client, never from the request or the session.
 func (s *signedStrategy) GenerateAccessToken(ctx context.Context, request oauth2.Requester) (string, string, error) {
 	session, ok := request.GetSession().(*hoauth2.JWTSession)
 	if !ok {
@@ -70,6 +71,9 @@ func (s *signedStrategy) GenerateAccessToken(ctx context.Context, request oauth2
 	subject := request.GetClient().GetID()
 	session.Subject = subject
 	session.JWTClaims = &jwt.JWTClaims{Subject: subject}
+	if id := spiffeIDOf(request.GetClient()); id != "" {
+		session.JWTClaims.Extra = map[string]any{oauth2provider.SPIFFEIDMember: id}
+	}
 	session.JWTHeader = &jwt.Headers{Extra: map[string]any{jwt.JSONWebTokenHeaderType: signedTokenTyp}}
 
 	return s.GenerateJWT(ctx, oauth2.AccessToken, request, nil)

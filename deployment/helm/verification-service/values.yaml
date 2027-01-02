@@ -19,20 +19,43 @@ callers: []
 database:
   existingSecret: ""
   secretKey: url
+  # Where that PostgreSQL runs. It must be the service's own namespace, in the management plane:
+  # the chart refuses any other (a data-plane database would be a management -> data path, which the
+  # architecture denies). Empty means the release namespace. With networkPolicy.enabled, the egress
+  # lane to it is rendered from podSelector and port.
+  namespace: ""
+  podSelector: {}   # e.g. {app.kubernetes.io/name: ztd-postgres, app.kubernetes.io/instance: verification-postgres}
+  port: 5432
 
-# OpenBao: the outcome key lives in transit and never leaves it. The token is read from the
-# credentials Secret at every call.
+# OpenBao: the outcome key lives in transit and never leaves it. With auth.method token the token
+# is read from the credentials Secret (existingSecret, tokenKey) at every call; with kubernetes
+# neither is used and no Secret is mounted.
 openbao:
   address: http://ztd-openbao.ztd-mgmt.svc:8200
-  existingSecret: ""
-  tokenKey: openbao-token
+  existingSecret: ""              # not used with openbao.auth.method kubernetes
+  tokenKey: openbao-token         # not used with openbao.auth.method kubernetes
   signingKey: verification-service-outcome
+  # How the service authenticates to OpenBao. token (the default): the token file from the
+  # credentials Secret. kubernetes: OpenBao's Kubernetes auth method with a projected service-account
+  # token for `audience`, which the kubelet rotates (expirationSeconds, 600 to 86400) and the service
+  # rereads at every login; the service logs in again at half its OpenBao token's lease and before it
+  # expires, so no token is held in a Secret and none expires under the service
+  # (docs/secrets.md#kubernetes-auth). role names the OpenBao role, which must bind this namespace,
+  # the ServiceAccount and the audience; its policy reads and signs with signingKey, which must then
+  # exist (docs/verification-service.md#configuration).
+  auth:
+    method: token
+    role: ""
+    mount: kubernetes
+    audience: openbao
+    expirationSeconds: 600
 
 # Trust in credential issuers: the issuers and their keys (if03 trust-set format) from a
 # ConfigMap, kept only while the trust source lists them. The trust source is TRAIN's TCR
 # (tcr.url and tcr.trustSchemePointers). fixtureTrustListKey instead reads a pinned trust list
-# from the same ConfigMap, a FIXTURE: neither its signature nor its hash is checked. Set exactly
-# one of the two.
+# from the same ConfigMap, a FIXTURE: neither its signature nor its hash is checked, and it is never
+# a zone's trust source of record. Set exactly one of the two. With the FIXTURE the service needs no
+# egress out of the cluster, so networkPolicy.egress may then carry no ipBlock.
 trust:
   existingConfigMap: ""
   issuerKeysKey: issuer-keys.json
@@ -42,14 +65,32 @@ trust:
   fixtureTrustListKey: ""
   refresh: 5m
 # Credential types accepted, and where their status lists may be fetched from (absolute
-# http(s) URL prefixes ending in /).
+# http(s) URL prefixes ending in /). In a zone, the status-list service's in-zone URL
+# (http://status-list.<management namespace>.svc.cluster.local:8080/lists/): plain HTTP inside the
+# mesh, which carries it as mutual TLS.
 acceptedVCT: []
 statusPrefixes: []
+
+# The OCM W-Stack's presentation verification: the ocm-wallet release's signer, e.g.
+# http://<release>-signer.<namespace>.svc:8080 (plain HTTP inside the mesh, which carries it as
+# mutual TLS). Set, a presentation the service's own policy verifies is verified only if the
+# signer's POST /v1/presentation/verify accepts it too; a refusal or no answer within timeout (100ms
+# to 8s: the caller's budget for the whole exchange is 5s by default) is a failed CRED-INVALID
+# outcome (detail wstack-refused or wstack-unavailable in the service's record).
+# It is a second check, never the only one: the W-Stack is not told the trusted issuers and does
+# not check the holder binding (docs/verification-service.md). The signer must admit this
+# service's identity (the ocm-wallet release's presentationVerify.callers), and networkPolicy.egress
+# must allow the signer's port.
+wstack:
+  url: ""
+  timeout: 2s
 
 replicas: 1
 
 # Its identity in the mesh: the ServiceAccount is the last segment of its SPIFFE ID, the pod
-# label the SPIRE registration selects. No pod mounts the account's token.
+# label the SPIRE registration selects. No pod mounts the account's API token; with
+# openbao.auth.method kubernetes it mounts one for the OpenBao audience only, which the API server
+# refuses.
 serviceAccount:
   create: true
   name: verification-service
@@ -63,6 +104,10 @@ identity:
 # that reaches another workload under this name refuses it.
 mesh:
   trustDomain: ""
+  # The zone's OpenBao server pods, which the service's identity is admitted to on 8200.
+  openbaoSelector:
+    app.kubernetes.io/name: openbao
+    component: server
 
 networkPolicy:
   enabled: false

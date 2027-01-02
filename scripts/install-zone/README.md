@@ -9,13 +9,13 @@ release goes, from an empty cluster that already runs its CNI, through the deplo
 on failure), each waiting on the previous.
 
 **The sidecar path** (`mesh.mode: sidecar` or absent: the participant zones and the kind zone,
-ADR-0009), ten releases (eleven with the admission release):
+ADR-0009), ten Helm releases (eleven with the admission release) in a fixed order:
 
 | # | Release | Namespace | Chart | Values |
 |---|---|---|---|---|
 | 1 | `ztd` | `ztd-system` | `deployment/helm/ztd` (the umbrella) | the zone file |
 | 2 | `spire-crds` | `spire-system` | `spire-crds` 0.6.1, SPIFFE hardened charts | `deployment/helm/values/spire-crds.yaml` |
-| 3 | `spire` | `spire-system` | `spire` 0.30.2 (SPIRE v1.15.3) | `deployment/helm/values/spire.yaml` + zone facts |
+| 3 | `spire` | `spire-system` | `spire` 0.30.4 (SPIRE v1.15.5) | `deployment/helm/values/spire.yaml` + zone facts |
 | 4 | `istio-base` | `istio-system` | `base` 1.31.5, Istio release archive | `deployment/helm/values/istio-base.yaml` |
 | 5 | `istiod` | `istio-system` | `istiod` 1.31.5 | `deployment/helm/values/istiod.yaml` + zone facts |
 | 6 | `istio-cni` | `istio-system` | `cni` 1.31.5 | `deployment/helm/values/istio-cni.yaml` |
@@ -37,9 +37,10 @@ releases, with Istio from its own pin and no SPIRE or OpenBao release:
 | 5 | `ztunnel` | `istio-system` | `ztunnel` 1.31.4 (`manifests/charts/ztunnel` of the same archive) | `deployment/helm/values/ztunnel.yaml` |
 | 6 | `zone-policy` | `istio-system` | `deployment/helm/zone-policy` with `spire.enabled: false` | chart defaults + zone facts (the allow matrix and the plane namespaces as `lanePorts`, and the pairs and plane namespaces as on the sidecar path): the STRICT `PeerAuthentication`, the lane-port `AuthorizationPolicy`s, the admission policy `no-sidecar-in-planes`, the mesh default deny with one allow rule per pair, and the denial log; nothing of SPIRE |
 
-A participant zone file in ambient mode that sets `guard.install`, `tenants.install` or
-`tenants.guard.install` is refused before anything is rendered or installed: the guard and the tenants
-take their caller from the `X-Forwarded-Client-Cert` header, which only the sidecars sanitise
+A participant zone file in ambient mode that sets `guard`, `estserver`, `cmcd`, `tcr`, `atlsGateway`,
+`statusList`, `verificationService`, `seedCredential`, `scenarioHooks` or `tenants` `.install` is
+refused before anything is rendered or installed, naming the keys: these releases take their identity
+from SPIRE and their caller from the `X-Forwarded-Client-Cert` header, which only the sidecars sanitise
 (`xfcc-sanitize-set`, [ADR-0009](../../docs/adr/0009-service-mesh-mode-istio-sidecar-with-cilium.md)); no sidecar runs on this path.
 
 **The admission release**, on every path and in either role, after the path's releases and the
@@ -63,14 +64,17 @@ release, and changes nothing (`gateway-namespace_test.sh`); a name that is not a
 the same way before it reaches kubectl. Each namespace is looked up once; a lookup
 that fails for another reason than a missing namespace (no permission, a timeout) stops the run with
 kubectl's error. The umbrella's release namespace is exempt only when the umbrella (`ztd`, or
-`ztd-demonstrator` in the demonstrator role) is in the run, which then creates it. `ztd-openbao` and the zone gateway come after istiod and the registration rule of
+`ztd-demonstrator` in the demonstrator role without a mesh) is in the run, which then creates it. `ztd-openbao` and the zone gateway come after istiod and the registration rule of
 `zone-policy`, so their pods are created with a sidecar, a SPIRE entry and an SVID
 (`docs/secrets.md`). The two telemetry releases (the node collectors and the zone gateway,
 `docs/adr/0017-central-observability-backends.md`) export to the demonstrator cluster's entry with
 the zone's client certificate, the Secret `ztd-telemetry-client` in `ztd-otel-node` and the management
 namespace, which the demonstrator role's step `telemetry-client-certs` creates. `install` stops before
 `otel-node` when that Secret is missing, says so and prints the command; the releases before it stay
-installed. The attester (`ztd-cmcd`, when the zone file installs it) fetches its signed metadata
+installed. The zone's TRAIN resolver (`ztd-tcr`, when the zone file sets `tcr.install`) goes into the
+management plane before the attested gateway; its resolvers (`dns.hosts`), when the zone file gives
+none, are the cluster DNS Service's address read from the zone, and a gateway whose `train` check is on
+must ask it by its Service, or the run is refused (`tcr_test.sh`). The attester (`ztd-cmcd`, when the zone file installs it) fetches its signed metadata
 from the zone's enrolment server (`ztd-estserver`, which a zone file that installs the attester must
 install too, in the same namespace, before it). Both run over what the step **`attestation-material`**
 (also a command of its own) writes: it verifies the zone's directory under `ATTESTATION_MATERIAL`
@@ -79,7 +83,9 @@ refused or cannot be verified, and then writes the server's metadata ConfigMap
 (`estserver.values.metadataConfigMap`), the server's TLS Secret (`estserver.values.tlsSecret`,
 self-signed) when the zone has none or its certificate has 30 days left or does not name the Service, and the attester's Secret (`cmcd.values.materialSecret`)
 (`docs/attestation-provisioning.md`). With `ATTESTATION_MATERIAL` set, `install` runs the step before
-`ztd-estserver` and gives both releases' pods the material's digest, so new material starts new pods
+`ztd-estserver`, or, when the run installs the attested gateway too, runs it and the two releases from inside the
+gateway's own step, once TRAIN has proven the gateway's measurement again, and puts the attester back when that
+step fails later (`attester-order_test.sh`, [TRAIN publication](../../docs/train-publish.md)), and gives both releases' pods the material's digest, so new material starts new pods
 and the same material does not; with `ATTESTATION_MATERIAL`, installing one of `ztd-estserver` and
 `ztd-cmcd` without the other is refused. Run on its own, the step also restarts a server and an attester that
 are already running. Without `ATTESTATION_MATERIAL`, `install` takes the material already in the zone
@@ -118,25 +124,28 @@ scripts/install-zone/install.sh install
 | Variable | Default | Meaning |
 |---|---|---|
 | `ZONE_VALUES` | `deployment/helm/ztd/ci/values.yaml` | the zone file |
-| `ZONE_OVERLAY` | unset | a second file deep-merged over the zone file (its lists replace the zone file's): CI renders `zones/ionos.yaml` with `deployment/helm/ztd/ci/ionos.overlay.yaml`. It may set `networkPolicy.kubeApi.cidrs` and `observabilityBackends.entry.sourceRanges` only (`overlay-keys.py`, which the policy checks' render path runs too); an overlay that sets any other key, `mesh.mode` among them, that holds a key with a `.` in it, or that holds more than one YAML document is refused before anything is rendered |
+| `ZONE_VALUES_EXTRA` | unset | an install-time values file layered over the zone file ([Install-time values](#install-time-values)); taken from the directory the installer is called from |
+| `ZONE_OVERLAY` | unset | a second file deep-merged over the zone file (its lists replace the zone file's): CI renders `zones/ionos.yaml` with `deployment/helm/ztd/ci/ionos.overlay.yaml`. It may set `networkPolicy.kubeApi.cidrs` and `observabilityBackends.entry.sourceRanges` only (`overlay-keys.py`, which the policy checks' render path runs too); an overlay that sets any other key, `mesh.mode` among them, that holds a key with a `.` in it, or that holds more than one YAML document is refused before anything is rendered. The restriction is the overlay's alone: `ZONE_VALUES_EXTRA`, layered after it, is not limited to these keys, and CI renders neither the operator's copy nor that file. |
 | `KUBE_CONTEXT` | `kind-ztd` | the kubectl context of the zone's cluster |
 | `STEP_TIMEOUT` | `10m` | the timeout of each release |
 | `RENDER_DIR` | unset | with `render`, write each release's manifest there, and the values it was rendered with (`<release>.values.yaml`) |
 | `INSTALL_ZONE_CACHE` | `~/.cache/ztd-install-zone` | where the pinned charts and the built OpenBao dependency are kept |
-| `TELEMETRY_ZONES` | unset | demonstrator role: `<zone>=<context>[,...]`, the zones whose client certificate `telemetry-client-certs` copies |
-| `TELEMETRY_ZONE_MGMT_NAMESPACE` | `ztd-mgmt` | demonstrator role: the zones' management namespace for that copy |
 | `ADMISSION_POLICY_TIMEOUT` | `300` | with `admission.policy.managedBy: argocd`, how long each wait for Argo CD's policy (constraint CRDs, then enforced constraints) lasts before the installer stops |
 | `ADMISSION_ADOPT` | unset | `1` lets release `gatekeeper` adopt the objects of `scripts/admission/install.sh`; without it the installer refuses, before anything, a zone that still has them |
+| `TELEMETRY_ZONES` | unset | demonstrator role: `<zone>=<context>[,...]`, the zones whose client certificate `telemetry-client-certs` copies |
+| `TELEMETRY_ZONE_MGMT_NAMESPACE` | `ztd-mgmt` | demonstrator role: the zones' management namespace for that copy |
 | `ATTESTATION_MATERIAL` | unset | participant role: the directory of the pipeline's signed attestation material, one sub-directory per zone (a release's `attestation-<zone>.tar.gz` unpacked there, or the output of `scripts/attestation-provision/sign.sh`); `attestation-material` delivers the zone's. This path and the two below are taken from the directory the installer is called from |
 | `ATTESTATION_CA` | `docs/contracts/keys/interim-metadata-ca.crt` | the metadata CA certificate the material must be signed under; also the attester's and, unless the zone file gives one, the gateway's, so the same value goes with every later install of the gateway. The default file is in the repository once the interim key's ceremony certificates are committed |
+| `LIFECYCLE_PUBLISH_RECORD`, `LIFECYCLE_VERIFY_RECORD` | none | the attested gateway's measurement record, one of the two for every install of `ztd-atls-gateway`: this run publishes it into TRAIN, or proves that the framework's writer has, with a publication made for this one install ([one publication, one deployment](../../docs/train-publish.md#one-publication-one-deployment)); no other release gets it. The zone's operator has created the namespace `ztd-publications` for the marks of those used. Without one, or with one not proven in the list, the run stops before its first release ([TRAIN publication step](../../docs/train-publish.md#the-gate-in-the-lifecycle-step)), which also names the publisher's variables (`TSPA_URL`, `TSPA_FRAMEWORK` and, to publish, the OIDC client) |
 | `ATTESTATION_CONFIG_DIR` | `deployment/attestation` | the zones' attestation configuration, `<zone.name>.json` |
 | `ATTESTATION_PROVISION` | built from `cmd/attestation-provision` | the command that verifies the material, as words; without it the installer builds the command from this repository, which needs Go |
 
 - **`install`** first renders all the releases of the role and path (or the named ones) with their
   zone facts, so a missing fact or a failed coupling (below) stops the run before anything is
-  installed, and prints the pairs coupling's verdict when `zone-policy` is among them; then installs them in order. `install gatekeeper`
-  installs or upgrades the admission release alone, and checks no mesh setting (it labels no plane
-  namespace), so any zone can take it. It stops at the first release
+  installed, and prints the pairs coupling's verdict when `zone-policy` is among them; then installs
+  them in order. `install gatekeeper` installs or upgrades the admission release alone, and checks no
+  mesh setting (it labels no plane namespace), so any zone can take it, whatever its mesh mode (IONOS
+  runs the ambient mesh). It stops at the first release
   that does not reach a ready state, exits non-zero and names the release and the lifecycle step's
   error; the failed release is rolled back. It exits 0 only when every pod in the plane and
   control-plane namespaces is Ready (finished Job pods aside). With release names it installs only
@@ -159,8 +168,72 @@ scripts/install-zone/install.sh install
   umbrella, which takes the namespaces, the OpenBao volume and its bootstrap Secret with it; ambient:
   `zone-policy`, `ztunnel`, `istio-cni`, `istiod`, `istio-base`, then the umbrella) and
   removes the CRDs each release owned, including the ones Istio's `base` chart marks to be kept by
-  Helm. Delete the workloads in the plane namespaces first: a pod that still mounts the SPIFFE CSI
-  volume when the driver goes holds its namespace in `Terminating`.
+  Helm. Before `spire` goes, it waits until no pod is being deleted with a SPIFFE CSI volume
+  mounted, up to `STEP_TIMEOUT` in all: `helm uninstall` returns before a release's pods have ended
+  (`ztd-openbao-0` ends some seconds after its StatefulSet), and the kubelet unmounts that volume
+  through the driver `spire` carries. Pods that do not end in that time stop the run with `spire`
+  in place; run `uninstall` again once they are gone. For this wait `STEP_TIMEOUT` is whole hours,
+  minutes and seconds (`10m`, `90s`, `1h30m`); another value is refused before anything is removed.
+  A pod that is not being deleted is not waited for, so delete the workloads in the plane
+  namespaces first: a pod that still mounts the SPIFFE CSI volume when the driver goes holds its
+  namespace in `Terminating`.
+
+## Install-time values
+
+Some values exist only on the day of an install and do not belong in Git: for the attested gateway,
+the TLS Secret's name (`atlsGateway.values.tlsSecret`), the zones' CA (`trustCaCert`), the peers'
+source ranges (`ingress.sourceRanges`), the peer's entry address (`egress.peer.address`), the
+balancer's address (`ingress.service.loadBalancerIP`), the egress itself on zone B at the zone window's
+S10 (`egress.enabled`, with `egress.peer.address`) and `atlsGateway.install` itself. Give them in a
+second file, kept outside the repository, instead of editing a copy of the zone file:
+
+```bash
+ZONE_VALUES=deployment/helm/ztd/zones/zone-b.yaml ZONE_VALUES_EXTRA=<the day's values file> \
+KUBE_CONTEXT=<context> scripts/install-zone/install.sh plan     # then install, with the same two files
+```
+
+```yaml
+atlsGateway:
+  install: true
+  values:
+    tlsSecret: <Secret name>
+    trustCaCert: |
+      -----BEGIN CERTIFICATE-----
+      ...
+    ingress:
+      sourceRanges: [<peer egress>/32]
+      service: {loadBalancerIP: <balancer address>}
+    egress:
+      peer: {address: <peer entry address>}
+```
+
+- The installer merges the file over the zone file once, before it reads anything, and every step
+  (the zone facts, the plan, the umbrella's values, each release's values, the admission release and
+  the checks) reads the merged document. The zone file in Git is not changed.
+- The merge is Helm's for two `-f` files: a map over a map merges key by key, so a key of the zone
+  file that the extra file does not name stays; any other value replaces, so a list
+  (`sourceRanges`) is the extra file's alone, never appended, and `null` replaces too. It is done
+  on the YAML nodes, so every value keeps its text and quoting: Helm reads from the merged document
+  what it reads from `-f <zone file> -f <extra file>` (a quoted `"y"` stays a string, a plain
+  `12:30` stays as Helm reads it). YAML merge keys (`<<: *anchor`) are not followed: a key that
+  reaches the zone file only through one is replaced by the extra file's, not merged into, so name
+  such a key in the zone file itself; and the extra file must not use merge keys, where the zone
+  file's keys would win over them.
+- The file is read once, so it may be a process substitution, which leaves the day's values on no
+  disk: `ZONE_VALUES_EXTRA=<(<command that prints them>)`.
+- The run prints, on stderr, the file it layered and the key paths it set, never a value; `plan`
+  shows the file beside the zone file. A file that is missing, unreadable, not YAML or not a map
+  stops the run before anything is rendered or installed.
+- Unset or empty, the zone file is read alone, as without the variable: every release renders byte
+  for byte the same.
+- Give the same file to every later `install`, `render` and `uninstall` of that zone: a run without
+  it renders the zone file's values and would upgrade the releases back to them
+  (`atlsGateway.install: false` in the zone file means an `install` without the file does not
+  touch the gateway's release, and `uninstall` does not remove it).
+
+`scripts/install-zone/values-extra_test.sh` (CI, no cluster) holds these rules with zone B's file,
+and [scripts/verify-install-values](../verify-install-values/README.md) proves them on a kind cluster
+([record of 9 December](../../docs/evidences/install-values-kind-2026-12-09/README.md)).
 
 ## The demonstrator role
 
@@ -274,6 +347,13 @@ participant zone without a mesh (`mesh.mode: none`) is not installed by this ins
 the umbrella alone through `scripts/lifecycle.sh`. The demonstrator role takes `none` or `ambient`. CI runs the refusals (a revision in either mode, and an unknown
 mode) against copies of the kind zone file.
 
+On a participant zone in ambient mode, the releases that take their identity from SPIRE and their
+caller from the sidecars' sanitised `X-Forwarded-Client-Cert` (ADR-0009) are refused too: a zone
+file that sets `guard`, `estserver`, `cmcd`, `tcr`, `atlsGateway`, `statusList`,
+`verificationService`, `seedCredential`, `scenarioHooks` or `tenants` `.install` with
+`mesh.mode: ambient` stops before anything is rendered, naming the keys. They run on the sidecar
+path only.
+
 On the sidecar path the installer also refuses a `zone-policy` whose proxy image or status port
 differs from istiod's (the admission policy would refuse every injected pod). The ambient path
 injects no proxy and renders no admission policy, so that check does not run there.
@@ -323,6 +403,8 @@ by the zone file:
 | `ztd-openbao` | `cilium.enabled` | `cni.cilium.enabled` |
 | `ztd-openbao` | `trustDomain`, `mesh.mode` | `zone.trustDomain`, `mesh.mode` (its own pairs' rules render only under a mesh) |
 | `ztd-openbao` | `bootstrap.serviceTokens` | `openbaoServiceTokens` (the umbrella's default is none) |
+| `ztd-openbao` | `kubernetesAuth` (`enabled`, `signingKeys`, `roles`, each of one ServiceAccount or several) | `openbaoKubernetesAuth` (the umbrella's default is off, with none) |
+| `ztd-openbao` | `openbao.server.authDelegator.enabled`, the server's cluster-wide binding to `system:auth-delegator` | `openbaoKubernetesAuth.enabled` |
 | `otel-node`, `otel-gateway` | the exporter's endpoint and server name; the client certificate's Secret | `telemetryExport.entry` (`address` or `inCluster.host`, `port`, `serverName`), `telemetryExport.clientSecret` |
 | `otel-gateway` | the revocation probe's URL | `telemetryExport.revocationStatusListUrl` |
 | `telemetry-issuers` | `zones`, `serverName` | `observabilityBackends.entry.zones`, `.serverName` |
@@ -334,9 +416,9 @@ The telemetry releases of a participant zone also need `telemetryExport.entry` (
 `inCluster` on kind), `telemetryExport.revocationStatusListUrl`, the namespace `ztd-otel-node` with
 `mesh: false` in `planes.extra` and `networkPolicy.observabilityScrape.enabled`; whenever a run
 includes `otel-node` or `otel-gateway` (every run without release names), a zone file without them is
-refused before anything is rendered, naming what is missing. Zone A and zone B leave the entry's
-address and the URL empty until the demonstrator role is installed, so their telemetry releases are
-refused and their other releases are not.
+refused before anything is rendered, naming what is missing. Until the demonstrator role is
+installed, both zone files leave the entry's address empty, and zone B's file also leaves the URL
+empty, so their telemetry releases are refused and their other releases are not.
 
 A release whose zone fact is missing does not render, and the message names the fact and the
 release. Every fact is written into the release's generated values file, never passed with
@@ -392,7 +474,9 @@ zones' pin is 1.31.5, and the live zones run 1.31.4 under the exception recorded
 A zone moves to a new Istio pin without an uninstall: rerun the installer from the commit that
 carries the pin, restart the meshed workloads, and check the proxies. In a fresh checkout the
 umbrella's dependencies are built first; without them release `ztd` does not render and the
-installer stops before it changes anything. This procedure covers a zone on the sidecar path.
+installer stops before it changes anything. This procedure covers a zone on the sidecar path;
+a zone whose injector carries a manual change for a namespace, such as zone B, takes the one under
+"A namespace with its own proxy runtime" below.
 
 ```bash
 helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
@@ -479,28 +563,16 @@ directory is taken off the import path before the script's own imports; the list
 in a temporary directory removed on exit and on a PIPE, INT, QUIT, TERM or HUP signal, and jq runs
 with `HOME` set to it.
 
-**A zone whose injector carries a hand patch is not covered.** Do not run this procedure as written
-on a zone whose `istio-sidecar-injector` ConfigMap was changed by hand: zone B, where such a patch
-gives `ztd-m3-b` the project's proxy runtime instead of the pin. The two dry runs differ: the
-installer's `helm upgrade --dry-run=server` (`scripts/lifecycle.sh`) passes over a hand edit of a
-field the release owns, while a `kubectl apply --server-side --dry-run=server` of the rendered
-injector ConfigMap does report the field-manager conflict. The real upgrade then stops on that
-conflict, its rollback fails on the same conflict, and the release is left failed, as
-`docs/secrets.md` (step 3 of the service-token procedure) and the check in
-`scripts/verify-ocm-wallet/mesh.sh` show for `ztd-openbao-config`. For `istiod` the patch has to be
-rebuilt on the new release's template, and that upgrade is done by hand. In git, zone B's file pins
-the runtime `proxy-runtime@sha256:3b8fe2fb…` for `ztd-m3-b` (since 2026-11-23), and
-`deployment/docker/proxy-runtime` moved to the 1.31.5 base in a commit of 2026-12-08 that reached
-`main` on 2026-12-09 (#80). To see what the pods run (with `KUBE_CONTEXT` set to zone B's context;
-the output is raw cluster data, not checked or escaped):
-
-```bash
-kubectl --context "${KUBE_CONTEXT:?set KUBE_CONTEXT}" -n ztd-m3-b get pods -o jsonpath='{range .items[*]}{.metadata.name}{range .spec.initContainers[*]}{" "}{.name}{"="}{.image}{end}{"\n"}{end}'
-```
+Run the restarts one workload at a time, and wait for each before the next: the printed command, then
+the same command with `rollout status` in place of `rollout restart` and `--timeout=10m`. Go on only
+when it exits 0; when it does not, stop there. `roll-proxies.sh` compares images and does not read
+whether a pod is Ready, so its exit 0 does not replace that wait.
 
 A restarted workload that needs a manual step before it is Ready waits for that step. An OpenBao
-server that carries the mesh proxy is one: it seals itself on every restart, so after restarting it
-run `scripts/secrets/unseal.sh`. `unseal.sh` acts on kubectl's current context, not on
+server that carries the mesh proxy is one: it seals itself on every restart, so after restarting it,
+and before its `rollout status`, run `scripts/secrets/unseal.sh`. That is done only when it prints
+`ztd-openbao-0 unsealed`; on "already unsealed" (the old pod still answers) or an error, look at the
+pod with `kubectl get pod` and run it again. `unseal.sh` acts on kubectl's current context, not on
 `KUBE_CONTEXT`, so run it only behind a check that the current context is the zone being upgraded
 (set `zone` to the context given to `roll-proxies.sh` as `KUBE_CONTEXT`):
 
@@ -513,7 +585,8 @@ else
 fi
 ```
 
-Once the restarts are done, run `roll-proxies.sh` again until it exits 0.
+Once the restarts are done, run `roll-proxies.sh` again until it exits 0 (on a zone file with a
+`mesh.namespaceProxyImages` entry it never does: see the namespace's own procedure below).
 
 **Short admission refusals.** Between the `istiod` step and the `zone-policy` step, the injector
 already writes the new proxy image while the `proxy-takes-spire-socket` policy still admits only
@@ -537,11 +610,89 @@ release that is `admissionProvider.trust.allowedDigests` of the zone file, appli
 with `install.sh install gatekeeper`, with the same `ZONE_VALUES` and `KUBE_CONTEXT` (it is the last
 step of a full run, after `istiod`), and, where Argo CD keeps the policy, also the constraint in its
 policy source. With a standalone stack it is `ALLOWED_DIGESTS` of `scripts/admission/install.sh`.
-Remove the old reference once `roll-proxies.sh` passes; a rollback needs it on the list again.
+Remove the old reference once `roll-proxies.sh` lists no proxy on it any more; a rollback needs it on
+the list again.
+
+**A namespace with its own proxy runtime.** A zone file can give a namespace a proxy image other
+than `proxyImage` (`mesh.namespaceProxyImages`, for example zone B's `ztd-m3-b`). `zone-policy`
+admits that image there, but the installer does not make the injector write it: the injector's
+`istio-sidecar-injector` ConfigMap carries a manual change for that namespace. An `istiod` upgrade
+that goes through (with `--force-conflicts`, below) renders that ConfigMap from the new release's
+template and replaces the manual change, so from the `istiod` step on the injector writes the upstream
+`proxyv2` into that namespace, and `zone-policy` refuses the new pods there.
+
+Do not run the procedure above as written on such a zone. The two dry runs differ: the installer's
+`helm upgrade --dry-run=server` (`scripts/lifecycle.sh`) passes over a hand edit of a field the
+release owns, while a `kubectl apply --server-side --dry-run=server` of the rendered injector
+ConfigMap does report the field-manager conflict. The real upgrade then stops on that conflict, its
+rollback fails on the same conflict, and the release is left failed, as `docs/secrets.md` (step 3 of
+the service-token procedure) and the check in `scripts/verify-ocm-wallet/mesh.sh` show for
+`ztd-openbao-config`. To see what the pods of that namespace run (with `KUBE_CONTEXT` set to the
+zone's context; the output is raw cluster data, not checked or escaped):
+
+```bash
+kubectl --context "${KUBE_CONTEXT:?set KUBE_CONTEXT}" -n ztd-m3-b get pods -o jsonpath='{range .items[*]}{.metadata.name}{range .spec.initContainers[*]}{" "}{.name}{"="}{.image}{end}{"\n"}{end}'
+```
+
+Upgrade such a zone release by release, not in one run:
+
+1. Before the upgrade, save the whole `istio-sidecar-injector` ConfigMap, with its managed fields
+   (`kubectl -n istio-system get configmap istio-sidecar-injector -o yaml --show-managed-fields`).
+2. `install.sh install istio-base`, then the `kubectl apply` dry run of every object of the rendered
+   release, under Helm's own field manager (under kubectl's, the fields Helm owns would conflict too):
+
+   ```bash
+   export RENDER_DIR=$(mktemp -d)
+   ZONE_VALUES="${ZONE_VALUES:?set ZONE_VALUES}" scripts/install-zone/install.sh render istiod &&
+     KUBE_CONTEXT="${KUBE_CONTEXT:?set KUBE_CONTEXT}" scripts/install-zone/check-release-conflicts.sh "$RENDER_DIR/istiod.yaml"; echo "exit $?"
+   ```
+
+   `check-release-conflicts.sh` covers the whole release, because `--force-conflicts` below does too. It
+   exits 0 without a conflict and 4 when the only one is `.data.config` of `istio-sidecar-injector`.
+   Any other exit stops the step until its message, or each line marked `STOP`, is explained. Run it
+   right before the upgrade.
+
+   Only on exit 0, `install.sh install istiod`. The manual change holds
+   `.data.config` under another field manager, so a conflict there is to be expected, and the installer
+   has no option to take that field over: only on exit 4, when it is the only conflict, run
+   that one `helm upgrade` by hand with the pinned
+   `istiod` chart of the release archive (the installer's cache, `INSTALL_ZONE_CACHE`), the values
+   `install.sh render istiod` writes (`RENDER_DIR`) and `--force-conflicts` added, keeping the
+   installer's other flags (`scripts/lifecycle.sh`): `--namespace istio-system --rollback-on-failure
+   --wait=watcher --timeout 10m` (the installer's `STEP_TIMEOUT`; Helm's own default is 5m). A release
+   that does not become Ready is then rolled back, and Helm passes `--force-conflicts` to that rollback
+   too, so the injector ConfigMap holds the previous release's template without the manual change:
+   apply the saved ConfigMap's `.data` at once, as after a `helm rollback` below.
+3. At once, rebuild the manual change on the new release's template (the rendered ConfigMap of
+   `install.sh render istiod`) with the namespace's image, and apply it. Do not put the saved
+   ConfigMap back: its template is the previous release's.
+4. `install.sh install istio-cni`, then `install.sh install zone-policy`, with the zone file's
+   `mesh.namespaceProxyImages` naming the image the injector now writes there.
+5. `roll-proxies.sh`, with the zone's `ZONE_VALUES` and `KUBE_CONTEXT`. It suggests no restart for a
+   namespace with an entry, and on such a zone it exits 1 even when every proxy is on its expected
+   image. Run the restarts it suggests for the other namespaces, one at a time as
+   above. Then restart this namespace's
+   Deployments and StatefulSets by hand (`kubectl -n <namespace> rollout restart`, then `rollout
+   status`), a database first, and run the check again: it still lists this namespace's proxies,
+   and each must read "on its namespace image", with no proxy of another namespace listed.
+
+If the new release's runtime for that namespace is not signed yet, keep its current image in steps 3
+and 4 and skip this namespace's restarts in step 5: a proxy of the previous patch release runs under the new
+control plane of the same minor release. Its proxies then keep the previous release's binaries,
+which matters beyond istiod: from 1.31.4 to 1.31.5 the data plane changes too. Envoy's c-ares
+moves from 1.34.6 to 1.34.9, which closes 14 c-ares advisories, three of them High (CVSS 7.5),
+according to the c-ares project's advisories fixed in 1.34.7 and 1.34.9. Whether Envoy reaches the
+affected code is not established. Only that namespace keeps this exposure (the injector writes the
+new `proxyv2` everywhere else), until its new runtime is signed and its workloads are restarted on
+it. Rollback of the manual change: after `helm rollback` of
+`istiod`, apply the saved ConfigMap's `.data`, then roll back `istio-cni` and `zone-policy` and
+restart the namespace's workloads again.
 
 **Rollback.** Rerun the installer from the previous commit (the previous pin), with the zone's
 `ZONE_VALUES` and `KUBE_CONTEXT` as above (`plan` first), then restart the meshed workloads by hand
-(`kubectl rollout restart`): `roll-proxies.sh` checks against this commit's pin only. This read-only
+(`kubectl rollout restart`, then `rollout status`, one at a time, with the
+OpenBao unseal in between as above): `roll-proxies.sh` checks
+against this commit's pin only. This read-only
 command lists every pod with a proxy and its containers' images (raw cluster data, not checked or
 escaped); no line may still show the 1.31.5 digest,
 `sha256:3a859d99ee5716a74a858769ea458c8324fa4f4b284ed34dacb4ea57393edeef`:
@@ -551,13 +702,14 @@ kubectl --context "${KUBE_CONTEXT:?set KUBE_CONTEXT}" get pods -A -o jsonpath='{
   | grep -E 'istio-(proxy|validation)=|proxyv2'
 ```
 
-A release
-that does not become Ready during an upgrade is already rolled back by the installer's lifecycle
-step. A rollback below the security floor of `docs/dependencies.md` reopens the advisories that set
-it, and those of every earlier bulletin the previous pin is below: back to 1.31.1, the pin before
-1.31.5, both GHSA-r567-vfff-9c27 (ISTIO-SECURITY-2026-010) and GHSA-635j-qv98-9275
-(ISTIO-SECURITY-2026-009) apply again. Keep it for a broken mesh, and set a new date for the
-upgrade at once.
+A release that does not become Ready during an upgrade is already rolled back by the installer's
+lifecycle step. A rollback below the security floor of `docs/dependencies.md` reopens the advisories
+that set it, and those of every earlier bulletin the previous pin is below: back to 1.31.4,
+GHSA-r567-vfff-9c27 (ISTIO-SECURITY-2026-010) applies again, and back to 1.31.1 also
+GHSA-635j-qv98-9275 (ISTIO-SECURITY-2026-009). Keep it for a broken mesh, and set a new date for the
+upgrade at once. Prefer the rerun to a `helm rollback` of `istiod`: a rollback to a revision installed
+before the TLS 1.3 minimum (`--tls-min-version=1.3` in `deployment/helm/values/istiod.yaml`) also lets
+ports 15012 and 15017 accept TLS 1.2 again, while the previous commit's values keep it.
 
 ## Tools
 
@@ -601,7 +753,8 @@ done
 ```
 
 The participant clusters of zone A and zone B (contexts `zerotrust-a`, `zerotrust-b`) have their
-zone files, `deployment/helm/ztd/zones/zone-a.yaml` and `zone-b.yaml`, on interim trust domains.
+zone files, `deployment/helm/ztd/zones/zone-a.yaml` and `zone-b.yaml`, on their final trust domains,
+`zone-a.trust.facis.cloud` and `zone-b.trust.facis.cloud`.
 The installer has no guard of its own; the proof `scripts/verify-mesh-identity/verify.sh` installs
 there only behind its participant-cluster opt-in (`ZTD_CONFIRM_CLUSTER`), and leaves the zone
 installed only behind its keep opt-in (`ZTD_KEEP_ZONE`) when every check passed; an interrupted or
@@ -611,3 +764,8 @@ ztd-system`; a new run of the proof does that itself in its clean-slate section.
 record of each run (`evidence.md`, `environment.json`) to a run directory outside the repository,
 `ZTD_EVIDENCE_DIR` or a new directory under `${XDG_STATE_HOME:-$HOME/.local/state}`, printed as its
 last line; the repository holds no record of a run (see `scripts/verify-mesh-identity/README.md`).
+
+The revocation slice of the scenario hooks (`statusList`, `verificationService`, `seedCredential`,
+`scenarioHooks` in the zone file, sharing the `demonstrator` block) renders as one set:
+`scripts/install-zone/revocation_test.sh` checks that the four releases name one issuer and one status
+list, that none is planned with the blocks off, and that a zone without `demonstrator.issuer` is refused.

@@ -1,0 +1,79 @@
+# One writer: one replica, replaced never doubled (Recreate), no autoscaler, no disruption budget.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: train-writer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "train-writer.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "train-writer.labels" . | nindent 8 }}
+        # The zone's SPIRE registration (zone-policy's ClusterSPIFFEID) selects this label in a
+        # plane namespace: the writer's sidecar then holds <trust domain>/ns/<namespace>/sa/train-writer,
+        # the identity the umbrella's lane train-writer-to-openbao admits. No injection annotation
+        # of any kind: zone-policy's proxy-takes-spire-socket refuses them in a plane namespace.
+        spiffe.io/spire-managed-identity: "true"
+    spec:
+      serviceAccountName: train-writer
+      # The API token reads the checkpoint (the Role allows nothing else).
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: writer
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          env:
+            - {name: TRAIN_FRAMEWORK, value: {{ .Values.framework | quote }}}
+            - {name: UPSTREAM_REPO, value: {{ .Values.upstream.repo | quote }}}
+            - {name: UPSTREAM_BRANCH, value: {{ .Values.upstream.branch | quote }}}
+            - {name: MIRROR_REPO, value: {{ .Values.mirrorRepo | quote }}}
+            - {name: GITHUB_API, value: {{ .Values.githubApi | quote }}}
+            - {name: TSPA_URL, value: {{ .Values.tspa.url | quote }}}
+            - {name: OIDC_TOKEN_URL, value: {{ .Values.tspa.tokenUrl | quote }}}
+            - {name: BAO_ADDR, value: {{ .Values.openbao.address | quote }}}
+            - {name: BAO_ROLE, value: {{ .Values.openbao.role | quote }}}
+            - {name: BAO_JWT_FILE, value: /var/run/secrets/openbao/token}
+            - {name: TRAIN_WRITER_POLL, value: {{ .Values.pollSeconds | quote }}}
+            - {name: TRAIN_WRITER_STATE_DIR, value: /tmp/train-writer}
+            - {name: TRAIN_WRITER_RESIGN, value: {{ ternary "1" "0" .Values.resign.enabled | quote }}}
+            - {name: TRAIN_WRITER_RESIGN_AFTER, value: {{ int .Values.resign.afterSeconds | quote }}}
+          # Ready once the checkpoint exists and a pass went through: a refused bootstrap exits 2,
+          # so an install that waits for the release fails.
+          readinessProbe:
+            exec:
+              command: [test, -f, /tmp/train-writer/ready]
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: openbao-token, mountPath: /var/run/secrets/openbao, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: openbao-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: openbao
+                  expirationSeconds: 600
+                  path: token

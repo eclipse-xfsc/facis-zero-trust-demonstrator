@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-protected-resource
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+  containers:
+  - name: protected-resource
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:fe3ed579b132a036f777cdc162c71e6d77aa375eae9b986dc0ecc1c0fb13c079
+    env:
+    - name: PROTECTED_RESOURCE_MODE
+      value: token
+    - name: PROTECTED_RESOURCE_ADDRESS
+      value: :8080
+    - name: PROTECTED_RESOURCE_TOKEN_ISSUER
+      value: https://connector.zone-a.invalid
+    - name: PROTECTED_RESOURCE_JWKS_URL
+      value: http://ztd-connector:8080/.well-known/jwks.json
+    - name: PROTECTED_RESOURCE_AUDIENCE
+      value: https://resource.facis.invalid
+    - name: PROTECTED_RESOURCE_PUBLIC_BASE_URL
+      value: http://ztd-guard:8080
+    - name: PROTECTED_RESOURCE_ADAPTER_MODE
+      value: sample
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi

@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/feed-bridge"},"image":{"docker-manifest-digest":"sha256:d543397fbb15647f7e5bbfe66c7e88f75e8a5b3324ea3033f9ce091a915878ce"},"type":"cosign container image signature"},"optional":null}]

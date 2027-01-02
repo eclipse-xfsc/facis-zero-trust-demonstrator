@@ -52,7 +52,9 @@ Which namespaces carry the label: the admission pool's `ztd-adm-*` namespaces
 ([deployment/helm/admission-pool](../helm/admission-pool)) and, when the zone opts in with
 `admission.enforceDataPlane: true` in the umbrella chart ([deployment/helm/ztd](../helm/ztd)), the
 zone's data-plane namespace only. The management plane, `gatekeeper-system`, `istio-system`,
-`spire-system` and `kube-system` never carry it. Before opting the data plane in, run
+`spire-system` and `kube-system` never carry it. On zone B, `ztd-m3-b`, a namespace the umbrella does not
+create, carries the label too, set by hand
+([state read](../../docs/evidences/admission-proof-zone-b/README.md)). Before opting the data plane in, run
 `scripts/admission/preflight-data-plane.sh <namespace>`: it lists every image the namespace's pods
 and workload templates use and names those the policy would deny, applying both the provider's and
 the constraint's repository rule and allow-list, and fails when the two allow-lists differ. Meshed pods there need the Istio

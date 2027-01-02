@@ -1,0 +1,4 @@
+import after closing: refused, exit non-zero: 400 Bad Request
+bootstrap administrator token request after a Keycloak restart: invalid_grant HTTP 400
+temporary administrators created by Keycloak since start: 1
+bootstrap kubeconfig after the test: Error from server (Forbidden): namespaces is forbidden: User "kubernetes-admin" cannot list resource "namespaces" in API group "" at the cluster scope

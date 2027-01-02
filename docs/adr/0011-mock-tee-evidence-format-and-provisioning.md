@@ -87,7 +87,7 @@ Cosign attestation. Tracked under Open items.
 One sample per evidence type that a driver in `cmcd`'s `drivers` config emits as `Evidence.type` —
 `sw`, `tpm`, `snp`, `sgx`, `tdx`, `azure-tpm`, `azure-snp`, `azure-tdx` — validated by
 [`mock-attestation.schema.json`](../contracts/mock-attestation.schema.json), with the samples in
-[`contracts/samples/`](../contracts/samples/). Two things CMC defines stay out, for different
+`contracts/samples/`. Two things CMC defines stay out, for different
 reasons: `IAS Evidence` is a real evidence type that no driver in the pinned tree emits, and IMA
 measurement lists are a software inventory carried inside a `PCR Eventlog` rather than an evidence
 type — `ima` is a per-driver boolean, not a member of `drivers`. The schema's `EvidenceType` is
@@ -373,7 +373,7 @@ real TEE hardware entering scope with a driver CMC does not provide.
   the initiator checks the mocked TEE's launch digest against the expected value in the
   responder's TCR
 - [`contracts/mock-attestation.schema.json`](../contracts/mock-attestation.schema.json) and
-  [`contracts/samples/`](../contracts/samples/) — the schema and the eight samples this record
+  `contracts/samples/` for the schema and the eight samples this record
   fixes
 - [`specifications.md`](../specifications.md) — the specification change index, where the
   channel-binding deviation in decision 3 is declared

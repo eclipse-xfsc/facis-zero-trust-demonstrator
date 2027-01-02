@@ -145,4 +145,33 @@ serverFiles:
             labels: { severity: critical, target: revocation-endpoint, ztd_source: collector }
             annotations:
               summary: "{{ $labels.zone }}: the revocation status list {{ $labels.http_url }} is unreachable"
+          # The zone's TRAIN resolver (tcr chart, Deployment ztd-tcr) and the verification service
+          # (Deployment verification-service) with no available replica (ZT-52): no Ready pod is no
+          # endpoint in the mesh, so their callers find them unreachable and refuse
+          # (docs/fail-closed.md). k8s_cluster reports every 5 s: 5 + batch 1 + export 2 + evaluation 5
+          # + for 10 = 23 s once the last replica leaves Ready. A zone without the Deployment has no
+          # series and no alert.
+          # A dependency of the guard down: the policy engine (the evaluator, and the TSA behind it),
+          # the connector's key set or the token store (ZT-52), as the guard's own check reports it
+          # (deployment/helm/guard/alerts/guard-rules.yaml), scraped by the zone gateway. Budget: the
+          # guard's check 5 + its timeout 2 + scrape 5 + its timeout 1 + batch 1 + export 2 + evaluation
+          # 5 + for 5 = 26 s.
+          - alert: ZtdGuardDependencyDown
+            expr: last_over_time(ztd_guard_dependency_up{job="ztd-guard",ztd_source="collector"}[15s]) == 0
+            for: 5s
+            labels: { severity: critical, target: guard-dependency, ztd_source: collector }
+            annotations:
+              summary: "{{ $labels.zone }}: the guard {{ $labels.instance }} cannot reach its {{ $labels.dependency }}; it refuses the requests that need it"
+          - alert: TrainResolverDown
+            expr: last_over_time(k8s_deployment_available{k8s_deployment_name="ztd-tcr",ztd_source="collector"}[15s]) == 0
+            for: 10s
+            labels: { severity: critical, target: train-resolver, ztd_source: collector }
+            annotations:
+              summary: "{{ $labels.zone }}: the TRAIN resolver {{ $labels.k8s_namespace_name }}/{{ $labels.k8s_deployment_name }} has no available replica"
+          - alert: VerificationServiceDown
+            expr: last_over_time(k8s_deployment_available{k8s_deployment_name="verification-service",ztd_source="collector"}[15s]) == 0
+            for: 10s
+            labels: { severity: critical, target: verification-service, ztd_source: collector }
+            annotations:
+              summary: "{{ $labels.zone }}: the verification service {{ $labels.k8s_namespace_name }}/{{ $labels.k8s_deployment_name }} has no available replica"
       # installer: the group ztd-silent-zones, one absent_over_time rule per zone of the entry

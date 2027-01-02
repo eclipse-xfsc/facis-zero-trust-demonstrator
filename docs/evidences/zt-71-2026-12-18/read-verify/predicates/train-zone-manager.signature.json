@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/train-zone-manager"},"image":{"docker-manifest-digest":"sha256:23938a3d1b35d408030091fb75e116250e2465f9bec517abbb1121c5e60b3c82"},"type":"cosign container image signature"},"optional":null}]

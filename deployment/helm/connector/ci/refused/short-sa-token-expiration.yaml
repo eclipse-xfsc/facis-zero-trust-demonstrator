@@ -1,0 +1,6 @@
+# expect: at '/openbao/auth/expirationSeconds'
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-connector
+    expirationSeconds: 300

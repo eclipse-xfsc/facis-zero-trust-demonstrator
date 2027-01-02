@@ -5,7 +5,10 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"net"
+	"net/netip"
 	"slices"
 	"sync"
 	"time"
@@ -84,7 +87,36 @@ type recorder struct {
 	first    chan struct{}
 	rewrite  func(*ar.AttestationResult) bool
 	identity error
+	// leaf is the peer's TLS leaf certificate, recorded when the TLS handshake verified it.
+	leaf *x509.Certificate
+	// decide is this end's whole verdict on the peer (the verdict rules, the PeerVerifier and the
+	// evidence validity once the verifier accepted).
+	// It runs in the result callback, which CMC calls before it reads the result's status and
+	// sends its handshake-complete message (CMC v0.9.15 attestedtls/grpc.go:134-148,
+	// libapi.go:110-124); a refusal sets the status to fail, so the peer is told success:false.
+	decide  func() (PeerAttestation, error)
+	decided bool
+	// verifying counts PeerVerifier calls still running after decide stopped waiting for them
+	// (askVerifier, on the dialer of a one-sided mode).
+	verifying sync.WaitGroup
+	peer      PeerAttestation
+	refusal   *Error
+	// presents: this end presents its own report in its mode, and its response is observed.
+	presents bool
+	// own is what this end's attestation response carried when CMC marshalled it; ownErr is the
+	// error it stated.
+	own    ownReport
+	ownErr string
 }
+
+// ownReport is what the recorder saw of this end's own attestation response.
+type ownReport int
+
+const (
+	ownUnseen  ownReport = iota // no response was marshalled
+	ownPresent                  // a report and no error
+	ownMissing                  // an error, or no report
+)
 
 func newRecorder(rewrite func(*ar.AttestationResult) bool) *recorder {
 	return &recorder{first: make(chan struct{}), rewrite: rewrite}
@@ -99,12 +131,105 @@ func (r *recorder) callback(res *ar.AttestationResult) {
 		return
 	}
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	r.results = append(r.results, res)
 	if len(r.results) == 1 {
 		r.at = time.Now()
 		close(r.first)
 	}
+	decide := r.decide
+	r.mu.Unlock()
+	// A result CMC failed itself is already refused on the wire; classify names its cause.
+	if decide == nil || res.Summary.Status == ar.StatusFail {
+		return
+	}
+	peer, err := decide()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.decided, r.peer, r.refusal = true, peer, nil
+	if err != nil {
+		// CMC keeps the connection of a handshake it fails; the verifier states the peer's
+		// transport address it was given (verifier/verifier.go:137-139 in CMC v0.9.15).
+		var addr net.Addr
+		if ap, perr := netip.ParseAddrPort(res.Prover.Ip); perr == nil {
+			addr = net.TCPAddrFromAddrPort(ap)
+		}
+		r.refusal = attribute(err, addr)
+		res.Summary.Status = ar.StatusFail
+	}
+}
+
+// decision returns the verdict decide reached in the callback; without one the peer is not attested.
+func (r *recorder) decision() (PeerAttestation, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch {
+	case !r.decided:
+		return PeerAttestation{}, refuse(ErrNotAttested, "the handshake produced no attestation result for the peer", nil)
+	case r.refusal != nil:
+		return PeerAttestation{}, r.refusal
+	}
+	return r.peer, nil
+}
+
+// sawResponse records what this end's attestation response carries. CMC marshals the response in
+// a goroutine of its own, before the peer can read it. A response without a report stays recorded.
+func (r *recorder) sawResponse(report []byte, errText string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.presents || r.own == ownMissing {
+		return
+	}
+	r.own, r.ownErr = ownPresent, ""
+	if len(report) == 0 || errText != "" {
+		r.own, r.ownErr = ownMissing, errText
+	}
+}
+
+// ownFailure is the refusal of a handshake in which this end's response was seen to carry no
+// report (CMC v0.9.15 only tells the peer, limitation N11); nil otherwise.
+func (r *recorder) ownFailure() *Error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.own != ownMissing {
+		return nil
+	}
+	if r.ownErr == "" {
+		return refuse(ErrAttesterUnavailable, "the local attester returned no attestation report for this end", nil)
+	}
+	return refuse(ErrAttesterUnavailable, "the local attester could not produce this end's attestation report", errors.New(r.ownErr))
+}
+
+// ownRequired refuses unless this end's response was seen to carry a report, on an end that
+// presents one: a response that was never seen refuses too.
+func (r *recorder) ownRequired() error {
+	if err := r.ownFailure(); err != nil {
+		return err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.presents && r.own != ownPresent {
+		return refuse(ErrAttesterUnavailable, "this end's attestation response was not seen to carry a report", nil)
+	}
+	return nil
+}
+
+// refused returns the refusal decide reached in the callback, or nil.
+func (r *recorder) refused() *Error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.refusal
+}
+
+func (r *recorder) setLeaf(leaf *x509.Certificate) {
+	r.mu.Lock()
+	r.leaf = leaf
+	r.mu.Unlock()
+}
+
+func (r *recorder) peerLeaf() *x509.Certificate {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.leaf
 }
 
 func (r *recorder) setIdentityErr(err error) {
@@ -170,11 +295,19 @@ func judge(rec *recorder, peerLeaf *x509.Certificate, lifetime time.Duration, no
 	}
 	pa.EvidenceNotAfter = evidenceNotAfter(res)
 	pa.ValidUntil = validUntil(at, lifetime, pa.EvidenceNotAfter)
-	if !pa.EvidenceNotAfter.IsZero() && !pa.EvidenceNotAfter.After(now) {
-		return PeerAttestation{}, refuse(ErrEvidenceExpired,
-			fmt.Sprintf("peer evidence expired at %s", pa.EvidenceNotAfter.UTC().Format(time.RFC3339)), nil)
+	if err := stillValid(pa, now); err != nil {
+		return PeerAttestation{}, err
 	}
 	return pa, nil
+}
+
+// stillValid refuses a peer whose evidence validity has ended by now.
+func stillValid(pa PeerAttestation, now time.Time) error {
+	if !pa.EvidenceNotAfter.IsZero() && !pa.EvidenceNotAfter.After(now) {
+		return refuse(ErrEvidenceExpired,
+			fmt.Sprintf("peer evidence expired at %s", pa.EvidenceNotAfter.UTC().Format(time.RFC3339)), nil)
+	}
+	return nil
 }
 
 // unattested is the peer of an end whose mode does not attest it: no attestation result may

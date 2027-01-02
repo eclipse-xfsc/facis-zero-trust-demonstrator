@@ -1,0 +1,3 @@
+# Roles and keys are applied only with the method on.
+# expect: need kubernetesAuth.enabled
+kubernetesAuth: {enabled: false, signingKeys: [a], roles: [{name: r, namespace: a, serviceAccount: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

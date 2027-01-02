@@ -1,0 +1,7 @@
+NAME: ztd-postgres
+LAST DEPLOYED: Thu Dec 17 16:27:20 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

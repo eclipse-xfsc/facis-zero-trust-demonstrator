@@ -1,0 +1,2 @@
+Error from server (Forbidden): error when creating "specs/feed-bridge/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+pod/ztd-ic-feed-bridge created (server dry run)

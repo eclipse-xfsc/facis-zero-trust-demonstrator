@@ -1,0 +1,8 @@
+seq	producer_ts	phase	state	reason_code	correlation_id	entry_record_end_offset	entry_stamp	entry_zone	entry_namespace	forwarder_checkpoint_past_it	forwarder_logged	in_bridge	browser_operator	browser_observer
+0	2026-12-17T16:33:21.679999836Z	registration	registering	APP-STEP-STARTED	participant-b-63a241304ccdb4649dbe76e1	107606989	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes
+1	2026-12-17T16:33:21.962459669Z	registration	registered	APP-STEP-COMPLETED	participant-b-63a241304ccdb4649dbe76e1	107664045	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes
+2	2026-12-17T16:33:21.962606086Z	status	presenting	APP-STEP-STARTED	participant-b-63a241304ccdb4649dbe76e1	107664045	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes
+3	2026-12-17T16:33:21.968397919Z	status	acquiring_token	APP-STEP-STARTED	participant-b-63a241304ccdb4649dbe76e1	107664045	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes
+4	2026-12-17T16:33:22.126690669Z	status	ready	APP-STEP-COMPLETED	participant-b-63a241304ccdb4649dbe76e1	107664045	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes
+5	2026-12-17T16:34:08.319691635Z	request	success	APP-RESOURCE-SUMMARY-RETURNED	1168f632ec01bda2c470eebe52d739fa	111680752	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes
+6	2026-12-17T16:34:09.632532386Z	request	unavailable	APP-TOKEN-RESOURCE-UNAVAILABLE	33570a830d5a11fa1cb759fb0dc961f7	111756459	collector	zone-b	ztd-m3	yes	yes	yes	yes	yes

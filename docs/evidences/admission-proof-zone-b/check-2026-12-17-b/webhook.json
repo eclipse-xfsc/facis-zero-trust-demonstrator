@@ -1,0 +1,83 @@
+[
+  {
+    "name": "validation.gatekeeper.sh",
+    "failurePolicy": "Fail",
+    "timeoutSeconds": 3,
+    "namespaceSelector": {
+      "matchExpressions": [
+        {
+          "key": "facis.ztd/admission-proof",
+          "operator": "In",
+          "values": [
+            "true"
+          ]
+        },
+        {
+          "key": "admission.gatekeeper.sh/ignore",
+          "operator": "DoesNotExist"
+        },
+        {
+          "key": "kubernetes.io/metadata.name",
+          "operator": "NotIn",
+          "values": [
+            "gatekeeper-system"
+          ]
+        }
+      ]
+    },
+    "rules": [
+      {
+        "apiGroups": [
+          ""
+        ],
+        "apiVersions": [
+          "v1"
+        ],
+        "operations": [
+          "CREATE",
+          "UPDATE"
+        ],
+        "resources": [
+          "pods",
+          "pods/ephemeralcontainers"
+        ],
+        "scope": "Namespaced"
+      },
+      {
+        "apiGroups": [
+          "apps"
+        ],
+        "apiVersions": [
+          "v1"
+        ],
+        "operations": [
+          "CREATE",
+          "UPDATE"
+        ],
+        "resources": [
+          "deployments",
+          "replicasets",
+          "statefulsets",
+          "daemonsets"
+        ],
+        "scope": "Namespaced"
+      },
+      {
+        "apiGroups": [
+          "batch"
+        ],
+        "apiVersions": [
+          "v1"
+        ],
+        "operations": [
+          "CREATE",
+          "UPDATE"
+        ],
+        "resources": [
+          "jobs"
+        ],
+        "scope": "Namespaced"
+      }
+    ]
+  }
+]

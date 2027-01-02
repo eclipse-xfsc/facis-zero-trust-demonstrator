@@ -1,0 +1,9 @@
+configmap/ztd-ic-tsa-bundle-config created (server dry run)
+configmap/ztd-ic-tsa-bundle-desired created (server dry run)
+Error from server (Forbidden): error when creating "specs/tsa-bundle/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-tsa-bundle-config created (server dry run)
+configmap/ztd-ic-tsa-bundle-desired created (server dry run)
+pod/ztd-ic-tsa-bundle created (server dry run)
+configmap/ztd-ic-tsa-bundle-config created
+configmap/ztd-ic-tsa-bundle-desired created
+Error from server (Forbidden): error when creating "specs/tsa-bundle/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s

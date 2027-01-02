@@ -1,0 +1,4 @@
+# The guard's key, set past the chart value that renders it only when on.
+# expect: config.require_caller_binding is set from requireCallerBinding
+config:
+  require_caller_binding: true

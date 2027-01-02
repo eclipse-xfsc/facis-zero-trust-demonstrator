@@ -1,0 +1,22 @@
+bootstrap: waiting for pod ztd-openbao-0 to run the update revision of StatefulSet ztd-openbao
+bootstrap: waiting for http://ztd-openbao.ztd-mgmt.svc:8200
+bootstrap: initialized=false sealed=true secret=no
+bootstrap: initialised; unseal key and root token stored in Secret ztd-openbao-bootstrap
+bootstrap: unsealed pod ztd-openbao-0
+bootstrap: secret/ is kv
+bootstrap: transit/ is transit
+bootstrap: verification token issued
+bootstrap: signing key connector-at created
+bootstrap: signing key verification-service-outcome created
+bootstrap: signing key ztd-token-store created
+bootstrap: Kubernetes auth role verification-service
+bootstrap: Kubernetes auth role ztd-connector
+bootstrap: Kubernetes auth role ztd-token-store
+bootstrap: Kubernetes auth at auth/kubernetes/
+bootstrap: ocm/zone-a/ is transit
+bootstrap: ocm/zone-a-storage/ is transit
+bootstrap: service token ocm-wallet issued for ocm/zone-a/ and ocm/zone-a-storage/
+bootstrap: configured
+bootstrap: root token revoked and removed
+bootstrap: service token ocm-wallet renewed
+bootstrap: done: initialised, unsealed, kv-v2 at secret/, transit at transit/, service tokens checked, root token revoked

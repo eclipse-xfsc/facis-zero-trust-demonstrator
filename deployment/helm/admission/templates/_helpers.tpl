@@ -30,6 +30,14 @@ app.kubernetes.io/instance: admission
 {{- if not (regexMatch "^sha256:[a-f0-9]{64}$" (.Values.image.digest | toString)) -}}
 {{- fail "image.digest must be a sha256 digest; the provider is deployed by digest only" -}}
 {{- end -}}
+{{- /* The provider must answer before Gatekeeper gives up, or a slow verification is lost. */ -}}
+{{- $own := .Values.requestTimeout | toString -}}
+{{- if not (regexMatch "^[1-9][0-9]?s$" $own) -}}
+{{- fail (printf "requestTimeout must be whole seconds, 1s to 99s, not %s" $own) -}}
+{{- end -}}
+{{- if ge (trimSuffix "s" $own | int) (int .Values.provider.timeoutSeconds) -}}
+{{- fail (printf "requestTimeout (%s) must be shorter than provider.timeoutSeconds (%d)" $own (int .Values.provider.timeoutSeconds)) -}}
+{{- end -}}
 {{- if not .Values.trust.repositories -}}
 {{- fail "trust.repositories must list at least one allowed repository prefix" -}}
 {{- end -}}

@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-log-redact to node-4
+2026-12-18T05:15:11Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/log-redact@sha256:50f11276b66c7fdb307fce28e02a40181af629ee509090305ba8eec58eddc491"
+2026-12-18T05:15:12Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/log-redact@sha256:50f11276b66c7fdb307fce28e02a40181af629ee509090305ba8eec58eddc491" in 1.833s (1.833s including waiting). Image size: 1421076 bytes.
+2026-12-18T05:15:12Z   Created     Created container: log-redact
+2026-12-18T05:15:12Z   Started     Started container log-redact

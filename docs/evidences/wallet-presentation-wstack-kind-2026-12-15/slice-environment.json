@@ -1,0 +1,110 @@
+{
+  "cluster_uid": "6c0bfbd8-757f-453b-929a-570517a6756c",
+  "context": "kind-ztd-wallet-presentation",
+  "trustDomain": "kind.facis-ztd.local",
+  "kubernetes": "v1.35.8",
+  "commit": "add8b7f43071de469ea2fbc2283cf21cb17a8d8d",
+  "tree": "clean",
+  "served_id": "9ae4dc7c9fa6ab87346b96a26dae5160",
+  "route_clients": [
+    {
+      "name": "report-summary",
+      "client_id": "lkENhY5xWSmXkWVuhDzA5HmGIWqMFmIyDqjjeNZDhdAxtPit93EBmIOxNpogYSTL"
+    }
+  ],
+  "participant_client": "B3eoTa5Vw1TOqsEgTdiUiKCTE9i1s40OsYw43oY9LGx7lIkDcoZRvHjAuyBBDNvg",
+  "pods_read": {
+    "ztd-connector": "ztd-connector-84db467ff7-fll58",
+    "ztd-token-store": "ztd-token-store-5d944d56cd-g7krm",
+    "ztd-guard": "ztd-guard-6b956b6645-lz7j5",
+    "resource": "ztd-protected-resource-6d57477459-v7pdf"
+  },
+  "releases": [
+    {
+      "name": "ztd-postgres",
+      "chart": "ztd-postgres-0.1.0",
+      "revision": "1",
+      "deployments": [
+        {
+          "deployment": "ztd-postgres",
+          "images": [
+            "kind-registry-wallet-presentation:5000/postgres-runtime@sha256:f28d66fba3b877fdfeaec51bb263f3f19b1499bb58599760c491ab9bac7b8bb3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-connector",
+      "chart": "connector-0.2.0",
+      "revision": "1",
+      "deployments": [
+        {
+          "deployment": "ztd-connector",
+          "images": [
+            "kind-registry-wallet-presentation:5000/connector@sha256:73857a9b35deed34e944270547768840556ba33c6c092eb74c78ecd43e23fbc6"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-token-store",
+      "chart": "token-store-0.3.0",
+      "revision": "2",
+      "deployments": [
+        {
+          "deployment": "ztd-token-store",
+          "images": [
+            "kind-registry-wallet-presentation:5000/token-store@sha256:bc9d72b5ad15c917fe860fab0f0d4d3bd926122b7c8afd525baf224ee98ee0fc"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-resource",
+      "chart": "application-service-0.3.0",
+      "revision": "1",
+      "deployments": [
+        {
+          "deployment": "ztd-protected-resource",
+          "images": [
+            "kind-registry-wallet-presentation:5000/protected-resource@sha256:2df4710e50859a17d1beed2757292ef516bf95295fc828cf3c50c8732c750673"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-participant",
+      "chart": "application-service-0.3.0",
+      "revision": "1",
+      "deployments": [
+        {
+          "deployment": "ztd-participant",
+          "images": [
+            "kind-registry-wallet-presentation:5000/participant@sha256:47a80c42180302006d70053523c4bed41a30bdebd90bf0539d96e430bb61071b"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ztd-guard",
+      "chart": "guard-0.1.0",
+      "revision": "1",
+      "deployments": [
+        {
+          "deployment": "ztd-guard",
+          "images": [
+            "kind-registry-wallet-presentation:5000/guard@sha256:57fea17d47c0bffd86b4a86f321d93cc266e7cec4d1b7c85cd6831523a873744",
+            "kind-registry-wallet-presentation:5000/envoy-runtime@sha256:eb9e7efd8366f6584208e79860e0c80eeb685fe0c269e36824d3874693c0a20d"
+          ]
+        },
+        {
+          "deployment": "ztd-policy-evaluator",
+          "images": [
+            "kind-registry-wallet-presentation:5000/policy-evaluator@sha256:85e534cac5e7d2eb11734a90e59a74f34b6de274520530d9d0902099f01a156b"
+          ]
+        }
+      ]
+    }
+  ],
+  "releases_missing": []
+}

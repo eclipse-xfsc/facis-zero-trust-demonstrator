@@ -36,7 +36,7 @@ func (z *Zone) StartCmcd(t testing.TB) string {
 			t.Fatalf("atlstest: cmcd serializer: %v", err)
 		}
 		s := grpc.NewServer()
-		grpcapi.RegisterCMCServiceServer(s, &cmcd{c: z.c, genMu: &z.genMu, ser: ser, calls: &z.calls})
+		grpcapi.RegisterCMCServiceServer(s, &cmcd{c: z.c, genMu: &z.genMu, ser: ser, calls: &z.calls, attest: &z.attest})
 		go func() { _ = s.Serve(ln) }()
 		z.tb.Cleanup(s.Stop)
 		z.cmcdAddr = ln.Addr().String()
@@ -50,6 +50,25 @@ func (z *Zone) CmcdCalls() (attest, verify int64) {
 }
 
 type cmcdCalls struct{ attest, verify atomic.Int64 }
+
+// AttestFault is how the Attest call of a zone's stand-in cmcd misbehaves. PeerCache and Verify
+// keep working, so the zone still verifies its peers and only its own report is missing.
+type AttestFault int32
+
+const (
+	// AttestWorks: Attest returns the zone's report.
+	AttestWorks AttestFault = iota
+	// AttestFails: Attest returns an error.
+	AttestFails
+	// AttestEmpty: Attest returns no error and an empty report.
+	AttestEmpty
+)
+
+// SetAttestFault switches how the zone's stand-in cmcd answers Attest, from the next call on.
+func (z *Zone) SetAttestFault(f AttestFault) {
+	mustTest()
+	z.attest.Store(int32(f))
+}
 
 // UnreachableCmcd returns an address on which no cmcd answers.
 func UnreachableCmcd(t testing.TB) string {
@@ -71,6 +90,8 @@ type cmcd struct {
 	genMu *sync.Mutex
 	ser   ar.Serializer
 	calls *cmcdCalls
+	// attest is the zone's AttestFault.
+	attest *atomic.Int32
 }
 
 func (s *cmcd) Attest(_ context.Context, req *grpcapi.AttestationRequest) (*grpcapi.AttestationResponse, error) {
@@ -79,6 +100,12 @@ func (s *cmcd) Attest(_ context.Context, req *grpcapi.AttestationRequest) (*grpc
 	}
 	if err := grpcapi.CheckVersion(req.Version); err != nil {
 		return nil, fmt.Errorf("version check failed: %w", err)
+	}
+	switch AttestFault(s.attest.Load()) {
+	case AttestFails:
+		return nil, errors.New("attest: the stand-in was told to fail")
+	case AttestEmpty:
+		return &grpcapi.AttestationResponse{Version: grpcapi.GetVersion()}, nil
 	}
 	s.calls.attest.Add(1)
 	s.genMu.Lock()

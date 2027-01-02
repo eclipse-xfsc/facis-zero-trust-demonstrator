@@ -1,0 +1,24 @@
+row	what	expected_status	expected_reason	observed_status	observed_reason
+row 0	substitution on a cold route	200	-	200	-
+row 1	a forwarded certificate of another identity	403	TOK-CALLER-DENIED	403	TOK-CALLER-DENIED
+row 1	no forwarded certificate	403	TOK-CALLER-DENIED	403	TOK-CALLER-DENIED
+row 2	a target outside target_prefix	403	TOK-ROUTE-DENIED	403	TOK-ROUTE-DENIED
+row 2	a method the route does not allow	403	TOK-ROUTE-DENIED	403	TOK-ROUTE-DENIED
+row 3	100 concurrent replay checks of one proof	1x200 + 99x409	TOK-REPLAY	1x200 + 99x409	TOK-REPLAY
+row 3	the same proof once more	409	TOK-REPLAY	409	TOK-REPLAY
+row 3	a proof whose iat is outside the window	422	TOK-PROOF-INVALID	422	TOK-PROOF-INVALID
+row 4	substitution without the database	503	TOK-STORE-UNAVAILABLE	503	TOK-STORE-UNAVAILABLE
+row 4	replay check without the database	503	TOK-STORE-UNAVAILABLE	503	TOK-STORE-UNAVAILABLE
+row 4	substitution with the database back	200	-	200	-
+row 5	a proof recorded before the crash	200	-	200	-
+row 5	the pre-crash proof once more, inside the window: the documented bounded exposure	200	-	200	-
+row 5	and a third time, recorded again	409	TOK-REPLAY	409	TOK-REPLAY
+row 6	substitution without the key-value store	503	TOK-STORE-UNAVAILABLE	503	TOK-STORE-UNAVAILABLE
+row 6	substitution with the key-value store back	200	-	200	-
+row 7	substitution while the token is still valid	200	-	200	-
+row 7	substitution with the row failed and the issuer refusing	409	TOK-NO-UPSTREAM	409	TOK-NO-UPSTREAM
+row 7	substitution with the issuer back	200	-	200	-
+row 8	substitution with every token expired and the issuer refusing	409	TOK-NO-UPSTREAM	409	TOK-NO-UPSTREAM
+row 8b	substitution with every token expired and the issuer silent	503	TOK-STORE-UNAVAILABLE	503	TOK-STORE-UNAVAILABLE
+row 8	substitution with the issuer back	200	-	200	-
+row 9	substitution while the row is renewing under a dead claim	200	-	200	-

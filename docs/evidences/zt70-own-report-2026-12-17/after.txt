@@ -1,0 +1,48 @@
+go version go1.27.0 linux/amd64
+    error_message_test.go:584: response 267 bytes
+    error_message_test.go:597: CLOSE listener | peer answers | TestErrorMessageOwnAttesterDown/listener,_hand-made_client | 100µs
+    error_message_test.go:642: response 267 bytes
+    error_message_test.go:649: CLOSE dialer | after a forced collection | TestErrorMessageOwnAttesterDown/dialer,_hand-made_server | 1.9ms
+--- PASS: TestErrorMessageOwnAttesterDown (0.37s)
+    --- PASS: TestErrorMessageOwnAttesterDown/listener,_hand-made_client (0.04s)
+    --- PASS: TestErrorMessageOwnAttesterDown/dialer,_hand-made_server (0.31s)
+    --- PASS: TestErrorMessageOwnAttesterDown/dialer,_real_listener (0.01s)
+--- PASS: TestOneSidedModeLimitations (0.01s)
+    --- PASS: TestOneSidedModeLimitations/own_attester_down (0.01s)
+    own_report_test.go:226: RESULT listener | working attester | peer claims success | channel established, 47 application bytes read
+    own_report_test.go:229: RESULT dialer | working attester | peer claims success | channel established, 47 application bytes read
+    own_report_test.go:233: RESULT listener | attester returns an error | peer claims success | channel=false refusal=atls: local attester unavailable: the local attester could not produce this end's attestation report: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail | told success=false | 0 bytes after | closed=true in 200µs
+    own_report_test.go:236: RESULT dialer | attester returns an error | peer claims success | channel=false refusal=atls: local attester unavailable: the local attester could not produce this end's attestation report: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail | told success=false | 0 bytes after | closed=true in 100µs
+    own_report_test.go:251: RESULT listener | attester returns an error | honest peer | listener: atls: local attester unavailable: the local attester could not produce this end's attestation report: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail | peer: atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: attestation with peer ADDR failed: atls response returned error: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail
+    own_report_test.go:266: RESULT dialer | attester returns an error | honest peer | dialer: atls: local attester unavailable: the local attester could not produce this end's attestation report: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail | peer: atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: attestation with peer ADDR failed: atls response returned error: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail
+    own_report_test.go:233: RESULT listener | attester returns an empty report | peer claims success | channel=false refusal=atls: local attester unavailable: the local attester returned no attestation report for this end | told success=false | 0 bytes after | closed=true in 100µs
+    own_report_test.go:236: RESULT dialer | attester returns an empty report | peer claims success | channel=false refusal=atls: local attester unavailable: the local attester returned no attestation report for this end | told success=false | 0 bytes after | closed=true in 200µs
+    own_report_test.go:251: RESULT listener | attester returns an empty report | honest peer | listener: atls: local attester unavailable: the local attester returned no attestation report for this end | peer: atls: peer not attested: attestation verdict "fail" with error codes [6 (Unknown serialization error)]
+    own_report_test.go:266: RESULT dialer | attester returns an empty report | honest peer | dialer: atls: local attester unavailable: the local attester returned no attestation report for this end | peer: atls: peer not attested: attestation verdict "fail" with error codes [6 (Unknown serialization error)]
+--- PASS: TestOwnReportFailureRefusesChannel (0.78s)
+    --- PASS: TestOwnReportFailureRefusesChannel/listener/control,_peer_claims_success (0.32s)
+    --- PASS: TestOwnReportFailureRefusesChannel/dialer/control,_peer_claims_success (0.32s)
+    --- PASS: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_error/peer_claims_success (0.02s)
+    --- PASS: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_error/peer_claims_success (0.02s)
+    --- PASS: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_error/honest_peer (0.01s)
+    --- PASS: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_error/honest_peer (0.02s)
+    --- PASS: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_empty_report/peer_claims_success (0.02s)
+    --- PASS: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_empty_report/peer_claims_success (0.02s)
+    --- PASS: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_empty_report/honest_peer (0.02s)
+    --- PASS: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_empty_report/honest_peer (0.01s)
+--- PASS: TestOwnReportFailureAsksNoVerifier (0.02s)
+    own_report_test.go:408: RESULT ingress | control, working attester | decisions [{Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:9510eb80abea06a74dde9d9c64408068a025e798b9e780cc5ddf625b8ff30f0c TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | upstream: connection=true, 55 application bytes | peer read 69 application bytes | closed=true in 800µs
+    own_report_test.go:488: RESULT egress | control, working attester | decisions [{Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:0169fd537441ae472a7e55bbdb04e7c365741883ef2cf08ddee16b2c58b6f5bd TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | destination read 55 application bytes | caller read 69 bytes, closed=true | destination saw close=false in 200µs
+    own_report_test.go:408: RESULT ingress | attester returns an error | decisions [{Role:ingress Decision:refused Reason:atls: local attester unavailable Peer: Binding: TLSVersion:0 Code: Detail: Train:<nil>}] | told success=false | upstream: connection=false, 0 application bytes | peer read 0 application bytes | closed=true in 100µs
+    own_report_test.go:488: RESULT egress | attester returns an error | decisions [{Role:egress Decision:refused Reason:atls: local attester unavailable Peer: Binding: TLSVersion:0 Code: Detail: Train:<nil>}] | told success=false | destination read 0 application bytes | caller read 0 bytes, closed=true | destination saw close=true in 100µs
+    own_report_test.go:408: RESULT ingress | attester returns an empty report | decisions [{Role:ingress Decision:refused Reason:atls: local attester unavailable Peer: Binding: TLSVersion:0 Code: Detail: Train:<nil>}] | told success=false | upstream: connection=false, 0 application bytes | peer read 0 application bytes | closed=true in 900µs
+    own_report_test.go:488: RESULT egress | attester returns an empty report | decisions [{Role:egress Decision:refused Reason:atls: local attester unavailable Peer: Binding: TLSVersion:0 Code: Detail: Train:<nil>}] | told success=false | destination read 0 application bytes | caller read 0 bytes, closed=true | destination saw close=true in 100µs
+--- PASS: TestOwnReportFailureThroughGateway (1.15s)
+    --- PASS: TestOwnReportFailureThroughGateway/ingress/control,_working_attester (0.02s)
+    --- PASS: TestOwnReportFailureThroughGateway/egress/control,_working_attester (0.02s)
+    --- PASS: TestOwnReportFailureThroughGateway/ingress/attester_returns_an_error (0.53s)
+    --- PASS: TestOwnReportFailureThroughGateway/egress/attester_returns_an_error (0.02s)
+    --- PASS: TestOwnReportFailureThroughGateway/ingress/attester_returns_an_empty_report (0.54s)
+    --- PASS: TestOwnReportFailureThroughGateway/egress/attester_returns_an_empty_report (0.02s)
+PASS
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls	2.346s

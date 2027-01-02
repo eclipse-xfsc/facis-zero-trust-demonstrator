@@ -1,0 +1,48 @@
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /var/lib/postgresql/data -l logfile start
+
+waiting for server to start....2026-12-18 05:41:36.115 UTC [48] LOG:  starting PostgreSQL 16.15 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-12-18 05:41:36.118 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-18 05:41:36.126 UTC [51] LOG:  database system was shut down at 2026-12-18 05:41:35 UTC
+2026-12-18 05:41:36.140 UTC [48] LOG:  database system is ready to accept connections
+ done
+server started
+CREATE DATABASE
+
+
+/usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+
+waiting for server to shut down...2026-12-18 05:41:36.269 UTC [48] LOG:  received fast shutdown request
+.2026-12-18 05:41:36.272 UTC [48] LOG:  aborting any active transactions
+2026-12-18 05:41:36.275 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+2026-12-18 05:41:36.287 UTC [49] LOG:  shutting down
+2026-12-18 05:41:36.290 UTC [49] LOG:  checkpoint starting: shutdown immediate
+2026-12-18 05:41:36.425 UTC [49] LOG:  checkpoint complete: wrote 926 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.106 s, sync=0.015 s, total=0.138 s; sync files=301, longest=0.004 s, average=0.001 s; distance=4283 kB, estimate=4283 kB; lsn=0/1925D68, redo lsn=0/1925D68
+2026-12-18 05:41:36.437 UTC [48] LOG:  database system is shut down
+ done
+server stopped
+
+PostgreSQL init process complete; ready for start up.
+
+2026-12-18 05:41:36.511 UTC [1] LOG:  starting PostgreSQL 16.15 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-12-18 05:41:36.511 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-18 05:41:36.511 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-18 05:41:36.516 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-18 05:41:36.522 UTC [64] LOG:  database system was shut down at 2026-12-18 05:41:36 UTC
+2026-12-18 05:41:36.534 UTC [1] LOG:  database system is ready to accept connections
+2026-12-18 05:41:36.871 UTC [74] FATAL:  role "root" does not exist
+{"time":"2026-12-18T05:41:39.866552024Z","level":"WARN","msg":"FIXTURE trust source: the pinned trust list is neither signature- nor hash-checked","file":"/etc/verification-service/trust-list.json"}
+{"time":"2026-12-18T05:41:39.866892982Z","level":"INFO","msg":"trust set loaded","issuers":1}
+{"time":"2026-12-18T05:41:39.866962988Z","level":"INFO","msg":"serving","addr":":8080","ops_addr":":9090","issuer":"https://verification.zone-b.invalid","kid":"verification-outcome-v1","callers":["spiffe://zone-b.trust.invalid/ns/ztd-imagecheck/sa/ztd-token-store"]}
+{"t":"2026-12-18T05:41:31.720Z","msg":"openbao double listening","addr":"127.0.0.1:8200"}
+{"t":"2026-12-18T05:41:39.826Z","msg":"openbao","method":"GET","path":"/v1/transit/keys/verification-outcome"}
+{"t":"2026-12-18T05:41:39.830Z","msg":"openbao","method":"POST","path":"/v1/transit/keys/verification-outcome"}
+{"t":"2026-12-18T05:41:39.833Z","msg":"transit key created","name":"verification-outcome","type":"ecdsa-p256","exportable":false}
+{"t":"2026-12-18T05:41:39.834Z","msg":"openbao","method":"GET","path":"/v1/transit/keys/verification-outcome"}

@@ -1,0 +1,51 @@
+== refusals
+PASS  participant-backend: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  participant-backend: invalid value {"backend":"participant-c"} refused: 400 CFG-SCHEMA-INVALID
+PASS  mock-replacement: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  mock-replacement: invalid value {"adapter":"remote"} refused: 400 CFG-SCHEMA-INVALID
+PASS  attestation-procedure: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  attestation-procedure: invalid value {"mode":"none"} refused: 400 CFG-SCHEMA-INVALID
+PASS  dns-record: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  dns-record: invalid value {"uri":"http://trust-b.zt80.test/lists/zone-a.json"} refused: 400 CFG-SCHEMA-INVALID
+PASS  real participant backend refused: 400 CFG-REAL-API-UNAVAILABLE
+== participant-backend
+PASS  participant-backend: change submitted as a PR: 200 review
+PASS  participant-backend: observer revert refused: 403 CFG-NOT-AUTHORISED
+PASS  participant-backend: unapproved PR not merged: open
+PASS  participant-backend: running setting unchanged while in review: {"backend":"participant-a"}
+PASS  participant-backend: change verified by read-back: verified true
+PASS  participant-backend: observed after the change: {"backend":"participant-b"}
+PASS  participant-backend: revert submitted as a PR: 200 review
+PASS  participant-backend: revert rolled back by read-back: rolled-back true
+PASS  participant-backend: observed after the revert equals the baseline: {"backend":"participant-a"}
+== mock-replacement
+PASS  mock-replacement: change submitted as a PR: 200 review
+PASS  mock-replacement: observer revert refused: 403 CFG-NOT-AUTHORISED
+PASS  mock-replacement: unapproved PR not merged: open
+PASS  mock-replacement: running setting unchanged while in review: {"adapter":"mock"}
+PASS  mock-replacement: change verified by read-back: verified true
+PASS  mock-replacement: observed after the change: {"adapter":"real"}
+PASS  mock-replacement: revert submitted as a PR: 200 review
+PASS  mock-replacement: revert rolled back by read-back: rolled-back true
+PASS  mock-replacement: observed after the revert equals the baseline: {"adapter":"mock"}
+== attestation-procedure
+PASS  attestation-procedure: change submitted as a PR: 200 review
+PASS  attestation-procedure: observer revert refused: 403 CFG-NOT-AUTHORISED
+PASS  attestation-procedure: unapproved PR not merged: open
+PASS  attestation-procedure: running setting unchanged while in review: {"mode":"mutual"}
+PASS  attestation-procedure: change verified by read-back: verified true
+PASS  attestation-procedure: observed after the change: {"mode":"server-side"}
+PASS  attestation-procedure: revert submitted as a PR: 200 review
+PASS  attestation-procedure: revert rolled back by read-back: rolled-back true
+PASS  attestation-procedure: observed after the revert equals the baseline: {"mode":"mutual"}
+== dns-record
+PASS  dns-record: change submitted as a PR: 200 review
+PASS  dns-record: observer revert refused: 403 CFG-NOT-AUTHORISED
+PASS  dns-record: unapproved PR not merged: open
+PASS  dns-record: running setting unchanged while in review: {"uri":"https://trust-a.zt80.test/lists/zone-a.json"}
+PASS  dns-record: change verified by read-back: verified true
+PASS  dns-record: observed after the change: {"uri":"https://trust-b.zt80.test/lists/zone-a.json"}
+PASS  dns-record: revert submitted as a PR: 200 review
+PASS  dns-record: revert rolled back by read-back: rolled-back true
+PASS  dns-record: observed after the revert equals the baseline: {"uri":"https://trust-a.zt80.test/lists/zone-a.json"}
+failures: 0

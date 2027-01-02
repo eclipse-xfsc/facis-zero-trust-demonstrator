@@ -43,7 +43,11 @@ type Header struct {
 type HeaderPolicy struct {
 	Typ       string // required value of typ
 	KidNeeded bool   // kid must be present
-	JWKNeeded bool   // jwk must be present (DPoP proofs); otherwise jwk is refused
+	JWKNeeded bool   // jwk must be present (DPoP proofs); otherwise jwk is refused, unless JWKWithKid
+	// JWKWithKid accepts a jwk beside the kid, as an issuer adds for verifiers that take the key
+	// from the header (the W-Stack's sd-jwt-service). The key is still the one the KeyFunc resolves
+	// from the kid, and the jwk must be that key; it never chooses the key.
+	JWKWithKid bool
 }
 
 // SignFunc signs the JWS signing input and returns the 64-byte R||S signature.
@@ -106,6 +110,11 @@ func Verify(token string, policy HeaderPolicy, key KeyFunc) (Header, []byte, err
 	}
 	if pub == nil || pub.Curve != elliptic.P256() {
 		return Header{}, nil, fmt.Errorf("%w: key is not P-256", ErrSignature)
+	}
+	if h.JWK != nil && !policy.JWKNeeded {
+		if carried, err := h.JWK.PublicKey(); err != nil || !carried.Equal(pub) {
+			return Header{}, nil, fmt.Errorf("%w: jwk is not the key of the kid", ErrHeader)
+		}
 	}
 
 	if len(sig) != sigSize {
@@ -200,14 +209,23 @@ func String(members map[string]json.RawMessage, name string) (value string, pres
 	if !present {
 		return "", false, false
 	}
-	raw = bytes.TrimSpace(raw)
+	value, ok = Text(raw)
+	return value, true, ok
+}
+
+// Text returns raw's value when it is a JSON string, with JSON's blanks (space, tab, CR, LF) around
+// it or not. Anything else, null included (which json.Unmarshal reads into a string as "" without an
+// error), yields ok=false.
+func Text(raw json.RawMessage) (string, bool) {
+	raw = bytes.Trim(raw, " \t\r\n")
 	if len(raw) == 0 || raw[0] != '"' {
-		return "", true, false
+		return "", false
 	}
-	if err := json.Unmarshal(raw, &value); err != nil {
-		return "", true, false
+	var value string
+	if json.Unmarshal(raw, &value) != nil {
+		return "", false
 	}
-	return value, true, true
+	return value, true
 }
 
 const (
@@ -245,7 +263,8 @@ func parseHeader(raw []byte, policy HeaderPolicy) (Header, error) {
 	}
 
 	rawJWK, present := members["jwk"]
-	if present != policy.JWKNeeded {
+	besideKid := present && policy.JWKWithKid && h.Kid != "" // checked against the kid's key in Verify
+	if present != policy.JWKNeeded && !besideKid {
 		return Header{}, fmt.Errorf("%w: jwk presence", ErrHeader)
 	}
 	if present {

@@ -1,0 +1,44 @@
+ZT-48: Keycloak bootstrap administrator, realm import and recovery (run of 2026-12-17, SHA eeafa59772836ce88cba7870b0a9916a9feea68e)
+
+1. Bootstrap. Keycloak 26.7.4 started with KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD (a temporary admin of the
+   master realm). The realm import (keycloak-config-cli 6.5.1-26, the chart job's settings) ran with
+   that account and succeeded.
+
+2. Closing (scripts/access/close-bootstrap.sh, run by the test), output:
+       integration_test.go:546: close-bootstrap:
+           Warning: resource 'clusterroles' is not namespace scoped in group 'rbac.authorization.k8s.io'
+           
+           keycloak: bootstrap administrator admin disabled, credentials removed
+           kubernetes: clusterrolebinding kubeadm:cluster-admins deleted
+
+3. After closing (verify.sh, after-close.txt):
+   import after closing: refused, exit non-zero: 400 Bad Request
+   bootstrap administrator token request after a Keycloak restart: invalid_grant HTTP 400
+   temporary administrators created by Keycloak since start: 1
+   bootstrap kubeconfig after the test: Error from server (Forbidden): namespaces is forbidden: User "kubernetes-admin" cannot list resource "namespaces" in API group "" at the cluster scope
+
+   The import's own log at the refusal (first lines; no credential in it):
+   2026-12-17T16:47:00.000Z ERROR 1 --- [           main] d.a.k.config.KeycloakConfigRunner        : Error during Keycloak import: Could not connect to keycloak in 300 seconds: HTTP 400 Bad Request
+   de.adorsys.keycloak.config.exception.KeycloakProviderException: Could not connect to keycloak in 300 seconds: HTTP 400 Bad Request
+
+4. Later Keycloak administration.
+   - User administration in facis-ztd: through the runner's user-admin role with a grant only
+     (after closing: with the grant 200, without one 403 grant_signature_invalid; access-runner.log).
+   - Holders of realm-management roles in facis-ztd before closing: service-account-ztd-access-runner only.
+   - Any other Keycloak administration, including a re-import: refused, as no enabled administrator
+     exists. The documented recovery (docs/privileged-access.md, "Re-import or other Keycloak
+     administration") is: under an approved cluster-admin grant, scale Keycloak to zero, run
+     `kc.sh bootstrap-admin user` against its database, start Keycloak, import, run the closing again.
+
+5. Recovery: what was and was not exercised.
+   - Not run in this proof: the kc.sh bootstrap-admin recovery. A trial in the dev-mode container was
+     refused because the running server holds the H2 database lock ("The file is locked"). This matches
+     Keycloak's requirement that every node be stopped first, which is why the procedure scales
+     Keycloak to zero.
+   - Checked separately on a throwaway Keycloak 26.7.4 container: disabling the temporary admin makes
+     its already-issued access token fail (401) at the admin API at once, and a restart with the same
+     KC_BOOTSTRAP_ADMIN_* environment does not create a new administrator (one "Created temporary
+     admin user" line in the log, from the first start).
+   - Kubernetes break-glass: the node's /etc/kubernetes/super-admin.conf (group system:masters) is kept.
+     The test used it only to observe objects after closing. Recovery by recreating the binding
+     kubeadm:cluster-admins from it is documented and was not exercised.

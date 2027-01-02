@@ -18,6 +18,7 @@ import (
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/dpopproof"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/jose"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/meshcaller"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/replay"
 )
 
@@ -45,6 +46,10 @@ type Identity struct {
 	Scopes   []string
 	TokenID  string // the token's jti
 	Expires  time.Time
+	// SPIFFEID is the workload the token's client is bound to (its spiffe_id claim), or empty for a
+	// client registered without one. The verifier checks only its form: the caller is compared by
+	// whoever knows the caller.
+	SPIFFEID string
 }
 
 // Errors, one per refusal; the middleware answers 401 with the matching WWW-Authenticate error,
@@ -173,7 +178,7 @@ func (v *Verifier) Verify(r *http.Request) (Identity, error) {
 			return Identity{}, ErrScope
 		}
 	}
-	return Identity{ClientID: c.clientID, Subject: c.sub, JKT: c.jkt, Scopes: granted, TokenID: c.jti, Expires: c.exp}, nil
+	return Identity{ClientID: c.clientID, Subject: c.sub, JKT: c.jkt, Scopes: granted, TokenID: c.jti, Expires: c.exp, SPIFFEID: c.spiffeID}, nil
 }
 
 // Middleware refuses invalid requests and passes valid ones with the Identity in their context.
@@ -287,8 +292,8 @@ func validScope(s string) bool {
 }
 
 type tokenClaims struct {
-	sub, clientID, jti, jkt, scope string
-	exp                            time.Time
+	sub, clientID, jti, jkt, scope, spiffeID string
+	exp                                      time.Time
 }
 
 func (v *Verifier) claims(payload []byte, now time.Time) (tokenClaims, error) {
@@ -319,6 +324,12 @@ func (v *Verifier) claims(payload []byte, now time.Time) (tokenClaims, error) {
 		return tokenClaims{}, ErrMalformed
 	}
 	c.scope = scope
+	// spiffe_id is optional; present, it is a workload's SPIFFE ID, as the Connector registered it.
+	spiffeID, present, ok := jose.String(m, "spiffe_id")
+	if present && (!ok || !meshcaller.ValidSPIFFEID(spiffeID)) {
+		return tokenClaims{}, ErrMalformed
+	}
+	c.spiffeID = spiffeID
 
 	cnf, err := jose.ParseObject(m["cnf"])
 	if err != nil {

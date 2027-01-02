@@ -1,0 +1,55 @@
+train-tamper.sh at 276a7473bba409509860387382b5e3b53fced232, tree dirty: false
+kept run: {"proof":"verify-atls-gateway","commit":"276a7473bba409509860387382b5e3b53fced232","dirty":false,"started":"2026-12-07T13:41:15Z","ended":"2026-12-07T14:01:27Z"}
+zone A resolver of the kept run (ztd-mgmt/ztd-tcr): 1 deployment
+started 2026-12-07T14:01:27Z
+
+== not-a-run: environment.json names another proof
+exit status: 125
+message: train-tamper: refused: <copy>/not-a-run/environment.json is not a verify-atls-gateway run's
+records directory made: no
+objects of both zones before and after: 41cda82f1aa165f5 41cda82f1aa165f5
+refused as expected, nothing changed: yes
+
+== wrong-context: kubeconfig-a's context is not kind-ztd-atls-a
+exit status: 125
+message: train-tamper: refused: kubeconfig-a has the context 'kind-elsewhere', not kind-ztd-atls-a
+records directory made: no
+objects of both zones before and after: 41cda82f1aa165f5 41cda82f1aa165f5
+refused as expected, nothing changed: yes
+
+== wrong-cluster: kubeconfig-a has the right context name and reaches another cluster (zone B's)
+exit status: 125
+message: train-tamper: refused: kubeconfig-a reaches the node ztd-atls-b-control-plane (provider ID 'kind://docker/ztd-atls-b/ztd-atls-b-control-plane'), not one of kind cluster ztd-atls-a
+records directory made: no
+objects of both zones before and after: 41cda82f1aa165f5 41cda82f1aa165f5
+refused as expected, nothing changed: yes
+
+== unreachable: kubeconfig-b's API server does not answer
+exit status: 125
+message: train-tamper: refused: zone b's nodes could not be read through kubeconfig-b
+records directory made: no
+objects of both zones before and after: 41cda82f1aa165f5 41cda82f1aa165f5
+refused as expected, nothing changed: yes
+
+== helm-resolver: zone A's ztd-tcr carries Helm's managed-by label
+exit status: 125
+message: train-tamper: refused: zone a's ztd-mgmt/ztd-tcr is managed by Helm (Helm)
+records directory made: no
+objects of both zones before and after: 41cda82f1aa165f5 41cda82f1aa165f5
+refused as expected, nothing changed: yes
+
+== helm-resolver-annotation: zone A's ztd-tcr carries Helm's release annotation
+exit status: 125
+message: train-tamper: refused: zone a's ztd-mgmt/ztd-tcr is managed by Helm (ztd-tcr)
+records directory made: no
+objects of both zones before and after: 75715d4bc0cc9cc0 75715d4bc0cc9cc0
+refused as expected, nothing changed: yes
+
+== helm-release: zone B holds a Helm release record named ztd-tcr (in another namespace)
+exit status: 125
+message: train-tamper: refused: zone b has a Helm release named ztd-tcr
+records directory made: no
+objects of both zones before and after: 94ef053a33449b76 94ef053a33449b76
+refused as expected, nothing changed: yes
+
+ended 2026-12-07T14:01:30Z; cases not refused as expected: 0

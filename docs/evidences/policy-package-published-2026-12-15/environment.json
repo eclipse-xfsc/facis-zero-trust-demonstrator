@@ -1,0 +1,71 @@
+{
+  "environment": "release",
+  "read_at": "2026-12-15T16:58:51Z",
+  "refs": [
+    {
+      "name": "candidate/*",
+      "type": "branch"
+    },
+    {
+      "name": "fixtures/*",
+      "type": "branch"
+    },
+    {
+      "name": "main",
+      "type": "branch"
+    },
+    {
+      "name": "v*",
+      "type": "tag"
+    }
+  ],
+  "required_reviewers": 0,
+  "restoration": [
+    {
+      "run": 49594146144,
+      "workflow": "sbom.yml",
+      "ref": "candidate/dec-integration",
+      "commit": "c8432b24",
+      "deployment": [
+        {
+          "at": "2026-12-15T16:49:04Z",
+          "state": "waiting"
+        },
+        {
+          "at": "2026-12-15T16:49:04Z",
+          "state": "waiting"
+        },
+        {
+          "at": "2026-12-15T16:50:57Z",
+          "state": "failure"
+        }
+      ],
+      "review": [
+        {
+          "comment": "Required reviewers protection rule deleted.",
+          "state": "canceled"
+        }
+      ]
+    },
+    {
+      "run": 49594146043,
+      "workflow": "release.yml",
+      "ref": "candidate/dec-integration",
+      "commit": "c8432b24",
+      "deployment": [
+        {
+          "at": "2026-12-15T16:52:29Z",
+          "state": "waiting"
+        },
+        {
+          "at": "2026-12-15T16:52:30Z",
+          "state": "queued"
+        },
+        {
+          "at": "2026-12-15T16:52:32Z",
+          "state": "in_progress"
+        }
+      ]
+    }
+  ]
+}

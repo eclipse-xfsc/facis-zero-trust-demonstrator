@@ -1,0 +1,22 @@
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"39df52bc1628259b01e15af9c691c52ed741c3f0f918b4ac1a84a36f6662889d","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://<cluster-address>:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false},"ts":"2026-12-10T13:04:37.137219019Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:11.851002148Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:11.978705878Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:13.367121668Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:13.509324882Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:14.997814727Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:15.152962645Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:16.541873309Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:16.665921250Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:17.999881807Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:18.105582537Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:19.439157137Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:19.522796358Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:20.877121223Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:20.973063316Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:22.366567741Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:22.479646761Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:23.865822232Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:23.971862921Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:25.343109446Z"}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested","ts":"2026-12-10T13:05:25.453340988Z"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"ab0b4565ddc3c3c2609bc4d30b223b2c9603571d75fbcba2bda376488159952d","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"http://<cluster-address>:16003/tspa-service/tspa/v1/train.test/trust-list","expectedCount":1,"fromCache":false},"ts":"2026-12-10T13:05:46.753438690Z"}

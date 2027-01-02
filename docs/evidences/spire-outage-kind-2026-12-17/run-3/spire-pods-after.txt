@@ -1,0 +1,5 @@
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE                NOMINATED NODE   READINESS GATES
+spire-agent-jcmjc               1/1     Running   0          51s   203.0.113.45     ztd-control-plane   <none>           <none>
+spire-server-0                  2/2     Running   0          51s   203.0.113.50    ztd-control-plane   <none>           <none>
+spire-spiffe-csi-driver-pcqx2   2/2     Running   0          45m   203.0.113.47   ztd-control-plane   <none>           <none>
+# The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.

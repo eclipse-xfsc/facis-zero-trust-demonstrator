@@ -1,0 +1,4 @@
+# The log redactor the signer runs under is pulled by digest too, once presentation verification is on.
+# expect: images.logRedact.digest must be a sha256 digest
+presentationVerify: {enabled: true}
+images: {logRedact: {digest: ""}}

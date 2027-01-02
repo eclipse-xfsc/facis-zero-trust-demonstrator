@@ -94,6 +94,15 @@ func TestRegistrationPolicy(t *testing.T) {
 		{"audience with an empty query", goodMetadata(func(m map[string]any) { m["audience"] = []string{"https://r.example/?"} }), ruleAudience},
 		{"repeated audience", goodMetadata(func(m map[string]any) { m["audience"] = []string{"https://r.example", "https://r.example"} }), ruleAudience},
 		{"audience as a string", goodMetadata(func(m map[string]any) { m["audience"] = "https://r.example" }), ruleAudience},
+		{"bound to a workload", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "spiffe://td/ns/ztd-data/sa/ztd-participant" }), ""},
+		{"spiffe_id not a string", goodMetadata(func(m map[string]any) { m["spiffe_id"] = 7 }), ruleSPIFFEID},
+		{"spiffe_id null", goodMetadata(func(m map[string]any) { m["spiffe_id"] = nil }), ruleSPIFFEID},
+		{"spiffe_id empty", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "" }), ruleSPIFFEID},
+		{"spiffe_id without a path", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "spiffe://td" }), ruleSPIFFEID},
+		{"spiffe_id another scheme", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "https://td/ns/x/sa/y" }), ruleSPIFFEID},
+		{"spiffe_id with a trailing slash", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "spiffe://td/ns/x/sa/y/" }), ruleSPIFFEID},
+		{"spiffe_id with a dot segment", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "spiffe://td/ns/../sa/y" }), ruleSPIFFEID},
+		{"spiffe_id with a port", goodMetadata(func(m map[string]any) { m["spiffe_id"] = "spiffe://td:1/ns/x" }), ruleSPIFFEID},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -656,5 +665,49 @@ func TestGateAnswersBeforeTheAuditRow(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("the refusal did not reach the caller before its audit row was written")
+	}
+}
+
+// echoStub stores the client with the request's own metadata, as the library does with a member it
+// does not know.
+func echoStub(stores oauth2provider.Stores) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		client := oauth2provider.Client{ID: "new-client", SecretHash: []byte("hash"), GrantTypes: []string{"client_credentials"},
+			Scopes: []string{"resource.read"}, Audience: []string{"https://resource.example"}, DPoPBound: true, Metadata: body}
+		if err := stores.Clients.CreateClient(r.Context(), client); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"client_id":"new-client","client_secret":"the-secret"}`))
+	})
+}
+
+// A client bound to a workload is committed when the stored client carries the binding as sent,
+// and the accepted audit row names it; a stored client without it is never committed.
+func TestGateCommitsABindingOnlyAsSent(t *testing.T) {
+	const id = "spiffe://td/ns/ztd-data/sa/ztd-participant"
+	bound := goodMetadata(func(m map[string]any) { m["spiffe_id"] = id })
+
+	stores := memstore.New(time.Now)
+	audit := &auditLog{}
+	g, _ := newGate(t, stores, echoStub(stores), audit, &bytes.Buffer{})
+	if rec := post(t, g, bound, registrarAuth...); rec.Code != http.StatusCreated {
+		t.Fatalf("bound registration: %d %s", rec.Code, rec.Body.String())
+	}
+	if kinds := audit.kinds(); len(kinds) != 1 || kinds[0] != "registration.accepted" ||
+		!strings.Contains(detailOf(t, audit.events[0]), `"spiffe_id":"`+id+`"`) {
+		t.Fatalf("audit %v %+v", kinds, audit.events)
+	}
+
+	stores = memstore.New(time.Now)
+	g, _ = newGate(t, stores, libraryStub(stores, nil), &auditLog{}, &bytes.Buffer{})
+	if rec := post(t, g, bound, registrarAuth...); rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "the-secret") {
+		t.Fatalf("binding dropped by the store: %d %s, want a server error without the credentials", rec.Code, rec.Body.String())
+	}
+	if _, err := stores.Clients.GetClient(context.Background(), "new-client"); err == nil {
+		t.Errorf("a client whose binding was dropped was committed")
 	}
 }

@@ -1,0 +1,100 @@
+{
+  "clusterId": "f83060d7-7218-4405-aee1-e9e046a2d521",
+  "namespace": "ztd-bdd-tdr-003",
+  "release": "ztd-bdd-tdr03-linha-2-03",
+  "expect": "absent",
+  "converged": false,
+  "elapsedSeconds": 0,
+  "crds": [],
+  "violations": [
+    "helm release record still present: sh.helm.release.v1.ztd-bdd-tdr03-linha-2-03.v1",
+    "helm release record still present: sh.helm.release.v1.ztd-bdd-tdr03-linha-2-03.v2",
+    "helm history still lists 2 revision(s)",
+    "expected object still present: ConfigMap/ztd-bdd-tdr03-linha-2-03",
+    "expected object still present: Service/ztd-bdd-tdr03-linha-2-03",
+    "expected object still present: Deployment/ztd-bdd-tdr03-linha-2-03",
+    "descendant still present: ReplicaSet/ztd-bdd-tdr03-linha-2-03-7f66d9d979",
+    "descendant still present: Pod/ztd-bdd-tdr03-linha-2-03-7f66d9d979-q4jj2",
+    "descendant still present: EndpointSlice/ztd-bdd-tdr03-linha-2-03-tg9bt",
+    "descendant still present: Endpoints/ztd-bdd-tdr03-linha-2-03"
+  ],
+  "classes": {
+    "baseline": [
+      {
+        "kind": "ConfigMap",
+        "name": "kube-root-ca.crt",
+        "uid": "cbf4ca08-3d28-4c8e-b74d-65ebe8baeb61"
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "default",
+        "uid": "cab25fd0-2ea5-405b-8117-e184921583ab"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "ztd-bdd-observer",
+        "uid": "e306790f-aaa3-40c7-8e9d-ebf67d5a2966"
+      },
+      {
+        "kind": "RoleBinding",
+        "name": "ztd-lifecycle-deployer",
+        "uid": "e91a726d-8990-4cd9-bc7d-00f34822e7a2"
+      },
+      {
+        "kind": "Role",
+        "name": "ztd-bdd-observer",
+        "uid": "e2a2b0f4-2ae9-4f25-b12b-1ccd45d3c4a6"
+      },
+      {
+        "kind": "Role",
+        "name": "ztd-lifecycle-deployer",
+        "uid": "384d247e-5501-4656-ae0a-110e25e5e4e5"
+      }
+    ],
+    "helm": [
+      "sh.helm.release.v1.ztd-bdd-tdr03-linha-2-03.v1",
+      "sh.helm.release.v1.ztd-bdd-tdr03-linha-2-03.v2"
+    ],
+    "expected": [
+      {
+        "kind": "ConfigMap",
+        "name": "ztd-bdd-tdr03-linha-2-03",
+        "uid": "930ee2c3-631e-4222-a7a2-e193cb88a90b"
+      },
+      {
+        "kind": "Service",
+        "name": "ztd-bdd-tdr03-linha-2-03",
+        "uid": "a21b0a8b-8450-4ff7-a81c-760c62a5ed77"
+      },
+      {
+        "kind": "Deployment",
+        "name": "ztd-bdd-tdr03-linha-2-03",
+        "uid": "3581e80d-9460-466d-9b52-17aaff132770"
+      }
+    ],
+    "descendants": [
+      {
+        "kind": "ReplicaSet",
+        "name": "ztd-bdd-tdr03-linha-2-03-7f66d9d979",
+        "uid": "335b99f0-554d-478f-af39-969b180e9041"
+      },
+      {
+        "kind": "Pod",
+        "name": "ztd-bdd-tdr03-linha-2-03-7f66d9d979-q4jj2",
+        "uid": "60cc3db6-e46c-4c7c-9732-fb3b19cdf548"
+      },
+      {
+        "kind": "EndpointSlice",
+        "name": "ztd-bdd-tdr03-linha-2-03-tg9bt",
+        "uid": "001b63fa-75bd-4b5f-b625-0b061afd2126"
+      },
+      {
+        "kind": "Endpoints",
+        "name": "ztd-bdd-tdr03-linha-2-03",
+        "uid": "beab1044-d79f-467f-934f-b74904e593d6"
+      }
+    ],
+    "unexplained": []
+  },
+  "eventsIgnored": 12
+}

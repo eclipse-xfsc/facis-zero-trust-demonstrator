@@ -1,7 +1,10 @@
-// Command sdjwt-fixture generates the OID4VP conformance fixtures and serves status lists for
-// proofs. It is a test tool: nothing it signs is a credential of record.
+// Command sdjwt-fixture generates the OID4VP conformance fixtures, issues single credentials for a
+// holder and serves status lists for proofs. It is a test tool: nothing it signs is a credential of
+// record.
 //
 //	sdjwt-fixture regenerate --out DIR [--status-uri URI] [--audience URI] [--nonce N] [--now RFC3339]
+//	sdjwt-fixture issue --holder-jwk FILE --role ROLE --status-uri URI --out FILE [--entitlement E]
+//	                    [--vct VCT] [--status-index N] [--now RFC3339] [--valid-for DURATION]
 //	sdjwt-fixture serve-status --dir DIR --listen ADDR
 //
 // regenerate writes, under DIR, the trusted-issuers document of the fixture issuer, the status
@@ -9,6 +12,15 @@
 // with the outcome a verifier must produce for it. Keys come from fixed scalars, salts from a
 // fixed seed and instants from --now, so a regenerated tree differs from the committed one only in
 // signature bytes.
+//
+// issue signs one SD-JWT VC with the fixture issuer's key, under the issuer and kid the
+// trusted-issuers document names, bound (cnf) to the holder public key in --holder-jwk: a P-256
+// JWK, such as the one an organisational wallet publishes in its DID document, never one carrying
+// a private member (d). role and, when given, entitlement are selectively disclosable claims; the
+// credential has a fresh jti, the status-list reference --status-uri and --status-index, and is
+// valid from --now (default: the current time) for --valid-for. It is written to --out, mode 0600,
+// as a holder keeps it: the issuer JWT, every disclosure and a trailing tilde. Nothing is printed of
+// the credential.
 //
 // serve-status answers GET /<name>.jwt from DIR with the status-list media type, for a proof that
 // needs a list server it can point a credential at and take down. It logs one line per request
@@ -26,6 +38,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -34,8 +47,10 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/if03"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/if03/if03fixture"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/jose"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/sdjwt"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/sdjwt/sdjwtfixture"
@@ -45,6 +60,8 @@ import (
 
 const usage = `usage:
   sdjwt-fixture regenerate --out DIR [--status-uri URI] [--audience URI] [--nonce N] [--now RFC3339]
+  sdjwt-fixture issue --holder-jwk FILE --role ROLE --status-uri URI --out FILE [--entitlement E]
+                      [--vct VCT] [--status-index N] [--now RFC3339] [--valid-for DURATION]
   sdjwt-fixture serve-status --dir DIR --listen ADDR
 `
 
@@ -104,6 +121,8 @@ func run(args []string, stderr io.Writer) int {
 	switch args[0] {
 	case "regenerate":
 		return regenerate(args[1:], stderr)
+	case "issue":
+		return issue(args[1:], stderr)
 	case "serve-status":
 		return serveStatus(args[1:], stderr)
 	case "-h", "--help", "help":
@@ -122,6 +141,7 @@ func regenerate(args []string, stderr io.Writer) int {
 	audience := fs.String("audience", DefaultAud, "audience the key bindings are for")
 	nonce := fs.String("nonce", DefaultNonce, "nonce (the connector challenge) the key bindings carry")
 	nowText := fs.String("now", DefaultNow, "the instant the cases are evaluated at")
+	headerJWK := fs.Bool("header-jwk", false, "write the issuer's public key as the status lists' header jwk, beside the kid")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -147,7 +167,7 @@ func regenerate(args []string, stderr io.Writer) int {
 			return 2
 		}
 	}
-	n, err := Generate(context.Background(), *out, Params{StatusURI: *statusURI, Audience: *audience, Nonce: *nonce, Now: now.UTC()})
+	n, err := Generate(context.Background(), *out, Params{StatusURI: *statusURI, Audience: *audience, Nonce: *nonce, Now: now.UTC(), HeaderJWK: *headerJWK})
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "regenerate:", err)
 		return 1
@@ -162,6 +182,10 @@ type Params struct {
 	Audience  string
 	Nonce     string
 	Now       time.Time
+	// HeaderJWK writes the issuer's public key beside the kid in the status lists' header, for a
+	// verifier that takes the key from the header (the W-Stack's sd-jwt-service). The cases are
+	// unchanged.
+	HeaderJWK bool
 }
 
 // statusLists are the lists written under status-lists/, by name.
@@ -196,6 +220,9 @@ func Generate(ctx context.Context, dir string, p Params) (int, error) {
 	for _, name := range statusLists {
 		o := lists[name]
 		o.Key, o.Kid, o.Issuer, o.Subject, o.Bits, o.Size, o.IssuedAt = issuerKey, IssuerKid, Issuer, p.StatusURI, 1, StatusSize, p.Now.Add(-2*time.Hour)
+		if p.HeaderJWK {
+			o.HeaderJWK = &issuerKey.PublicKey
+		}
 		tok, err := statuslistfixture.Sign(ctx, o)
 		if err != nil {
 			return 0, err
@@ -207,14 +234,14 @@ func Generate(ctx context.Context, dir string, p Params) (int, error) {
 
 	// The credentials.
 	base := func() sdjwtfixture.IssueOptions {
-		return sdjwtfixture.IssueOptions{
-			IssuerKey: issuerKey, Kid: IssuerKid, Issuer: Issuer, VCT: VCT, JTI: JTI,
+		return byFixtureIssuer(sdjwtfixture.IssueOptions{
+			VCT: VCT, JTI: JTI,
 			Claims:      []sdjwtfixture.Claim{{Name: "role", Value: "participant"}, {Name: "entitlement", Value: "read"}, {Name: "organisation", Value: "Zone A GmbH"}},
 			Disclosable: []string{"role", "entitlement", "organisation"},
 			Holder:      &holderKey.PublicKey, Status: &sdjwt.StatusRef{URI: p.StatusURI, Index: StatusIndex},
 			IssuedAt: p.Now.Add(-24 * time.Hour), NotBefore: p.Now.Add(-24 * time.Hour), ExpiresAt: time.Date(2036, 1, 1, 0, 0, 0, 0, time.UTC),
 			Rand: seeded("facis-oid4vp-fixtures"),
-		}
+		})
 	}
 	credential, err := sdjwtfixture.Issue(ctx, base())
 	if err != nil {
@@ -376,6 +403,210 @@ func Generate(ctx context.Context, dir string, p Params) (int, error) {
 		}
 	}
 	return len(makers), nil
+}
+
+// byFixtureIssuer is o signed by the fixture issuer: its key, and the issuer and kid the
+// trusted-issuers document names.
+func byFixtureIssuer(o sdjwtfixture.IssueOptions) sdjwtfixture.IssueOptions {
+	o.IssuerKey, o.Kid, o.Issuer = sdjwtfixture.TestIssuerKey(), IssuerKid, Issuer
+	return o
+}
+
+func issue(args []string, stderr io.Writer) int {
+	fs := flag.NewFlagSet("issue", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	holderJWK := fs.String("holder-jwk", "", "file holding the holder's public key, a P-256 JWK without d (required)")
+	out := fs.String("out", "", "file to write the credential to, mode 0600 (required)")
+	vct := fs.String("vct", VCT, "the credential's type")
+	role := fs.String("role", "", "the role claim (required)")
+	entitlement := fs.String("entitlement", "", "the entitlement claim; none when empty")
+	statusURI := fs.String("status-uri", "", "URI of the status list the credential names (required)")
+	statusIndex := fs.Int("status-index", StatusIndex, "the credential's index in that list")
+	nowText := fs.String("now", "", "the instant the credential is valid from, RFC 3339; empty means the current time")
+	validFor := fs.Duration("valid-for", 30*24*time.Hour, "how long the credential is valid")
+	headerJWK := fs.Bool("header-jwk", false, "write the issuer's public key as the header jwk, beside the kid")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if fs.NArg() > 0 || *holderJWK == "" || *out == "" || *role == "" || *statusURI == "" {
+		_, _ = fmt.Fprintln(stderr, "issue: --holder-jwk, --role, --status-uri and --out are required, and nothing else")
+		return 2
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	if *nowText != "" {
+		parsed, err := time.Parse(time.RFC3339, *nowText)
+		if err != nil {
+			_, _ = fmt.Fprintln(stderr, "issue: --now is not RFC 3339")
+			return 2
+		}
+		// Whole seconds, as a NumericDate carries them and as the default is.
+		now = parsed.UTC().Truncate(time.Second)
+		if now.Unix() <= 0 {
+			_, _ = fmt.Fprintln(stderr, "issue: --now must be after 1970-01-01T00:00:00Z")
+			return 2
+		}
+	}
+	for _, f := range []struct{ name, value string }{{"--vct", *vct}, {"--role", *role}, {"--entitlement", *entitlement}} {
+		if strings.TrimSpace(f.value) != f.value || (f.name != "--entitlement" && f.value == "") {
+			_, _ = fmt.Fprintf(stderr, "issue: %s must not be empty or carry surrounding whitespace\n", f.name)
+			return 2
+		}
+	}
+	// The bounds a verifier reads a status reference with (sdjwt): an http(s) URI of at most 2048
+	// characters and an index that fits 31 bits.
+	if u, err := url.Parse(*statusURI); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
+		utf8.RuneCountInString(*statusURI) > 2048 {
+		_, _ = fmt.Fprintln(stderr, "issue: --status-uri must be an absolute http(s) URI with a host, no user info, at most 2048 characters")
+		return 2
+	}
+	if *statusIndex < 0 || *statusIndex > math.MaxInt32 || *validFor < time.Second {
+		_, _ = fmt.Fprintln(stderr, "issue: --status-index must be 0 to 2147483647 and --valid-for at least 1s")
+		return 2
+	}
+	expires := now.Add(*validFor)
+	if expires.Year() > 9999 {
+		_, _ = fmt.Fprintln(stderr, "issue: --now and --valid-for end after the year 9999")
+		return 2
+	}
+	// A credential already expired is refused by every verifier: never written.
+	if !expires.After(time.Now()) {
+		_, _ = fmt.Fprintln(stderr, "issue: --now and --valid-for end in the past: the credential would already be expired")
+		return 2
+	}
+	holder, err := readHolderJWK(*holderJWK)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "issue: --holder-jwk:", err)
+		return 2
+	}
+	credential, err := Issue(context.Background(), Credential{Holder: holder, VCT: *vct, Role: *role, Entitlement: *entitlement,
+		StatusURI: *statusURI, StatusIndex: *statusIndex, NotBefore: now, ExpiresAt: expires, HeaderJWK: *headerJWK})
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "issue:", err)
+		return 1
+	}
+	if err := writePrivate(*out, []byte(credential)); err != nil {
+		_, _ = fmt.Fprintln(stderr, "issue: writing --out failed")
+		return 1
+	}
+	_, _ = fmt.Fprintf(stderr, "issue: wrote a credential of %s by the fixture issuer, valid until %s, to %s\n", *vct, expires.Format(time.RFC3339), *out)
+	return 0
+}
+
+// Credential is what Issue signs.
+type Credential struct {
+	Holder      *ecdsa.PublicKey // the key the credential is bound to (cnf)
+	VCT         string
+	Role        string
+	Entitlement string // optional
+	StatusURI   string
+	StatusIndex int
+	NotBefore   time.Time // also the issuance instant
+	ExpiresAt   time.Time
+	HeaderJWK   bool // the issuer's public key as the header jwk, beside the kid
+}
+
+// Issue signs c with the fixture issuer's key (byFixtureIssuer) and a fresh jti, role and
+// entitlement selectively disclosable, and returns the credential as a holder keeps it: the issuer
+// JWT, every disclosure and a trailing tilde. A credential sdjwt.Inspect refuses at c.NotBefore is
+// an error, not a result.
+func Issue(ctx context.Context, c Credential) (string, error) {
+	if c.Holder == nil || c.Role == "" || c.StatusURI == "" || c.NotBefore.IsZero() || !c.ExpiresAt.After(c.NotBefore) {
+		return "", errors.New("credential incomplete")
+	}
+	claims, disclosable := []sdjwtfixture.Claim{{Name: "role", Value: c.Role}}, []string{"role"}
+	if c.Entitlement != "" {
+		claims, disclosable = append(claims, sdjwtfixture.Claim{Name: "entitlement", Value: c.Entitlement}), append(disclosable, "entitlement")
+	}
+	o := byFixtureIssuer(sdjwtfixture.IssueOptions{
+		VCT: c.VCT, JTI: "urn:uuid:" + if03fixture.NewUUID(), Claims: claims, Disclosable: disclosable,
+		Holder: c.Holder, Status: &sdjwt.StatusRef{URI: c.StatusURI, Index: c.StatusIndex},
+		IssuedAt: c.NotBefore, NotBefore: c.NotBefore, ExpiresAt: c.ExpiresAt,
+	})
+	if c.HeaderJWK {
+		o.HeaderJWK = &o.IssuerKey.PublicKey
+	}
+	issued, err := sdjwtfixture.Issue(ctx, o)
+	if err != nil {
+		return "", err
+	}
+	// What a verifier would refuse whatever it trusts (a status index or URI out of its bounds) is
+	// refused here, not written.
+	if _, err := sdjwt.Inspect(issued.SDJWT, c.NotBefore); err != nil {
+		return "", errors.New("the credential would be refused by a verifier (a status reference out of bounds, or another claim)")
+	}
+	return issued.SDJWT, nil
+}
+
+// maxJWK bounds what is read of a JWK file; a public P-256 JWK is about 200 bytes.
+const maxJWK = 16 << 10
+
+// readHolderJWK reads a public P-256 JWK from path. A JWK with a private member (d) is refused: the
+// issuer never needs, and never takes, the holder's private key. Public members other than kty,
+// crv, x and y (kid, alg, use, as a DID document may carry) are ignored. Errors never repeat the
+// file's content.
+func readHolderJWK(path string) (*ecdsa.PublicKey, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, errors.New("not readable")
+	}
+	defer func() { _ = f.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(f, maxJWK+1))
+	if err != nil || len(raw) > maxJWK {
+		return nil, errors.New("not readable, or larger than a JWK")
+	}
+	members, err := jose.ParseObject(raw)
+	if err != nil {
+		return nil, errors.New("not a JSON object")
+	}
+	if _, private := members["d"]; private {
+		return nil, errors.New("carries a private key (d); give the public JWK only")
+	}
+	var j jose.JWK
+	for name, dst := range map[string]*string{"kty": &j.Kty, "crv": &j.Crv, "x": &j.X, "y": &j.Y} {
+		v, _, ok := jose.String(members, name)
+		if !ok {
+			return nil, errors.New("not a P-256 public JWK (kty, crv, x and y)")
+		}
+		*dst = v
+	}
+	pub, err := j.PublicKey()
+	if err != nil {
+		return nil, errors.New("not a P-256 public JWK (kty, crv, x and y)")
+	}
+	return pub, nil
+}
+
+// writePrivate writes data to path with mode 0600, an existing file included.
+// writePrivate writes data to path, mode 0600, through a new file in the same directory renamed
+// over path: a write that fails leaves the previous file whole, and a symlink at path is replaced,
+// not followed.
+func writePrivate(path string, data []byte) (err error) {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = f.Close()
+			_ = os.Remove(f.Name())
+		}
+	}()
+	if err = f.Chmod(0o600); err != nil {
+		return err
+	}
+	if _, err = f.Write(data); err != nil {
+		return err
+	}
+	if err = f.Sync(); err != nil {
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }
 
 func serveStatus(args []string, stderr io.Writer) int {

@@ -1,0 +1,13 @@
+GET  /.well-known/did.json 200 sha256 2838a88454f693e2aa19cf9000fac5dbb9cfe81fd0bde1a7c241fab7375605c9
+GET  /tspa-service/tspa/v1/trust.kind.test/trust-list 200 sha256 e3f5115e797f6feb1c8b203137b1dbc6c04f2214d376a9fe026b41560c480391
+GET  /tspa-service/tspa/v1/trust.kind.test/vc/trust-list 200 sha256 e3897fe133c18181888bc28928b0d1fc99ece14f6c04b9228b93c8d6f890f52a
+GET  /.well-known/did-configuration.json 404 sha256 9eb5706d4783221964d6eff647512410cc3e76e002ab8690d0e633639b256b45
+HEAD /.well-known/did.json 200
+POST /.well-known/did.json 405
+POST /.well-known/did-configuration.json 405
+PUT  /tspa-service/tspa/v1/trust.kind.test/trust-list/tsp 404
+DELETE /tspa-service/tspa/v1/trust.kind.test/trust-list 404
+GET  /tspa-service/actuator/health 404
+GET  /tspa-service/api/docs 404
+GET  / 404
+TLS 1.2 refused

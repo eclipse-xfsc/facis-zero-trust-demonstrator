@@ -1,0 +1,4 @@
+secret "ztd-ic-admission-provider-tls" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-admission-provider-client-ca" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-admission-provider-trust" deleted from ztd-imagecheck namespace
+pod "ztd-ic-admission-provider" deleted from ztd-imagecheck namespace

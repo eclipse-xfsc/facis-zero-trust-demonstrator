@@ -1,0 +1,10 @@
+# The release logging in to OpenBao with Kubernetes auth (openbao.auth), layered on values.yaml: no
+# token Secret is named, none is required or mounted.
+openbao:
+  existingSecret: ""
+  auth:
+    method: kubernetes
+    role: ztd-seed-credential
+rotation:
+  enabled: true
+  caller: spiffe://zone-a.trust.invalid/ns/ztd-data/sa/scenario-hooks

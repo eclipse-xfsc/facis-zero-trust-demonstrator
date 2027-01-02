@@ -1,0 +1,24 @@
+PASS  kind with Istio 1.31.5 (istiod CA, trust domain cluster.local), XFCC sanitized mesh-wide, namespace ztd-m3 STRICT
+PASS  the TSA policy service is ready in the mesh: bundle kind-guarding-1 (kind-registry-guard-catalogue:5000/tsa-bundles@sha256:3a06de03add5bb8ddfe1c1d8cb1debeb00ebe663c29c27519006eab248ec9af7) verified and active
+PASS  the shared schema is applied to the connector's and the store's databases
+PASS  the connector is ready
+PASS  five clients registered: the store's route (upstream audience) and four participants (inbound audience)
+PASS  keys ensure created and registered the store's signing key
+PASS  the token store is ready in runtime mode, the guard its only replay and substitution caller
+PASS  the protected resource is ready in token mode
+PASS  the guard and the policy evaluator are ready from the chart with values only
+PASS  four participant tokens for the guard's audience, each bound to its own key
+PASS  rest-authorized: passed the guard and the policy (m3-report-summary, bundle kind-guarding-1) and reached the resource, one id 962f749aec0537d91667f953f4e54ef5
+PASS  rest-unauthorized: 403 POL-RULE-DENY (m3-default-deny, bundle kind-guarding-1), guard and policy events under a3ea1c79b48857b32bb279e23dd4f64f, nothing at the resource
+PASS  rest-presentation-required: 401 POL-PRESENTATION-REQUIRED (m3-presentation-required, bundle kind-guarding-1) with the OID4VP link, guard and policy events under 86c6434408394cf506f28f5c90377c42, nothing at the resource
+PASS  grpc-authorized: passed the guard and the policy (m3-report-summary, bundle kind-guarding-1) and reached the resource, one id 00c2b179302e44028d7af411c1baf563
+PASS  grpc-unauthorized: 200 grpc-status 7 POL-RULE-DENY (m3-default-deny, bundle kind-guarding-1), guard and policy events under f9136767bcbc5c3d25a2112d68099147, nothing at the resource
+PASS  grpc-presentation-required: 200 grpc-status 16 POL-PRESENTATION-REQUIRED (m3-presentation-required, bundle kind-guarding-1) with the OID4VP link, guard and policy events under ee2d23952b6e432f3dd4dc7b77291877, nothing at the resource
+PASS  the evaluator took 10 decisions from the TSA; the bundle sidecar activated revision kind-guarding-1
+PASS  tsa-down: 503 POL-PDP-UNAVAILABLE with the TSA away, the guard's and the evaluator's denied events under 8b6702d262bce9cf4d2505bc8ac4d5de
+PASS  tsa-down: nothing reached the resource: 2 request records in its log before and after, none under 8b6702d262bce9cf4d2505bc8ac4d5de; both reads hold the allowed request's 962f749aec0537d91667f953f4e54ef5
+PASS  tsa-down: the guard's /readyz answers 503 not ready and names policy_engine down, seen 7 s after the scale to zero: {"down":["policy_engine"],"ready":false}
+PASS  tsa-down: tsa-policy-engine is back and the guard's /readyz answers 200 ready with nothing down: {"down":null,"ready":true}
+PASS  tsa-down: the guard pod ztd-guard-6974948bbc-k5kvg is Ready again and serves the allowed request (200)
+PASS  tsa-down: recovered without a restart: pod ztd-guard-6974948bbc-k5kvg, UID and container restarts unchanged (b5e2ff45-8d83-45e5-a92f-579e6df5268d 0)
+verdict: PASS

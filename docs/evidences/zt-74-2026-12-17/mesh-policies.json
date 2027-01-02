@@ -1,0 +1,188 @@
+[
+  {
+    "kind": "PeerAuthentication",
+    "name": "strict",
+    "spec": {
+      "mtls": {
+        "mode": "STRICT"
+      }
+    }
+  },
+  {
+    "kind": "PeerAuthentication",
+    "name": "ztd-guard-strict",
+    "spec": {
+      "mtls": {
+        "mode": "STRICT"
+      },
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "ztd-guard"
+        }
+      }
+    }
+  },
+  {
+    "kind": "PeerAuthentication",
+    "name": "ztd-policy-evaluator-strict",
+    "spec": {
+      "mtls": {
+        "mode": "STRICT"
+      },
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "ztd-policy-evaluator"
+        }
+      }
+    }
+  },
+  {
+    "kind": "PeerAuthentication",
+    "name": "ztd-protected-resource-strict",
+    "spec": {
+      "mtls": {
+        "mode": "STRICT"
+      },
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "ztd-protected-resource"
+        }
+      }
+    }
+  },
+  {
+    "kind": "PeerAuthentication",
+    "name": "ztd-token-store",
+    "spec": {
+      "mtls": {
+        "mode": "STRICT"
+      },
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/component": "server",
+          "app.kubernetes.io/instance": "ztd-token-store",
+          "app.kubernetes.io/name": "ztd-token-store"
+        }
+      }
+    }
+  },
+  {
+    "kind": "AuthorizationPolicy",
+    "name": "ztd-guard-caller",
+    "spec": {
+      "action": "ALLOW",
+      "rules": [
+        {
+          "from": [
+            {
+              "source": {
+                "principals": [
+                  "cluster.local/ns/ztd-m3/sa/ztd-participant"
+                ]
+              }
+            }
+          ],
+          "to": [
+            {
+              "operation": {
+                "methods": [
+                  "POST"
+                ],
+                "paths": [
+                  "/demo"
+                ],
+                "ports": [
+                  "8080"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "ztd-guard"
+        }
+      }
+    }
+  },
+  {
+    "kind": "AuthorizationPolicy",
+    "name": "ztd-participant-callers",
+    "spec": {
+      "action": "ALLOW",
+      "rules": [
+        {
+          "from": [
+            {
+              "source": {
+                "principals": [
+                  "cluster.local/ns/ztd-m3/sa/operator"
+                ]
+              }
+            }
+          ],
+          "to": [
+            {
+              "operation": {
+                "notPaths": [
+                  "/reset",
+                  "/reset/*"
+                ],
+                "ports": [
+                  "8085"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/instance": "ztd-participant",
+          "app.kubernetes.io/name": "ztd-participant"
+        }
+      }
+    }
+  },
+  {
+    "kind": "AuthorizationPolicy",
+    "name": "ztd-protected-resource-caller",
+    "spec": {
+      "action": "ALLOW",
+      "rules": [
+        {
+          "from": [
+            {
+              "source": {
+                "principals": [
+                  "cluster.local/ns/ztd-m3/sa/ztd-guard"
+                ]
+              }
+            }
+          ],
+          "to": [
+            {
+              "operation": {
+                "methods": [
+                  "POST"
+                ],
+                "paths": [
+                  "/demo"
+                ],
+                "ports": [
+                  "8080"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "selector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "ztd-protected-resource"
+        }
+      }
+    }
+  }
+]

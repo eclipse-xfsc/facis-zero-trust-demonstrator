@@ -1,0 +1,7 @@
+# A selector without labels admits every pod.
+# expect: must hold a non-empty matchLabels or matchExpressions
+presentationVerify:
+  enabled: true
+  statusListEgress:
+    - to: [{namespaceSelector: {matchLabels: {}}, podSelector: {matchLabels: {}}}]
+      ports: [{port: 8080}]

@@ -1,0 +1,34 @@
+run of 2026-12-16T22:00:16Z
+commit a0f18824977b, Linux x86_64, go1.27.5, cosign v2.6.2
+== Selecting the key
+      env://COSIGN_CLIENT_KEY, docs/contracts/keys/client-cosign.pub
+ok    without the client's key in the environment nothing is built
+ok    without the client's public key in the repository nothing is built
+ok    a public key that is not the pair of the private one is refused
+ok    the client's key and its public key are accepted
+== Images
+ok    an image is signed, its SBOM and attestation signed, and all three verified
+ok    the admission provider's code admits it with the client's key
+ok    the same code refuses it with the interim key
+ok    the same code refuses an unsigned image
+ok    with both public keys trusted, an image of the old key is admitted
+ok    with both public keys trusted, an image of the client's key is admitted
+ok    once the old key is taken out, its image is refused
+== The repository SBOM
+ok    the SBOM is made, signed and verified with the client's key
+ok    it verifies again from the public key alone
+ok    the SBOM with one byte added is refused
+ok    the interim key does not verify it
+== The policy package
+ok    the package is signed with the selected key and verified
+ok    it verifies with the client's public key
+ok    the interim key does not verify it
+== The TSA bundle
+ok    the bundle is sealed and signed with the selected key
+ok    it verifies with the client's public key
+ok    the interim key does not verify it
+ok    the same revision is not published twice
+== What the logs of this run show
+ok    the search recognises the key of this run
+ok    no private key in 7545 bytes of output
+every case passed

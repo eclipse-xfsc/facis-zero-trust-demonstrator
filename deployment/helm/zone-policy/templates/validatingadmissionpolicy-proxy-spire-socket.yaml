@@ -14,13 +14,17 @@ whole: a mount with subPath or subPathExpr would put a file or a subdirectory of
 path, the agent would find no socket there and fall back to istiod's CA, so the socket mount carries
 neither, and no mount propagation either. A
 mesh proxy is any container, init container or ephemeral container that is named istio-proxy, runs
-the proxyv2 image (whatever its name, registry or tag), or names pilot-agent in its command or
+a proxy image (proxyv2, or an image of proxySocketPolicy.proxyImage or namespaceProxyImages, whose
+entry point is the agent too; whatever the container's name, the registry, the tag or the digest, and
+in every plane namespace), or names pilot-agent in its command or
 arguments; the one exception is the CNI validation init container that the injector adds
-(istio-validation: the proxyv2 image, no command, first argument istio-iptables), which runs no
+(istio-validation: a proxy image, no command, first argument istio-iptables), which runs no
 agent. Pod updates, ephemeral containers and status updates are checked too, so a container cannot
 become a proxy after creation. What stays open (design D7, docs/workload-identity.md): a program that is none of
 these and calls istiod's CA on 15012 itself; the certificate it gets is refused by every peer,
-because every proxy trusts SPIRE's bundle only, and the proof shows that refusal.
+because every proxy trusts SPIRE's bundle only, and the proof shows that refusal. An image is
+recognised by its name, so a copy of a proxy image under another name is none of these either, and
+the proxy rule below does not hold it, even when it mounts the SPIRE socket.
 Pods without a proxy are not concerned by the socket rule: under the mesh-wide STRICT policy they
 reach no meshed peer. They are concerned by the capture rule below, which refuses them in an
 injected plane namespace.
@@ -60,7 +64,7 @@ the plane label this binding selects on, so the scope adds no new trust.
 
 The proxy rule (fourth validation), behind the refusal of proxy.istio.io/overrides: a proxy whose
 image, entry point or configuration is not the injector's, for example another image that mounts
-the SPIRE socket and so passes the socket rule, or a second proxyv2 container started with its own
+the SPIRE socket and so passes the socket rule, or a second proxy container started with its own
 --templateFile, PROXY_CONFIG or bootstrap, could accept plaintext on the inbound capture port. The
 overrides annotation does not catch every path: a pod that arrives with sidecar.istio.io/status
 already set has its own istio-proxy merged over the injected one and no override recorded, and a
@@ -140,11 +144,21 @@ repository, an optional tag, the digest. Fails on a reference that is not by dig
 {{- $repo := regexReplaceAll ":[A-Za-z0-9._-]+$" (first $parts) "" }}
 {{- printf "^%s(:[A-Za-z0-9._-]+)?@%s$" (regexQuoteMeta $repo) (last $parts) | replace "\\" "\\\\" | squote }}
 {{- end }}
+{{- /* The names of the proxy images, as an alternation for a CEL string literal: proxyv2 and the last
+path element of every image the zone declares for its proxies. isProxy lets only a tag and a digest
+follow the name, so a registry host of that name with a port (proxy-runtime:5000/app) is no proxy. */ -}}
+{{- define "zone-policy.proxyImageNames" -}}
+{{- $names := list "proxyv2" }}
+{{- range $img := prepend (values (default dict .Values.proxySocketPolicy.namespaceProxyImages)) .Values.proxySocketPolicy.proxyImage }}
+{{- $names = append $names (regexReplaceAll ":[A-Za-z0-9._-]+$" (first (splitList "@" $img)) "" | base) }}
+{{- end }}
+{{- range $i, $n := $names | uniq | sortAlpha }}{{ if $i }}|{{ end }}{{ regexQuoteMeta $n | replace "\\" "\\\\" }}{{ end }}
+{{- end }}
 {{- define "zone-policy.isProxy" -}}
 (c.name == 'istio-proxy'
   || (has(c.command) && c.command.exists(a, a.contains('pilot-agent')))
   || (has(c.args) && c.args.exists(a, a.contains('pilot-agent')))
-  || (has(c.image) && c.image.matches('(^|/)proxyv2([:@]|$)')
+  || (has(c.image) && c.image.matches('(^|/)({{ include "zone-policy.proxyImageNames" . }})(:[^/@]+)?(@[^/]+)?$')
       && !(!has(c.command) && has(c.args) && size(c.args) > 0 && c.args[0] == 'istio-iptables')))
 {{- end }}
 {{- define "zone-policy.isInjectedProxy" -}}

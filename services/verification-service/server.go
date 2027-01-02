@@ -52,6 +52,7 @@ type server struct {
 	issuer    string        // iss of the outcomes
 	kid       string        // the outcome key's id, as the consumers' trust set names it
 	publicURL string        // the service's own base URL, for response_uri
+	wstack    *wstack       // the W-Stack's verification, a second check after the policy; nil: none
 	log       *slog.Logger
 	now       func() time.Time
 }
@@ -185,9 +186,52 @@ func (s *server) respond(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "policy", http.StatusInternalServerError)
 		return
 	}
-	detail := ""
+	detail, wstackAnswer := "", ""
 	if verdict.ReasonCode == if03.CodeInvalid {
 		detail = invalidDetail(*policy, vpToken, binding)
+	}
+	// The W-Stack is asked only once the policy verified the presentation, and must accept it too:
+	// it is not told the trusted issuers and does not check the holder binding (wstack.go).
+	if verdict.Status == if03.StatusVerified && s.wstack != nil {
+		var why string
+		wstackAnswer, why = s.wstack.verify(r.Context(), vpToken, req.challenge, req.audience)
+		if r.Context().Err() != nil {
+			// The caller gave up while the W-Stack answered: no outcome reaches anyone, so none is
+			// signed. The request is consumed; its record says why, written past the cancellation.
+			if err := s.store.record(context.WithoutCancel(r.Context()), id, "", "", "", "wstack-caller-gone"); err != nil {
+				s.log.ErrorContext(r.Context(), "refusal not recorded", "request_id", id, "err", err)
+			}
+			s.log.WarnContext(r.Context(), "the caller left while the W-Stack answered", "request_id", id, "wstack", wstackAnswer)
+			return
+		}
+		if wstackAnswer != wstackAccepted {
+			verdict.Status, verdict.ReasonCode = if03.StatusFailed, if03.CodeInvalid
+			detail = "wstack-" + wstackAnswer
+			s.log.WarnContext(r.Context(), "the W-Stack did not accept a presentation the policy verified", "request_id", id,
+				"wstack", wstackAnswer, "wstack_reason", why)
+		} else {
+			// The call took time. A verified outcome is decided at the time it is dated: the request
+			// must still be open, and the policy of that time must verify it too (an issuer whose
+			// trust list expired meanwhile is out), as after the wait on the row above.
+			if now = s.now(); !req.expires.After(now) {
+				s.refuse(w, r, http.StatusNotFound, codeRequestUnknown, "expired", id)
+				return
+			}
+			if policy = s.policyAt(now); policy == nil {
+				_ = s.store.record(r.Context(), id, "", "", "", "no-trusted-issuer")
+				http.Error(w, "not ready", http.StatusServiceUnavailable)
+				return
+			}
+			binding.Now = now
+			if verdict, err = policy.Judge(r.Context(), vpToken, binding); err != nil {
+				s.log.ErrorContext(r.Context(), "policy incomplete", "err", err)
+				http.Error(w, "policy", http.StatusInternalServerError)
+				return
+			}
+			if verdict.ReasonCode == if03.CodeInvalid {
+				detail = invalidDetail(*policy, vpToken, binding)
+			}
+		}
 	}
 	at := now.UTC().Truncate(time.Second)
 	o := if03.Outcome{
@@ -206,7 +250,7 @@ func (s *server) respond(w http.ResponseWriter, r *http.Request) {
 				s.log.ErrorContext(r.Context(), "outcome not recorded", "request_id", id, "err", err)
 			}
 			s.log.InfoContext(r.Context(), "outcome signed", "request_id", id, "caller", caller, "outcome_id", o.OutcomeID,
-				"status", o.Status, "reason_code", o.ReasonCode, "detail", detail, "role", o.Claims.Role)
+				"status", o.Status, "reason_code", o.ReasonCode, "detail", detail, "role", o.Claims.Role, "wstack", wstackAnswer)
 			out := map[string]any{"outcome": jws, "status": o.Status}
 			if o.ReasonCode != "" {
 				out["reason_code"] = o.ReasonCode

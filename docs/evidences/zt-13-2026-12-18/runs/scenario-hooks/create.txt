@@ -1,0 +1,3 @@
+secret/ztd-ic-scenario-hooks-in created
+secret/ztd-ic-scenario-hooks-db created
+pod/ztd-ic-scenario-hooks created

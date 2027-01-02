@@ -1,0 +1,15 @@
+# Render-only values: documentation names and a placeholder digest.
+framework: facis-ztd.local
+upstream: {repo: example-org/example-repo}
+mirrorRepo: example-org/example-mirror
+tspa:
+  url: http://tspa.tspa.svc:16003/tspa-service
+  tokenUrl: http://keycloak.tspa.svc:8080/realms/example/protocol/openid-connect/token
+openbao:
+  address: http://openbao.ztd-mgmt.svc:8200
+image:
+  repository: ghcr.io/example-org/train-writer
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+networkPolicy:
+  tspa: {namespace: tspa, podSelector: {app: tspa}}
+  keycloak: {namespace: tspa, podSelector: {app: keycloak}}

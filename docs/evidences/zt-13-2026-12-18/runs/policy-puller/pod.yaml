@@ -1,0 +1,294 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-policy-puller-doubles
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  doubles.js: "// Test doubles for policy-puller, all on 127.0.0.1 inside the pod\
+    \ (node built-ins only):\n//  - an OCI distribution registry (HTTPS :5443) holding\
+    \ one policy package, pushed the way\n//    scripts/supplychain/policy-publish.sh\
+    \ pushes it (oras: artifactType application/vnd.facis.ztd.policy.v1,\n//    empty\
+    \ config, one tar+gzip layer, created annotation), and its cosign v2 classic signature\
+    \ at\n//    the sha256-<hex>.sig tag, signed here with the throwaway P-256 key\
+    \ from /doubles-key/cosign.key;\n//  - a Kubernetes API (HTTPS :6443) answering\
+    \ GET/PATCH (JSON merge patch) on one Argo CD\n//    Application and POST of Events,\
+    \ checking the bearer token.\n'use strict';\nconst https = require('https'), crypto\
+    \ = require('crypto'), zlib = require('zlib'), fs = require('fs');\n\nconst tls\
+    \ = { key: fs.readFileSync('/doubles-tls/tls.key'), cert: fs.readFileSync('/doubles-tls/tls.crt')\
+    \ };\nconst signingKey = crypto.createPrivateKey(fs.readFileSync('/doubles-key/cosign.key'));\n\
+    const token = fs.readFileSync('/doubles-tls/token', 'utf8').trim();\nconst REG\
+    \ = '127.0.0.1:5443', REPO = 'facis/policy/admission', TAG = 'main';\nconst log\
+    \ = (...a) => console.log(new Date().toISOString(), ...a);\nconst sha = (b) =>\
+    \ 'sha256:' + crypto.createHash('sha256').update(b).digest('hex');\n\n// --- the\
+    \ policy package -------------------------------------------------------------------------\n\
+    function tar(name, data) { // one-file ustar archive\n  const h = Buffer.alloc(512);\n\
+    \  h.write(name, 0); h.write('0000644\\0', 100); h.write('0000000\\0', 108); h.write('0000000\\\
+    0', 116);\n  h.write(data.length.toString(8).padStart(11, '0') + '\\0', 124);\n\
+    \  h.write(Math.floor(Date.now() / 1000).toString(8).padStart(11, '0') + '\\0',\
+    \ 136);\n  h.write('        ', 148); h.write('0', 156); h.write('ustar\\0' + '00',\
+    \ 257);\n  let sum = 0; for (const b of h) sum += b;\n  h.write(sum.toString(8).padStart(6,\
+    \ '0') + '\\0 ', 148);\n  const pad = Buffer.alloc((512 - (data.length % 512))\
+    \ % 512);\n  return Buffer.concat([h, data, pad, Buffer.alloc(1024)]);\n}\nconst\
+    \ blobs = new Map(), manifests = new Map(); // digest -> body; ref (tag|digest)\
+    \ -> {type, body}\nconst putBlob = (b) => { const d = sha(b); blobs.set(d, b);\
+    \ return { digest: d, size: b.length }; };\nconst putManifest = (m, tag) => {\n\
+    \  const body = Buffer.from(JSON.stringify(m)); const d = sha(body);\n  manifests.set(d,\
+    \ { type: m.mediaType, body }); if (tag) manifests.set(tag, { type: m.mediaType,\
+    \ body });\n  return d;\n};\nconst layer = putBlob(zlib.gzipSync(tar('admission/policy.rego',\
+    \ Buffer.from('package ztd.admission\\n\\ndefault allow := false\\n'))));\nconst\
+    \ config = putBlob(Buffer.from('{}'));\nconst created = new Date(Date.now() -\
+    \ 60000).toISOString().replace(/\\.\\d+Z$/, 'Z');\nconst pkgDigest = putManifest({\n\
+    \  schemaVersion: 2, mediaType: 'application/vnd.oci.image.manifest.v1+json',\n\
+    \  artifactType: 'application/vnd.facis.ztd.policy.v1',\n  config: { mediaType:\
+    \ 'application/vnd.oci.empty.v1+json', ...config },\n  layers: [{ mediaType: 'application/vnd.oci.image.layer.v1.tar+gzip',\
+    \ ...layer,\n    annotations: { 'org.opencontainers.image.title': 'admission.tar.gz'\
+    \ } }],\n  annotations: { 'org.opencontainers.image.created': created, 'org.opencontainers.image.title':\
+    \ 'admission',\n    'org.opencontainers.image.version': 'test', 'org.opencontainers.image.revision':\
+    \ '0'.repeat(40) },\n}, TAG);\n// cosign v2 classic signature: simple-signing\
+    \ payload, ECDSA P-256 over its SHA-256, ASN.1 DER, base64.\nconst payload = Buffer.from(JSON.stringify({\
+    \ critical: { identity: { 'docker-reference': REG + '/' + REPO },\n  image: {\
+    \ 'docker-manifest-digest': pkgDigest }, type: 'cosign container image signature'\
+    \ }, optional: null }));\nconst sig = crypto.sign('sha256', payload, { key: signingKey,\
+    \ dsaEncoding: 'der' }).toString('base64');\nconst p = putBlob(payload);\nputManifest({\
+    \ schemaVersion: 2, mediaType: 'application/vnd.oci.image.manifest.v1+json',\n\
+    \  config: { mediaType: 'application/vnd.oci.image.config.v1+json', ...putBlob(Buffer.from(JSON.stringify({\n\
+    \    architecture: '', config: {}, created: '0001-01-01T00:00:00Z', history: [{\
+    \ created: '0001-01-01T00:00:00Z' }],\n    os: '', rootfs: { type: 'layers', diff_ids:\
+    \ [sha(payload)] } }))) },\n  layers: [{ mediaType: 'application/vnd.dev.cosign.simplesigning.v1+json',\
+    \ ...p,\n    annotations: { 'dev.cosignproject.cosign/signature': sig } }] },\
+    \ pkgDigest.replace(':', '-') + '.sig');\nlog('registry: package', REG + '/' +\
+    \ REPO + ':' + TAG, '=', pkgDigest, 'created', created, '; signature at', pkgDigest.replace(':',\
+    \ '-') + '.sig');\n\nhttps.createServer(tls, (req, res) => {\n  const m = req.url.match(/^\\\
+    /v2\\/(.+)\\/(manifests|blobs)\\/([^/?]+)$/);\n  let code = 404, type = 'application/json',\
+    \ body = Buffer.from('{\"errors\":[{\"code\":\"NAME_UNKNOWN\"}]}');\n  if (req.method\
+    \ === 'GET' && m && m[1] === REPO) {\n    const e = m[2] === 'manifests' ? manifests.get(m[3])\
+    \ : (blobs.has(m[3]) && { type: 'application/octet-stream', body: blobs.get(m[3])\
+    \ });\n    if (e) { code = 200; type = e.type; body = e.body; }\n  }\n  log('registry:',\
+    \ req.method, req.url, '->', code);\n  res.writeHead(code, { 'Content-Type': type,\
+    \ 'Content-Length': body.length, 'Docker-Content-Digest': sha(body) });\n  res.end(body);\n\
+    }).listen(5443, '127.0.0.1', () => log('registry: listening https://' + REG));\n\
+    \n// --- the Kubernetes API -------------------------------------------------------------------------\n\
+    const NS = 'ztd-imagecheck', APP = 'ztd-admission';\nconst appPath = `/apis/argoproj.io/v1alpha1/namespaces/${NS}/applications/${APP}`;\n\
+    let app = { apiVersion: 'argoproj.io/v1alpha1', kind: 'Application',\n  metadata:\
+    \ { name: APP, namespace: NS, uid: crypto.randomUUID(), resourceVersion: '1',\
+    \ annotations: {\n    'facis.ztd/policy-digest': sha('previous package'), 'facis.ztd/policy-created':\
+    \ '2026-01-01T00:00:00Z' } },\n  spec: { project: 'default', destination: { server:\
+    \ 'https://kubernetes.default.svc', namespace: 'ztd-admission' },\n    source:\
+    \ { repoURL: 'oci://' + REG + '/facis/charts', chart: 'ztd-admission', targetRevision:\
+    \ '0.1.0',\n      helm: { valuesObject: { package: { repository: REG + '/' + REPO,\
+    \ digest: sha('previous package') } } } } } };\nconst merge = (t, p) => { // RFC\
+    \ 7386\n  if (p === null || typeof p !== 'object' || Array.isArray(p)) return\
+    \ p;\n  t = (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};\n  for\
+    \ (const [k, v] of Object.entries(p)) { if (v === null) delete t[k]; else t[k]\
+    \ = merge(t[k], v); }\n  return t;\n};\nlet events = 0;\nhttps.createServer(tls,\
+    \ (req, res) => {\n  let raw = '';\n  req.on('data', (c) => raw += c).on('end',\
+    \ () => {\n    const send = (code, obj) => { log('kube:', req.method, req.url,\
+    \ '->', code); res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj));\
+    \ };\n    if (req.headers.authorization !== 'Bearer ' + token) return send(401,\
+    \ { kind: 'Status', message: 'Unauthorized' });\n    if (req.url === appPath &&\
+    \ req.method === 'GET') return send(200, app);\n    if (req.url === appPath &&\
+    \ req.method === 'PATCH') {\n      if (req.headers['content-type'] !== 'application/merge-patch+json')\
+    \ return send(415, { kind: 'Status', message: 'unsupported patch type' });\n \
+    \     app = merge(app, JSON.parse(raw)); app.metadata.resourceVersion = String(+app.metadata.resourceVersion\
+    \ + 1);\n      log('kube: application now', JSON.stringify({ annotations: app.metadata.annotations,\
+    \ digest: app.spec.source.helm.valuesObject.package.digest }));\n      return\
+    \ send(200, app);\n    }\n    if (req.url === `/api/v1/namespaces/${NS}/events`\
+    \ && req.method === 'POST') {\n      const e = JSON.parse(raw); e.metadata.name\
+    \ = e.metadata.generateName + (++events);\n      log('kube: event', e.type, e.reason,\
+    \ e.message);\n      return send(201, e);\n    }\n    send(404, { kind: 'Status',\
+    \ message: 'not found' });\n  });\n}).listen(6443, '127.0.0.1', () => log('kube:\
+    \ listening https://127.0.0.1:6443'));\n"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-policy-puller-tls
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  tls.crt: '<redacted: throwaway test value, deleted with the namespace>'
+  tls.key: '<redacted: throwaway test value, deleted with the namespace>'
+  token: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-policy-puller-signer
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  cosign.key: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-policy-puller-sa
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  token: '<redacted: throwaway test value, deleted with the namespace>'
+  ca.crt: '<redacted: throwaway test value, deleted with the namespace>'
+  namespace: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-policy-puller-trust
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  cosign.pub: '-----BEGIN PUBLIC KEY-----
+
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtMdDNsWZCY4fNW6ekf/SXC+UPynf
+
+    nhonbGNU3cpe8hslLnyFMzOM0B14rZfQ5bIwurjRA8Vly+6c47MpzfXokg==
+
+    -----END PUBLIC KEY-----
+
+    '
+  ca.crt: '-----BEGIN CERTIFICATE-----
+
+    MIIBpzCCAU2gAwIBAgIUf2IAgg8+HA/nW9+Az/WV/16wHCcwCgYIKoZIzj0EAwIw
+
+    ITEfMB0GA1UEAwwWenRkLWltYWdlY2hlY2stdGVzdC1jYTAeFw0yNjEyMTgwNTE3
+
+    MDZaFw0yNzAxMTcwNTE3MDZaMCExHzAdBgNVBAMMFnp0ZC1pbWFnZWNoZWNrLXRl
+
+    c3QtY2EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAT3gksU2J83jQdk1TniVb2o
+
+    1RVuZoN0Yyp5DaRS48dwtyrIHt5dk5JDZvAfI40hkhOBqCAZssA0DoVTRFehxQcb
+
+    o2MwYTAdBgNVHQ4EFgQURl4G4nP60xzHM6bwNrANdkHeLpswHwYDVR0jBBgwFoAU
+
+    Rl4G4nP60xzHM6bwNrANdkHeLpswDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8E
+
+    BAMCAgQwCgYIKoZIzj0EAwIDSAAwRQIhAJ69hvEP4BUcfbml4B8NES9/O0OaUcVY
+
+    wUYyNKhHYTPKAiAlmuPPxOLiJQYgMrdK1xNMtBLLvBaIa/kXB4/7K7lLPg==
+
+    -----END CERTIFICATE-----
+
+    '
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-policy-puller
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  initContainers:
+  - name: doubles
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:3f4448e8597924c592b33c7735717f14ee612b0b2a48343afc8bcd1d9cde63d8
+    restartPolicy: Always
+    command:
+    - node
+    - /doubles/doubles.js
+    startupProbe:
+      exec:
+        command:
+        - node
+        - -e
+        - let n=0;for(const p of [5443,6443])require('net').connect(p,'127.0.0.1').on('connect',function(){this.end();if(++n===2)process.exit(0)}).on('error',()=>process.exit(1))
+      periodSeconds: 2
+      failureThreshold: 30
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+    - name: doubles
+      mountPath: /doubles
+      readOnly: true
+    - name: tls
+      mountPath: /doubles-tls
+      readOnly: true
+    - name: signer
+      mountPath: /doubles-key
+      readOnly: true
+  containers:
+  - name: policy-puller
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-puller@sha256:0a9b499c75dac05d5d3570f2109df32eb04512a0852aaf7d9988b9b08b3fbc8f
+    args:
+    - --repository=127.0.0.1:5443/facis/policy/admission
+    - --tag=main
+    - --key=/etc/policy-puller/trust/cosign.pub
+    - --application=ztd-admission
+    - --namespace=ztd-imagecheck
+    - --timeout=20s
+    env:
+    - name: KUBERNETES_SERVICE_HOST
+      value: 127.0.0.1
+    - name: KUBERNETES_SERVICE_PORT
+      value: '6443'
+    - name: SSL_CERT_FILE
+      value: /etc/policy-puller/trust/ca.crt
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+    - name: trust
+      mountPath: /etc/policy-puller/trust
+      readOnly: true
+    - name: sa
+      mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      readOnly: true
+  volumes:
+  - name: doubles
+    configMap:
+      name: ztd-ic-policy-puller-doubles
+  - name: tls
+    secret:
+      secretName: ztd-ic-policy-puller-tls
+  - name: signer
+    secret:
+      secretName: ztd-ic-policy-puller-signer
+  - name: sa
+    secret:
+      secretName: ztd-ic-policy-puller-sa
+  - name: trust
+    configMap:
+      name: ztd-ic-policy-puller-trust

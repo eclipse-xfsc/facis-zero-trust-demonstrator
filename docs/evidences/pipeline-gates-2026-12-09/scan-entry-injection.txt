@@ -1,0 +1,1 @@
+::error::scan-entry-injection/scan-exception.json excludes "/opt/other\n--exit-code\n0", which is not a plain absolute path at least two levels deep (no wildcard, comma, double quote, backslash, whitespace, control character, "." or "..")

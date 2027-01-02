@@ -1,0 +1,4 @@
+# Layered on the token path's values/ztd-token-store.yaml: the route presents, so the store mounts
+# the route client's secret and the credential, and no longer the fixture outcome key.
+runtime:
+  credentialKeys: [client-secret, holder-credential.sd-jwt]

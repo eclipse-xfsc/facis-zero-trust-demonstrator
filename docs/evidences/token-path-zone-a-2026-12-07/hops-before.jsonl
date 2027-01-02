@@ -1,0 +1,5 @@
+{"source":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-participant","destination":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-guard","security":"mutual_tls","response_code":"401","requests":1}
+{"source":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-participant","destination":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-guard","security":"mutual_tls","response_code":"200","requests":1}
+{"source":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-guard","destination":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-token-store","security":"mutual_tls","response_code":"200","requests":84}
+{"source":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-participant","destination":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-protected-resource","security":"mutual_tls","response_code":"403","requests":1}
+{"source":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-guard","destination":"spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-protected-resource","security":"mutual_tls","response_code":"200","requests":1}

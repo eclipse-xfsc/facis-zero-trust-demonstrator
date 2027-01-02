@@ -1,0 +1,5 @@
+secret "ztd-ic-verification-service-db" deleted from ztd-imagecheck namespace
+secret "ztd-ic-verification-service-credentials" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-verification-service-trust" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-verification-service-doubles" deleted from ztd-imagecheck namespace
+pod "ztd-ic-verification-service" deleted from ztd-imagecheck namespace

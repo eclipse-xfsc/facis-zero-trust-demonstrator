@@ -4,7 +4,7 @@
   "components": [
     {
       "name": "atls-gateway",
-      "rootfs_sha256": "bf2702b0c16eb1838d7a10cbfd686464b3912e897da3918aa11edc0d5e0a258f",
+      "rootfs_sha256": "d8361e8b5bb2a44ef0fa3dbe76d78341f23c87eb924b4950c2bbf797fc860374",
       "oci_config": {
         "ociVersion": "1.2.0",
         "process": {

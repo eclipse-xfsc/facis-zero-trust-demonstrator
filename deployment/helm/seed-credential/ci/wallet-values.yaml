@@ -1,0 +1,6 @@
+# The credential bound to the wallet's transit key, the issuer's key in the header (W-Stack).
+openbao:
+  headerJWK: true
+holder:
+  transitMount: ocm/zone-b
+  transitKey: wallet-zone-b

@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-policy-evaluator-config
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  config.json: '{"revision":"m3-v1","audience":"ztd-protected-resource","host":"resource.zone-b.trust.invalid","guard_callers":["spiffe://zone-b.trust.invalid/ns/ztd-imagecheck/sa/ztd-guard"],"participant_callers":["spiffe://zone-b.trust.invalid/ns/ztd-imagecheck/sa/ztd-participant"],"scope_tenants":{"report:read":"report-read","report:summary":"report-summary"},"event_source":"policy-b"}'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-policy-evaluator
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: policy-evaluator
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:90b96f64bead2346275352408e49b1f1db905832fbacdabebea878686df78c34
+    args:
+    - --config=/etc/runtime/config.json
+    volumeMounts:
+    - name: config
+      mountPath: /etc/runtime
+      readOnly: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+  volumes:
+  - name: config
+    configMap:
+      name: ztd-ic-policy-evaluator-config

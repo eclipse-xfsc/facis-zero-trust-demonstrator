@@ -1,0 +1,9 @@
+exposure: tls-proxy
+image: {repository: kind-registry-ztd-zt74:5000/feed-bridge, digest: "sha256:be30d35f338917adbcbee9084997ff5cde42dec3408e4de001e61bbecb0917a7"}
+tlsProxy:
+  image: {repository: docker.io/envoyproxy/envoy, digest: "sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"}
+  readers: [{namespace: ztd-orce, podLabels: {app.kubernetes.io/name: orce, app.kubernetes.io/instance: orce}}]
+forwarder:
+  logEvents: true
+  zones:
+    zone-b: [guard-b@ztd-m3, participant-b@ztd-m3, policy-b@ztd-m3, protected-resource-b@ztd-m3]

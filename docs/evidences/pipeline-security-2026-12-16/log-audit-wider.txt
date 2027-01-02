@@ -1,0 +1,4 @@
+v0.1.0-rc.5, Release images: 488112 bytes, hits {'pemPrivateKey': 0, 'cosignKeyMarker': 0, 'secretValue': 0, 'vaultToken': 0, 'pemPrivateKeyBase64': 0}
+v0.1.0-rc.5, Release: 61918 bytes, hits {'pemPrivateKey': 0, 'cosignKeyMarker': 0, 'secretValue': 0, 'vaultToken': 0, 'pemPrivateKeyBase64': 0}
+policy package of 15 December, Package, push and sign: 25706 bytes, hits {'pemPrivateKey': 0, 'cosignKeyMarker': 0, 'secretValue': 0, 'vaultToken': 0, 'pemPrivateKeyBase64': 0}
+control, a made-up password in clear: hits {'pemPrivateKey': 0, 'cosignKeyMarker': 0, 'secretValue': 1, 'vaultToken': 0, 'pemPrivateKeyBase64': 0}

@@ -1,0 +1,3 @@
+{"ts":"2026-12-17T15:24:26.469578713Z","state":"allowed","reason_code":null,"rule":"m3-report-summary","caller":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","correlation_id":"f68ce3ecf1e673ef998056b11b3ac787"}
+{"ts":"2026-12-17T15:24:46.996638667Z","state":"denied","reason_code":"POL-PDP-UNAVAILABLE","rule":"not_evaluated","caller":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","correlation_id":"a823c76a7cd9ecbe840cbac9ba8adb29"}
+{"ts":"2026-12-17T15:25:06.900193135Z","state":"allowed","reason_code":null,"rule":"m3-report-summary","caller":"spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-participant","correlation_id":"07d77c3e7f07848f7e7805cc739fd539"}

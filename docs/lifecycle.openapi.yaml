@@ -6,7 +6,7 @@ info:
     The ORCE lifecycle endpoint. A command is validated and acknowledged at once; an accepted
     command runs in the background and its progress and final result are kept in the ORCE flow
     context (see lifecycle-result.schema.json). The endpoint is served by ORCE behind HTTP node
-    authentication, over TLS 1.3, and is reachable from the management plane only.
+    authentication, over TLS 1.3.
   license:
     name: Apache-2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
@@ -48,13 +48,37 @@ paths:
               schema: { $ref: '#/components/schemas/Result' }
               example: { type: result, ok: true, action: deploy, requestId: ztd-bdd-ci-1234-01-9f2c1a7b, data: { accepted: true }, ui: { toast: { kind: success, message: Request accepted. } }, errors: null }
         '400':
-          description: Refused before anything ran. errors.fields names each invalid parameter; the same result is kept in the context.
+          description: >-
+            Refused before anything ran. errors.fields names each invalid parameter. A body ORCE
+            cannot read (for example in a charset it cannot decode) is refused the same way before
+            the flow, with errors.fields.command "could not be read".
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Result' }
               example: { type: result, ok: false, action: deploy, requestId: r-2, data: null, ui: { toast: { kind: error, message: Please correct the highlighted fields. } }, errors: { fields: { release: 'is required: a DNS-1123 label of at most 53 characters' } } }
         '401':
           description: Missing or wrong HTTP node credentials.
+        '413':
+          description: >-
+            The body is larger than 5 MB. Refused before the flow, so it is not kept in the
+            context.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+              example: { type: result, ok: false, action: null, requestId: null, data: null, ui: { toast: { kind: error, message: Please correct the highlighted fields. } }, errors: { fields: { command: must not be larger than 5mb } } }
+        '415':
+          description: >-
+            The body comes with a Content-Encoding other than a single identity (any case):
+            ORCE does not accept compressed request bodies. Refused before the body is read, so
+            it is not kept in the context; the connection is closed.
+          headers:
+            Accept-Encoding:
+              description: The one content coding ORCE accepts (RFC 7694).
+              schema: { type: string, enum: [identity] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+              example: { type: result, ok: false, action: null, requestId: null, data: null, ui: { toast: { kind: error, message: Please correct the highlighted fields. } }, errors: { fields: { command: must not be compressed } } }
 components:
   securitySchemes:
     httpNodeAuth:

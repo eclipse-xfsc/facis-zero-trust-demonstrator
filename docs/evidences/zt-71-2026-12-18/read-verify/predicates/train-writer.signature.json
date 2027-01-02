@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/train-writer"},"image":{"docker-manifest-digest":"sha256:a10206d0a7c6661574e6ea0ecc08863bea9a5f049c72677f63cdb494dbf30284"},"type":"cosign container image signature"},"optional":null}]

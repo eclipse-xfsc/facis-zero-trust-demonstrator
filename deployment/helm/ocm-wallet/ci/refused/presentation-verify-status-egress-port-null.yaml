@@ -1,0 +1,7 @@
+# A port entry whose port is null opens every port.
+# expect: ports entries must name a port
+presentationVerify:
+  enabled: true
+  statusListEgress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}}]
+      ports: [{port: null}]

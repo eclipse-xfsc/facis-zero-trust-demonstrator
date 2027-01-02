@@ -1,0 +1,10 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-envoy-runtime to node-4
+2026-12-18T05:08:29Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:d476bcdd015653e590a12623fb59bddab098c8007c4ed256701c7526ec4345bf"
+2026-12-18T05:08:32Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:d476bcdd015653e590a12623fb59bddab098c8007c4ed256701c7526ec4345bf" in 3.134s (3.134s including waiting). Image size: 77958522 bytes.
+2026-12-18T05:08:32Z   Created     Created container: envoy-runtime
+2026-12-18T05:08:32Z   Started     Started container envoy-runtime
+2026-12-18T05:09:38Z   Killing     Stopping container envoy-runtime
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-envoy-runtime to node-4
+2026-12-18T05:53:05Z   Pulled      Container image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:d476bcdd015653e590a12623fb59bddab098c8007c4ed256701c7526ec4345bf" already present on machine
+2026-12-18T05:53:05Z   Created     Created container: envoy-runtime
+2026-12-18T05:53:05Z   Started     Started container envoy-runtime

@@ -1,0 +1,40 @@
+2026-12-18T05:37:21.330191Z	info	Effective config: binaryPath: /usr/local/bin/envoy
+concurrency: 1
+configPath: ./etc/istio/proxy
+controlPlaneAuthPolicy: MUTUAL_TLS
+discoveryAddress: istiod.istio-system.svc:15012
+drainDuration: 45s
+proxyAdminPort: 15000
+serviceCluster: istio-proxy
+statNameLength: 189
+statusPort: 15020
+terminationDrainDuration: 5s
+
+2026-12-18T05:37:21.330205Z	info	JWT policy is third-party-jwt
+2026-12-18T05:37:21.330208Z	info	using credential fetcher of JWT type in cluster.local trust domain
+2026-12-18T05:37:23.332820Z	info	Starting default Istio SDS Server
+2026-12-18T05:37:23.332857Z	info	CA Endpoint istiod.istio-system.svc:15012, provider Citadel
+2026-12-18T05:37:23.332806Z	info	Opening status port 15020
+2026-12-18T05:37:23.332879Z	info	Using CA istiod.istio-system.svc:15012 cert with certs: var/run/secrets/istio/root-cert.pem
+2026-12-18T05:37:23.333516Z	info	xdsproxy	Initializing with upstream address "istiod.istio-system.svc:15012" and cluster "Kubernetes"
+2026-12-18T05:37:23.334813Z	info	Pilot SAN: [istiod.istio-system.svc]
+2026-12-18T05:37:23.335706Z	info	Starting proxy agent
+2026-12-18T05:37:23.335741Z	info	Envoy command: [-c etc/istio/proxy/envoy-rev.json --drain-time-s 45 --drain-strategy immediate --local-address-ip-version v4 --file-flush-interval-msec 1000 --disable-hot-restart --allow-unknown-static-fields -l warning --component-log-level misc:error --skip-deprecated-logs --concurrency 1]
+2026-12-18T05:37:23.354806Z	info	sds	Starting SDS grpc server
+2026-12-18T05:37:23.354849Z	info	sds	Starting SDS server for workload certificates, will listen on "var/run/secrets/workload-spiffe-uds/socket"
+2026-12-18T05:37:43.333731Z	warn	ca	ca request failed, starting attempt 1 in 104.57884ms
+2026-12-18T05:37:43.439021Z	warn	ca	ca request failed, starting attempt 2 in 189.11277ms
+2026-12-18T05:37:43.628462Z	warn	ca	ca request failed, starting attempt 3 in 362.570843ms
+2026-12-18T05:37:43.991937Z	warn	ca	ca request failed, starting attempt 4 in 780.192563ms
+2026-12-18T05:37:44.772967Z	error	citadelclient	failed to sign CSR: create certificate: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp: lookup istiod.istio-system.svc: i/o timeout"
+2026-12-18T05:37:44.773454Z	info	citadelclient	recreated connection
+2026-12-18T05:37:44.773494Z	error	cache	resource:default failed to sign: create certificate: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp: lookup istiod.istio-system.svc: i/o timeout"
+2026-12-18T05:37:44.773571Z	warn	sds	failed to warm certificate: failed to generate workload certificate: create certificate: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp: lookup istiod.istio-system.svc: i/o timeout"
+2026-12-18T05:38:03.352242Z	warn	ca	ca request failed, starting attempt 1 in 107.514842ms
+2026-12-18T05:38:03.460370Z	warn	ca	ca request failed, starting attempt 2 in 215.935383ms
+2026-12-18T05:38:03.676868Z	warn	ca	ca request failed, starting attempt 3 in 364.484819ms
+2026-12-18T05:38:04.041773Z	warn	ca	ca request failed, starting attempt 4 in 850.521023ms
+2026-12-18T05:38:04.892560Z	error	citadelclient	failed to sign CSR: create certificate: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp: lookup istiod.istio-system.svc on 203.0.113.88:53: read udp 203.0.113.74:41722->203.0.113.88:53: i/o timeout"
+2026-12-18T05:38:04.893043Z	info	citadelclient	recreated connection
+2026-12-18T05:38:04.893073Z	error	cache	resource:default failed to sign: create certificate: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp: lookup istiod.istio-system.svc on 203.0.113.88:53: read udp 203.0.113.74:41722->203.0.113.88:53: i/o timeout"
+2026-12-18T05:38:04.893093Z	warn	sds	failed to warm certificate: failed to generate workload certificate: create certificate: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp: lookup istiod.istio-system.svc on 203.0.113.88:53: read udp 203.0.113.74:41722->203.0.113.88:53: i/o timeout"

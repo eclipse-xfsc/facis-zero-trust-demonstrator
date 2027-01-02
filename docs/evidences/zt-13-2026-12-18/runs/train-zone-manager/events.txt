@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-train-zone-manager to node-4
+2026-12-18T05:40:03Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-zone-manager@sha256:a879f81d341b3c6e45ce9ad89ce5e2669dde30c0a80e1a8abf7944a361100369"
+2026-12-18T05:40:11Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-zone-manager@sha256:a879f81d341b3c6e45ce9ad89ce5e2669dde30c0a80e1a8abf7944a361100369" in 8.077s (8.077s including waiting). Image size: 102310519 bytes.
+2026-12-18T05:40:12Z   Created     Created container: train-zone-manager
+2026-12-18T05:40:12Z   Started     Started container train-zone-manager

@@ -1,0 +1,8 @@
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+Verification for <registry>/zt/policy/admission@sha256:a140097fcb80a1a1169d69f4d7a82972cc7f29aecd4e3e74d2b835db622b1dd3 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - The signatures were verified against the specified public key
+
+[{"critical":{"identity":{"docker-reference":"<registry>/zt/policy/admission"},"image":{"docker-manifest-digest":"sha256:a140097fcb80a1a1169d69f4d7a82972cc7f29aecd4e3e74d2b835db622b1dd3"},"type":"cosign container image signature"},"optional":null}]
+exit status 0

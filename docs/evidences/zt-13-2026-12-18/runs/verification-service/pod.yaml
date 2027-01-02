@@ -1,0 +1,289 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-verification-service-db
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  password: '<redacted: throwaway test value, deleted with the namespace>'
+  url: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-verification-service-credentials
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  openbao-token: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-verification-service-trust
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  issuer-keys.json: '{"https://issuer.test.invalid":{"keys":[{"kty":"EC","crv":"P-256","x":"tHx_ONkDLcum0CF5mBRpk-6K9sKWxmLZWTWaLfoF-ZU","y":"Xih94g9L5Kjy4XetHKRby4BuP5ZiiwdqXgaMc0LiW6c","kid":"demo-issuer-v1"}]}}'
+  trust-list.json: '{"TrustedEntities":[{"TSPName":"Test issuer","TSPService":{"ServiceTypeIdentifier":"https://issuer.test.invalid","ServiceCurrentStatus":"active"}}]}'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-verification-service-doubles
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  doubles.js: "// Test double: OpenBao transit (http :8200) and, when TLS files are\
+    \ given, a Kubernetes API (https :6443)\n// for one pre-created Secret. Node built-ins\
+    \ only. Keys are generated in memory at start (throwaway).\n'use strict';\nconst\
+    \ http = require('http'), https = require('https'), crypto = require('crypto'),\
+    \ fs = require('fs');\nconst env = process.env;\nconst log = (m, o = {}) => console.log(JSON.stringify({\
+    \ t: new Date().toISOString(), msg: m, ...o }));\nconst read = (p) => fs.readFileSync(p,\
+    \ 'utf8').trim();\nconst baoToken = read(env.BAO_TOKEN_FILE);\nconst keys = {};\
+    \ // name -> {priv, pubPem}\n\nfunction body(req) {\n  return new Promise((res)\
+    \ => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => res(b));\
+    \ });\n}\nfunction send(res, status, obj) {\n  const b = obj === undefined ? ''\
+    \ : JSON.stringify(obj);\n  res.writeHead(status, { 'content-type': 'application/json'\
+    \ }); res.end(b);\n}\n\n// ---- OpenBao transit: GET/POST /v1/transit/keys/<name>,\
+    \ POST /v1/transit/sign/<name>\nhttp.createServer(async (req, res) => {\n  const\
+    \ b = await body(req);\n  const u = new URL(req.url, 'http://x');\n  log('openbao',\
+    \ { method: req.method, path: u.pathname });\n  if (req.headers['x-vault-token']\
+    \ !== baoToken) return send(res, 403, { errors: ['permission denied'] });\n  let\
+    \ m;\n  if ((m = u.pathname.match(/^\\/v1\\/transit\\/keys\\/([A-Za-z0-9._-]+)$/)))\
+    \ {\n    const name = m[1];\n    if (req.method === 'POST') {\n      const p =\
+    \ JSON.parse(b || '{}');\n      if (p.type !== 'ecdsa-p256') return send(res,\
+    \ 400, { errors: ['unsupported key type'] });\n      if (!keys[name]) {\n    \
+    \    const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve:\
+    \ 'P-256' });\n        keys[name] = { priv: privateKey, pubPem: publicKey.export({\
+    \ type: 'spki', format: 'pem' }) };\n        log('transit key created', { name,\
+    \ type: p.type, exportable: !!p.exportable });\n      }\n      return send(res,\
+    \ 204);\n    }\n    if (req.method === 'GET') {\n      const k = keys[name];\n\
+    \      if (!k) return send(res, 404, { errors: [] });\n      return send(res,\
+    \ 200, { data: { name, type: 'ecdsa-p256', exportable: false, allow_plaintext_backup:\
+    \ false,\n        latest_version: 1, min_encryption_version: 0, min_decryption_version:\
+    \ 1,\n        keys: { 1: { name: 'P-256', public_key: k.pubPem, creation_time:\
+    \ new Date().toISOString() } } } });\n    }\n  }\n  if ((m = u.pathname.match(/^\\\
+    /v1\\/transit\\/sign\\/([A-Za-z0-9._-]+)$/)) && req.method === 'POST') {\n   \
+    \ const k = keys[m[1]];\n    if (!k) return send(res, 400, { errors: ['signing\
+    \ key not found'] });\n    const p = JSON.parse(b);\n    if (p.hash_algorithm\
+    \ !== 'sha2-256' || p.prehashed || p.marshaling_algorithm !== 'jws' || p.key_version\
+    \ !== 1)\n      return send(res, 400, { errors: ['unsupported sign request'] });\n\
+    \    // jws marshaling: raw R||S (64 bytes), base64url without padding\n    const\
+    \ sig = crypto.sign('sha256', Buffer.from(p.input, 'base64'), { key: k.priv, dsaEncoding:\
+    \ 'ieee-p1363' });\n    log('transit signed', { key: m[1], input_bytes: Buffer.from(p.input,\
+    \ 'base64').length });\n    return send(res, 200, { data: { signature: 'vault:v1:'\
+    \ + sig.toString('base64url'), key_version: 1 } });\n  }\n  send(res, 404, { errors:\
+    \ [] });\n}).listen(8200, '127.0.0.1', () => log('openbao double listening', {\
+    \ addr: '127.0.0.1:8200' }));\n\n// ---- Kubernetes API: GET and merge-PATCH /api/v1/namespaces/<ns>/secrets/<name>\n\
+    if (env.K8S_TLS_CERT) {\n  const kubeToken = read(env.K8S_TOKEN_FILE);\n  const\
+    \ secrets = {}; // \"ns/name\" -> {rv, data}\n  for (const s of (env.K8S_SECRETS\
+    \ || '').split(',').filter(Boolean)) secrets[s] = { rv: 1, data: {} };\n  https.createServer({\
+    \ cert: fs.readFileSync(env.K8S_TLS_CERT), key: fs.readFileSync(env.K8S_TLS_KEY)\
+    \ }, async (req, res) => {\n    const b = await body(req);\n    log('kube', {\
+    \ method: req.method, path: req.url, content_type: req.headers['content-type']\
+    \ });\n    if (req.headers.authorization !== 'Bearer ' + kubeToken) return send(res,\
+    \ 401, { kind: 'Status', code: 401 });\n    const m = req.url.match(/^\\/api\\\
+    /v1\\/namespaces\\/([^/]+)\\/secrets\\/([^/?]+)$/);\n    const s = m && secrets[m[1]\
+    \ + '/' + m[2]];\n    if (!s) return send(res, 404, { kind: 'Status', code: 404\
+    \ });\n    const obj = () => ({ apiVersion: 'v1', kind: 'Secret', type: 'Opaque',\n\
+    \      metadata: { name: m[2], namespace: m[1], resourceVersion: String(s.rv)\
+    \ }, data: s.data });\n    if (req.method === 'GET') return send(res, 200, obj());\n\
+    \    if (req.method === 'PATCH' && req.headers['content-type'] === 'application/merge-patch+json')\
+    \ {\n      const p = JSON.parse(b);\n      if (p.metadata && p.metadata.resourceVersion\
+    \ && p.metadata.resourceVersion !== String(s.rv))\n        return send(res, 409,\
+    \ { kind: 'Status', code: 409 });\n      for (const [k, v] of Object.entries(p.data\
+    \ || {})) { if (v === null) delete s.data[k]; else s.data[k] = v; }\n      s.rv++;\n\
+    \      // Evidence: the stored SD-JWT VC's issuer JWT verifies with the transit\
+    \ key's public half.\n      const cred = s.data['credential.sdjwt'] && Buffer.from(s.data['credential.sdjwt'],\
+    \ 'base64').toString();\n      if (cred) {\n        const [h, pl, sg] = cred.split('~')[0].split('.');\n\
+    \        const kid = JSON.parse(Buffer.from(h, 'base64url')).kid;\n        const\
+    \ k = keys[kid.replace(/-v\\d+$/, '')];\n        const ok = !!k && crypto.verify('sha256',\
+    \ Buffer.from(h + '.' + pl), { key: k.pubPem, dsaEncoding: 'ieee-p1363' }, Buffer.from(sg,\
+    \ 'base64url'));\n        log('secret patched', { secret: m[1] + '/' + m[2], keys:\
+    \ Object.keys(s.data), kid, issuer_signature_valid: ok,\n          disclosures:\
+    \ cred.split('~').length - 2 });\n      }\n      return send(res, 200, obj());\n\
+    \    }\n    send(res, 405, { kind: 'Status', code: 405 });\n  }).listen(6443,\
+    \ '127.0.0.1', () => log('kubernetes API double listening', { addr: '127.0.0.1:6443'\
+    \ }));\n}\n"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-verification-service
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  initContainers:
+  - name: doubles
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:3f4448e8597924c592b33c7735717f14ee612b0b2a48343afc8bcd1d9cde63d8
+    restartPolicy: Always
+    command:
+    - node
+    - /doubles/doubles.js
+    env:
+    - name: BAO_TOKEN_FILE
+      value: /doubles-in/bao-token
+    startupProbe:
+      exec:
+        command:
+        - node
+        - -e
+        - require('net').connect(8200,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))
+      periodSeconds: 2
+      failureThreshold: 30
+    volumeMounts:
+    - name: doubles
+      mountPath: /doubles
+      readOnly: true
+    - name: doubles-in
+      mountPath: /doubles-in
+      readOnly: true
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+  - name: postgres
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/postgres-runtime@sha256:b61e908a60eccaef80ab22bc27e6ee256d2499a371719126bc9b87129ae10053
+    restartPolicy: Always
+    env:
+    - name: POSTGRES_USER
+      value: verification
+    - name: POSTGRES_DB
+      value: verification
+    - name: POSTGRES_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: ztd-ic-verification-service-db
+          key: password
+    startupProbe:
+      exec:
+        command:
+        - pg_isready
+        - -h
+        - 127.0.0.1
+        - -p
+        - '5432'
+      periodSeconds: 2
+      failureThreshold: 60
+    volumeMounts:
+    - name: pgdata
+      mountPath: /var/lib/postgresql/data
+    securityContext:
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  containers:
+  - name: verification-service
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service@sha256:4ddbab44dc0d9bc62813dea8170d70bcac4025ffe1c9a631f5e61aaacbec5a31
+    args:
+    - serve
+    env:
+    - name: VERIFICATION_SERVICE_DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: ztd-ic-verification-service-db
+          key: url
+    - name: VERIFICATION_SERVICE_PUBLIC_URL
+      value: http://verification-service.ztd-imagecheck.svc:8080
+    - name: VERIFICATION_SERVICE_OPENBAO_URL
+      value: http://127.0.0.1:8200
+    - name: VERIFICATION_SERVICE_OPENBAO_TOKEN_FILE
+      value: /var/run/verification-service/credentials/openbao-token
+    - name: VERIFICATION_SERVICE_SIGNING_KEY
+      value: verification-outcome
+    - name: VERIFICATION_SERVICE_ISSUER
+      value: https://verification.zone-b.invalid
+    - name: VERIFICATION_SERVICE_CALLERS
+      value: spiffe://zone-b.trust.invalid/ns/ztd-imagecheck/sa/ztd-token-store
+    - name: VERIFICATION_SERVICE_ISSUER_KEYS_FILE
+      value: /etc/verification-service/issuer-keys.json
+    - name: VERIFICATION_SERVICE_TRUST_LIST_FILE
+      value: /etc/verification-service/trust-list.json
+    - name: VERIFICATION_SERVICE_TRUST_REFRESH
+      value: 5m
+    - name: VERIFICATION_SERVICE_ACCEPTED_VCT
+      value: https://facis.example/credentials/participant
+    - name: VERIFICATION_SERVICE_STATUS_PREFIXES
+      value: https://status.facis.invalid/
+    ports:
+    - name: http
+      containerPort: 8080
+    - name: ops
+      containerPort: 9090
+    readinessProbe:
+      httpGet:
+        path: /readyz
+        port: ops
+      periodSeconds: 10
+    volumeMounts:
+    - name: trust
+      mountPath: /etc/verification-service
+      readOnly: true
+    - name: credentials
+      mountPath: /var/run/verification-service/credentials
+      readOnly: true
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+  volumes:
+  - name: doubles
+    configMap:
+      name: ztd-ic-verification-service-doubles
+  - name: doubles-in
+    secret:
+      secretName: ztd-ic-verification-service-credentials
+      defaultMode: 292
+      items:
+      - key: openbao-token
+        path: bao-token
+  - name: trust
+    configMap:
+      name: ztd-ic-verification-service-trust
+  - name: credentials
+    secret:
+      secretName: ztd-ic-verification-service-credentials
+      defaultMode: 292
+  - name: pgdata
+    emptyDir:
+      sizeLimit: 256Mi

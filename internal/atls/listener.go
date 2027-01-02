@@ -173,7 +173,7 @@ func expired(p PeerAttestation) *Error {
 // handshake runs CMC's server-side attestation on one raw connection through a one-shot CMC
 // listener with this connection's own CMC and TLS configuration.
 func (l *Listener) handshake(ctx context.Context, raw net.Conn) (*Conn, error) {
-	rec := newRecorder(l.p.rewrite)
+	rec := l.p.newRecorder(ctx)
 	tlsCfg := l.p.connTLS(rec)
 	opts, err := l.p.cmcOptions(rec)
 	if err != nil {
@@ -201,7 +201,7 @@ func (l *Listener) handshake(ctx context.Context, raw net.Conn) (*Conn, error) {
 		_ = tc.Close()
 		return nil, timeoutError(ctx)
 	}
-	// The verdict, the PeerVerifier and the binding count within the deadline and the slot,
+	// The final validity check and the binding count within the deadline and the slot,
 	// which handle holds until the connection is delivered.
 	return l.p.finishWithin(ctx, tc, rec)
 }

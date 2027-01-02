@@ -1,0 +1,27 @@
+ok  tools: kubectl, curl, jq, python3, sha256sum, and bash 5 on PATH
+ok  zone A (the verifying gateway): https://127.0.0.1:53341, Kubernetes v1.35.8
+ok  zone B (the TSPA and the writer): https://127.0.0.1:53551, Kubernetes v1.35.8
+ok  the list: framework train-tamper.kind.local, TSPA http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service, token issuer http://tspa.ztd-mgmt.svc.cluster.local:16003/realms/test/protocol/openid-connect/token (the writer ztd-train-writer/train-writer in zone B)
+ok  the writer's Lease ztd-train-writer/train-writer-train-tamper.kind.local in zone B: no holder
+ok  the record of gateway-b: <kept run>/train-tamper-by-hand/record-b-baseline.json, spiffe://zone-b/gateway, TEEM-sha256 bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6
+ok  the TSPA answers from here: 200 to a read of the list of train-tamper.kind.local
+ok  the token issuer answers from here (HTTP 404 to a request without a credential)
+ok  the public list (http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service/tspa/v1/train-tamper.kind.local/trust-list) holds one entry for gateway-b with one value, the record's
+ok  zone A's verifying gateway: 1 pod(s) ready in ztd-data (app.kubernetes.io/name=atls-gateway,app.kubernetes.io/component=egress)
+ok  zone A's caller for the probe: ztd-data/deploy/ztd-caller
+ok  the state directory <work>/state holds no tamper
+ok  the secret store that keeps the writer's client: the pod ztd-mgmt/ztd-openbao-0 is ready
+ok  the publisher's client: read by TAMPER_CLIENT_CMD each time the publisher is called, under the Lease; not read here
+
+tamper, as demo-operator (request bad-token):
+  the list of train-tamper.kind.local, written through http://tspa.ztd-mgmt.svc.cluster.local:16003/tspa-service under the Lease ztd-train-writer/train-writer-train-tamper.kind.local
+  gateway-b (spiffe://zone-b/gateway): bd01a285e5fc9e80ceedf2682105e9afe436d28ec86e902299ccfabb9d435bb6 is replaced by 894a2fbedf3fff9c3b7a97cd82fccdd730709a6a4be03bcfecaf0017e2997a2f
+  from that write until the restore, zone A's gateway refuses every new channel to gateway-b
+  the publisher's client is read by TAMPER_CLIENT_CMD, only while the Lease names this scenario
+Type the framework's name to go on: 
+EVENT_JSON={"step":"lease","status":"running","ts":"2026-12-09T22:43:34Z"}
+EVENT_JSON={"step":"lease","status":"succeeded","ts":"2026-12-09T22:43:34Z","held":true,"lease":"ztd-train-writer/train-writer-train-tamper.kind.local","holder":"scenario-tamper:bad-token","takenAt":"2026-12-09T22:43:34.000000Z","durationSeconds":3600,"replaced":null,"replacedWasLive":false,"quietSeconds":0}
+EVENT_JSON={"step":"baseline","status":"running","ts":"2026-12-09T22:43:34Z"}
+RESULT_JSON={"ok":false,"action":"tamper","requestId":"bad-token","status":503,"code":"HOOK-STEP-UNAVAILABLE","detail":"the publisher's client was not read under the Lease, so the publisher was not called and nothing was written: TAMPER_CLIENT_CMD ended with status 1","data":null}
+scenario-tamper: HOOK-STEP-UNAVAILABLE: the publisher's client was not read under the Lease, so the publisher was not called and nothing was written: TAMPER_CLIENT_CMD ended with status 1
+EVENT_JSON={"step":"lease","status":"succeeded","ts":"2026-12-09T22:43:35Z","released":true,"lease":"ztd-train-writer/train-writer-train-tamper.kind.local"}

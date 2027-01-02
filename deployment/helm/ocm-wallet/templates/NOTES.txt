@@ -4,3 +4,6 @@ ocm-wallet {{ .Chart.Version }} for tenant {{ .Values.tenant.id }} in {{ .Releas
   transit engine {{ include "wallet.mount" . }}/  key {{ include "wallet.key" . }}  (token Secret {{ .Values.openbao.existingSecret }})
   NATS subjects  {{ include "wallet.prefix" . }}.offering / .storage / .signer on {{ .Values.backbone.natsUrl }}
   mesh {{ ternary (printf "on: STRICT PeerAuthentications, the lane's allow rules under %s (three on the zone's OpenBao, NATS and Cassandra pods), native sidecars, the signer's LIST translator; the edge is outside the mesh" (.Values.trustDomain | toString)) "off: no PeerAuthentication, no allow rule (on a meshed zone the default deny refuses the lane's calls)" .Values.mesh.enabled }} · network policies {{ ternary "on" "OFF" .Values.networkPolicy.enabled }}{{ if .Values.networkPolicy.cilium }} (+ Cilium node entities){{ end }} · identity label {{ ternary "on" "OFF" .Values.identity.spireManagedIdentity }}
+{{- if and .Values.presentationVerify.enabled (not .Values.edge.serviceOnly) }}
+  presentation verification on: the signer's POST /v1/presentation/verify through {{ include "wallet.component" (dict "Release" .Release "component" "sdjwt") }}:3000; {{ len .Values.presentationVerify.callers }} caller(s) of the signer from outside the release, {{ len .Values.presentationVerify.statusListEgress }} status-list egress rule(s)
+{{- end }}

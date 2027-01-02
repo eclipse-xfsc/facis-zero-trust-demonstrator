@@ -1,0 +1,4 @@
+# The listener open to everyone.
+# expect: 0.0.0.0/0 and ::/0 are refused
+service:
+  sourceRanges: [0.0.0.0/0]

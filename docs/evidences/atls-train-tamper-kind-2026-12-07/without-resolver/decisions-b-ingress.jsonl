@@ -1,0 +1,3 @@
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"a2368d92ab83d7b006cac434c2c3edfe2613cb73595c500d4072f6331c08e4f1","tlsVersion":772}
+{"role":"ingress","decision":"refused","reason":"atls: peer not attested"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"df3dbd3d1158d5bd4948951838f9dea0ef90d29f175127c20882dc3372182d12","tlsVersion":772}

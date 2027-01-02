@@ -1,0 +1,17 @@
+[
+  {
+    "time": "2026-12-18T05:32:02Z",
+    "reason": "PolicyPackageApplied",
+    "message": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission@sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c (created 2026-12-15T13:27:04-01:00) verified and applied"
+  },
+  {
+    "time": "2026-12-18T05:33:23Z",
+    "reason": "PolicyPackageRefused",
+    "message": "no-package: nothing is published at tag absent-20261218"
+  },
+  {
+    "time": "2026-12-18T05:33:14Z",
+    "reason": "PolicyPackageRefused",
+    "message": "unsigned: ADM-UNSIGNED: no valid signature by a trusted key for node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy/admission@sha256:a0b0fcb8b2d8912a53dc54b60e360bef050e386e8af907856af9116c70ddffa9"
+  }
+]

@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-tsa-bundle to node-4
+2026-12-18T05:30:36Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-bundle@sha256:f583f1e739adecec8db967f8282d579e0a3633a5a8e40ad056bd12667576f704"
+2026-12-18T05:30:39Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-bundle@sha256:f583f1e739adecec8db967f8282d579e0a3633a5a8e40ad056bd12667576f704" in 3.211s (3.211s including waiting). Image size: 3965646 bytes.
+2026-12-18T05:30:39Z   Created     Created container: tsa-bundle
+2026-12-18T05:30:39Z   Started     Started container tsa-bundle

@@ -1,0 +1,3 @@
+# In and NotIn name their values.
+# expect: /networkPolicy/ingressFrom/0/podSelector/matchExpressions/0
+networkPolicy: {ingressFrom: [{podSelector: {matchExpressions: [{key: k, operator: In}]}}]}

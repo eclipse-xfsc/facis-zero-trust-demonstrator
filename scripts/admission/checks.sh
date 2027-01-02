@@ -88,20 +88,42 @@ admission_allowed_json() {
   printf '%s\n' ${entries[@]+"${entries[@]}"} | jq -Rsc 'split("\n") | map(select(. != ""))'
 }
 
+# admission_timeouts: the live admission time limits, outermost first, as {webhook, provider,
+# requestTimeout}: the API server's on Gatekeeper's webhook and Gatekeeper's on the provider in seconds,
+# the provider's own as its argument holds it. webhook is null while the webhook is removed (break-glass),
+# and provider while the Provider object, or its kind, is missing. Fails when one of them could not be read.
+admission_timeouts() {
+  local webhook provider="" deploy crd
+  webhook=$(kubectl get validatingwebhookconfiguration gatekeeper-validating-webhook-configuration --ignore-not-found -o json) || return 1
+  crd=$(kubectl get crd providers.externaldata.gatekeeper.sh --ignore-not-found -o name) || return 1
+  if [ -n "$crd" ]; then
+    provider=$(kubectl get providers.externaldata.gatekeeper.sh ztd-image-verifier --ignore-not-found -o json) || return 1
+  fi
+  deploy=$(kubectl -n "$admission_ns" get deploy ztd-admission-provider -o json) || return 1
+  jq -en --argjson w "${webhook:-null}" --argjson p "${provider:-null}" --argjson d "$deploy" '
+    {webhook: ([$w.webhooks[]? | select(.name == "validation.gatekeeper.sh") | .timeoutSeconds][0]),
+     provider: $p.spec.timeout,
+     requestTimeout: ([$d.spec.template.spec.containers[0].args[]? | select(startswith("--request-timeout=")) | sub("^[^=]*="; "")][0] // "1s")}'
+}
+
 # admission_installed_provider: the provider's settings as installed, read from its live objects in
-# either layout (and halfway through a rollback): image, replicas, request timeout, the plain-http
+# either layout (and halfway through a rollback): image, replicas, the time limits, the plain-http
 # registry, registryAuth.secretName and the whole trust policy (repositories, publicKeys,
-# allowedDigests), as deployment/helm/admission values in JSON. Fails when the provider is not there.
+# allowedDigests), as deployment/helm/admission values in JSON. webhookTimeoutSeconds is not one of
+# them: it is the limit on Gatekeeper's webhook, for install.sh's Gatekeeper release. Fails when the provider is not there.
 admission_installed_provider() {
-  local deploy policy
+  local deploy policy timeouts
+  timeouts=$(admission_timeouts) || return 1
   deploy=$(kubectl -n "$admission_ns" get deploy ztd-admission-provider -o json) || return 1
   policy=$(kubectl -n "$admission_ns" get configmap ztd-admission-provider-trust -o jsonpath='{.data.policy\.json}') || return 1
-  jq -en --argjson d "$deploy" --argjson p "$policy" '
+  jq -en --argjson d "$deploy" --argjson p "$policy" --argjson t "$timeouts" '
     $d.spec.template.spec.containers[0] as $c
     | def arg($name): [$c.args[]? | select(startswith("--" + $name + "=")) | sub("^[^=]*="; "")][0];
     {replicas: $d.spec.replicas,
      image: {repository: ($c.image | split("@")[0]), digest: ($c.image | split("@")[1])},
-     requestTimeout: (arg("request-timeout") // "1s"),
+     webhookTimeoutSeconds: $t.webhook,
+     provider: {timeoutSeconds: $t.provider},
+     requestTimeout: $t.requestTimeout,
      insecurePlainHTTPRegistry: (arg("insecure-plain-http-registry") // ""),
      registryAuth: {secretName: ([$d.spec.template.spec.volumes[]? | select(.name == "registry-auth") | .secret.secretName][0] // "")},
      trust: {repositories: $p.repositories, publicKeys: $p.publicKeys, allowedDigests: ($p.allowedDigests // [])}}

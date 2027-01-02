@@ -1,0 +1,3 @@
+configmap/ztd-ic-tsa-bundle-config unchanged
+configmap/ztd-ic-tsa-bundle-desired unchanged
+pod/ztd-ic-tsa-bundle created

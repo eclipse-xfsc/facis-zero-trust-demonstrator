@@ -1,5 +1,6 @@
 # The composition's zone A: the Connector's zone gateway (deployment/helm/connector-gateway) in its
-# channel mode, installed in atlsGateway.namespace of zone-a.yaml. Render-only.
+# channel mode, installed in atlsGateway.namespace of zone-a.yaml, with the trust-list tunnel whose one
+# caller is the zone's entry ztd-edge. Render-only.
 trustDomain: kind.facis-ztd.local
 egress:
   enabled: true
@@ -14,3 +15,6 @@ egress:
       -----BEGIN CERTIFICATE-----
       MIIBfake
       -----END CERTIFICATE-----
+  tunnel:
+    enabled: true
+    authority: tspa.facis.cloud:443

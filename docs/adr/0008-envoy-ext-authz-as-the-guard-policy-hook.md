@@ -48,8 +48,9 @@ The guard asks its policy decision through Envoy's `ext_authz` filter over gRPC
    On an allow the filter applies the hook's header mutation: `Authorization` and `DPoP` replaced
    by the token store's values, the caller's forwarding and `x-facis-*` headers removed, a
    generated request id set. On a deny the filter answers the caller with the hook's status,
-   headers and body — the reason code and the OID4VP link included. Both are proven against
-   Envoy v1.36.10 (the header-mutation and deny-response proofs).
+   headers and body — the reason code and the OID4VP link included. Both were proven against
+   Envoy v1.36.10, the earlier pin, and again against v1.39.6, the current one, in a local run
+   (Darwin arm64) on 2026-12-29 (the header-mutation and deny-response proofs).
 2. Failing closed is a setting, not code: `failure_mode_allow: false`, `status_on_error` and a
    timeout on the call. A local reply of the bootstrap gives the caller a reason code,
    `POL-PDP-UNAVAILABLE`, even when the hook itself is gone. Proven under load with the hook
@@ -161,7 +162,8 @@ Linux figure, and is what the target-cluster run of the guard is measured agains
   can be built on a core that is already tested against the contract fixtures and both filters.
 - Positive: the failure behaviour is a bootstrap setting with a reason code for the caller, so a
   policy outage is a refusal that the UI can name.
-- Negative: the proofs pin Envoy v1.36.10, whose upstream line leaves support on 2026-10-14. A
+- Negative: the proofs pin Envoy, now v1.39.6, whose upstream line is supported until 2027-07-14
+  (the pin was v1.36.10 before; that line left support on 2026-10-14). A
   bump is a change of the pin in `scripts/tools/pins.env` re-verified by the same proofs; what
   matters more is the Envoy the mesh ships, against which the hook is verified again when it is
   attached (the mesh-mode record names the Istio release).

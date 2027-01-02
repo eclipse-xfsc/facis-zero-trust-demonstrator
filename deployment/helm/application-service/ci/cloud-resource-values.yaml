@@ -7,5 +7,6 @@ secretMounts:
   - name: cloud-api
     secretName: protected-resource-cloud-api
     mountPath: /var/run/cloud-api
-# Add a destination-scoped TCP/443 egress rule and mesh egress route in the local
-# environment. This fixture deliberately grants no blanket Internet egress.
+# HTTPS to the docked API only: no blanket Internet egress.
+egressHttps:
+  hosts: ["api.github.com"]

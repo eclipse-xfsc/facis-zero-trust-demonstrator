@@ -1,0 +1,302 @@
+{
+  "trustedKeySha256": "d27dd73a7fb7b2fd6dfc859d3e4b44cd1ceb4898a23b575c0fc3ba607c585914",
+  "trustedKeyFile": "docs/contracts/keys/interim-cosign.pub",
+  "repositories": [
+    "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator"
+  ],
+  "allowedDigests": [],
+  "providerImage": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:fd7227229be96e2c5fb5c43bfa46b70b9974821af1f12d40c316938c864c176d",
+  "constraints": {
+    "ztd-allowed-repositories": {
+      "enforcementAction": "deny",
+      "match": {
+        "kinds": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "kinds": [
+              "Pod"
+            ]
+          },
+          {
+            "apiGroups": [
+              "apps"
+            ],
+            "kinds": [
+              "Deployment",
+              "ReplicaSet",
+              "StatefulSet",
+              "DaemonSet"
+            ]
+          },
+          {
+            "apiGroups": [
+              "batch"
+            ],
+            "kinds": [
+              "Job"
+            ]
+          }
+        ],
+        "namespaceSelector": {
+          "matchLabels": {
+            "facis.ztd/admission-proof": "true"
+          }
+        }
+      },
+      "parameters": {
+        "repositories": [
+          "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator"
+        ]
+      }
+    },
+    "ztd-image-digest": {
+      "enforcementAction": "deny",
+      "match": {
+        "kinds": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "kinds": [
+              "Pod"
+            ]
+          },
+          {
+            "apiGroups": [
+              "apps"
+            ],
+            "kinds": [
+              "Deployment",
+              "ReplicaSet",
+              "StatefulSet",
+              "DaemonSet"
+            ]
+          },
+          {
+            "apiGroups": [
+              "batch"
+            ],
+            "kinds": [
+              "Job"
+            ]
+          }
+        ],
+        "namespaceSelector": {
+          "matchLabels": {
+            "facis.ztd/admission-proof": "true"
+          }
+        }
+      }
+    },
+    "ztd-naming": {
+      "enforcementAction": "deny",
+      "match": {
+        "kinds": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "kinds": [
+              "Pod"
+            ]
+          },
+          {
+            "apiGroups": [
+              "apps"
+            ],
+            "kinds": [
+              "Deployment",
+              "ReplicaSet",
+              "StatefulSet",
+              "DaemonSet"
+            ]
+          },
+          {
+            "apiGroups": [
+              "batch"
+            ],
+            "kinds": [
+              "Job"
+            ]
+          }
+        ],
+        "namespaceSelector": {
+          "matchLabels": {
+            "facis.ztd/admission-proof": "true"
+          }
+        }
+      },
+      "parameters": {
+        "pattern": "^ztd-[a-z0-9-]+$"
+      }
+    },
+    "ztd-verified-images": {
+      "enforcementAction": "deny",
+      "match": {
+        "kinds": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "kinds": [
+              "Pod"
+            ]
+          },
+          {
+            "apiGroups": [
+              "apps"
+            ],
+            "kinds": [
+              "Deployment",
+              "ReplicaSet",
+              "StatefulSet",
+              "DaemonSet"
+            ]
+          },
+          {
+            "apiGroups": [
+              "batch"
+            ],
+            "kinds": [
+              "Job"
+            ]
+          }
+        ],
+        "namespaceSelector": {
+          "matchLabels": {
+            "facis.ztd/admission-proof": "true"
+          }
+        }
+      },
+      "parameters": {
+        "provider": "ztd-image-verifier"
+      }
+    }
+  },
+  "webhooks": [
+    {
+      "name": "validation.gatekeeper.sh",
+      "failurePolicy": "Fail",
+      "namespaceSelector": {
+        "matchExpressions": [
+          {
+            "key": "facis.ztd/admission-proof",
+            "operator": "In",
+            "values": [
+              "true"
+            ]
+          },
+          {
+            "key": "admission.gatekeeper.sh/ignore",
+            "operator": "DoesNotExist"
+          },
+          {
+            "key": "kubernetes.io/metadata.name",
+            "operator": "NotIn",
+            "values": [
+              "gatekeeper-system"
+            ]
+          }
+        ]
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "apiVersions": [
+            "v1"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "pods",
+            "pods/ephemeralcontainers"
+          ],
+          "scope": "Namespaced"
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "apiVersions": [
+            "v1"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "deployments",
+            "replicasets",
+            "statefulsets",
+            "daemonsets"
+          ],
+          "scope": "Namespaced"
+        },
+        {
+          "apiGroups": [
+            "batch"
+          ],
+          "apiVersions": [
+            "v1"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "jobs"
+          ],
+          "scope": "Namespaced"
+        }
+      ],
+      "timeoutSeconds": 3
+    },
+    {
+      "name": "check-ignore-label.gatekeeper.sh",
+      "failurePolicy": "Ignore",
+      "namespaceSelector": {
+        "matchExpressions": [
+          {
+            "key": "facis.ztd/admission-proof",
+            "operator": "In",
+            "values": [
+              "true"
+            ]
+          },
+          {
+            "key": "kubernetes.io/metadata.name",
+            "operator": "NotIn",
+            "values": [
+              "gatekeeper-system"
+            ]
+          }
+        ]
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "apiVersions": [
+            "*"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "namespaces"
+          ],
+          "scope": "*"
+        }
+      ],
+      "timeoutSeconds": 3
+    }
+  ]
+}

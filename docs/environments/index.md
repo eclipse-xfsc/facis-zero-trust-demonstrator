@@ -12,6 +12,7 @@ visualization environment. The reasoning for three rather than two is recorded i
 
 Application services that run before the zones exist, and how they are installed without cluster
 rights, are described in [Application workloads](application-workloads.md).
+A maintenance window on the two OSC zones is described in [The zone window](zone-window.md).
 
 Each guide is written to be followed start to finish by someone who has not seen the cluster before.
 Where a step cannot be executed yet it says so, rather than reading as though it had been done.

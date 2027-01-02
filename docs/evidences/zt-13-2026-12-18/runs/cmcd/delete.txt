@@ -1,0 +1,3 @@
+configmap "ztd-ic-cmcd-config" deleted from ztd-imagecheck namespace
+secret "ztd-ic-cmcd-material" deleted from ztd-imagecheck namespace
+pod "ztd-ic-cmcd" deleted from ztd-imagecheck namespace

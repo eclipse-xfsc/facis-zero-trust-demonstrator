@@ -1,0 +1,10 @@
+{"at":"2026-12-17T21:45:06.210Z","event":"awaiting-approval","pr":24}
+{"at":"2026-12-17T21:45:06.942Z","event":"head-not-a-config-pr","head":"86d06dad1599b7701ff3d26ae9e1d427b77c9439"}
+{"at":"2026-12-17T21:48:01.571Z","event":"merged","pr":24,"head":"29393165bdff525e3969018870b319554ad1ac76"}
+{"at":"2026-12-17T21:48:07.867Z","event":"applied","pr":24,"change_id":"4981d60e-2ae5-4808-b610-a0159be86c12","revision":"29393165bdff525e3969018870b319554ad1ac76","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:9c9b3c218250ae567df3aa27bf0280e8fd4a5a0840cc45431613a0f2e268c874","revision":"v2"}}
+{"at":"2026-12-17T21:51:05.006Z","event":"merged","pr":27,"head":"0e508aa37f8a01d03189dc8739071b497baa16e3"}
+{"at":"2026-12-17T21:51:11.288Z","event":"applied","pr":27,"change_id":"f64ec7f8-b08c-42b4-a7ad-8812d59ca711","revision":"0e508aa37f8a01d03189dc8739071b497baa16e3","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:52961c840dd5648af34f2025552467dcd5f4d42633b1d4aaa091016d0ed1c069","revision":"v1"}}
+{"at":"2026-12-17T21:58:56.398Z","event":"merged","pr":28,"head":"fd7693ab211da975bc9091a6ed93221945023bfa"}
+{"at":"2026-12-17T21:59:03.050Z","event":"applied","pr":28,"change_id":"03e83eba-2c6c-4a69-be2c-d3f1fffd1ead","revision":"fd7693ab211da975bc9091a6ed93221945023bfa","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:9c9b3c218250ae567df3aa27bf0280e8fd4a5a0840cc45431613a0f2e268c874","revision":"v2"}}
+{"at":"2026-12-17T22:01:27.441Z","event":"merged","pr":29,"head":"e497f72cf992033b6a022e6398919574fa9141a7"}
+{"at":"2026-12-17T22:01:34.726Z","event":"applied","pr":29,"change_id":"5db23dc4-8043-4cca-adaf-a33b8b5ca55c","revision":"e497f72cf992033b6a022e6398919574fa9141a7","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:52961c840dd5648af34f2025552467dcd5f4d42633b1d4aaa091016d0ed1c069","revision":"v1"}}

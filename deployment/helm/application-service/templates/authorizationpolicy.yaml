@@ -19,4 +19,53 @@ spec:
       to:
         - operation:
             ports: [{{ $.Values.port | quote }}]
+            # The service's own reset is not theirs: <name>-reset admits resetCallers alone.
+            notPaths: ["/reset", "/reset/*"]
+{{- end }}
+{{- with .Values.resetCallers }}
+{{- if not $.Values.trustDomain }}{{ fail "trustDomain is required with resetCallers" }}{{ end }}
+{{- if or (gt (len (toString $.Values.trustDomain)) 255) (not (regexMatch "^[a-z0-9._-]+$" (toString $.Values.trustDomain))) }}
+{{- fail (printf "trustDomain %q must be a SPIFFE trust domain name (lowercase letters, digits, ., -, _; no wildcard, no /) with resetCallers" (toString $.Values.trustDomain)) }}
+{{- end }}
+{{- range $c := . }}
+{{- range $k := list "namespace" "name" }}
+{{- $v := toString (index $c $k) }}
+{{- if or (gt (len $v) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" $v)) }}
+{{- fail (printf "resetCallers %s %q must be a DNS subdomain name (no wildcard, no /)" $k $v) }}
+{{- end }}
+{{- end }}
+{{- end }}
+---
+# POST /reset, unauthenticated in the service, admitted to the scenario-hook runner's identity only
+# (docs/scenario-hooks.md); no other caller reaches it. The runner also reads GET /state, to observe
+# the bootstrap after a reset; that, and nothing else, is its second rule.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ $.Values.name }}-reset
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "app.labels" $ | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "app.selector" $ | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [{{ range $i, $c := . }}{{ if $i }}, {{ end }}{{ printf "%s/ns/%s/sa/%s" $.Values.trustDomain $c.namespace $c.name | quote }}{{ end }}]
+      to:
+        - operation:
+            ports: [{{ $.Values.port | quote }}]
+            methods: ["POST"]
+            paths: ["/reset"]
+    - from:
+        - source:
+            principals: [{{ range $i, $c := . }}{{ if $i }}, {{ end }}{{ printf "%s/ns/%s/sa/%s" $.Values.trustDomain $c.namespace $c.name | quote }}{{ end }}]
+      to:
+        - operation:
+            ports: [{{ $.Values.port | quote }}]
+            methods: ["GET"]
+            paths: ["/state"]
 {{- end }}

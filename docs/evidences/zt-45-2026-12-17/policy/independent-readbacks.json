@@ -1,0 +1,338 @@
+[
+  {
+    "at": "2026-12-17T21:48:14.757Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:48:14.747Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:48:23.160Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:48:23.150Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:48:31.548Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:48:31.531Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:48:40.025Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:48:40.004Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:48:48.277Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:48:48.241Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:48:56.636Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:48:56.619Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:49:05.124Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:49:05.099Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:49:13.660Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:49:13.635Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:49:22.107Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:49:22.092Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:49:31.910Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:49:31.895Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:49:40.452Z",
+    "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+    "progress": "verified",
+    "receipt": {
+      "change_id": "4981d60e-2ae5-4808-b610-a0159be86c12",
+      "revision": "29393165bdff525e3969018870b319554ad1ac76",
+      "observedAt": "2026-12-17T21:48:14.609Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:49:40.436Z",
+      "matched": true
+    }
+  },
+  {
+    "at": "2026-12-17T21:51:17.729Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:51:17.716Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:51:26.520Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:51:26.505Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:51:35.079Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:51:35.051Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:51:43.530Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:51:43.513Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:51:52.266Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:51:52.251Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:52:00.764Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:52:00.746Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:52:09.245Z",
+    "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+    "progress": "rolled-back",
+    "receipt": {
+      "change_id": "f64ec7f8-b08c-42b4-a7ad-8812d59ca711",
+      "revision": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+      "observedAt": "2026-12-17T21:51:17.562Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:52:09.210Z",
+      "matched": true
+    }
+  },
+  {
+    "at": "2026-12-17T21:59:09.480Z",
+    "change_id": "03e83eba-2c6c-4a69-be2c-d3f1fffd1ead",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "03e83eba-2c6c-4a69-be2c-d3f1fffd1ead",
+      "revision": "fd7693ab211da975bc9091a6ed93221945023bfa",
+      "observedAt": "2026-12-17T21:59:09.319Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:59:09.463Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:59:18.317Z",
+    "change_id": "03e83eba-2c6c-4a69-be2c-d3f1fffd1ead",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "03e83eba-2c6c-4a69-be2c-d3f1fffd1ead",
+      "revision": "fd7693ab211da975bc9091a6ed93221945023bfa",
+      "observedAt": "2026-12-17T21:59:09.319Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:59:18.303Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T21:59:26.787Z",
+    "change_id": "03e83eba-2c6c-4a69-be2c-d3f1fffd1ead",
+    "progress": "verified",
+    "receipt": {
+      "change_id": "03e83eba-2c6c-4a69-be2c-d3f1fffd1ead",
+      "revision": "fd7693ab211da975bc9091a6ed93221945023bfa",
+      "observedAt": "2026-12-17T21:59:09.319Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:59:26.772Z",
+      "matched": true
+    }
+  },
+  {
+    "at": "2026-12-17T22:01:41.608Z",
+    "change_id": "5db23dc4-8043-4cca-adaf-a33b8b5ca55c",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "5db23dc4-8043-4cca-adaf-a33b8b5ca55c",
+      "revision": "e497f72cf992033b6a022e6398919574fa9141a7",
+      "observedAt": "2026-12-17T22:01:41.453Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T22:01:41.591Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T22:01:50.192Z",
+    "change_id": "5db23dc4-8043-4cca-adaf-a33b8b5ca55c",
+    "progress": "read-back-mismatch",
+    "receipt": {
+      "change_id": "5db23dc4-8043-4cca-adaf-a33b8b5ca55c",
+      "revision": "e497f72cf992033b6a022e6398919574fa9141a7",
+      "observedAt": "2026-12-17T22:01:41.453Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T22:01:50.180Z",
+      "matched": false
+    }
+  },
+  {
+    "at": "2026-12-17T22:01:58.961Z",
+    "change_id": "5db23dc4-8043-4cca-adaf-a33b8b5ca55c",
+    "progress": "verified",
+    "receipt": {
+      "change_id": "5db23dc4-8043-4cca-adaf-a33b8b5ca55c",
+      "revision": "e497f72cf992033b6a022e6398919574fa9141a7",
+      "observedAt": "2026-12-17T22:01:41.453Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T22:01:58.928Z",
+      "matched": true
+    }
+  }
+]

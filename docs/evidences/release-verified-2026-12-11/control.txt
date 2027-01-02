@@ -1,0 +1,3 @@
+GitVersion:    v2.6.2
+::error::verify-release: sbom.json does not match its signed SHA-256 - the release is not published
+exit status 1

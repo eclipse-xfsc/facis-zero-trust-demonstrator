@@ -1,0 +1,5 @@
+step	change_id	pr_url	progress	receipt_revision
+change	ab570235-9fa6-49ef-bd23-c1cabc26fed1	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/16	review	null
+change-verified	ab570235-9fa6-49ef-bd23-c1cabc26fed1	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/16	verified	77f710fb4a77e78a03928e46e05af3a4438d6c43
+revert	64ec1955-0fbe-486b-93c8-449b31cbb2bc	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/17	review	null
+revert-rolled-back	64ec1955-0fbe-486b-93c8-449b31cbb2bc	https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/17	rolled-back	8b41e8749071102c1be7e2d523af9ac896da2382

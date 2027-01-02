@@ -1,0 +1,12 @@
+{
+  "proof": "redeployment",
+  "started": "2026-12-17T14:58:50Z",
+  "ended": "2026-12-17T15:07:01Z",
+  "commit": "4feafa196f2e736226cde178ee50a22b64673449",
+  "dirty": false,
+  "kubernetes": "v1.35.8",
+  "nodes": 2,
+  "architecture": "arm64",
+  "helm": "v4.3.2+g8346aaa",
+  "failures": 0
+}

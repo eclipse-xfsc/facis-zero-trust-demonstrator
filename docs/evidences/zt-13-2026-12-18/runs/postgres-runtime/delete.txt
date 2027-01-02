@@ -1,0 +1,2 @@
+secret "ztd-ic-postgres-runtime-init" deleted from ztd-imagecheck namespace
+pod "ztd-ic-postgres-runtime" deleted from ztd-imagecheck namespace

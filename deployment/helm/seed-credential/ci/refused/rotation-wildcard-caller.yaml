@@ -1,0 +1,5 @@
+# One named caller, never a pattern.
+# expect: rotation.caller must be
+rotation:
+  enabled: true
+  caller: spiffe://zone-a.trust.invalid/ns/ztd-data/sa/*

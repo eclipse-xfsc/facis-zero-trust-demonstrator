@@ -1,0 +1,25 @@
+# Layered on the values of the live release ztd-token-store in ztd-m3-b (helm upgrade
+# --reset-then-reuse-values -f this file): what presenting the seeded credential on the route
+# report-summary adds. The build that has the transit holder (the zone runs v0.1.0-rc.2, which has
+# none; the placeholder digest is the candidate's, set at the window); the seed Job's Secret
+# seeded-credential mounted as the holder's, without a holder key (the wallet's transit key signs);
+# the egress to the verification service. The egress list is restated whole: a list in a values file
+# replaces the release's. The route itself, its holder and the verifier's key are in the ConfigMap
+# ztd-token-store-acquisition (README.md, step 9).
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+runtime:
+  holderSecret: seeded-credential
+  holderKeyInSecret: false
+networkPolicy:
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/instance: ztd-openbao, app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]
+    # New: the verification service's API port.
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: verification-service}}}]
+      ports: [{port: 8080, protocol: TCP}]

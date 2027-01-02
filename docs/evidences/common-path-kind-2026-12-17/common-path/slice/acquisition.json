@@ -1,0 +1,36 @@
+{
+  "signing_key": "ztd-token-store",
+  "kv_prefix": "ztd/token-store/upstream",
+  "trusted_issuers": [
+    {
+      "issuer": "https://verifier.zone-a.invalid",
+      "kid": "fixture-1",
+      "public_key_file": "/etc/token-store/issuer.pem"
+    }
+  ],
+  "routes": [
+    {
+      "name": "report-summary",
+      "peer_zone": "zone-a",
+      "audience": "https://resource.facis.invalid",
+      "tenant": "report-summary",
+      "connector_url": "http://ztd-connector:8080",
+      "client_id": "UJT51E4iIjzgZwSZWnQS9lyHysQGzK6I6XDhHU9FveFoClwwPPZSiPguG4ZVQx9P",
+      "client_secret_file": "/var/run/token-store/credentials/client-secret",
+      "callers": [
+        "spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "target_prefix": "http://ztd-guard:8080/demo",
+      "fixture_outcomes": {
+        "issuer": "https://verifier.zone-a.invalid",
+        "kid": "fixture-1",
+        "private_key_file": "/var/run/token-store/credentials/issuer-private.pem",
+        "role": "viewer",
+        "validity_seconds": 90
+      }
+    }
+  ]
+}

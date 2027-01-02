@@ -1,0 +1,11 @@
+{
+  "schedule": "*/5 * * * *",
+  "image": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-puller@sha256:8232df912d16bd171ed71a889525c92b61035fd7690062afe070cf55d4d95075",
+  "args": [
+    "--repository=node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission",
+    "--tag=main",
+    "--key=/etc/policy-puller/trust/cosign.pub",
+    "--application=ztd-admission",
+    "--namespace=argocd"
+  ]
+}

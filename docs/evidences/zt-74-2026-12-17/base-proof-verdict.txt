@@ -1,0 +1,25 @@
+PASS  kind with Istio 1.31.5 (istiod CA, trust domain cluster.local), XFCC sanitized mesh-wide, namespace ztd-m3 STRICT
+PASS  the shared schema is applied to the connector's and the store's databases
+PASS  the connector is ready
+PASS  five clients registered: the store's route (upstream audience) and four participants (inbound audience)
+PASS  keys ensure created and registered the store's signing key
+PASS  the token store is ready in runtime mode, the guard its only replay and substitution caller
+PASS  the protected resource is ready in token mode
+PASS  the guard and the policy evaluator are ready from the chart with values only
+PASS  four participant tokens for the guard's audience, each bound to its own key
+PASS  the Participant is running in the mesh from the application-service chart
+PASS  configured in token mode with the Connector (http://ztd-connector:8080) and its guard (http://ztd-guard:8080); its network policy opens those two and istiod
+PASS  the Participant bootstrapped by itself: registering > registered > presenting > acquiring_token > ready
+PASS  served: 200 with the resource's data (RESOURCE_SUMMARY_RETURNED) under d9d6e89c8f223143b26025e1a34a15f0
+PASS  refused: 503 TOKEN_RESOURCE_UNAVAILABLE without data under cf93b287e86589bbc3d5379249e607bc, nothing at the resource
+PASS  the resource's record holds d9d6e89c8f223143b26025e1a34a15f0
+PASS  ztd-participant -> ztd-connector: 2 request(s) served over mutual_tls between the two SPIFFE identities
+PASS  ztd-participant -> ztd-guard: 1 request(s) served over mutual_tls between the two SPIFFE identities
+PASS  ztd-guard -> ztd-protected-resource: 1 request(s) served over mutual_tls between the two SPIFFE identities
+PASS  the feed bridge is ready from its chart: STRICT mTLS, the UI's identity alone admitted to the feed
+PASS  ingest by the producer identity: {"accepted":16,"oversized":0,"refused":0}
+PASS  feed: the registration event (registered) of run participant-b-a4517882c86743a1b6f90ba8
+PASS  feed: the status events presenting, acquiring_token and ready of the same run
+PASS  feed: the request event (success) and the resource's access event under d9d6e89c8f223143b26025e1a34a15f0, and the guard's one allowed decision for the caller spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant with its client's token
+PASS  feed: the refused request (unavailable, APP-TOKEN-RESOURCE-UNAVAILABLE) under cf93b287e86589bbc3d5379249e607bc, no other event under that id, and the guard's one denial POL-PDP-UNAVAILABLE for the same caller and client
+verdict: PASS

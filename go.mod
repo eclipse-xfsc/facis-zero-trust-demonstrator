@@ -2,6 +2,8 @@ module github.com/eclipse-xfsc/facis-zero-trust-demonstrator
 
 go 1.27.0
 
+toolchain go1.27.5
+
 require (
 	authelia.com/provider/oauth2 v0.3.2
 	github.com/Fraunhofer-AISEC/cmc v0.9.15

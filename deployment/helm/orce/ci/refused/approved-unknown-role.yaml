@@ -1,0 +1,4 @@
+# A role no real service replaces.
+# expect: approvedRealTargets: issuer is not a role
+approvedRealTargets:
+  issuer: https://issuer.ztd-data.svc:8443

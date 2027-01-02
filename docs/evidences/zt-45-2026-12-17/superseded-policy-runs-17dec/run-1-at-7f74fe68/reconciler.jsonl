@@ -1,0 +1,9 @@
+{"at":"2026-12-17T14:35:40.702Z","event":"awaiting-approval","pr":1}
+{"at":"2026-12-17T14:35:51.767Z","event":"merged","pr":1,"merge_commit":"85565324de3026b8ad61edc90c8f09f83af6ad8c"}
+{"at":"2026-12-17T14:35:56.045Z","event":"applied","pr":1,"change_id":"01f07da8-9478-4e43-ad63-f516cd339582","revision":"85565324de3026b8ad61edc90c8f09f83af6ad8c","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:d36765d4635e7d480e45153fb757bbd5325ca5c9c4321de59b53904e96512f43","revision":"v2"}}
+{"at":"2026-12-17T14:36:52.170Z","event":"merged","pr":2,"merge_commit":"28328a9b08cfa5a38cd875c34022f549d772effc"}
+{"at":"2026-12-17T14:36:56.219Z","event":"applied","pr":2,"change_id":"19a5a394-a833-4535-9038-51ca6a3cce81","revision":"28328a9b08cfa5a38cd875c34022f549d772effc","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:fe196028658b37bd1d52753abb3d56978a375cc90cf18a49ede6c22e864df98f","revision":"v1"}}
+{"at":"2026-12-17T14:37:57.770Z","event":"merged","pr":3,"merge_commit":"1e3150efb3dcb308445d345eb73f0aeb68b5116e"}
+{"at":"2026-12-17T14:38:02.311Z","event":"applied","pr":3,"change_id":"f2e341bd-3bb6-4034-bdb3-db56be4b0253","revision":"1e3150efb3dcb308445d345eb73f0aeb68b5116e","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:d36765d4635e7d480e45153fb757bbd5325ca5c9c4321de59b53904e96512f43","revision":"v2"}}
+{"at":"2026-12-17T14:39:19.557Z","event":"merged","pr":4,"merge_commit":"fc5c2bcab13b8688c0f79c7f69778444723e1269"}
+{"at":"2026-12-17T14:39:24.609Z","event":"applied","pr":4,"change_id":"975e0258-9bff-4b8d-ab99-de2ac5f626fa","revision":"fc5c2bcab13b8688c0f79c7f69778444723e1269","value":{"bundle":"ztd-zt45-registry:5000/tsa-bundles@sha256:fe196028658b37bd1d52753abb3d56978a375cc90cf18a49ede6c22e864df98f","revision":"v1"}}

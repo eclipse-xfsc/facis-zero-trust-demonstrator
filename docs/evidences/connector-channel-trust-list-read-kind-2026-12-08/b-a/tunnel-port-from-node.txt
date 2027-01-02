@@ -1,0 +1,3 @@
+the zone gateway's own node, on the host's network, to the gateway's pod: the tunnel port 8081 made; the application port 8080 made
+another node of zone A, on the host's network, to the gateway's pod: the tunnel port 8081 unanswered in 10 s; the application port 8080 unanswered in 10 s
+Cilium v1.20.2, the version the kind zones are set up with, not the zones' version; a measurement of the network layer, not a check

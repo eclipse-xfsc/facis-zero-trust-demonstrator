@@ -1,0 +1,13 @@
+commit: 5f8a58781e1d4928d8146ef26723d82d58638b91
+cluster: ztd-zt74 (v1.35.8), kube-system uid c6ec59ec-b2bf-4197-930e-4b476cb94fb8
+otel collector: docker.io/otel/opentelemetry-collector-contrib:0.162.0@sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6
+envoy: docker.io/envoyproxy/envoy:v1.36.10@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394
+application ORCE: docker.io/ecofacis/xfsc-orce:2.0.13
+keycloak: quay.io/keycloak/keycloak:26.7.4@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c
+postgres: postgres:16.10-alpine@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297
+tls front: docker.io/library/nginx:1.29-alpine
+installer helper: docker.io/library/node:22-alpine
+feed-bridge: kind-registry-ztd-zt74:5000/feed-bridge@sha256:be30d35f338917adbcbee9084997ff5cde42dec3408e4de001e61bbecb0917a7
+application ORCE digest: 127.0.0.1:5079/xfsc-orce@sha256:52e4f98ff21a45225525057612f065ee8b32234f1f444d61cc83efded2949b80
+application ORCE as run: kind-registry-ztd-zt74:5000/xfsc-orce@sha256:52e4f98ff21a45225525057612f065ee8b32234f1f444d61cc83efded2949b80
+expected flow build: 14bad529b7b1e43a42a6b7c45ddabb5ed7c1e46cf72c6868b9c85c6ed331d4ed

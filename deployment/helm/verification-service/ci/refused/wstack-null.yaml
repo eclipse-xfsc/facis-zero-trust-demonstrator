@@ -1,0 +1,4 @@
+# Null, which Helm drops: a values file layered over one that set the W-Stack URL would turn the
+# check off unseen.
+# expect: wstack must be a map
+wstack: null

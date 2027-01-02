@@ -1,0 +1,22 @@
+# ztd-postgres (deployment/helm/ztd-postgres) in the data plane. Before the install: the Secret
+# ztd-postgres-init (keys password and init.sql, which creates the roles and databases issuer and
+# requester).
+image: {repository: kind-registry-token-path:5000/postgres-runtime, digest: "sha256:f6a97a1c345b6c12e5e5c508ce3e5b0dc698dda59fcd3b647980780bc8e1bfb4"}
+init:
+  existingSecret: ztd-postgres-init
+storage:
+  size: 2Gi
+  storageClass: standard   # zone fact zone.storageClass
+podAnnotations: {sidecar.istio.io/nativeSidecar: "true"}
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector-schema}}
+    # the token store's schema Job carries the store's name label, under its own account
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store}}
+trustDomain: kind.facis-ztd.local
+callers:
+  - {namespace: ztd-data, name: ztd-connector}
+  - {namespace: ztd-data, name: ztd-connector-schema}
+  - {namespace: ztd-data, name: ztd-token-store}
+  - {namespace: ztd-data, name: ztd-token-store-schema}

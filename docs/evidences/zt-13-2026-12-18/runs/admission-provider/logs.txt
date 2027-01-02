@@ -1,0 +1,3 @@
+{"time":"2026-12-18T05:26:31.752340047Z","level":"INFO","msg":"trust policy loaded","revision":"83853ad153c263cb","repositories":1,"keys":1,"allowedDigests":0}
+{"time":"2026-12-18T05:26:31.752528477Z","level":"INFO","msg":"TLS material loaded"}
+{"time":"2026-12-18T05:26:31.752573861Z","level":"INFO","msg":"admission-provider listening","addr":":8443","metrics":":9090"}

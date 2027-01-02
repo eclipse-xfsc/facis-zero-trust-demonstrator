@@ -51,6 +51,23 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if and (eq .Values.openbao.auth.method "kubernetes") (not .Values.openbao.auth.role) -}}
 {{- fail "openbao.auth.method kubernetes needs openbao.auth.role" -}}
 {{- end -}}
+{{- /* The token-store and verification-service charts' checks, here too so that --skip-schema-validation keeps them. */ -}}
+{{- if not (has .Values.openbao.auth.method (list "token" "kubernetes")) -}}
+{{- fail "openbao.auth.method must be token or kubernetes" -}}
+{{- end -}}
+{{- if eq .Values.openbao.auth.method "kubernetes" -}}
+{{- $mount := .Values.openbao.auth.mount | toString -}}
+{{- if or (not (regexMatch "^[A-Za-z0-9._-]{1,128}(/[A-Za-z0-9._-]{1,128})*$" $mount)) (regexMatch "(^|/)[.]{1,2}(/|$)" $mount) -}}
+{{- fail "openbao.auth.mount must be a mount path: segments of 1-128 characters from A-Z, a-z, 0-9, '.', '_' and '-', joined by '/', none of them '.' or '..'" -}}
+{{- end -}}
+{{- if not (and (kindIs "string" .Values.openbao.auth.audience) (regexMatch "^[!-~]{1,256}$" (.Values.openbao.auth.audience | toString))) -}}
+{{- fail "openbao.auth.audience must be 1-256 printable characters without spaces" -}}
+{{- end -}}
+{{- $exp := int .Values.openbao.auth.expirationSeconds -}}
+{{- if or (lt $exp 600) (gt $exp 86400) -}}
+{{- fail "openbao.auth.expirationSeconds must be 600 or more (the kubelet's minimum) and at most 86400 (a day: the login token stays short-lived)" -}}
+{{- end -}}
+{{- end -}}
 {{- if not (regexMatch "^[A-Za-z0-9_-]+$" .Values.openbao.signingKey) -}}{{ fail "openbao.signingKey is required" }}{{- end -}}
 {{- if lt (int .Values.openbao.signingKeyVersion) 1 -}}{{ fail "openbao.signingKeyVersion must be positive" }}{{- end -}}
 {{- if not .Values.serviceAccount.name -}}{{ fail "serviceAccount.name is required" }}{{- end -}}

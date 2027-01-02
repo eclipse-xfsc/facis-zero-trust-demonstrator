@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-participant-client
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  credentials.json: '<redacted: throwaway test value, deleted with the namespace>'
+  outcome-key.pem: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-participant
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: participant
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant@sha256:7df6443772e0ab940aa435e7b5bfa919122a0a1a2c3cb81903ba07e76b0f12cc
+    env:
+    - name: PARTICIPANT_ADAPTER_MODE
+      value: token
+    - name: PARTICIPANT_CONNECTOR_URL
+      value: http://ztd-connector:8080
+    - name: PARTICIPANT_RESOURCE_URL
+      value: http://ztd-guard:8080
+    - name: PARTICIPANT_AUDIENCE
+      value: https://guard.facis.invalid
+    - name: PARTICIPANT_CREDENTIALS_FILE
+      value: /var/run/client/credentials.json
+    - name: PARTICIPANT_OUTCOME_ISSUER
+      value: https://fixture.facis.invalid
+    - name: PARTICIPANT_OUTCOME_KID
+      value: fixture-1
+    - name: PARTICIPANT_OUTCOME_KEY_FILE
+      value: /var/run/client/outcome-key.pem
+    - name: PARTICIPANT_OUTCOME_ROLE
+      value: report-reader
+    - name: IF01_SOURCE
+      value: participant-a
+    volumeMounts:
+    - name: client
+      mountPath: /var/run/client
+      readOnly: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+  volumes:
+  - name: client
+    secret:
+      secretName: ztd-ic-participant-client

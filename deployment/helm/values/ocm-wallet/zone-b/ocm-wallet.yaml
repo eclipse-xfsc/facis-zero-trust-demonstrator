@@ -12,6 +12,7 @@ images:
   vaultPlugin: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/crypto-provider-hashicorp-vault-plugin, digest: "sha256:9d47f3a05babe7677e4cdf4e2f1dd8fcbcecbf635cef5fe7ecfa0b12c00372d7"}   # 2.0.6
   storage: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/storage-service, digest: "sha256:ae4711dec65739f9c4a9523ced4f7311be2205a4333195b4994335a8f9dda06d"}   # 1.3.3
   retrieval: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/ocm-wstack/credential-retrieval-service, digest: "sha256:60bdcc01691ff2bcaed263c2c3f19cc6124f8480997b20b4ccfd21b93120b680"}   # 1.1.7
+  sdjwt: {repository: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/common-services/sd-jwt-service, digest: "sha256:8db60ee54c4052678854ecbdf8a0a9f3ca4d524428a88dd8faa7d0ee3c40d3d7"}   # 1.2.14
   edge: {repository: docker.io/nginxinc/nginx-unprivileged, digest: "sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6"}   # 1.29-alpine
   hook: {repository: docker.io/curlimages/curl, digest: "sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b"}   # 8.10.1
   publisher: {repository: docker.io/library/python, digest: "sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"}   # 3.13-slim

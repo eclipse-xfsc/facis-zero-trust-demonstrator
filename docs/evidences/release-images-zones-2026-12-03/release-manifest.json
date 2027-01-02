@@ -1,0 +1,745 @@
+{
+  "version": "0.1.0-rc.1",
+  "tag": "v0.1.0-rc.1",
+  "revision": "73d16617389609b9ecabcc64901181b4cf48f9c8",
+  "created": "2026-12-03T17:44:47Z",
+  "publicKey": "docs/contracts/keys/interim-cosign.pub",
+  "trustAnchor": null,
+  "images": [
+    {
+      "name": "access-runner",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/access-runner",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:7a051b2871564be6d2806f8f8a4ddf880eb484f10fd5fc133d144b0a631a2d5f",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/access-runner@sha256:7a051b2871564be6d2806f8f8a4ddf880eb484f10fd5fc133d144b0a631a2d5f",
+      "sbom": "access-runner.cdx.json",
+      "sbomSha256": "3a5df1b33ed77c4e90d8fc8fcea5cb0764b36ba76de4e2751262159e0b683d89"
+    },
+    {
+      "name": "admission-provider",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:9e4b1addfcda883e4f9fa936c518e292efdbb7a9f2a20098e85872b10ded5cfb",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:9e4b1addfcda883e4f9fa936c518e292efdbb7a9f2a20098e85872b10ded5cfb",
+      "sbom": "admission-provider.cdx.json",
+      "sbomSha256": "4ace8add351ace597cfac2114451be16c50da8fa232928c29cd395b9e8b3a366"
+    },
+    {
+      "name": "atls-gateway",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:2ab9ea920427169cfe630cacee5ddc9c4565aad407a310af7b57ba4e42f1ea45",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway@sha256:2ab9ea920427169cfe630cacee5ddc9c4565aad407a310af7b57ba4e42f1ea45",
+      "sbom": "atls-gateway.cdx.json",
+      "sbomSha256": "30de91928c955d153eead2ddde1a2a28699408bb0dfeefbcf033d8f70e193866"
+    },
+    {
+      "name": "cmcd",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:fada48dd3c6f710e8304b3d85816275fdb0a25a924cba090554bb18fb65a5437",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd@sha256:fada48dd3c6f710e8304b3d85816275fdb0a25a924cba090554bb18fb65a5437",
+      "sbom": "cmcd.cdx.json",
+      "sbomSha256": "489e77953b8c241c2777f5df3a2df5b7e4f0948f6630bc7d445063c7b5cccd4e"
+    },
+    {
+      "name": "connector",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:1290e1e03415b74d04afbc2157516fad0c8a14a75366f8ad59c2bf04fd5c68d2",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector@sha256:1290e1e03415b74d04afbc2157516fad0c8a14a75366f8ad59c2bf04fd5c68d2",
+      "sbom": "connector.cdx.json",
+      "sbomSha256": "f9f0145dc19a43849351b691567d375b4df55040e896732269782f37d86e3724"
+    },
+    {
+      "name": "envoy-runtime",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:fb47996364ea007f76eb1cfd5136b4faea4cb3c65e458801e04f19faab0f71a8",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:fb47996364ea007f76eb1cfd5136b4faea4cb3c65e458801e04f19faab0f71a8",
+      "sbom": "envoy-runtime.cdx.json",
+      "sbomSha256": "336024a8876ca54ac9e6bc8d5220c1c2a26ce86131b98420f5f8662c11d1afb8"
+    },
+    {
+      "name": "estserver",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:d76a339cc57aa5a629f8b1472023556cdf5962c800b379f3a7fe64eba160e78a",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver@sha256:d76a339cc57aa5a629f8b1472023556cdf5962c800b379f3a7fe64eba160e78a",
+      "sbom": "estserver.cdx.json",
+      "sbomSha256": "b0fce2fb6b8e466f17fbc349c48a6eeac4c132170e3c0edf15c6213fa199e2e7"
+    },
+    {
+      "name": "feed-bridge",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/feed-bridge",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:c627ea292bffb74ee66d2fb165314ef10e06c2f763bff96b404659560ba52c39",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/feed-bridge@sha256:c627ea292bffb74ee66d2fb165314ef10e06c2f763bff96b404659560ba52c39",
+      "sbom": "feed-bridge.cdx.json",
+      "sbomSha256": "f63116c8492745a882e525218710c60e6f85062c7e6426a6032c84b26f5b271d"
+    },
+    {
+      "name": "guard",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:531639ff9f6b9a8d619e80e713101fa8d6c20802568979d54f2c3ae620d1b4d8",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard@sha256:531639ff9f6b9a8d619e80e713101fa8d6c20802568979d54f2c3ae620d1b4d8",
+      "sbom": "guard.cdx.json",
+      "sbomSha256": "a820793de397e5524167a7f32ccb095bbd351e2edcea555ab225a72da3e8dfde"
+    },
+    {
+      "name": "orce",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:d365173a8edc683ebdb1fe634ce87b7494dea947ef649005ceb8ddd0e74ff4cc",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:d365173a8edc683ebdb1fe634ce87b7494dea947ef649005ceb8ddd0e74ff4cc",
+      "sbom": "orce.cdx.json",
+      "sbomSha256": "45518af1b96c2251ff7f00904c8743d2222fdd423062d6cda33bfa3dca9b597c"
+    },
+    {
+      "name": "participant",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:452ab47ab109b1d7ad00bc82582753bafbc4d2bf69b11d1bad25fcf5df68c41f",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant@sha256:452ab47ab109b1d7ad00bc82582753bafbc4d2bf69b11d1bad25fcf5df68c41f",
+      "sbom": "participant.cdx.json",
+      "sbomSha256": "0cc922bc2a510bc2778e2b57a1b41f1edbd781c56b5a2335edeb71fd6a4030eb"
+    },
+    {
+      "name": "policy-evaluator",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:bf7811616b397eda3c301bb426e60f2f39a753c0a32061b9a81fb7a1aa93fad0",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:bf7811616b397eda3c301bb426e60f2f39a753c0a32061b9a81fb7a1aa93fad0",
+      "sbom": "policy-evaluator.cdx.json",
+      "sbomSha256": "5ad6d21dd2910054bda7a417dc64a5b6b17fea5404c6701168d75c77c52ce259"
+    },
+    {
+      "name": "postgres-runtime",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/postgres-runtime",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:64f7b99c037e4ec46e7d89d81759647b8a795850990b841030a96e2c604b2741",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/postgres-runtime@sha256:64f7b99c037e4ec46e7d89d81759647b8a795850990b841030a96e2c604b2741",
+      "sbom": "postgres-runtime.cdx.json",
+      "sbomSha256": "4a80c08a4cb0c7e5aedbe9aa27a64a3dde41799405c31a6f06d70df453d2c0ee"
+    },
+    {
+      "name": "protected-resource",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:69cdfa6d34a6ebe9c0bcf08e09bda92d9594669a30ded8dd11aab41b4991729d",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:69cdfa6d34a6ebe9c0bcf08e09bda92d9594669a30ded8dd11aab41b4991729d",
+      "sbom": "protected-resource.cdx.json",
+      "sbomSha256": "4fdabfc94584e299dcd59f98553b812519492efd65efb6ded8745ce1b83bfce4"
+    },
+    {
+      "name": "proxy-runtime",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:1e74cf396dad4e5b3ba8ee0c42d783d67b4df70fa0aa397328ac06eefd12ccae",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:1e74cf396dad4e5b3ba8ee0c42d783d67b4df70fa0aa397328ac06eefd12ccae",
+      "sbom": "proxy-runtime.cdx.json",
+      "sbomSha256": "7192f7329d72639bdc24f4d397c2bc04fd87858630d24ab46ed9a5397d8ea5ae"
+    },
+    {
+      "name": "tcr",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:5575cbdac581c958b0ec5f7a6d69663ed0811b7a6caf1787a41c39202a221fe9",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:5575cbdac581c958b0ec5f7a6d69663ed0811b7a6caf1787a41c39202a221fe9",
+      "sbom": "tcr.cdx.json",
+      "sbomSha256": "770fa9896ed5e398cde7a6790e87a5e0b61ce8d82edabc8589938c5f3f1349ff"
+    },
+    {
+      "name": "token-store",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:0af70274de43ce4472c30f5ee38433e2a4d767ef0d6ef91743f74228f601f0db",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store@sha256:0af70274de43ce4472c30f5ee38433e2a4d767ef0d6ef91743f74228f601f0db",
+      "sbom": "token-store.cdx.json",
+      "sbomSha256": "1831f4d8f985e3efdcdce31997b0dfdd5982067911001552c182bccd19073e65"
+    },
+    {
+      "name": "trace-echo",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/trace-echo",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:ce4cf932be33cbe843cd921b77e8eef1a7f10fd8892c7129757c0a294e3daf17",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/trace-echo@sha256:ce4cf932be33cbe843cd921b77e8eef1a7f10fd8892c7129757c0a294e3daf17",
+      "sbom": "trace-echo.cdx.json",
+      "sbomSha256": "12d37a1dfdbf9173023d98109ab31e5709c0dcf144d533034488744fe9e36e46"
+    },
+    {
+      "name": "train-writer",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-writer",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:9286e82e6e1da6a347801f0dbeccaa6f626bc7f184fd3fd2c5382acc8fa7b4a4",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-writer@sha256:9286e82e6e1da6a347801f0dbeccaa6f626bc7f184fd3fd2c5382acc8fa7b4a4",
+      "sbom": "train-writer.cdx.json",
+      "sbomSha256": "082bd05e16ce9e1014bfbc504f92e9574a7a2af761a732220f0ebb31ff30b081"
+    },
+    {
+      "name": "tsa-bundle",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-bundle",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:1cc3aaf4d6fdf6d59af1920bb94643de35d0a0d7c1fd38facfd040e07bd7dc4a",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-bundle@sha256:1cc3aaf4d6fdf6d59af1920bb94643de35d0a0d7c1fd38facfd040e07bd7dc4a",
+      "sbom": "tsa-bundle.cdx.json",
+      "sbomSha256": "b775181d5572a35b9dc20c9060e820a33402d04f7036dac036ece0464341e79c"
+    },
+    {
+      "name": "tsa-git",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-git",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:233c546d77c7b6829f24e13a67ffbb82469ade9f89f5c65a87a3a4b734a92571",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-git@sha256:233c546d77c7b6829f24e13a67ffbb82469ade9f89f5c65a87a3a4b734a92571",
+      "sbom": "tsa-git.cdx.json",
+      "sbomSha256": "b9143f7fc7ba020ff4a3e56cd8184354fdf9f1328ab03edb4e0ccb5fa326d284"
+    },
+    {
+      "name": "tspa",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tspa",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:45608fa616e1e89f40d89867ed5f2bc1aaf54f8bf05b60480e1246878f015043",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tspa@sha256:45608fa616e1e89f40d89867ed5f2bc1aaf54f8bf05b60480e1246878f015043",
+      "sbom": "tspa.cdx.json",
+      "sbomSha256": "80eb1cb8aca26a5307fad91913ea90b28c688fea28e63f0cfbb67ed9d1a95bc6"
+    },
+    {
+      "name": "verification-service",
+      "repository": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service",
+      "tag": "0.1.0-rc.1",
+      "digest": "sha256:59cd663a0ffacb32781de6df5946bba963c7523e96594a68937d512c025bbdee",
+      "reference": "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service@sha256:59cd663a0ffacb32781de6df5946bba963c7523e96594a68937d512c025bbdee",
+      "sbom": "verification-service.cdx.json",
+      "sbomSha256": "6eae604708359fe2363e8b4d8a3e32266693f3562220c8bf2b278b0820b01488"
+    }
+  ],
+  "charts": [
+    {
+      "name": "access",
+      "version": "0.1.0-rc.1",
+      "asset": "access-0.1.0-rc.1.tgz",
+      "sha256": "445b69d61d7069c992882d0d7988832f76db379a12da6bcf11a2846e618bdcbb",
+      "registry": null
+    },
+    {
+      "name": "admission",
+      "version": "0.1.0-rc.1",
+      "asset": "admission-0.1.0-rc.1.tgz",
+      "sha256": "2fdaa212331a79c1a8693f39c99ff3d14a59eae15a0ae51ed0afcbb777a24ddd",
+      "registry": null
+    },
+    {
+      "name": "admission-gitops",
+      "version": "0.1.0-rc.1",
+      "asset": "admission-gitops-0.1.0-rc.1.tgz",
+      "sha256": "b372b32f678df4ca712b2bdfee30f2adc0374e13d2114c9c745d176f91f42528",
+      "registry": null
+    },
+    {
+      "name": "admission-pool",
+      "version": "0.1.0-rc.1",
+      "asset": "admission-pool-0.1.0-rc.1.tgz",
+      "sha256": "06c1a32a5f8e9174e23dfc3c412441b3e81a818c2182841d64545f6fd4e56b8e",
+      "registry": null
+    },
+    {
+      "name": "application-service",
+      "version": "0.1.0-rc.1",
+      "asset": "application-service-0.1.0-rc.1.tgz",
+      "sha256": "81ea60d6c4fd6c70347c066c45f2ad67c9a99e1604d760e4aa96b6b9ea87a61e",
+      "registry": null
+    },
+    {
+      "name": "atls-gateway",
+      "version": "0.1.0-rc.1",
+      "asset": "atls-gateway-0.1.0-rc.1.tgz",
+      "sha256": "8c3c03605ff6167b5da4df8c32010cb50f7ae0636d6052489c248b0081ccdc3c",
+      "registry": null
+    },
+    {
+      "name": "bdd-pool",
+      "version": "0.1.0-rc.1",
+      "asset": "bdd-pool-0.1.0-rc.1.tgz",
+      "sha256": "35372bb280f092c72b32dfe3277cd0e010a7aa76c9beef348093d772acfa636b",
+      "registry": null
+    },
+    {
+      "name": "cmcd",
+      "version": "0.1.0-rc.1",
+      "asset": "cmcd-0.1.0-rc.1.tgz",
+      "sha256": "92eeefd7714e056d8927c5c1d78dcb5df19e46fdd05f717e5b5abef30aca362c",
+      "registry": null
+    },
+    {
+      "name": "connector",
+      "version": "0.1.0-rc.1",
+      "asset": "connector-0.1.0-rc.1.tgz",
+      "sha256": "f61da164965b6b9cb8aa3047c35019a741710b9b0ab40b9e0692e0099d902401",
+      "registry": null
+    },
+    {
+      "name": "connector-gateway",
+      "version": "0.1.0-rc.1",
+      "asset": "connector-gateway-0.1.0-rc.1.tgz",
+      "sha256": "e36cb039ffacc66599ba06d9401bd9d0bf813a2411649960b461db80e6cff03b",
+      "registry": null
+    },
+    {
+      "name": "estserver",
+      "version": "0.1.0-rc.1",
+      "asset": "estserver-0.1.0-rc.1.tgz",
+      "sha256": "24fc148015559faaf03d6ba5d87390568f6c4f4f66796e4600ce5f78249611c8",
+      "registry": null
+    },
+    {
+      "name": "facis-ztd-keycloak",
+      "version": "0.1.0-rc.1",
+      "asset": "facis-ztd-keycloak-0.1.0-rc.1.tgz",
+      "sha256": "6099b48dcaa3f4ef4ff0adabe4edbf84c70b11e7dd71bd4a62daa6c78a620e26",
+      "registry": null
+    },
+    {
+      "name": "feed-bridge",
+      "version": "0.1.0-rc.1",
+      "asset": "feed-bridge-0.1.0-rc.1.tgz",
+      "sha256": "6eacba5db68b9264c4410b653940f8b4795d091f60629e676b7093b390960608",
+      "registry": null
+    },
+    {
+      "name": "guard",
+      "version": "0.1.0-rc.1",
+      "asset": "guard-0.1.0-rc.1.tgz",
+      "sha256": "d7c966cb2ad29e8a68e95d776578e8126be91b039ad08f5de629978915f281b9",
+      "registry": null
+    },
+    {
+      "name": "orce",
+      "version": "0.1.0-rc.1",
+      "asset": "orce-0.1.0-rc.1.tgz",
+      "sha256": "304c9edbd5f89bf235c118d66ae6a2e200d265fccd15376c8c09b40696983fdc",
+      "registry": null
+    },
+    {
+      "name": "tcr",
+      "version": "0.1.0-rc.1",
+      "asset": "tcr-0.1.0-rc.1.tgz",
+      "sha256": "1e3a1d808389bd2aeb3c06904fef6b14b3e4963ece56d9edb5886ed3dbe27510",
+      "registry": null
+    },
+    {
+      "name": "telemetry-issuers",
+      "version": "0.1.0-rc.1",
+      "asset": "telemetry-issuers-0.1.0-rc.1.tgz",
+      "sha256": "28ab27a5e85dce55067b139e69e9c497cad3613ac16e8eab121c5a750e1e9cdd",
+      "registry": null
+    },
+    {
+      "name": "tenant",
+      "version": "0.1.0-rc.1",
+      "asset": "tenant-0.1.0-rc.1.tgz",
+      "sha256": "07594d64cdf6d9abecce105ae7173195c7c7b1141765a6fa18486d16cb8279fb",
+      "registry": null
+    },
+    {
+      "name": "token-store",
+      "version": "0.1.0-rc.1",
+      "asset": "token-store-0.1.0-rc.1.tgz",
+      "sha256": "3e89bfa0022fe87abcda377a860be749ae6886e93f9ef274efc2ff0e117fdb62",
+      "registry": null
+    },
+    {
+      "name": "train-writer",
+      "version": "0.1.0-rc.1",
+      "asset": "train-writer-0.1.0-rc.1.tgz",
+      "sha256": "221ac95a1ce5663444dd4c32c8942aa11da2d74a35306be630ab20813b393e88",
+      "registry": null
+    },
+    {
+      "name": "tsa-policy",
+      "version": "0.1.0-rc.1",
+      "asset": "tsa-policy-0.1.0-rc.1.tgz",
+      "sha256": "ac0251cf62a251169d1cb068a05177b152f0e36fdba490129542d3636664b723",
+      "registry": null
+    },
+    {
+      "name": "tspa-republish",
+      "version": "0.1.0-rc.1",
+      "asset": "tspa-republish-0.1.0-rc.1.tgz",
+      "sha256": "4914f846bbd920dd34ebaa4537f37af61fb0c547c2a5fcab3299e276e674ff05",
+      "registry": null
+    },
+    {
+      "name": "verification-service",
+      "version": "0.1.0-rc.1",
+      "asset": "verification-service-0.1.0-rc.1.tgz",
+      "sha256": "2b0ac71c29496eddbc7b6615c4317c49a0ee256f5f85295aafa1d8bf62b555cc",
+      "registry": null
+    },
+    {
+      "name": "zone-policy",
+      "version": "0.1.0-rc.1",
+      "asset": "zone-policy-0.1.0-rc.1.tgz",
+      "sha256": "f691f0b5d3559349b9bcb7728abc4ca461e8df7b7f052737de1c4a3e6cb909bd",
+      "registry": null
+    },
+    {
+      "name": "ztd",
+      "version": "0.1.0-rc.1",
+      "asset": "ztd-0.1.0-rc.1.tgz",
+      "sha256": "ce4d88a6ccac425e5fefe98575e673ec69f11c5336ea81be1c0c55ea7c24c0fa",
+      "registry": null
+    },
+    {
+      "name": "ztd-openbao",
+      "version": "0.1.0-rc.1",
+      "asset": "ztd-openbao-0.1.0-rc.1.tgz",
+      "sha256": "64f755de6f9babe1afd32c5b962961a6e332f563e2226007567a0370b07ff2cc",
+      "registry": null
+    }
+  ],
+  "attestation": {
+    "metadataCa": "docs/contracts/keys/interim-metadata-ca.crt",
+    "zones": [
+      {
+        "zone": "zone-a",
+        "asset": "attestation-zone-a.tar.gz",
+        "sha256": "90aeda15f3a6150d798a6ad4ce0ea7b40e016aaaf91a5ea95ced3da3f0ce3173",
+        "aggregate": "4540e7ec5a93c333f20ac4f95bc932b2be6bb87b591d7c2c84d4ffcec8b0230e"
+      },
+      {
+        "zone": "zone-b",
+        "asset": "attestation-zone-b.tar.gz",
+        "sha256": "b7405e9b04b3fd0a80e11b45d4d373d7dd0180e35748c25d788f5db03eae430d",
+        "aggregate": "aee3afec0c1c2d055bd852a8be23343cc65dfe60f4cbe17aedbcc16491dd350c"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "name": "SHA256SUMS",
+      "sha256": "6d6cc0cba8e7611e9e458ec6078b4129506148ccd98b79248d040d1ec83f0f1f",
+      "kind": "chart-checksums"
+    },
+    {
+      "name": "access-0.1.0-rc.1.tgz",
+      "sha256": "445b69d61d7069c992882d0d7988832f76db379a12da6bcf11a2846e618bdcbb",
+      "kind": "chart"
+    },
+    {
+      "name": "access-runner.cdx.json",
+      "sha256": "3a5df1b33ed77c4e90d8fc8fcea5cb0764b36ba76de4e2751262159e0b683d89",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "admission-0.1.0-rc.1.tgz",
+      "sha256": "2fdaa212331a79c1a8693f39c99ff3d14a59eae15a0ae51ed0afcbb777a24ddd",
+      "kind": "chart"
+    },
+    {
+      "name": "admission-gitops-0.1.0-rc.1.tgz",
+      "sha256": "b372b32f678df4ca712b2bdfee30f2adc0374e13d2114c9c745d176f91f42528",
+      "kind": "chart"
+    },
+    {
+      "name": "admission-pool-0.1.0-rc.1.tgz",
+      "sha256": "06c1a32a5f8e9174e23dfc3c412441b3e81a818c2182841d64545f6fd4e56b8e",
+      "kind": "chart"
+    },
+    {
+      "name": "admission-provider.cdx.json",
+      "sha256": "4ace8add351ace597cfac2114451be16c50da8fa232928c29cd395b9e8b3a366",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "application-service-0.1.0-rc.1.tgz",
+      "sha256": "81ea60d6c4fd6c70347c066c45f2ad67c9a99e1604d760e4aa96b6b9ea87a61e",
+      "kind": "chart"
+    },
+    {
+      "name": "atls-gateway-0.1.0-rc.1.tgz",
+      "sha256": "8c3c03605ff6167b5da4df8c32010cb50f7ae0636d6052489c248b0081ccdc3c",
+      "kind": "chart"
+    },
+    {
+      "name": "atls-gateway.cdx.json",
+      "sha256": "30de91928c955d153eead2ddde1a2a28699408bb0dfeefbcf033d8f70e193866",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "attestation-zone-a.tar.gz",
+      "sha256": "90aeda15f3a6150d798a6ad4ce0ea7b40e016aaaf91a5ea95ced3da3f0ce3173",
+      "kind": "attestation-material"
+    },
+    {
+      "name": "attestation-zone-b.tar.gz",
+      "sha256": "b7405e9b04b3fd0a80e11b45d4d373d7dd0180e35748c25d788f5db03eae430d",
+      "kind": "attestation-material"
+    },
+    {
+      "name": "bdd-go-catalogue-report.json",
+      "sha256": "bd17c553ae32fe97518811b7fe5c0e192479d9e2dce4d0458b87dd94377c4cf9",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-go-chart-gate-report.json",
+      "sha256": "c2c45dab732f411eb5241504ae222fc48265ebc06369547de41790f844171391",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-go-cluster-dryrun.json",
+      "sha256": "d90d31fd84ae8975db6c0c1865bb7a3d334fd55638420233214884cf23476d5d",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-go-report.json",
+      "sha256": "88332a7a0dd363ce291038cb3e48e45914afa7ad454abc174c511793eea9871b",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-go-secrets-report.json",
+      "sha256": "ffe500d82d4f7367a1356fbc53d6cb6b62ca6756df2ec6ead3f5f4877c2678c3",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-js-catalogue-report.json",
+      "sha256": "3df8d727e99411fd848796ac85c8aa17098d2a0ea22164d94e48c306bcd38286",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-js-cluster-dryrun.json",
+      "sha256": "66fa80e6aba2429f1598beafbe0ef32a0e7561321f6ae79c5d9e9b09eb5b14e1",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-js-report.json",
+      "sha256": "872458bed8c9c110a50e83a3804925608dcd0cf04f78d89e94dd7d41092f2ed2",
+      "kind": "cucumber-json"
+    },
+    {
+      "name": "bdd-pool-0.1.0-rc.1.tgz",
+      "sha256": "35372bb280f092c72b32dfe3277cd0e010a7aa76c9beef348093d772acfa636b",
+      "kind": "chart"
+    },
+    {
+      "name": "bdd-traceability.csv",
+      "sha256": "ee481b390022037c43309fd6a94fd4c96da93b61074edf50424eaaae622fe35d",
+      "kind": "traceability"
+    },
+    {
+      "name": "bdd-traceability.md",
+      "sha256": "b8cd01b9fb987bed8a140e7e385362251d5e120a3052f8de63ff11688bbaf60b",
+      "kind": "traceability"
+    },
+    {
+      "name": "cmcd-0.1.0-rc.1.tgz",
+      "sha256": "92eeefd7714e056d8927c5c1d78dcb5df19e46fdd05f717e5b5abef30aca362c",
+      "kind": "chart"
+    },
+    {
+      "name": "cmcd.cdx.json",
+      "sha256": "489e77953b8c241c2777f5df3a2df5b7e4f0948f6630bc7d445063c7b5cccd4e",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "connector-0.1.0-rc.1.tgz",
+      "sha256": "f61da164965b6b9cb8aa3047c35019a741710b9b0ab40b9e0692e0099d902401",
+      "kind": "chart"
+    },
+    {
+      "name": "connector-gateway-0.1.0-rc.1.tgz",
+      "sha256": "e36cb039ffacc66599ba06d9401bd9d0bf813a2411649960b461db80e6cff03b",
+      "kind": "chart"
+    },
+    {
+      "name": "connector.cdx.json",
+      "sha256": "f9f0145dc19a43849351b691567d375b4df55040e896732269782f37d86e3724",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "envoy-runtime.cdx.json",
+      "sha256": "336024a8876ca54ac9e6bc8d5220c1c2a26ce86131b98420f5f8662c11d1afb8",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "estserver-0.1.0-rc.1.tgz",
+      "sha256": "24fc148015559faaf03d6ba5d87390568f6c4f4f66796e4600ce5f78249611c8",
+      "kind": "chart"
+    },
+    {
+      "name": "estserver.cdx.json",
+      "sha256": "b0fce2fb6b8e466f17fbc349c48a6eeac4c132170e3c0edf15c6213fa199e2e7",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "facis-ztd-keycloak-0.1.0-rc.1.tgz",
+      "sha256": "6099b48dcaa3f4ef4ff0adabe4edbf84c70b11e7dd71bd4a62daa6c78a620e26",
+      "kind": "chart"
+    },
+    {
+      "name": "feed-bridge-0.1.0-rc.1.tgz",
+      "sha256": "6eacba5db68b9264c4410b653940f8b4795d091f60629e676b7093b390960608",
+      "kind": "chart"
+    },
+    {
+      "name": "feed-bridge.cdx.json",
+      "sha256": "f63116c8492745a882e525218710c60e6f85062c7e6426a6032c84b26f5b271d",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "guard-0.1.0-rc.1.tgz",
+      "sha256": "d7c966cb2ad29e8a68e95d776578e8126be91b039ad08f5de629978915f281b9",
+      "kind": "chart"
+    },
+    {
+      "name": "guard.cdx.json",
+      "sha256": "a820793de397e5524167a7f32ccb095bbd351e2edcea555ab225a72da3e8dfde",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "mock-attestation.json",
+      "sha256": "7e21e716b89f98fc6a977a590a81d37ebe446d542cdd2b2ed298994ab3f289d2",
+      "kind": "mock-attestation"
+    },
+    {
+      "name": "orce-0.1.0-rc.1.tgz",
+      "sha256": "304c9edbd5f89bf235c118d66ae6a2e200d265fccd15376c8c09b40696983fdc",
+      "kind": "chart"
+    },
+    {
+      "name": "orce.cdx.json",
+      "sha256": "45518af1b96c2251ff7f00904c8743d2222fdd423062d6cda33bfa3dca9b597c",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "participant.cdx.json",
+      "sha256": "0cc922bc2a510bc2778e2b57a1b41f1edbd781c56b5a2335edeb71fd6a4030eb",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "policy-evaluator.cdx.json",
+      "sha256": "5ad6d21dd2910054bda7a417dc64a5b6b17fea5404c6701168d75c77c52ce259",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "postgres-runtime.cdx.json",
+      "sha256": "4a80c08a4cb0c7e5aedbe9aa27a64a3dde41799405c31a6f06d70df453d2c0ee",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "protected-resource.cdx.json",
+      "sha256": "4fdabfc94584e299dcd59f98553b812519492efd65efb6ded8745ce1b83bfce4",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "proxy-runtime.cdx.json",
+      "sha256": "7192f7329d72639bdc24f4d397c2bc04fd87858630d24ab46ed9a5397d8ea5ae",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "sbom.json",
+      "sha256": "5ebe448b34e26d911109d50c7707e2f75d74537600b97b71b1d41e21ce68422b",
+      "kind": "repository-sbom"
+    },
+    {
+      "name": "sbom.json.sig",
+      "sha256": "9450d9982fde0039aa63f22cfdd7043ae22086449689c37c57c6b4255403dbc1",
+      "kind": "signature"
+    },
+    {
+      "name": "tcr-0.1.0-rc.1.tgz",
+      "sha256": "1e3a1d808389bd2aeb3c06904fef6b14b3e4963ece56d9edb5886ed3dbe27510",
+      "kind": "chart"
+    },
+    {
+      "name": "tcr.cdx.json",
+      "sha256": "770fa9896ed5e398cde7a6790e87a5e0b61ce8d82edabc8589938c5f3f1349ff",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "telemetry-issuers-0.1.0-rc.1.tgz",
+      "sha256": "28ab27a5e85dce55067b139e69e9c497cad3613ac16e8eab121c5a750e1e9cdd",
+      "kind": "chart"
+    },
+    {
+      "name": "tenant-0.1.0-rc.1.tgz",
+      "sha256": "07594d64cdf6d9abecce105ae7173195c7c7b1141765a6fa18486d16cb8279fb",
+      "kind": "chart"
+    },
+    {
+      "name": "token-store-0.1.0-rc.1.tgz",
+      "sha256": "3e89bfa0022fe87abcda377a860be749ae6886e93f9ef274efc2ff0e117fdb62",
+      "kind": "chart"
+    },
+    {
+      "name": "token-store.cdx.json",
+      "sha256": "1831f4d8f985e3efdcdce31997b0dfdd5982067911001552c182bccd19073e65",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "trace-echo.cdx.json",
+      "sha256": "12d37a1dfdbf9173023d98109ab31e5709c0dcf144d533034488744fe9e36e46",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "train-writer-0.1.0-rc.1.tgz",
+      "sha256": "221ac95a1ce5663444dd4c32c8942aa11da2d74a35306be630ab20813b393e88",
+      "kind": "chart"
+    },
+    {
+      "name": "train-writer.cdx.json",
+      "sha256": "082bd05e16ce9e1014bfbc504f92e9574a7a2af761a732220f0ebb31ff30b081",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "tsa-bundle.cdx.json",
+      "sha256": "b775181d5572a35b9dc20c9060e820a33402d04f7036dac036ece0464341e79c",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "tsa-git.cdx.json",
+      "sha256": "b9143f7fc7ba020ff4a3e56cd8184354fdf9f1328ab03edb4e0ccb5fa326d284",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "tsa-policy-0.1.0-rc.1.tgz",
+      "sha256": "ac0251cf62a251169d1cb068a05177b152f0e36fdba490129542d3636664b723",
+      "kind": "chart"
+    },
+    {
+      "name": "tspa-republish-0.1.0-rc.1.tgz",
+      "sha256": "4914f846bbd920dd34ebaa4537f37af61fb0c547c2a5fcab3299e276e674ff05",
+      "kind": "chart"
+    },
+    {
+      "name": "tspa.cdx.json",
+      "sha256": "80eb1cb8aca26a5307fad91913ea90b28c688fea28e63f0cfbb67ed9d1a95bc6",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "verification-service-0.1.0-rc.1.tgz",
+      "sha256": "2b0ac71c29496eddbc7b6615c4317c49a0ee256f5f85295aafa1d8bf62b555cc",
+      "kind": "chart"
+    },
+    {
+      "name": "verification-service.cdx.json",
+      "sha256": "6eae604708359fe2363e8b4d8a3e32266693f3562220c8bf2b278b0820b01488",
+      "kind": "image-sbom"
+    },
+    {
+      "name": "zone-policy-0.1.0-rc.1.tgz",
+      "sha256": "f691f0b5d3559349b9bcb7728abc4ca461e8df7b7f052737de1c4a3e6cb909bd",
+      "kind": "chart"
+    },
+    {
+      "name": "ztd-0.1.0-rc.1.tgz",
+      "sha256": "ce4d88a6ccac425e5fefe98575e673ec69f11c5336ea81be1c0c55ea7c24c0fa",
+      "kind": "chart"
+    },
+    {
+      "name": "ztd-openbao-0.1.0-rc.1.tgz",
+      "sha256": "64f755de6f9babe1afd32c5b962961a6e332f563e2226007567a0370b07ff2cc",
+      "kind": "chart"
+    }
+  ]
+}

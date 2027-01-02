@@ -1,0 +1,3 @@
+# No reader: the verifiers could not read the lists.
+# expect: readers must name
+readers: []

@@ -24,7 +24,11 @@ refuse() { echo "$PROOF_NAME: refusing context '$CONTEXT': $*" >&2; exit 125; }
 # confirmed participant cluster, before anything is read from it or written to it, and sets
 # CLUSTER_KIND (kind | provider), ZONE_VALUES (its default per cluster) and KEEP. The keep opt-in
 # (ZTD_KEEP_ZONE) is read only when PROOF_KEEP_OPT_IN=1; PROOF_OTHER_CONTEXT is the reason a context
-# of any other kind is refused for.
+# of any other kind is refused for. A proof that only reads may also take the demonstrator cluster
+# (IONOS, zone.role demonstrator) by calling proof_guard_context demonstrator: under any context name,
+# once confirmed, with ZONE_VALUES (default zones/ionos.yaml) a demonstrator zone file; it sets
+# zone_name from that file. A call without the argument keeps refusing the cluster, whatever the
+# environment holds.
 proof_guard_context() {
   case $CONTEXT in
     kind-?*)
@@ -61,7 +65,26 @@ proof_guard_context() {
       bad=$(awk -v c="--$CONTEXT-" '!index($1, c) {print $1}' <<<"$nodes")
       [ -z "$bad" ] || refuse "expected every node name to contain --$CONTEXT-, found $(paste -sd, - <<<"$bad")"
       ;;
-    *) refuse "neither a kind cluster (kind-<name>) nor a participant cluster (zerotrust-a, zerotrust-b); $PROOF_OTHER_CONTEXT";;
+    *)
+      [ "${1:-}" = demonstrator ] \
+        || refuse "neither a kind cluster (kind-<name>) nor a participant cluster (zerotrust-a, zerotrust-b); $PROOF_OTHER_CONTEXT"
+      [ "${ZTD_CONFIRM_CLUSTER:-}" = "$CONTEXT" ] \
+        || refuse "the demonstrator cluster: expected ZTD_CONFIRM_CLUSTER=$CONTEXT, found ${ZTD_CONFIRM_CLUSTER:+ZTD_CONFIRM_CLUSTER=}${ZTD_CONFIRM_CLUSTER:-it unset}"
+      ZONE_VALUES=${ZONE_VALUES:-$CHART/zones/ionos.yaml}
+      [ "$(yaml_get "$ZONE_VALUES" zone role 2>/dev/null)" = demonstrator ] \
+        || refuse "expected a zone file whose zone.role is demonstrator, found '$(yaml_get "$ZONE_VALUES" zone role 2>/dev/null)' in $ZONE_VALUES"
+      zone_name=$(yaml_get "$ZONE_VALUES" zone name 2>/dev/null)
+      [[ $zone_name =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] && [[ $zone_name != zone-* ]] && [ "$zone_name" != kind ] \
+        || refuse "expected the demonstrator zone file's zone.name, not a participant zone's or kind, found '${zone_name:-none}' in $ZONE_VALUES"
+      # No address, domain or provider ID of the cluster is kept in the repository to bind the context
+      # to: the binding is the confirmation, and a context that reaches a kind or a participant cluster
+      # under another name is refused by its nodes' provider.
+      providers=$(kubectl --context "$CONTEXT" get nodes -o jsonpath='{range .items[*]}{.spec.providerID}{"\n"}{end}' 2>/dev/null)
+      [ -n "$providers" ] || refuse "unreachable, or no node listed"
+      ! grep -qE '^(kind|onmetal)://' <<<"$providers" \
+        || refuse "a node of a kind or a participant cluster (provider ID kind:// or onmetal://), under a context name of neither"
+      CLUSTER_KIND=provider
+      ;;
   esac
 }
 # abspath <path>: the absolute path, normalised, the path itself not required to exist; portable

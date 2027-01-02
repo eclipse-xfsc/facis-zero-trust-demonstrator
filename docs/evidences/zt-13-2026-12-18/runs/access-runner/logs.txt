@@ -1,0 +1,1 @@
+{"time":"2026-12-18T05:15:29.136879608Z","level":"INFO","msg":"access runner listening","service":"access-runner","addr":":8443","target":"zone-b/facis-ztd","policy_version":"sha256:d2a45d9753f5b36c0a8df9bfe6cd6385fa66eed8b2e539a6f64c16a018827d70"}

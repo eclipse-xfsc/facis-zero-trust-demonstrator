@@ -1,0 +1,22 @@
+{
+  "commit": "2e0722400121205d4d01425621bbb16c9c06f9e6",
+  "tree": "clean",
+  "kubernetes": "v1.35.8",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "trustDomain": "kind.facis-ztd.local",
+  "docker": "28.5.1 linux/arm64",
+  "docker_memory_bytes": 8322543616,
+  "wallet_lane": "full",
+  "served_id": "16b8ca86459766f72950b9481a49a6c6",
+  "outcome_id": "ba48a7f4-f481-4050-9e18-ffabeef40315",
+  "route_client": "5msrxJ8WY4ifAOuIpM9gHviHXogsaJ6nTPrHljZF4PeSBAAYebieUg9NRehpIkNR",
+  "verifier_issuer": "https://verification.zone-a.invalid",
+  "credential_jti": "urn:uuid:f53f48f7-80eb-4746-8e15-b9b75ac80817",
+  "other_credential_jti": "urn:uuid:ad115036-f9de-446b-a330-01c1863fc9ce",
+  "wallet_key_thumbprint": "-GhTNxOhTrnWQzfHvEmSPKmn26HOgVae_8XeF61oiWI",
+  "images": {
+    "verification-service": "sha256:e59787ce48f4c6ac3e7609fe3410f83707f122321e839d8ec70a6222a407ac16",
+    "status-list": "sha256:4531905dd98f0c387acc5891f0f66eff7f9ee56080eec418a2ba2fcbfb39c52a"
+  },
+  "slice_images": "install-token-path/environment.json"
+}

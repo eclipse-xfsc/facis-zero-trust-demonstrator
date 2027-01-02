@@ -52,18 +52,7 @@ func newInfra(t *testing.T) infra {
 		t.Skip("TRANSIT_TEST_ADDR and TRANSIT_TEST_TOKEN not set")
 	}
 	addr = strings.TrimSuffix(addr, "/")
-	dsn := pgtest.MigratedURL(t, "connector")
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	// pgtest applies the files directly; record them as the token store's runner would.
-	if _, err := pool.Exec(t.Context(), `CREATE TABLE schema_migrations (version integer PRIMARY KEY, name text NOT NULL,
-		checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now());
-		INSERT INTO schema_migrations (version, name, checksum) SELECT v, 'm', '' FROM generate_series(1, `+strconv.Itoa(schemaVersion)+`) v`); err != nil {
-		t.Fatal(err)
-	}
+	dsn, pool := connectorDatabase(t)
 
 	bao := func(path, body string, out any) int {
 		req, _ := http.NewRequest(http.MethodPost, addr+path, strings.NewReader(body))
@@ -101,6 +90,25 @@ func newInfra(t *testing.T) infra {
 	}
 	return infra{dsn: dsn, openbao: addr, baoToken: created.Auth.ClientToken,
 		tokenFile: writeFile(t, "bao-token", created.Auth.ClientToken+"\n"), key: key, pool: pool}
+}
+
+// connectorDatabase is a migrated database of the test's own, with schema_migrations as the token
+// store's runner leaves it, and a pool on it. The test skips without TOKEN_STORE_TEST_DATABASE_URL.
+func connectorDatabase(t *testing.T) (string, *pgxpool.Pool) {
+	t.Helper()
+	dsn := pgtest.MigratedURL(t, "connector")
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	// pgtest applies the files directly; record them as the token store's runner would.
+	if _, err := pool.Exec(t.Context(), `CREATE TABLE schema_migrations (version integer PRIMARY KEY, name text NOT NULL,
+		checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now());
+		INSERT INTO schema_migrations (version, name, checksum) SELECT v, 'm', '' FROM generate_series(1, `+strconv.Itoa(schemaVersion)+`) v`); err != nil {
+		t.Fatal(err)
+	}
+	return dsn, pool
 }
 
 // args runs the connector on a fixed API address, so its registration endpoint is the URL a client
@@ -146,18 +154,25 @@ func dpopCall(t *testing.T, proofs *[]string, build func(nonce string) (*http.Re
 	panic("unreachable")
 }
 
-// token asks for a client_credentials token bound to key.
-func token(t *testing.T, proofs *[]string, apiAddr, id, secret string, key *dpoptest.Key, scope, audience string) string {
+// tokenCall asks for a client_credentials token bound to key, under the request id rid, and returns
+// the answer whatever it is.
+func tokenCall(t *testing.T, proofs *[]string, apiAddr, rid, id, secret string, key *dpoptest.Key, scope, audience string) (*http.Response, []byte) {
 	t.Helper()
 	tokenURL := "http://" + apiAddr + "/oauth2/token"
 	form := url.Values{"grant_type": {"client_credentials"}, "scope": {scope}, "audience": {audience}}
-	resp, body := dpopCall(t, proofs, func(nonce string) (*http.Request, string) {
+	return dpopCall(t, proofs, func(nonce string) (*http.Request, string) {
 		req, _ := http.NewRequest(http.MethodPost, tokenURL, strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.Header.Set("X-Request-Id", "token-call")
+		req.Header.Set("X-Request-Id", rid)
 		req.SetBasicAuth(url.QueryEscape(id), url.QueryEscape(secret))
 		return req, dpoptest.Mint(t, key, dpoptest.Proof{Method: http.MethodPost, URL: tokenURL, Nonce: nonce})
 	})
+}
+
+// token asks for a client_credentials token bound to key.
+func token(t *testing.T, proofs *[]string, apiAddr, id, secret string, key *dpoptest.Key, scope, audience string) string {
+	t.Helper()
+	resp, body := tokenCall(t, proofs, apiAddr, "token-call", id, secret, key, scope, audience)
 	var issued struct {
 		AccessToken string `json:"access_token"`
 		TokenType   string `json:"token_type"`

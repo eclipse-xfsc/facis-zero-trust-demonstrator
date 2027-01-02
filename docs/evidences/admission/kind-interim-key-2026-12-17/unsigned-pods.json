@@ -1,0 +1,33 @@
+{
+  "switchedAt": "2026-12-17T16:49:04Z",
+  "pods": [
+    {
+      "namespace": "ztd-data",
+      "pod": "ztd-before-the-switch-6b645f5b7-jz6vx",
+      "firstSeen": "2026-12-17T16:44:53Z",
+      "phases": [
+        "Pending",
+        "Running",
+        "Failed"
+      ]
+    },
+    {
+      "namespace": "ztd-mgmt",
+      "pod": "ztd-outside-before-69b6f5c6bd-mmk4v",
+      "firstSeen": "2026-12-17T16:45:01Z",
+      "phases": [
+        "Pending",
+        "Running"
+      ]
+    },
+    {
+      "namespace": "ztd-mgmt",
+      "pod": "ztd-outside-after-6c65cfc559-k4p5w",
+      "firstSeen": "2026-12-17T16:55:19Z",
+      "phases": [
+        "Pending",
+        "Running"
+      ]
+    }
+  ]
+}

@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/jose"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/meshcaller"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/services/connector/internal/oauth2provider"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/services/connector/internal/oauth2provider/pgstore"
 )
@@ -45,6 +46,7 @@ const (
 	ruleGrantTypes = "dcr.grant_types"
 	ruleScope      = "dcr.scope"
 	ruleAudience   = "dcr.audience"
+	ruleSPIFFEID   = "dcr.spiffe_id"
 	// The audit names of the outcomes that are not policy rules: a refusal the library made, a body
 	// that could not be read, and the connector's own failures (the token lookup, a registration
 	// slot, the transaction, the stored client, the audit row). A failed commit is uncertain, not
@@ -61,17 +63,18 @@ const (
 var ruleText = map[string]string{
 	ruleBodySize:   "The client metadata is larger than 64 KiB.",
 	ruleBody:       "The client metadata must be one JSON object without duplicate members.",
-	ruleMembers:    "The client metadata may contain only client_name, grant_types, token_endpoint_auth_method, scope, dpop_bound_access_tokens and audience.",
+	ruleMembers:    "The client metadata may contain only client_name, grant_types, token_endpoint_auth_method, scope, dpop_bound_access_tokens, audience and spiffe_id.",
 	ruleClientName: "client_name is required: 1 to 128 printable characters, without leading or trailing spaces.",
 	ruleAuthMethod: "token_endpoint_auth_method must be client_secret_basic.",
 	ruleDPoPBound:  "dpop_bound_access_tokens must be true: this connector issues DPoP-bound tokens only.",
 	ruleGrantTypes: "grant_types is required: client_credentials and/or the verified-presentation grant, each once.",
 	ruleScope:      "scope is required: one or more distinct scope tokens separated by single spaces, never connector:client_registration.",
 	ruleAudience:   "audience is required: one or more distinct absolute http(s) URLs without credentials, query or fragment.",
+	ruleSPIFFEID:   "spiffe_id, when present, must be the SPIFFE ID of a workload: spiffe://<trust domain>/<path>, at most 2048 bytes.",
 }
 
 var allowedMembers = map[string]bool{"client_name": true, "grant_types": true, "token_endpoint_auth_method": true,
-	"scope": true, "dpop_bound_access_tokens": true, "audience": true}
+	"scope": true, "dpop_bound_access_tokens": true, "audience": true, oauth2provider.SPIFFEIDMember: true}
 
 var knownGrantTypes = []string{"client_credentials", oauth2provider.VerifiedPresentationGrantType}
 
@@ -125,7 +128,22 @@ func registrationPolicy(body []byte, offered []string) (rule, clientName string)
 			return ruleAudience, name
 		}
 	}
+	if _, present := members[oauth2provider.SPIFFEIDMember]; present {
+		if id, _, ok := jose.String(members, oauth2provider.SPIFFEIDMember); !ok || !meshcaller.ValidSPIFFEID(id) {
+			return ruleSPIFFEID, name
+		}
+	}
 	return "", name
+}
+
+// spiffeIDOf is the spiffe_id member of a client metadata document, or "" when there is none.
+func spiffeIDOf(metadata []byte) string {
+	members, err := jose.ParseObject(metadata)
+	if err != nil {
+		return ""
+	}
+	id, _, _ := jose.String(members, oauth2provider.SPIFFEIDMember)
+	return id
 }
 
 // validClientName: 1 to 128 printable characters, as stored: no leading or trailing space.
@@ -349,13 +367,19 @@ func (g *registrationGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	clientID := clientIDOf(rec.body.Bytes())
 	stored, err := g.stores.Clients.GetClient(txCtx, clientID)
-	if clientID == "" || err != nil || stored.ID != clientID {
+	// The binding the registrar asked for must be the one stored: a dropped spiffe_id would leave
+	// the client's tokens unbound.
+	spiffeID := spiffeIDOf(body)
+	if clientID == "" || err != nil || stored.ID != clientID || spiffeIDOf(stored.Metadata) != spiffeID {
 		rollback()
 		g.serverError(ctx, w, r, ruleStored, registrar, clientName)
 		return
 	}
 	detail := map[string]any{"registrar": registrar, "client_name": clientName, "grant_types": stored.GrantTypes,
 		"scopes": stored.Scopes, "audience": stored.Audience, "dpop_bound": stored.DPoPBound}
+	if spiffeID != "" {
+		detail[oauth2provider.SPIFFEIDMember] = spiffeID
+	}
 	if err := g.audit(txCtx, pgstore.AuditEvent{Kind: "registration.accepted", CorrelationID: correlationOf(ctx), ClientID: clientID, Detail: detail}); err != nil {
 		g.log.ErrorContext(ctx, "audit row not written; registration rolled back", "err", err)
 		rollback()

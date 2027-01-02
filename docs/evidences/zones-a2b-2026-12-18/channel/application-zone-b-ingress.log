@@ -1,0 +1,10 @@
+[pod/ztd-atls-gateway-ingress-f9q2l/atls-gateway] time="2026-12-18T00:28:51Z" level=info msg="SUCCESS: Verification for Prover ztd-cmcd-6c64764968-8cqsq (2026-12-18T00:28:51.01868086Z)" service=ar
+[pod/ztd-atls-gateway-ingress-f9q2l/atls-gateway] {"role":"ingress","decision":"started","reason":"evidence_verified"}
+[pod/ztd-atls-gateway-ingress-f9q2l/atls-gateway] time="2026-12-18T00:29:25Z" level=info msg="Server-side aTLS connection complete" service=atls
+[pod/ztd-atls-gateway-ingress-f9q2l/atls-gateway] {"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a.trust.facis.cloud/gateway","binding":"6473cd892649fd116168bd2c50be694ca48d404e7722122334a3c06d47d742be","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"https://tspa.facis.cloud/tspa-service/tspa/v1/trust.facis.cloud/trust-list","expectedCount":1,"fromCache":false}}
+[pod/ztd-atls-gateway-ingress-f9q2l/atls-gateway] time="2026-12-18T00:31:18Z" level=info msg="Server-side aTLS connection complete" service=atls
+[pod/ztd-atls-gateway-ingress-f9q2l/atls-gateway] {"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a.trust.facis.cloud/gateway","binding":"2a998c692d55ba444287780509a4d475223bedc64a0936f011909d4a1d070da5","tlsVersion":772,"train":{"entryUUID":"3724e47e-2289-597c-83c3-d7762614cc2a","trustList":"https://tspa.facis.cloud/tspa-service/tspa/v1/trust.facis.cloud/trust-list","expectedCount":1,"fromCache":true}}
+[pod/ztd-atls-gateway-ingress-pd5tl/atls-gateway] time="2026-12-18T00:29:00Z" level=info msg="SUCCESS: Verification for Prover ztd-cmcd-6c64764968-8cqsq (2026-12-18T00:29:00.428011673Z)" service=ar
+[pod/ztd-atls-gateway-ingress-pd5tl/atls-gateway] {"role":"ingress","decision":"started","reason":"evidence_verified"}
+[pod/ztd-atls-gateway-ingress-rrtxr/atls-gateway] time="2026-12-18T00:29:05Z" level=info msg="SUCCESS: Verification for Prover ztd-cmcd-6c64764968-8cqsq (2026-12-18T00:29:05.963053153Z)" service=ar
+[pod/ztd-atls-gateway-ingress-rrtxr/atls-gateway] {"role":"ingress","decision":"started","reason":"evidence_verified"}

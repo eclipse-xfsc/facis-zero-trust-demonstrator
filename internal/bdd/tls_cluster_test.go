@@ -13,13 +13,15 @@ import (
 	"time"
 
 	"github.com/cucumber/godog"
+
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/tlsversion"
 )
 
 // tlsEndpoints checks the TLS minimum of the endpoints of a target that a client outside the cluster
 // can reach: its public ingress hosts. Each is tried once with TLS 1.3 only and once with each older
 // version only. It stands behind TDR-BDD-07 without proving it: the row is about every relevant
-// endpoint, and the TLS listeners inside the cluster (the mesh, istiod, SPIRE, the admission
-// webhooks) are not reachable from here.
+// endpoint, and the TLS listeners inside the cluster are not reachable from here
+// (scripts/verify-tls-endpoints probes them).
 //
 //	BDD_TLS_ENDPOINTS   comma-separated host:port of endpoints that answer HTTP/1.1;
 //	                    "host:port@address:port" dials the address and asks for the host (a
@@ -130,22 +132,12 @@ func (t *tlsEndpoints) everyVersionIsAttempted() error {
 			case err == nil:
 				_ = conn.Close()
 				t.failures = append(t.failures, fmt.Sprintf("%s: %s was accepted", endpoint.name, tls.VersionName(version)))
-			case !refusedProtocolVersion(err):
+			case !tlsversion.RefusedVersion(err):
 				t.failures = append(t.failures, fmt.Sprintf("%s: %s ended without the protocol-version alert: %v", endpoint.name, tls.VersionName(version), err))
 			}
 		}
 	}
 	return nil
-}
-
-// refusedProtocolVersion reports whether err is the peer's protocol_version alert, which a server
-// sends when it supports none of the versions the client offers (RFC 8446, section 6.2). crypto/tls
-// reports an alert from the peer as a net.OpError of the operation "remote error" and does not
-// export the alert's type, so its text is what there is to compare.
-func refusedProtocolVersion(err error) bool {
-	var remote *net.OpError
-	return errors.As(err, &remote) && remote.Op == "remote error" &&
-		remote.Err != nil && remote.Err.Error() == "tls: protocol version not supported"
 }
 
 func (t *tlsEndpoints) tls13CompletesAndEveryOlderVersionIsRefused() error {

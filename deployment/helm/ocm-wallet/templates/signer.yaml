@@ -109,6 +109,23 @@ spec:
       # The engine is a native sidecar: it starts first and must answer on 50051 before the signer
       # starts, so the signer and the storage service never dial an engine that is not there yet.
       initContainers:
+        {{- if .Values.presentationVerify.enabled }}
+        # Copies the log redactor into the pod: the signer's image has no shell, and the signer writes
+        # every presentation it verifies to its output (values: presentationVerify).
+        - name: log-redact
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "logRedact") | quote }}
+          imagePullPolicy: IfNotPresent
+          args: ["install", "/redact/log-redact"]
+          resources:
+            {{- toYaml .Values.resources.hook | nindent 12 }}
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: redact
+              mountPath: /redact
+        {{- end }}
         {{- if .Values.mesh.enabled }}
         # The LIST translator, a native sidecar before the engine, which lists keys as it serves.
         - name: openbao-list
@@ -181,6 +198,13 @@ spec:
         - name: signer
           image: {{ include "wallet.image" (dict "Values" .Values "image" "signer") | quote }}
           imagePullPolicy: IfNotPresent
+          {{- if .Values.presentationVerify.enabled }}
+          # The image's own command, /opt/signer, under the redactor: only the records of its log pass,
+          # with a fixed set of fields written anew and no part of a credential in them; other lines are
+          # dropped and counted. Signals and the exit status pass.
+          command: ["/redact/log-redact"]
+          args: ["run", "--", "/opt/signer"]
+          {{- end }}
           env:
             - name: HTTP_HOST
               value: 0.0.0.0
@@ -200,6 +224,11 @@ spec:
               value: {{ printf "%s.signer" (include "wallet.prefix" .) | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.logLevel | quote }}
+            {{- if .Values.presentationVerify.enabled }}
+            # POST /v1/presentation/verify forwards a dc+sd-jwt presentation to <url>/verify (sdjwt.yaml).
+            - name: SDJWT_SERVICE_URL
+              value: {{ printf "http://%s.%s.svc:3000" (include "wallet.component" (dict "Release" .Release "component" "sdjwt")) .Release.Namespace | quote }}
+            {{- end }}
           ports:
             - name: http
               containerPort: 8080
@@ -221,8 +250,15 @@ spec:
             runAsUser: 65532
             runAsGroup: 65532
             {{- include "wallet.containerSecurity" . | nindent 12 }}
-      {{- if .Values.mesh.enabled }}
+          {{- if .Values.presentationVerify.enabled }}
+          volumeMounts:
+            - name: redact
+              mountPath: /redact
+              readOnly: true
+          {{- end }}
+      {{- if or .Values.mesh.enabled .Values.presentationVerify.enabled }}
       volumes:
+        {{- if .Values.mesh.enabled }}
         - name: openbao-list
           configMap:
             name: {{ include "wallet.component" $c }}-openbao
@@ -230,5 +266,11 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 16Mi
+        {{- end }}
+        {{- if .Values.presentationVerify.enabled }}
+        - name: redact
+          emptyDir:
+            sizeLimit: 32Mi
+        {{- end }}
       {{- end }}
 {{- end }}

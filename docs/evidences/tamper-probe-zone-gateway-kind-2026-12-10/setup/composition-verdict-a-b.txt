@@ -1,0 +1,9 @@
+PASS  request-through-channel: zone A's caller -> ztd-connector-gateway -> attested egress -> channel -> attested ingress -> ztd-edge -> Participant, answered 200
+PASS  records-per-hop: the zone gateway's record (peer ztd-edge.ztd-m3-b.svc.cluster.local, upstream the local attested egress Service, TLS TLSv1.3 to the entry), one channel at both attested gateways (same binding, mutual attestation, TLS 1.3), the allow list's allowed decision for did:web:connector-a.facis-ztd.local, the entry's record (upstream the Participant's Service, TLS TLSv1.3 from the zone gateway)
+PASS  host-rewritten: the entry forwards the request to the Participant with Host rewritten to the upstream Service name (ztd-participant.ztd-m3-b.svc.cluster.local)
+PASS  allow-list-refuses: through the channel, a counter-connector the trust list does not name (did:web:connector-x.facis-ztd.local) is refused 403 CHAN-ZONE-UNKNOWN by zone B's entry, as without the channel
+PASS  public-entry-read-only: the public entry's stand-in, by its name on zone B's node, answers the reads of the VC, the list and the DID document and 404 to every write and to the TSPA's API
+PASS  entry-not-reachable: zone B's ztd-edge is ClusterIP only, the namespace's one exposed Service is the attested ingress, and another meshed workload of ztd-m3-b given a lane to it and a client certificate the entry accepts gets no answer and leaves no record at the entry
+PASS  no-lane-out: no policy of the zone gateways names an address or selects their accounts out of the cluster, and a pod with the zone gateway's account and labels does not reach zone B's attested ingress
+PASS  channel-recovers: with the attested egress pod replaced (its channels cut), the next request is answered 200 without a caller error, over a new channel recorded at both attested gateways
+verdict: all checks passed

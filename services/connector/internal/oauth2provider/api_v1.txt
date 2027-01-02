@@ -110,6 +110,7 @@ type ResourceAccess struct, field 0 ClientID string
 type ResourceAccess struct, field 1 Thumbprint string
 type ResourceAccess struct, field 2 Scopes []string
 type ResourceAccess struct, field 3 Audience []string
+const SPIFFEIDMember untyped string = "spiffe_id"
 type Stores struct
 type Stores struct, field 0 Clients ClientStore
 type Stores struct, field 1 AccessTokens TokenStore

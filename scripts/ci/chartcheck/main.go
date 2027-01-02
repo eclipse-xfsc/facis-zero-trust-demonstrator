@@ -199,7 +199,8 @@ func check(root, chart string) error {
 	}
 	patches := list(at(find(mesh, "EnvoyFilter", "xfcc-sanitize-set"), "spec", "configPatches"))
 	sanitized := len(patches) == 1 && at(patches[0], "match", "context") == "SIDECAR_INBOUND" &&
-		at(patches[0], "patch", "value", "typed_config", "forward_client_cert_details") == "SANITIZE_SET"
+		at(patches[0], "patch", "value", "typed_config", "forward_client_cert_details") == "SANITIZE_SET" &&
+		at(patches[0], "patch", "value", "typed_config", "set_current_client_cert_details", "cert") == true
 	if err := need(sanitized, "the mesh must sanitize caller identity on every inbound sidecar (zone-policy EnvoyFilter xfcc-sanitize-set)"); err != nil {
 		return err
 	}

@@ -41,7 +41,8 @@ jobs:
     timeout-minutes: 60
     env:
       TARGET: ${{ inputs.target }}
-      ADMIN_KUBECONFIG_CONTENT: ${{ inputs.target == 'zone-a' && secrets.ADMISSION_ZONE_A_ADMIN_KUBECONFIG || inputs.target == 'zone-b' && secrets.ADMISSION_ZONE_B_ADMIN_KUBECONFIG || secrets.ADMISSION_IONOS_ADMIN_KUBECONFIG }}
+      # Each target names its own secret: a missing one stays empty, and never becomes another cluster's.
+      ADMIN_KUBECONFIG_CONTENT: ${{ inputs.target == 'zone-a' && secrets.ADMISSION_ZONE_A_ADMIN_KUBECONFIG || inputs.target == 'zone-b' && secrets.ADMISSION_ZONE_B_ADMIN_KUBECONFIG || inputs.target == 'ionos' && secrets.ADMISSION_IONOS_ADMIN_KUBECONFIG || '' }}
     steps:
       - name: Check the inputs exist
         id: ready

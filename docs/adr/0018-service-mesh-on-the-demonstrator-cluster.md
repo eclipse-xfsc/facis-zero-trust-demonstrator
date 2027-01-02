@@ -11,7 +11,8 @@
   reading: how the mesh is installed on its IONOS cluster
 - **Scope:** the demonstrator cluster on IONOS Cloud (`deployment/helm/ztd/zones/ionos.yaml`) only.
   The participant zones stay under
-  [ADR-0009](0009-service-mesh-mode-istio-sidecar-with-cilium.md), whose text is not changed.
+  [ADR-0009](0009-service-mesh-mode-istio-sidecar-with-cilium.md), whose decision is not changed
+  (its scope statement carries a dated note, of 11 December 2026, that points here).
 - **Requirement basis:** ZT-23, ZT-01, ZT-15; declared not met on this cluster: ZT-24, SRS § 5.1.2,
   ZT-60 ([Specification changes](../specifications.md))
 - **Evidence:** the dated record of `scripts/verify-ambient-mesh/verify.sh` under

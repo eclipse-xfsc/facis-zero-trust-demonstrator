@@ -18,18 +18,21 @@ test('Basic Auth refusal is distinct from simulated authorization denial',()=>{
  assert.equal(response(good,401).journeyServiceResult.reasonCode,'SAMPLE_PARTICIPANT_AUTH_REQUIRED');
  assert.equal(response({...good,outcome:'denied',reasonCode:'SAMPLE_ACCESS_DENIED',safeData:{}},403).journeyServiceResult.outcome,'denied');
 });
-test('certificate verification defaults on; sample exception is explicit and origin-bound',()=>{
- const vars={JOURNEY_ADAPTER_MODE:'http-sample',JOURNEY_PARTICIPANT_URL:'https://participant.zero-trust.160-44-12-115.sslip.io'};
- assert.equal(run('journey-adapter-config',{},undefined,vars).journeyAdapterConfig.skipTlsVerification,false);
- const configured=run('journey-adapter-config',{},undefined,{...vars,JOURNEY_PARTICIPANT_TLS_SKIP_VERIFY:'true'}).journeyAdapterConfig;
- assert.equal(configured.skipTlsVerification,true); assert.equal(configured.error,null); assert.equal(configured.tlsExceptionUntil,null);
- assert.equal(run('journey-adapter-config',{},undefined,{...vars,JOURNEY_PARTICIPANT_TLS_SKIP_VERIFY:'false'}).journeyAdapterConfig.skipTlsVerification,false);
- assert.equal(run('journey-adapter-config',{},undefined,{...vars,JOURNEY_PARTICIPANT_TLS_SKIP_VERIFY:'true',JOURNEY_PARTICIPANT_URL:'https://other.example'}).journeyAdapterConfig.skipTlsVerification,false);
- assert.equal(run('journey-adapter-config',{},undefined,{...vars,JOURNEY_PARTICIPANT_URL:'https://other.example'}).journeyAdapterConfig.error.code,'JOURNEY_PARTICIPANT_UNCONFIGURED');
+test('standalone and installed Journey exports default to fixtures with no TLS exception',()=>{
+ for (const name of ['journey_flow.json','current-facis-flows.json']) {
+   const exported = require('../../flows/demonstrator/'+name);
+   const env = Object.fromEntries(exported.find(n=>n.id==='module-journey').env.map(e=>[e.name,e.value]));
+   assert.equal(env.JOURNEY_ADAPTER_MODE,'fixture');
+   assert.equal(env.JOURNEY_PARTICIPANT_TLS_SKIP_VERIFY,undefined);
+ }
+ const rejected=run('journey-adapter-config',{},undefined,{JOURNEY_ADAPTER_MODE:'http-sample',JOURNEY_PARTICIPANT_URL:'https://other.example'});
+ assert.equal(rejected.journeyAdapterConfig.error.code,'JOURNEY_PARTICIPANT_UNCONFIGURED');
 });
 function harness(){
  const memory=new Map();const flow={get:k=>memory.get(k),set:(k,v)=>memory.set(k,v)};
  const variables=Object.fromEntries(nodes.find(n=>n.id==='module-journey').env.map(e=>[e.name,e.value]));
+ variables.JOURNEY_ADAPTER_MODE='http-sample';
+ variables.JOURNEY_PARTICIPANT_TLS_SKIP_VERIFY='true'; // A legacy environment flag must have no effect.
  function command(type,data,role='ztd-operator',userId='operator1'){
   let msg={type,data,req:{facis:{userId,role,scope:'oidc-review'}}};
   msg=run('journey-adapter-config',msg,flow,variables);msg=run('journey-sample-fixtures',msg,flow);return run('journey-engine',msg,flow);
@@ -44,7 +47,7 @@ function pending(h){
 test('operator reaches server-side HTTPS only at final sample step; observer is denied',()=>{
  const h=harness();assert.equal(h.command('start',{scenario:'atlas-successful-call',commandId:'observer'},'ztd-observer').payload.error.code,'UI-NOT-AUTHORISED');
  const msg=pending(h);assert.equal(msg.url,'https://participant.zero-trust.160-44-12-115.sslip.io/demo');assert.equal(msg.followRedirects,false);assert.equal(msg.method,'POST');
- assert.equal(msg.rejectUnauthorized,false);
+ assert.equal(msg.rejectUnauthorized,true);
  const body=JSON.parse(msg.payload);assert.equal(body.requestId,msg.journeyPending.requestId);assert.equal(body.correlationId,msg.journeyPending.correlationId);
  assert.equal(h.memory.get('journeyStates').operator1.result,null);
  msg.payload=JSON.stringify({...good,requestId:body.requestId,correlationId:body.correlationId});msg.statusCode=200;

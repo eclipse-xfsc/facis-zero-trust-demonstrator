@@ -1,0 +1,5 @@
+at	label	http	configured_pointers	lookup_pointers	decision	code	trust_list
+2026-12-17T21:26:12Z	baseline	200	["zone-b"]	["zone-b"]	established	-	zone-b.train.kind.local/trust-list
+2026-12-17T21:26:49Z	in-review	200	["zone-b"]	["zone-b"]	established	-	zone-b.train.kind.local/trust-list
+2026-12-17T21:30:04Z	after-change	000	["zone-a"]	["zone-a"]	refused	CHAN-MEASUREMENT-UNPUBLISHED	-
+2026-12-17T21:34:54Z	after-revert	200	["zone-b"]	["zone-b"]	established	-	zone-b.train.kind.local/trust-list

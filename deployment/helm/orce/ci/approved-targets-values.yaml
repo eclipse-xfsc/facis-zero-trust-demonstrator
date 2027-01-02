@@ -1,0 +1,3 @@
+# The Participant backend approved: the flows get FACIS_APPROVED_REAL_TARGETS.
+approvedRealTargets:
+  participant-backend: http://ztd-participant-b.ztd-data.svc:8085

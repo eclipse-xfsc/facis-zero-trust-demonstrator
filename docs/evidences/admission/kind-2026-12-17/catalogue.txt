@@ -1,0 +1,48 @@
+== Cluster and registry
+== Test images
+== Sign and attest (release script, ephemeral keys, on the kind network)
+== Provider image
+== Install (umbrella layout, as on a real cluster)
+PASS  layout umbrella: gatekeeper=ztd-0.5.0
+== Upgrades of the umbrella's admission release
+PASS  upgrade during a readiness blip: nothing removed (33 objects, the same Deployments, constraints and pool)
+PASS  policy change with a new pool namespace: the change enforced first, then ztd-adm-003 added
+PASS  handoff to Argo CD without keep: refused, nothing changed
+PASS  handoff to Argo CD with keep: the release holds no policy object, every one still in place
+PASS  both webhooks scoped to facis.ztd/admission-proof=true
+PASS  Gatekeeper external-data response cache off (response-cache-ttl=0s)
+PASS  ignore label on an admission namespace: denied
+PASS  ignore label on an unrelated namespace: accepted
+== Admission catalogue
+PASS  signed image: admitted
+SKIP  signed image Running: the node is arm64, the test image linux/amd64
+PASS  unsigned: denied ADM-UNSIGNED
+PASS  signed by an untrusted key: denied ADM-UNSIGNED
+PASS  mutable tag: denied ADM-NOT-DIGEST
+PASS  SBOM attestation missing: denied ADM-SBOM-MISSING
+PASS  mock attestation missing: denied ADM-NO-ATTESTATION
+PASS  non-Linux image: denied ADM-NOT-LINUX
+PASS  image index: denied ADM-INDEX-UNSUPPORTED
+PASS  registry not allowed: denied ADM-REGISTRY-DENIED
+PASS  allow-listed third-party digest: admitted
+PASS  other digest of an allow-listed repository: denied ADM-REGISTRY-DENIED
+PASS  allow-listed digest with a tag: denied ADM-NOT-DIGEST
+PASS  name outside the convention: denied ADM-NAME-INVALID
+PASS  unsigned init container: denied ADM-UNSIGNED
+PASS  deployment with an unsigned template: denied ADM-UNSIGNED
+PASS  deployment with a signed template: admitted
+PASS  labelled namespace of another name: denied ADM-UNSIGNED
+PASS  unlabelled ztd-adm-* namespace: admitted
+PASS  unsigned ephemeral container: denied ADM-UNSIGNED
+PASS  signed ephemeral container: added
+== Provider down
+PASS  signed image with the provider down: denied ADM-PROVIDER-DOWN
+PASS  signed image with the provider back: admitted
+== Trust removed while the provider cache is warm
+PASS  signed image, warm cache: admitted
+PASS  trusted key removed ("revision":"78588433414b0cd9" after 79s): next admission: denied ADM-UNSIGNED
+== Gatekeeper down
+PASS  admission namespace with Gatekeeper down: denied failed calling webhook
+PASS  labelled namespace of another name with Gatekeeper down: denied failed calling webhook
+PASS  unlabelled ztd-adm-* namespace with Gatekeeper down: admitted
+all admission cases passed

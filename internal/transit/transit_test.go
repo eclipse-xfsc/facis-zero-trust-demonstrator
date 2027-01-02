@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -75,6 +76,19 @@ func TestNewValidates(t *testing.T) {
 	c, err := New(Config{Addr: "http://h:8200/", Token: tok})
 	if err != nil || c.cfg.TransitMount != "transit" || c.cfg.KVMount != "secret" || c.cfg.Addr != "http://h:8200" {
 		t.Fatalf("defaults: %+v %v", c, err)
+	}
+}
+
+func TestValidMount(t *testing.T) {
+	for _, good := range []string{"transit", "ocm/acme", "ocm/zone-a.tenant_1", "ocm/" + strings.Repeat("a", 128)} {
+		if err := ValidMount(good); err != nil {
+			t.Errorf("ValidMount(%q): %v", good, err)
+		}
+	}
+	for _, bad := range []string{"", "/", "/ocm", "ocm/", "ocm//acme", ".", "..", "ocm/../sys", "ocm/acme?x", "ocm/a b", "ocm%2facme", "ocm\\acme", "ocm/" + strings.Repeat("a", 129)} {
+		if ValidMount(bad) == nil {
+			t.Errorf("ValidMount(%q) accepted", bad)
+		}
 	}
 }
 
@@ -167,6 +181,40 @@ func TestPublicKey(t *testing.T) {
 	answer = keyAnswer("ecdsa-p256", true, map[string]string{"1": pemOf(t, elliptic.P256())})
 	if _, err := c.PublicKey(ctx, KeyVersion{Name: "k", Version: 1}); !errors.Is(err, ErrUnsupportedKey) {
 		t.Fatalf("exportable key: %v, want ErrUnsupportedKey", err)
+	}
+}
+
+// LatestPublicKey answers the latest version and its public key from one read, with the same
+// acceptance as LatestKey and PublicKey.
+func TestLatestPublicKey(t *testing.T) {
+	answer, reads := "", 0
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/transit/keys/k" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		reads++
+		_, _ = io.WriteString(w, answer)
+	})
+	ctx := context.Background()
+	answer = keyAnswer("ecdsa-p256", false, map[string]string{"1": pemOf(t, elliptic.P256()), "2": pemOf(t, elliptic.P256())})
+	v, pub, err := c.LatestPublicKey(ctx, "k")
+	if err != nil || v != (KeyVersion{Name: "k", Version: 2}) || pub == nil || pub.Curve != elliptic.P256() || reads != 1 {
+		t.Fatalf("got %+v %v after %d reads: %v", v, pub, reads, err)
+	}
+	if want, err := c.PublicKey(ctx, v); err != nil || !want.Equal(pub) {
+		t.Fatalf("not the latest version's key: %v", err)
+	}
+	answer = keyAnswer("ecdsa-p256", true, map[string]string{"1": pemOf(t, elliptic.P256())})
+	if _, _, err := c.LatestPublicKey(ctx, "k"); !errors.Is(err, ErrUnsupportedKey) {
+		t.Fatalf("exportable key: %v, want ErrUnsupportedKey", err)
+	}
+	answer = `{"data":{"type":"ecdsa-p256","exportable":false,"allow_plaintext_backup":false,"latest_version":3,"keys":{"1":{"public_key":"x"}}}}`
+	if _, _, err := c.LatestPublicKey(ctx, "k"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("latest version without its key: %v", err)
+	}
+	if _, _, err := c.LatestPublicKey(ctx, "../k"); err == nil {
+		t.Fatal("an invalid name was read")
 	}
 }
 
@@ -331,9 +379,42 @@ func TestKVRequests(t *testing.T) {
 	if keys, err := c.List(ctx, "z"); err != nil || fmt.Sprint(keys) != "[b c/]" {
 		t.Fatalf("list %v %v", keys, err)
 	}
-	want := "[POST /v1/secret/data/z/a%20b%3F GET /v1/secret/data/z/x DELETE /v1/secret/metadata/z/x GET /v1/secret/metadata/z?list=true]"
+	want := "[POST /v1/secret/data/z/a%20b%3F GET /v1/secret/data/z/x DELETE /v1/secret/metadata/z/x GET /v1/secret/metadata/z?limit=1000&list=true]"
 	if fmt.Sprint(seen) != want {
 		t.Fatalf("requests\n got %v\nwant %s", seen, want)
+	}
+}
+
+// TestListPages: a prefix larger than one page is read page by page with limit and after; a server
+// that ignores the pagination parameters is read once, without duplicates.
+func TestListPages(t *testing.T) {
+	all := make([]string, 2*listPage+3)
+	for i := range all {
+		all[i] = fmt.Sprintf("%08d", i)
+	}
+	answer := func(w http.ResponseWriter, keys []string) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"keys": keys}})
+	}
+	paging := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		after := r.URL.Query().Get("after")
+		i, _ := slices.BinarySearch(all, after)
+		if after != "" {
+			i++
+		}
+		if r.URL.Query().Get("limit") != fmt.Sprint(listPage) {
+			t.Errorf("limit %q", r.URL.Query().Get("limit"))
+		}
+		answer(w, all[i:min(i+listPage, len(all))])
+	})
+	if keys, err := paging.List(context.Background(), "p"); err != nil || !slices.Equal(keys, all) {
+		t.Fatalf("paged list: %d keys, %v", len(keys), err)
+	}
+	for _, n := range []int{listPage, len(all)} {
+		calls := 0
+		flat := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) { calls++; answer(w, all[:n]) })
+		if keys, err := flat.List(context.Background(), "p"); err != nil || !slices.Equal(keys, all[:n]) || calls > 2 {
+			t.Fatalf("unpaginated %d: %d keys in %d calls, %v", n, len(keys), calls, err)
+		}
 	}
 }
 
@@ -483,5 +564,66 @@ func TestStatusErrorsAreTyped(t *testing.T) {
 		if _, err := c.Rotate(ctx, "k"); !errors.Is(err, ErrUnsupportedKey) {
 			t.Errorf("%s after rotate: %v", name, err)
 		}
+	}
+}
+
+// TestUpdateCheckAndSet: ReadVersion returns the KV v2 version; Update writes only at that version,
+// 0 creates only, and a stale version is ErrVersionConflict, against a stand-in keeping versions.
+func TestUpdateCheckAndSet(t *testing.T) {
+	var value []byte
+	version := 0
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/secret/data/lists/a" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+			if version == 0 {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{
+				"data": map[string]any{"value": value}, "metadata": map[string]any{"version": version}}})
+		case http.MethodPost:
+			var in struct {
+				Data    struct{ Value []byte } `json:"data"`
+				Options struct{ Cas int }      `json:"options"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if in.Options.Cas != version {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"errors":["check-and-set parameter did not match the current version"]}`)
+				return
+			}
+			value, version = in.Data.Value, version+1
+			_, _ = io.WriteString(w, `{}`)
+		}
+	})
+	ctx := context.Background()
+	if _, _, err := c.ReadVersion(ctx, "lists/a"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing: %v", err)
+	}
+	if err := c.Update(ctx, "lists/a", []byte("v1"), 0); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := c.Update(ctx, "lists/a", []byte("again"), 0); !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("second create: %v", err)
+	}
+	v, n, err := c.ReadVersion(ctx, "lists/a")
+	if err != nil || string(v) != "v1" || n != 1 {
+		t.Fatalf("read %q %d %v", v, n, err)
+	}
+	if err := c.Update(ctx, "lists/a", []byte("v2"), n); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if err := c.Update(ctx, "lists/a", []byte("stale"), n); !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("stale update: %v", err)
+	}
+	if v, n, _ := c.ReadVersion(ctx, "lists/a"); string(v) != "v2" || n != 2 {
+		t.Fatalf("after update %q %d", v, n)
 	}
 }

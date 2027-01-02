@@ -1,0 +1,5 @@
+# A CA Secret name Kubernetes would refuse.
+# expect: feed.caSecret must name
+feed:
+  baseUrl: https://ztd-feed-bridge.ztd-observability.svc:8443
+  caSecret: If01_Feed_CA

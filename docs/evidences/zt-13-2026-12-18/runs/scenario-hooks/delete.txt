@@ -1,0 +1,3 @@
+secret "ztd-ic-scenario-hooks-in" deleted from ztd-imagecheck namespace
+secret "ztd-ic-scenario-hooks-db" deleted from ztd-imagecheck namespace
+pod "ztd-ic-scenario-hooks" deleted from ztd-imagecheck namespace

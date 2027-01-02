@@ -1,0 +1,52 @@
+--- scripts/verify-tsa-policy/verify.sh	2026-12-17 13:15:46
++++ $SCRATCH/verify-tsa-local.sh	2026-12-17 13:20:12
+@@ -22,7 +22,7 @@
+ # Needs docker, kind, kubectl, helm, jq and python3. KEEP=1 leaves the cluster and registry running.
+ set -euo pipefail
+ 
+-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++root=$WORKTREE
+ cd "$root"
+ # shellcheck source=scripts/tools/pins.env disable=SC1091
+ . scripts/tools/pins.env
+@@ -32,10 +32,10 @@
+ bin="$(cd "${BIN:-.tools/bin}" && pwd)"
+ export PATH="$bin:$PATH"
+ 
+-cluster=ztd-tsa
+-reg_name=kind-registry-tsa
++cluster=ztd-zt45
++reg_name=ztd-zt45-registry
+ reg="$reg_name:5000"
+-host_reg=127.0.0.1:5002
++host_reg=127.0.0.1:5032
+ toolbox=golang:1.27@sha256:f24164268fc1e741bbdc0066dbadcf1c8426c5a8489f0729c02c3905a53032fd
+ tsa_ns=ztd-tsa
+ guard_ns=ztd-guard
+@@ -75,6 +75,16 @@
+   printf '[host."http://%s"]\n' "$reg" | docker exec -i "$node" cp /dev/stdin "/etc/containerd/certs.d/$reg/hosts.toml"
+ done
+ reg_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$reg_name")
++for img in "$TSA_POLICY_IMAGE" "$NATS_IMAGE" "$ENVOY_IMAGE" "docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b"; do
++  path=${img%%@*}; path=${path%:*}; path=${path#*/}; case $img in docker.io/*) ;; *) ;; esac
++  crane copy "$img" "$host_reg/$path:mirror" >/dev/null
++done
++for node in $(kind get nodes --name "$cluster"); do
++  for up in docker.io node-654e3bca7fbeeed18f81d7c7.ps-xaas.io; do
++    docker exec "$node" mkdir -p "/etc/containerd/certs.d/$up"
++    printf '[host."http://%s"]\n  capabilities = ["pull", "resolve"]\n' "$reg" | docker exec -i "$node" cp /dev/stdin "/etc/containerd/certs.d/$up/hosts.toml"
++  done
++done
+ case "$(docker exec "$cluster-control-plane" uname -m)" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; *) echo "unsupported node" >&2; exit 1 ;; esac
+ 
+ step "Images (built for the node, pushed by digest)"
+@@ -84,7 +94,8 @@
+ }
+ declare -A digests
+ for image in tsa-bundle tsa-git policy-evaluator guard; do
+-  docker build -q --platform "linux/$arch" -f "deployment/docker/$image/Dockerfile" -t "$host_reg/ztd/$image:proof" . >/dev/null
++  if [ "$image" = tsa-git ]; then docker tag docker.io/library/buildpack-deps:bookworm-scm "$host_reg/ztd/$image:proof"
++  else docker build -q --platform "linux/$arch" -f "deployment/docker/$image/Dockerfile" -t "$host_reg/ztd/$image:proof" . >/dev/null; fi
+   docker push -q "$host_reg/ztd/$image:proof" >/dev/null
+   digests[$image]=$(digest "$image")
+ done

@@ -1,0 +1,4 @@
+secret/ztd-ic-token-store-db created (server dry run)
+Error from server (Forbidden): error when creating "specs/token-store/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+secret/ztd-ic-token-store-db created (server dry run)
+pod/ztd-ic-token-store created (server dry run)

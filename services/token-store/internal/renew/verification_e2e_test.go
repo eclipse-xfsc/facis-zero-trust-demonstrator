@@ -13,12 +13,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -52,16 +48,6 @@ const (
 	vsIssuer    = "https://verification.zone-a.test"
 )
 
-// sidecar stands in for the client and server proxies of the mesh: it sets the forwarded client
-// certificate of the token store's identity on every request to the verification service.
-type sidecar struct{ id string }
-
-func (s sidecar) RoundTrip(r *http.Request) (*http.Response, error) {
-	r = r.Clone(r.Context())
-	r.Header.Set("X-Forwarded-Client-Cert", `By=spiffe://zone-a.test/ns/ztd-mgmt/sa/verification-service;Hash=00;Subject="";URI=`+s.id)
-	return http.DefaultTransport.RoundTrip(r)
-}
-
 type transcript struct {
 	mu    sync.Mutex
 	t     *testing.T
@@ -82,61 +68,6 @@ func (tr *transcript) save() {
 	}
 }
 
-// startVerificationService builds and runs the service binary; it returns its base URL and the
-// trust-set entry of its outcome key, as the binary's trust-set command prints it.
-func startVerificationService(t *testing.T, kit *verificationtest.Kit, baoAddr, baoToken string) (string, string, []byte, *pgxpool.Pool) {
-	t.Helper()
-	_, self, _, _ := runtime.Caller(0)
-	bin := filepath.Join(t.TempDir(), "verification-service")
-	build := exec.Command("go", "build", "-o", bin, "./services/verification-service")
-	build.Dir = filepath.Join(filepath.Dir(self), "..", "..", "..", "..")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("building the verification service: %s", out)
-	}
-	dsn := pgtest.DatabaseURL(t, "vs_e2e")
-	key := "vs-e2e-" + acquiretest.RandHex(6)
-	api, ops := acquiretest.FreeAddr(t), acquiretest.FreeAddr(t)
-	common := []string{"--openbao-url", baoAddr, "--openbao-token-file", acquiretest.WriteFile(t, "vs-bao-token", baoToken+"\n"),
-		"--signing-key", key, "--issuer", vsIssuer}
-	trustSet, err := exec.Command(bin, append([]string{"trust-set"}, common...)...).Output()
-	if err != nil {
-		t.Fatalf("trust-set: %v", err)
-	}
-	cmd := exec.Command(bin, append(append([]string{"serve"}, common...), "--addr", api, "--ops-addr", ops,
-		"--public-url", "http://"+api, "--database-url", dsn, "--callers", storeSPIFFE,
-		"--issuer-keys-file", kit.IssuerKeysFile, "--trust-list-file", kit.TrustListFile,
-		"--accepted-vct", verificationtest.CredentialVCT, "--status-prefixes", kit.StatusPrefix)...)
-	logs := &testsupport.Buffer{}
-	cmd.Stdout, cmd.Stderr = logs, logs
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = cmd.Process.Signal(syscall.SIGTERM); _ = cmd.Wait() })
-	for i := 0; ; i++ {
-		if resp, err := http.Get("http://" + ops + "/readyz"); err == nil {
-			_ = resp.Body.Close()
-			if resp.StatusCode == http.StatusOK {
-				break
-			}
-		}
-		if i == 100 {
-			t.Fatalf("verification service never ready:\n%s", logs.String())
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	t.Cleanup(func() {
-		if t.Failed() {
-			t.Logf("verification service records:\n%s", logs.String())
-		}
-	})
-	return "http://" + api, key, trustSet, pool
-}
-
 func TestEndToEndPresentationGrantTokenProtectedCallAndRenewal(t *testing.T) {
 	addr, token := os.Getenv("TRANSIT_TEST_ADDR"), os.Getenv("TRANSIT_TEST_TOKEN")
 	if addr == "" || token == "" {
@@ -151,7 +82,7 @@ func TestEndToEndPresentationGrantTokenProtectedCallAndRenewal(t *testing.T) {
 	tr.step("provisioned: credential issuer %s (fresh P-256 key), holder (fresh P-256 key), status list at %s, pinned FIXTURE trust list listing the issuer", kit.Issuer, kit.StatusPrefix)
 
 	// The verification service, and zone B trusting its outcome key as the consumers' file says.
-	vsURL, vsKey, trustSet, vsDB := startVerificationService(t, kit, addr, token)
+	vsURL, vsKey, trustSet, vsDB := verificationtest.StartService(t, kit, vsIssuer, storeSPIFFE, addr, token)
 	trusted, err := if03.ParseIssuers(trustSet)
 	if err != nil {
 		t.Fatalf("trust-set output: %v", err)
@@ -190,7 +121,7 @@ func TestEndToEndPresentationGrantTokenProtectedCallAndRenewal(t *testing.T) {
 	}
 	route := acquire.Route{Name: "zone-b-api", PeerZone: "zone-b", Audience: acquiretest.Audience, ConnectorURL: b.Base, ClientID: clientID,
 		ClientSecretFile: acquiretest.WriteFile(t, "secret", secret+"\n"),
-		Outcomes:         &verificationclient.Client{BaseURL: vsURL, Holder: holder, HTTP: &http.Client{Transport: sidecar{storeSPIFFE}}}}
+		Outcomes:         &verificationclient.Client{BaseURL: vsURL, Holder: holder, HTTP: &http.Client{Transport: verificationtest.Sidecar{ID: storeSPIFFE}}}}
 	logs := &testsupport.Buffer{}
 	a := &acquire.Acquirer{DB: poolA, Signer: kv, Secrets: kv, KeyName: "vpe2e-a-" + acquiretest.RandHex(6),
 		Trusted: trusted, Log: slog.New(slog.NewJSONHandler(logs, nil)), Prefix: "ztd/token-store-e2e/" + acquiretest.RandHex(6)}
@@ -313,19 +244,19 @@ func TestEndToEndPresentationGrantTokenProtectedCallAndRenewal(t *testing.T) {
 		_ = resp.Body.Close()
 		return resp.StatusCode, strings.TrimSpace(string(raw))
 	}
-	code, body := post(sidecar{storeSPIFFE}, verificationclient.ResponsesPath+f2[0], "application/x-www-form-urlencoded", url.Values{"vp_token": {"x"}}.Encode())
+	code, body := post(verificationtest.Sidecar{ID: storeSPIFFE}, verificationclient.ResponsesPath+f2[0], "application/x-www-form-urlencoded", url.Values{"vp_token": {"x"}}.Encode())
 	if code != http.StatusNotFound || !strings.Contains(body, "CRED-REQUEST-UNKNOWN") {
 		t.Fatalf("replay: %d %s", code, body)
 	}
 	tr.step("replay of the renewal's request %s -> %d %s", f2[0], code, body)
 	reqBody, _ := json.Marshal(map[string]any{"challenge": f2[1], "client_id": clientID, "audience": acquiretest.Audience,
 		"expires_at": time.Now().Add(time.Minute).UTC().Format(time.RFC3339)})
-	code, body = post(sidecar{storeSPIFFE}, verificationclient.RequestsPath, "application/json", string(reqBody))
+	code, body = post(verificationtest.Sidecar{ID: storeSPIFFE}, verificationclient.RequestsPath, "application/json", string(reqBody))
 	if code != http.StatusBadRequest || !strings.Contains(body, "CRED-REQUEST-INVALID") {
 		t.Fatalf("challenge replay: %d %s", code, body)
 	}
 	tr.step("replay of the renewal's challenge at /v1/requests -> %d %s", code, body)
-	code, body = post(sidecar{"spiffe://zone-a.test/ns/ztd-data/sa/participant"}, verificationclient.RequestsPath, "application/json", string(reqBody))
+	code, body = post(verificationtest.Sidecar{ID: "spiffe://zone-a.test/ns/ztd-data/sa/participant"}, verificationclient.RequestsPath, "application/json", string(reqBody))
 	if code != http.StatusForbidden {
 		t.Fatalf("another caller: %d %s", code, body)
 	}

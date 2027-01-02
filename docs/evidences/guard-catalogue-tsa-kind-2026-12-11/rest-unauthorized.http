@@ -1,0 +1,10 @@
+HTTP/1.1 403 Forbidden
+content-type: application/json
+x-facis-reason-code: POL-RULE-DENY
+x-request-id: a3ea1c79b48857b32bb279e23dd4f64f
+content-length: 83
+date: Fri, 11 Dec 2026 15:23:01 GMT
+server: envoy
+x-envoy-upstream-service-time: 16
+
+{"error":"access_denied","reason_code":"POL-RULE-DENY","rule_id":"m3-default-deny"}

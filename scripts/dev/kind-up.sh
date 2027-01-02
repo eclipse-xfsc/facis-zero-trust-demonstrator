@@ -20,6 +20,9 @@ fi
 
 kubectl --context "$context" create namespace "$system_namespace" --dry-run=client -o yaml \
   | kubectl --context "$context" apply -f - >/dev/null
+# The publications a deployment has used are marked here (scripts/lifecycle.sh): no chart's, so no uninstall takes it.
+kubectl --context "$context" create namespace ztd-publications --dry-run=client -o yaml \
+  | kubectl --context "$context" apply -f - >/dev/null
 helm --kube-context "$context" upgrade --install bdd-pool "$root/deployment/helm/bdd-pool" \
   --namespace "$system_namespace" --wait >/dev/null
 

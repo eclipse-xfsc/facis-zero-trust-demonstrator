@@ -1,0 +1,3 @@
+# Not a map, which the template would read as no W-Stack.
+# expect: wstack must be a map
+wstack: []

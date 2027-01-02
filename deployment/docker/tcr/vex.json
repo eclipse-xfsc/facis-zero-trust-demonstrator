@@ -1,0 +1,122 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator/vex/tcr-1.0.5",
+  "author": "FACIS Zero Trust Demonstrator",
+  "timestamp": "2026-12-28T15:00:00+00:00",
+  "version": 3,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47884"
+      },
+      "timestamp": "2026-12-02T15:00:00+00:00",
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webmvc@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published, and Spring Framework 7 needs Spring Boot 4, whose API changes (the actuator's health contract among them) the unmodified TCR 1.0.5 source does not compile against. The flaw is in XsltView, reached through view rendering under a /** mapping without an explicit view name. The TCR (upstream source at 61392c46 and its generated OpenAPI controllers) renders no views: its controllers are REST endpoints returning JSON bodies, and no XsltView or view resolver for one is configured."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47890"
+      },
+      "timestamp": "2026-12-02T15:00:00+00:00",
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webmvc@6.2.19"
+        },
+        {
+          "@id": "pkg:maven/org.springframework/spring-webflux@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published, and Spring Framework 7 needs Spring Boot 4, whose API changes (the actuator's health contract among them) the unmodified TCR 1.0.5 source does not compile against. The flaw corrupts Server-Sent Event streams that render view fragments. The TCR serves no Server-Sent Events and renders no views or fragments; WebFlux is on the classpath only through upstream's Java client library (its WebClient), which the server does not call."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47892"
+      },
+      "timestamp": "2026-12-02T15:00:00+00:00",
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webflux@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published, and Spring Framework 7 needs Spring Boot 4, whose API changes (the actuator's health contract among them) the unmodified TCR 1.0.5 source does not compile against. The flaw bypasses header predicates of WebFlux functional endpoints. The TCR declares no functional endpoints (no RouterFunction): its API is Spring MVC annotated controllers on Tomcat, and WebFlux is on the classpath only through upstream's Java client library (its WebClient)."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47889"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-web@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published. The flaw is in the reactive HTTP adapter for Jetty 12 Core (JettyCoreServerHttpResponse), which writes the response cookies of a WebFlux application without their sameSite attribute. The TCR (upstream source at 61392c46 and its generated OpenAPI controllers) is a Spring MVC servlet application on embedded Tomcat: Spring Boot starts no reactive web server (its reactive web server and WebFlux auto-configurations do not apply to a servlet application, and its Jetty servlet factory yields to Tomcat's), Tomcat's port is the only listening socket, the adapter class is never loaded by the running application, and the application sets no cookies. Jetty's libraries are on the classpath, but no Jetty server is started."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-47893"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webflux@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published. The flaw is in WebFlux's server-side WebSocket handshake (HandshakeWebSocketService), which may put request headers into the reason of an exception. The TCR is not a WebFlux server and declares no WebSocket endpoint: HandshakeWebSocketService is never loaded by the running application, only servlet handlers are mapped (its API is Spring MVC annotated controllers on Tomcat), and a WebSocket upgrade request to its paths is answered as an ordinary request, with no request header in the response. WebFlux is on the classpath because upstream's Java client library declares it, for its WebClient."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-59282"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-beans@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published. The flaw needs all of: Spring's data binding (DataBinder, BeanWrapper or DirectFieldAccessor) applying property paths a caller supplies onto an object, a self-populating List among that object's properties, and list elements that have properties of their own. In the TCR no caller supplies a property path: its two API methods (POST /tcr/v1/resolve and /tcr/v1/validate, generated from upstream's OpenAPI document) each take one JSON body, read by Jackson, and refuse any other content type (a form or multipart post is answered 415), and no other handler method mapped at run time (the actuator's, Spring Boot's error controller's and, where springdoc is left on, its four documentation handlers) declares an object that would be bound from request parameters. The request models hold only strings and lists of strings (ArrayList), and AutoPopulatingList is never loaded by the running application. Spring's binder classes themselves are loaded and used by the framework, so this is stated as code a caller cannot steer, not as code that never runs."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-59313"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework/spring-webmvc@6.2.19"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Framework fixes this in open source only in 7.0.9 (Spring lists commercial 6.2.20 fixes); no open-source 6.2 release after 6.2.19 is published. The flaw needs all of: Spring MVC's functional web framework (RouterFunction, ServerResponse.sse()), Server-Sent Events sent to clients, data an attacker controls streamed to other users, and plain-text messages. The TCR declares no functional endpoints and serves no Server-Sent Events: its API is two annotated controller methods that each return one JSON body; at run time no RouterFunction bean exists, no handler function is mapped and the functional framework's SSE class (SseServerResponse) is never loaded; and a request to the API or to the actuator that accepts only text/event-stream is answered 406."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-59414"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework.boot/spring-boot-autoconfigure@3.5.16"
+        },
+        {
+          "@id": "pkg:maven/org.springframework.boot/spring-boot-actuator-autoconfigure@3.5.16"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Spring Boot fixes this in open source only in 4.0.10 and 4.1.3 (Spring lists commercial 3.5.18 fixes); no open-source 3.5 release after 3.5.16 is published. The flaw is in the Spring Security request matchers that EndpointRequest and PathRequest create, which may not match a path with a trailing slash and so leave it outside a security rule. The TCR has no Spring Security: no Spring Security module is among the libraries in its jar, Spring Boot's security auto-configurations do not apply, neither class is ever loaded by the running application, and neither can create a matcher (against the jar's own libraries that fails with NoClassDefFoundError for Spring Security's RequestMatcher or ServerWebExchangeMatcher). The application therefore holds no security rule a path could fall outside of. This states only that; it does not state that the endpoints are protected. The application has no access control of its own: its callers are restricted by the deployment, not by the image (the mesh: mutual TLS in deployment/helm/tcr and the lane atls-gateway-to-tcr of deployment/helm/ztd), and deployment/helm/tcr also reduces the actuator to health without details, where upstream's own configuration exposes the actuator's endpoints, environment values among them."
+    }
+  ]
+}

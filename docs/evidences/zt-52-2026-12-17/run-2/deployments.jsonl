@@ -1,0 +1,2 @@
+{"namespace":"ztd-mgmt","name":"ztd-tcr","uid":"c39516bd-8d59-4ff1-8fbf-4d36d973d1c4","image":"ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:fc919ca8e166805263e1e648323557f39a897bdbe49f16621e1826a333610c2f"}
+{"namespace":"zt52-vs","name":"verification-service","uid":"0317445f-6489-4952-ac66-ac5f89049bba","image":"ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service@sha256:a23fa2267bff564b7323c089557c02dd94d2667859463bbbf253b9acf306e6c5"}

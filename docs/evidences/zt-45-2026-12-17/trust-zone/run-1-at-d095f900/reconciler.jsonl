@@ -1,0 +1,6 @@
+{"at":"2026-12-17T21:13:22.303Z","event":"awaiting-approval","pr":13}
+{"at":"2026-12-17T21:13:59.038Z","event":"head-not-a-config-pr","head":"47383ca570b803b75e4866c73a2f5733814b3559"}
+{"at":"2026-12-17T21:21:51.270Z","event":"merged","pr":13,"head":"ca7da3a1140d0d46562866d48744ec42e9cd5b72"}
+{"at":"2026-12-17T21:22:10.335Z","event":"applied","pr":13,"change_id":"0a813a81-6977-48cc-8949-fc4b122b3c78","revision":"ca7da3a1140d0d46562866d48744ec42e9cd5b72","value":{"zone":"zone-a"}}
+{"at":"2026-12-17T21:24:33.162Z","event":"merged","pr":15,"head":"27a1bf1149da940e7b9bdb441998a6bc4c1cb5fa"}
+{"at":"2026-12-17T21:24:55.117Z","event":"applied","pr":15,"change_id":"986559fb-7f1a-467a-a7be-2de9899cdc6b","revision":"27a1bf1149da940e7b9bdb441998a6bc4c1cb5fa","value":{"zone":"zone-b"}}

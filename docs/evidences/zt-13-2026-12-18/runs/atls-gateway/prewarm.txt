@@ -1,0 +1,12 @@
+configmap/ztd-ic-atls-gateway-config created (server dry run)
+secret/ztd-ic-atls-gateway-tls created (server dry run)
+configmap/ztd-ic-atls-gateway-trust created (server dry run)
+Error from server (Forbidden): error when creating "specs/atls-gateway/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-atls-gateway-config created (server dry run)
+secret/ztd-ic-atls-gateway-tls created (server dry run)
+configmap/ztd-ic-atls-gateway-trust created (server dry run)
+Error from server (Forbidden): error when creating "specs/atls-gateway/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-atls-gateway-config created (server dry run)
+secret/ztd-ic-atls-gateway-tls created (server dry run)
+configmap/ztd-ic-atls-gateway-trust created (server dry run)
+pod/ztd-ic-atls-gateway created (server dry run)

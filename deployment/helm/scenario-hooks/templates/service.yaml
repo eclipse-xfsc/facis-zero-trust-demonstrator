@@ -1,0 +1,27 @@
+# The public listener: ORCE's TLS 1.3 on 443, forwarded to 8443, from ORCE's egress range only. The
+# same ranges admit the port at the pod (networkpolicy.yaml): a second filter behind the balancer's.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "scenario-hooks.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "scenario-hooks.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  {{- with .Values.service.loadBalancerIP }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
+  loadBalancerSourceRanges: {{ toJson .Values.service.sourceRanges }}
+  selector:
+    {{- include "scenario-hooks.selector" . | nindent 4 }}
+  ports:
+    - name: tcp-hooks
+      port: 443
+      targetPort: tcp-hooks
+      protocol: TCP

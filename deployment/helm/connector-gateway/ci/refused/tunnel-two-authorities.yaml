@@ -1,0 +1,8 @@
+# The tunnel carries one authority, the public entry's: a second one is refused.
+# expect: egress.tunnel.authority must be exactly one authority
+egress:
+  channel: {enabled: true}
+  peer:
+    address: ""
+    serverName: ztd-edge.ztd-m3-b.svc.cluster.local
+  tunnel: {enabled: true, authority: "tspa.example:443,other.example:443"}

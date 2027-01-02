@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tcr"},"image":{"docker-manifest-digest":"sha256:fcfdccbda532cb281128693ba6e427a608818bcd1bc8cf3eb378483b38203df7"},"type":"cosign container image signature"},"optional":null}]

@@ -1,0 +1,19 @@
+[
+  {
+    "kind": "PeerAuthentication",
+    "mtls": {
+      "mode": "STRICT"
+    },
+    "tls": null
+  },
+  {
+    "kind": "DestinationRule",
+    "mtls": null,
+    "tls": {
+      "mode": "ISTIO_MUTUAL",
+      "subjectAltNames": [
+        "spiffe://zone-a.trust.invalid/ns/ztd-mgmt/sa/verification-service"
+      ]
+    }
+  }
+]

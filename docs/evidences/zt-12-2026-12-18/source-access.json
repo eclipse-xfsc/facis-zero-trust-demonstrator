@@ -1,0 +1,16 @@
+read_at: 2026-12-18T05:23:30Z
+fork_main_ruleset:
+{"bypass_actors":[],"conditions":{"ref_name":{"exclude":[],"include":["refs/heads/main"]}},"current_user_can_bypass":"never","enforcement":"active","name":"main protection","rules":[{"parameters":null,"type":"non_fast_forward"},{"parameters":null,"type":"deletion"},{"parameters":{"allowed_merge_methods":["merge","squash","rebase"],"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_extra_approval_for_unattributed_changes":true,"require_last_push_approval":false,"required_approving_review_count":1,"required_review_thread_resolution":false,"required_reviewers":[]},"type":"pull_request"}],"target":"branch"}
+fork_writers:
+[{"login":"Fune5tiAtlas","role_name":"admin"},{"login":"lfortes-dev","role_name":"write"},{"login":"rgomes-ui","role_name":"write"},{"login":"blopes-atals","role_name":"write"}]
+fork_main_head:
+{"protected":true,"sha":"fdb424203b027a2a883b2225326a1554cefb7b7d"}
+release_environment:
+{"deployment_branch_policy":{"custom_branch_policies":true,"protected_branches":false},"protection_rules":[{"type":"branch_policy"}]}
+[{"name":"candidate/*","type":"branch"},{"name":"fixtures/*","type":"branch"},{"name":"main","type":"branch"},{"name":"v*","type":"tag"}]
+upstream_main_rules:
+[{"parameters":null,"ruleset_id":28400602,"ruleset_source":"eclipse-xfsc/facis-zero-trust-demonstrator","type":"deletion"},{"parameters":null,"ruleset_id":28400602,"ruleset_source":"eclipse-xfsc/facis-zero-trust-demonstrator","type":"creation"},{"parameters":null,"ruleset_id":28400602,"ruleset_source":"eclipse-xfsc/facis-zero-trust-demonstrator","type":"non_fast_forward"},{"parameters":{"allowed_merge_methods":["merge","squash","rebase"],"dismiss_stale_reviews_on_push":true,"dismissal_restriction":{"allowed_actors":[],"enabled":false},"require_code_owner_review":false,"require_extra_approval_for_unattributed_changes":true,"require_last_push_approval":false,"required_approving_review_count":1,"required_review_thread_resolution":false,"required_reviewers":[]},"ruleset_id":28400602,"ruleset_source":"eclipse-xfsc/facis-zero-trust-demonstrator","type":"pull_request"},{"parameters":{"do_not_enforce_on_create":false,"required_status_checks":[{"context":"eclipsefdn/eca","integration_id":22325},{"context":"Workflow hygiene"},{"context":"Licence gate"},{"context":"Go lint"},{"context":"Image build and scan"},{"context":"Chart lint and render"}],"strict_required_status_checks_policy":false},"ruleset_id":28400602,"ruleset_source":"eclipse-xfsc/facis-zero-trust-demonstrator","type":"required_status_checks"}]
+upstream_main_head:
+{"protected":true,"sha":"40965cd1f220690c757e242d0f3368e62268ae7a"}
+upstream_commit_40965cd1:
+{"date":"2026-12-17T22:12:32Z","message":"Merge pull request #73 from rgomes-ui/feat/atls-gateway","sha":"40965cd1f220690c757e242d0f3368e62268ae7a"}

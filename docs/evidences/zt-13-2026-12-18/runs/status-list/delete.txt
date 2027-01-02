@@ -1,0 +1,2 @@
+secret "ztd-ic-status-list-openbao" deleted from ztd-imagecheck namespace
+pod "ztd-ic-status-list" deleted from ztd-imagecheck namespace

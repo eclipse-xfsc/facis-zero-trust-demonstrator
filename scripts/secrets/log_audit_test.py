@@ -47,6 +47,15 @@ class ScanTest(unittest.TestCase):
                 counts = log_audit.scan_signing_log(CLEAN + text + "\n")
                 self.assertGreater(counts[name], 0, counts)
 
+    def test_every_password_a_signing_job_holds_is_searched_for(self):
+        for name in ("COSIGN_PASSWORD", "COSIGN_CLIENT_PASSWORD", "HARBOR_PUSH_PASSWORD", "REGISTRY_PASSWORD",
+                     "POLICY_REGISTRY_PASSWORD", "CHART_REGISTRY_PASSWORD", "IMAGEVERIFY_PASSWORD"):
+            with self.subTest(name):
+                self.assertEqual(log_audit.scan_signing_log(f"  {name}: hunter2\n")["secretValue"], 1)
+                self.assertEqual(log_audit.scan_signing_log(f"  {name}: ***\n  {name}: \n")["secretValue"], 0)
+                # the text of a step, printed before it runs, names the variable and holds no value
+                self.assertEqual(log_audit.scan_signing_log(f"printf '%s' \"${name}\" |\n")["secretValue"], 0)
+
     def test_encrypted_cosign_key_block_and_markers(self):
         counts = log_audit.scan_signing_log(PRIVATE)
         self.assertEqual((counts["pemPrivateKey"], counts["cosignKeyMarker"]), (1, 2))  # BEGIN once, marker in BEGIN and END

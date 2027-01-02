@@ -1,0 +1,194 @@
+[
+  {
+    "kind": "K8sZtdAllowedRepositories",
+    "name": "ztd-allowed-repositories",
+    "uid": "1dcd0e19-47be-4758-bffd-31d9cd394640",
+    "generation": 1,
+    "enforcementAction": "deny",
+    "match": {
+      "kinds": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "kinds": [
+            "Pod"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "kinds": [
+            "Deployment",
+            "ReplicaSet",
+            "StatefulSet",
+            "DaemonSet"
+          ]
+        },
+        {
+          "apiGroups": [
+            "batch"
+          ],
+          "kinds": [
+            "Job"
+          ]
+        }
+      ],
+      "namespaceSelector": {
+        "matchLabels": {
+          "facis.ztd/admission-proof": "true"
+        }
+      }
+    },
+    "parameters": {
+      "repositories": [
+        "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator"
+      ]
+    },
+    "auditTimestamp": "2026-12-17T00:29:23Z",
+    "totalViolations": 0
+  },
+  {
+    "kind": "K8sZtdImageDigest",
+    "name": "ztd-image-digest",
+    "uid": "7a48a166-890e-434e-b9b5-e06dcfca58b4",
+    "generation": 1,
+    "enforcementAction": "deny",
+    "match": {
+      "kinds": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "kinds": [
+            "Pod"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "kinds": [
+            "Deployment",
+            "ReplicaSet",
+            "StatefulSet",
+            "DaemonSet"
+          ]
+        },
+        {
+          "apiGroups": [
+            "batch"
+          ],
+          "kinds": [
+            "Job"
+          ]
+        }
+      ],
+      "namespaceSelector": {
+        "matchLabels": {
+          "facis.ztd/admission-proof": "true"
+        }
+      }
+    },
+    "parameters": null,
+    "auditTimestamp": "2026-12-17T00:29:23Z",
+    "totalViolations": 0
+  },
+  {
+    "kind": "K8sZtdNaming",
+    "name": "ztd-naming",
+    "uid": "1a91daa9-4259-4605-b5de-0fb1682dbf56",
+    "generation": 3,
+    "enforcementAction": "deny",
+    "match": {
+      "kinds": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "kinds": [
+            "Pod"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "kinds": [
+            "Deployment",
+            "ReplicaSet",
+            "StatefulSet",
+            "DaemonSet"
+          ]
+        },
+        {
+          "apiGroups": [
+            "batch"
+          ],
+          "kinds": [
+            "Job"
+          ]
+        }
+      ],
+      "namespaceSelector": {
+        "matchLabels": {
+          "facis.ztd/admission-proof": "true"
+        }
+      }
+    },
+    "parameters": {
+      "pattern": "^ztd-[a-z0-9-]+$"
+    },
+    "auditTimestamp": "2026-12-17T00:29:23Z",
+    "totalViolations": 0
+  },
+  {
+    "kind": "K8sZtdVerifiedImages",
+    "name": "ztd-verified-images",
+    "uid": "7c04e62a-86df-4e63-855e-8ab6e12870a6",
+    "generation": 1,
+    "enforcementAction": "deny",
+    "match": {
+      "kinds": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "kinds": [
+            "Pod"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "kinds": [
+            "Deployment",
+            "ReplicaSet",
+            "StatefulSet",
+            "DaemonSet"
+          ]
+        },
+        {
+          "apiGroups": [
+            "batch"
+          ],
+          "kinds": [
+            "Job"
+          ]
+        }
+      ],
+      "namespaceSelector": {
+        "matchLabels": {
+          "facis.ztd/admission-proof": "true"
+        }
+      }
+    },
+    "parameters": {
+      "provider": "ztd-image-verifier"
+    },
+    "auditTimestamp": "2026-12-17T00:29:23Z",
+    "totalViolations": 0
+  }
+]

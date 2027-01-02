@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-access-runner-config
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  config.json: '{"addr":":8443","tls_cert_file":"/run/access-runner-tls/tls.crt","tls_key_file":"/run/access-runner-tls/tls.key","trust":{"target":"zone-b/facis-ztd","approvers":[{"sub":"00000000-0000-4000-8000-000000000001","key":{"kty":"EC","crv":"P-256","x":"Ls9XYGFy6jFPwqofFeCbW3Pg3VeXSO2Srhj8b3iOojg","y":"hUrXApjPYVAfz2r1_bHNaa7sahm_OXSTwc3NPSeAYhk"}}]},"plane_namespaces":["ztd-data"],"callers":{"issuer":"https://keycloak.invalid/realms/facis","jwks_url":"https://keycloak.invalid/realms/facis/protocol/openid-connect/certs","audience":"access-runner","client":"operator-console"},"kube":{"api":"https://kubernetes.default.svc","token_file":"/var/run/secrets/kubernetes.io/serviceaccount/token","ca_file":"","namespace":"ztd-imagecheck"},"keycloak":{"base":"https://keycloak.invalid","realm":"facis","client_id":"access-runner","secret_file":"/run/access-runner/client-secret","ca_file":""}}'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-access-runner-tls
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  tls.crt: '<redacted: throwaway test value, deleted with the namespace>'
+  tls.key: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-access-runner-client
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  client-secret: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-access-runner
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: access-runner
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/access-runner@sha256:acbe296a4c2c1b150fb253c00af86c45f1badb8ccc94dbfa64ef7e8dcd89116d
+    args:
+    - --config=/etc/access-runner/config.json
+    volumeMounts:
+    - name: config
+      mountPath: /etc/access-runner
+      readOnly: true
+    - name: secret
+      mountPath: /run/access-runner
+      readOnly: true
+    - name: tls
+      mountPath: /run/access-runner-tls
+      readOnly: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+  volumes:
+  - name: config
+    configMap:
+      name: ztd-ic-access-runner-config
+  - name: secret
+    secret:
+      secretName: ztd-ic-access-runner-client
+  - name: tls
+    secret:
+      secretName: ztd-ic-access-runner-tls

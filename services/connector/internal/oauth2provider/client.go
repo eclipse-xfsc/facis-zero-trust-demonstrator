@@ -2,6 +2,12 @@ package oauth2provider
 
 import "encoding/json"
 
+// SPIFFEIDMember is the client metadata member, and the access token claim, naming the mesh identity
+// a client is for: the registrar declares it at registration, every token of that client carries
+// it, and the guard refuses the token from any other caller. A client registered without it gets
+// tokens without the claim.
+const SPIFFEIDMember = "spiffe_id"
+
 // Client is a registered OAuth 2.0 client as the connector persists it.
 type Client struct {
 	ID string

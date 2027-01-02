@@ -1,0 +1,9 @@
+# What the second Participant adds to the kind zone (merged by
+# scripts/verify-token-path-zone/verify.sh, TOKEN_PATH_ZONE_EXTRA): the guard admits the account
+# ztd-participant-b beside ztd-participant (its mesh rule, its network policy, allowed_callers and
+# the policy's participant_callers), and requires the caller binding: it refuses a token of a client
+# bound to no workload (requireCallerBinding; slice.json's caller_binding binds both Participants).
+guard:
+  values:
+    additionalParticipantServiceAccounts: [ztd-participant-b]
+    requireCallerBinding: true

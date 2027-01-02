@@ -1,0 +1,4 @@
+valid  node
+valid  gateway
+valid  entry
+valid  chain

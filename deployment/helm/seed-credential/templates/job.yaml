@@ -1,0 +1,119 @@
+{{- include "seed-credential.validate" . -}}
+{{- /*
+The seeded credential's provisioning. The Job runs in the management plane (the release namespace),
+signs through the demonstrator issuer's transit key with its OpenBao token, and writes the credential
+and the holder key into one Secret of the token store's namespace through the Kubernetes API: its
+Role there grants get and patch on that Secret's name only, never create (the Secret exists before:
+this chart creates it empty, or the store's own Secret is named). The write is an API call, not a
+mesh path into the data plane. The holder key never leaves the pod except into that Secret, and the
+Job logs neither it nor the credential.
+*/ -}}
+{{- if .Values.secret.create }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.secret.name }}
+  namespace: {{ .Values.secret.namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+  annotations:
+    # The credential and its holder key outlive the release: an uninstall leaves them.
+    helm.sh/resource-policy: keep
+type: Opaque
+---
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.serviceAccount.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ printf "%s-%s" .Release.Name .Values.serviceAccount.name }}
+  namespace: {{ .Values.secret.namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: [{{ .Values.secret.name | quote }}]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ printf "%s-%s" .Release.Name .Values.serviceAccount.name }}
+  namespace: {{ .Values.secret.namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ printf "%s-%s" .Release.Name .Values.serviceAccount.name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-seed" .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: {{ .Values.hooks.weight | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        {{- include "seed-credential.labels" . | nindent 8 }}
+        {{- if .Values.mesh.enabled }}
+        spiffe.io/spire-managed-identity: "true"
+        {{- end }}
+      {{- if .Values.mesh.enabled }}
+      annotations:
+        # OpenBao admits mesh identities only; the native sidecar exits with the Job.
+        sidecar.istio.io/nativeSidecar: "true"
+      {{- end }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      # The one use of the Job's API token: the Role on the Secret above.
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        {{- if eq .Values.openbao.auth.method "kubernetes" }}
+        fsGroup: 65532 # the projected token is mounted 0440: readable through the group
+        {{- end }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: {{ printf "%s@%s" .Values.image.repository .Values.image.digest | quote }}
+          imagePullPolicy: IfNotPresent
+          args: [{{ include "seed-credential.args" (list "issue" .) }}]
+          env:
+            {{- include "seed-credential.env" . | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            {{- include "seed-credential.mounts" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        {{- include "seed-credential.volumes" . | nindent 8 }}

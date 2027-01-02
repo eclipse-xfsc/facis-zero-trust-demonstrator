@@ -11,6 +11,11 @@ and retrieval services to Cassandra. Identities and ports only: no path, method,
 the L7 owner of each is the destination's sidecar. No rule admits the storage and retrieval APIs:
 the lane talks to them over NATS, and nothing in the zone calls them.
 
+With presentationVerify.enabled, the signer to the sd-jwt-service, and each of
+presentationVerify.callers to the signer's HTTP port by its own identity
+(<trust domain>/ns/<namespace>/sa/<serviceAccount>), in the to-signer rule beside the publisher Job
+and the retrieval service.
+
 The edge is not in the mesh and has no rule here: it runs in its own namespace without a sidecar,
 serves two static files, and calls nobody. The publisher's update of the edge's ConfigMap goes to
 the Kubernetes API, which is not a mesh pair either (its Role decides, publisher.yaml).
@@ -21,13 +26,22 @@ the Kubernetes API, which is not a mesh pair either (its Role decides, publisher
 {{- $root := . }}
 {{- $signer := include "wallet.selector" (dict "Release" .Release "component" "signer") }}
 {{- $backbone := "app.kubernetes.io/name: ocm-backbone\napp.kubernetes.io/component: %s" }}
+{{- $external := list }}
+{{- if .Values.presentationVerify.enabled }}
+{{- range .Values.presentationVerify.callers }}
+{{- $external = append $external (printf "%s/ns/%s/sa/%s" $td .namespace .serviceAccount) }}
+{{- end }}
+{{- end }}
 {{- $pairs := list
-  (dict "name" "to-signer" "selector" $signer "callers" (list "publisher" "retrieval") "port" "8080")
+  (dict "name" "to-signer" "selector" $signer "callers" (list "publisher" "retrieval") "external" $external "port" "8080")
   (dict "name" "storage-to-engine" "selector" $signer "callers" (list "storage") "port" "50051")
   (dict "name" "to-openbao" "selector" (toYaml .Values.networkPolicy.openbaoSelector) "callers" (list "signer" "key" "publisher") "port" "8200")
   (dict "name" "to-nats" "selector" (printf $backbone "nats") "callers" (list "signer" "storage" "retrieval") "port" "4222")
   (dict "name" "to-cassandra" "selector" (printf $backbone "cassandra") "callers" (list "storage" "retrieval") "port" "9042")
 }}
+{{- if .Values.presentationVerify.enabled }}
+{{- $pairs = append $pairs (dict "name" "signer-to-sdjwt" "selector" (include "wallet.selector" (dict "Release" .Release "component" "sdjwt")) "callers" (list "signer") "port" "3000") }}
+{{- end }}
 {{- range $pair := $pairs }}
 ---
 apiVersion: security.istio.io/v1
@@ -51,6 +65,9 @@ spec:
             principals:
               {{- range $c := $pair.callers }}
               - {{ printf "%s/ns/%s/sa/%s-%s" $td $ns $rel $c | quote }}
+              {{- end }}
+              {{- range $p := ($pair.external | default list) }}
+              - {{ $p | quote }}
               {{- end }}
       to:
         - operation:

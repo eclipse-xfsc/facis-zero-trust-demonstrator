@@ -22,7 +22,7 @@ serves the metadata can then never sign metadata this cmcd accepts.
 
 The enrolment server enrols nothing here: the software driver creates its own key, and the address
 below has nothing listening. */}}
-{{- $cfg := dict "cmcAddr" (printf "0.0.0.0:%s" $p) "api" "grpc" "drivers" (list "sw") "hashAlg" "SHA-256" "ctr" true "ctrDriver" "sw" "ctrLog" "/etc/cmcd/material/measurements.json" "metadata" (list $v.metadataUrl) "rootCas" (list "/etc/cmcd/material/metadata-ca.pem") "allowSystemCerts" true "storage" "/var/cmcd/storage" "cache" "/var/cmcd/cache" "peerCache" "/var/cmcd/peer-cache" "endorsementMode" "direct" "vendorCache" "/var/cmcd/vendor-cache" "enrollmentMode" "est" "enrollmentAddr" "https://127.0.0.1:1/never-contacted" "logLevel" $v.logLevel }}
+{{- $cfg := dict "cmcAddr" (printf "0.0.0.0:%s" $p) "api" "grpc" "drivers" (list "sw") "hashAlg" "SHA-256" "ctr" true "ctrDriver" "sw" "ctrLog" "/etc/cmcd/material/measurements.json" "metadata" (list $v.metadataUrl) "rootCas" (list "/etc/cmcd/material/metadata-ca.pem") "allowSystemCerts" true "storage" "/var/cmcd/storage" "cache" "/var/cmcd/cache" "endorsementMode" "direct" "vendorCache" "/var/cmcd/vendor-cache" "enrollmentMode" "est" "enrollmentAddr" "https://127.0.0.1:1/never-contacted" "logLevel" $v.logLevel }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:

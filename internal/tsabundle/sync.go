@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -123,29 +124,46 @@ func (s *Syncer) Open(ctx context.Context) error {
 	return s.save()
 }
 
-// held lists the versions of the policy the TSA holds.
-func (s *Syncer) held(ctx context.Context) ([]string, error) {
+// listed is one policy of the TSA's list (GET /v1/policies); Rego and Data only when asked for.
+type listed struct {
+	Repository string `json:"repository"`
+	Group      string `json:"group"`
+	Name       string `json:"policyName"`
+	Version    string `json:"version"`
+	Locked     bool   `json:"locked"`
+	Rego       string `json:"rego"`
+	Data       string `json:"data"`
+}
+
+// list reads the versions of the policy the TSA holds, with the query's further parameters.
+func (s *Syncer) list(ctx context.Context, query string) ([]listed, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.TSA+"/v1/policies?policyName="+s.Policy.Name, nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.TSA+"/v1/policies?policyName="+s.Policy.Name+query, nil)
 	resp, err := s.HTTP.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var out struct {
-		Policies []Coordinates `json:"policies"`
+		Policies []listed `json:"policies"`
 	}
-	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out) != nil {
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 16*maxBundle)).Decode(&out) != nil {
 		return nil, fmt.Errorf("status %d", resp.StatusCode)
 	}
+	return slices.DeleteFunc(out.Policies, func(p listed) bool {
+		return Coordinates{p.Repository, p.Group, p.Name, p.Version} != s.Policy.At(p.Version)
+	}), nil
+}
+
+// held lists the versions of the policy the TSA holds.
+func (s *Syncer) held(ctx context.Context) ([]string, error) {
+	policies, err := s.list(ctx, "")
 	var versions []string
-	for _, p := range out.Policies {
-		if p.At(p.Version) == s.Policy.At(p.Version) {
-			versions = append(versions, p.Version)
-		}
+	for _, p := range policies {
+		versions = append(versions, p.Version)
 	}
-	return versions, nil
+	return versions, err
 }
 
 func (s *Syncer) save() error {

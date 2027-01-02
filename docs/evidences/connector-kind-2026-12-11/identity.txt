@@ -1,0 +1,3 @@
+serviceAccountName: ztd-connector
+spiffe.io/spire-managed-identity: true
+restartCount: 0

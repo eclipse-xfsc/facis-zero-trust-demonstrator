@@ -1,0 +1,127 @@
+{
+    "apiVersion": "constraints.gatekeeper.sh/v1beta1",
+    "kind": "TsaFacisAdmission",
+    "metadata": {
+        "creationTimestamp": "2026-12-30T21:25:59Z",
+        "generation": 3,
+        "managedFields": [
+            {
+                "apiVersion": "constraints.gatekeeper.sh/v1beta1",
+                "fieldsType": "FieldsV1",
+                "fieldsV1": {
+                    "f:spec": {
+                        "f:enforcementAction": {},
+                        "f:match": {
+                            "f:kinds": {},
+                            "f:namespaceSelector": {}
+                        }
+                    }
+                },
+                "manager": "tsa-policy-loader",
+                "operation": "Apply",
+                "time": "2026-12-30T21:25:59Z"
+            },
+            {
+                "apiVersion": "constraints.gatekeeper.sh/v1beta1",
+                "fieldsType": "FieldsV1",
+                "fieldsV1": {
+                    "f:status": {
+                        ".": {},
+                        "f:auditTimestamp": {},
+                        "f:byPod": {},
+                        "f:totalViolations": {}
+                    }
+                },
+                "manager": "gatekeeper",
+                "operation": "Update",
+                "subresource": "status",
+                "time": "2026-12-30T21:38:07Z"
+            }
+        ],
+        "name": "tsa-facis-admission",
+        "resourceVersion": "2481",
+        "uid": "3bf0f94a-4690-4854-8a0c-8a09e63546f6"
+    },
+    "spec": {
+        "enforcementAction": "deny",
+        "match": {
+            "kinds": [
+                {
+                    "apiGroups": [
+                        ""
+                    ],
+                    "kinds": [
+                        "Pod"
+                    ]
+                },
+                {
+                    "apiGroups": [
+                        "apps"
+                    ],
+                    "kinds": [
+                        "Deployment",
+                        "ReplicaSet",
+                        "StatefulSet",
+                        "DaemonSet"
+                    ]
+                },
+                {
+                    "apiGroups": [
+                        "batch"
+                    ],
+                    "kinds": [
+                        "Job"
+                    ]
+                }
+            ],
+            "namespaceSelector": {
+                "matchLabels": {
+                    "facis.ztd/admission-proof": "true"
+                }
+            }
+        }
+    },
+    "status": {
+        "auditTimestamp": "2026-12-30T21:37:40Z",
+        "byPod": [
+            {
+                "constraintUID": "3bf0f94a-4690-4854-8a0c-8a09e63546f6",
+                "enforced": true,
+                "enforcementPointsStatus": [
+                    {
+                        "enforcementPoint": "vap.k8s.io",
+                        "message": "K8sNativeValidation engine is missing",
+                        "observedGeneration": 3,
+                        "state": "error"
+                    }
+                ],
+                "id": "gatekeeper-audit-746fc7b4c8-g89zd",
+                "observedGeneration": 3,
+                "operations": [
+                    "audit",
+                    "generate",
+                    "status"
+                ]
+            },
+            {
+                "constraintUID": "3bf0f94a-4690-4854-8a0c-8a09e63546f6",
+                "enforced": true,
+                "id": "gatekeeper-controller-manager-598fd5b556-6tpx8",
+                "observedGeneration": 3,
+                "operations": [
+                    "webhook"
+                ]
+            },
+            {
+                "constraintUID": "3bf0f94a-4690-4854-8a0c-8a09e63546f6",
+                "enforced": true,
+                "id": "gatekeeper-controller-manager-598fd5b556-q42gw",
+                "observedGeneration": 3,
+                "operations": [
+                    "webhook"
+                ]
+            }
+        ],
+        "totalViolations": 0
+    }
+}

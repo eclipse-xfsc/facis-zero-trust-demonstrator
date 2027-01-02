@@ -126,6 +126,64 @@ tests:
       - eval_time: 55s
         alertname: RevocationEndpointDown
         exp_alerts: []
+  # ZT-52: the guard of zone-a reports its policy engine down at 10 s: pending at 15 s, firing
+  # after for: 5s, resolved once it is back; a forged report from the data plane changes nothing.
+  - interval: 5s
+    input_series:
+      - series: 'ztd_guard_dependency_up{job="ztd-guard",instance="g:9090",dependency="policy_engine",zone="zone-a",ztd_source="collector"}'
+        values: '1 1 0 0 0 0 0 0 1 1 1 1'
+      - series: 'ztd_guard_dependency_up{job="ztd-guard",instance="g:9090",dependency="token_store",zone="zone-a",ztd_source="collector"}'
+        values: '1 1 1 1 1 1 1 1 1 1 1 1'
+      - series: 'ztd_guard_dependency_up{job="ztd-guard",instance="g:9090",dependency="token_store",zone="zone-a",ztd_source="workload"}'
+        values: '0 0 0 0 0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: ZtdGuardDependencyDown
+        exp_alerts: []
+      - eval_time: 15s
+        alertname: ZtdGuardDependencyDown
+        exp_alerts:
+          - exp_labels: { severity: critical, target: guard-dependency, job: ztd-guard, instance: "g:9090", dependency: policy_engine, zone: zone-a, ztd_source: collector }
+            exp_annotations:
+              summary: "zone-a: the guard g:9090 cannot reach its policy_engine; it refuses the requests that need it"
+      - eval_time: 50s
+        alertname: ZtdGuardDependencyDown
+        exp_alerts: []
+  # ZT-52: the TRAIN resolver of zone-a and the verification service of zone-b lose their last
+  # available replica at 10 s: pending at 10 s, firing after for: 10s, resolved once one is back. A
+  # forged available=1 from the data plane does not hide it.
+  - interval: 5s
+    input_series:
+      - series: 'k8s_deployment_available{zone="zone-a",k8s_namespace_name="ztd-train",k8s_deployment_name="ztd-tcr",ztd_source="collector"}'
+        values: '1 1 0 0 0 0 0 0 1 1 1 1'
+      - series: 'k8s_deployment_available{zone="zone-a",k8s_namespace_name="ztd-train",k8s_deployment_name="ztd-tcr",ztd_source="workload"}'
+        values: '1 1 1 1 1 1 1 1 1 1 1 1'
+      - series: 'k8s_deployment_available{zone="zone-b",k8s_namespace_name="ztd-revocation",k8s_deployment_name="verification-service",ztd_source="collector"}'
+        values: '1 1 0 0 0 0 0 0 1 1 1 1'
+      - series: 'k8s_deployment_available{zone="zone-b",k8s_namespace_name="ztd-data",k8s_deployment_name="ztd-participant",ztd_source="collector"}'
+        values: '0 0 0 0 0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: TrainResolverDown
+        exp_alerts: []
+      - eval_time: 25s
+        alertname: TrainResolverDown
+        exp_alerts:
+          - exp_labels: { severity: critical, target: train-resolver, zone: zone-a, k8s_namespace_name: ztd-train, k8s_deployment_name: ztd-tcr, ztd_source: collector }
+            exp_annotations:
+              summary: "zone-a: the TRAIN resolver ztd-train/ztd-tcr has no available replica"
+      - eval_time: 25s
+        alertname: VerificationServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, target: verification-service, zone: zone-b, k8s_namespace_name: ztd-revocation, k8s_deployment_name: verification-service, ztd_source: collector }
+            exp_annotations:
+              summary: "zone-b: the verification service ztd-revocation/verification-service has no available replica"
+      - eval_time: 50s
+        alertname: TrainResolverDown
+        exp_alerts: []
+      - eval_time: 50s
+        alertname: VerificationServiceDown
+        exp_alerts: []
   # A data-plane workload forges the health signals through the zone gateway's OTLP receiver. The
   # gateway drops those names from OTLP and stamps what it passes ztd_source="workload"; even a
   # series that got through with the same name and labels would not join the collectors' own.

@@ -1,0 +1,41 @@
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /var/lib/postgresql/data -l logfile start
+
+waiting for server to start....2026-12-18 05:27:54.884 UTC [48] LOG:  starting PostgreSQL 16.15 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-12-18 05:27:54.888 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-18 05:27:54.896 UTC [51] LOG:  database system was shut down at 2026-12-18 05:27:54 UTC
+2026-12-18 05:27:54.903 UTC [48] LOG:  database system is ready to accept connections
+ done
+server started
+CREATE DATABASE
+
+
+/usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+
+waiting for server to shut down....2026-12-18 05:27:55.102 UTC [48] LOG:  received fast shutdown request
+2026-12-18 05:27:55.105 UTC [48] LOG:  aborting any active transactions
+2026-12-18 05:27:55.109 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+2026-12-18 05:27:55.109 UTC [49] LOG:  shutting down
+2026-12-18 05:27:55.111 UTC [49] LOG:  checkpoint starting: shutdown immediate
+2026-12-18 05:27:55.185 UTC [49] LOG:  checkpoint complete: wrote 926 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.056 s, sync=0.012 s, total=0.076 s; sync files=301, longest=0.006 s, average=0.001 s; distance=4283 kB, estimate=4283 kB; lsn=0/1925D58, redo lsn=0/1925D58
+2026-12-18 05:27:55.195 UTC [48] LOG:  database system is shut down
+ done
+server stopped
+
+PostgreSQL init process complete; ready for start up.
+
+2026-12-18 05:27:55.230 UTC [1] LOG:  starting PostgreSQL 16.15 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-12-18 05:27:55.230 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-18 05:27:55.230 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-18 05:27:55.236 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-18 05:27:55.245 UTC [64] LOG:  database system was shut down at 2026-12-18 05:27:55 UTC
+2026-12-18 05:27:55.254 UTC [1] LOG:  database system is ready to accept connections
+2026-12-18 05:27:55.884 UTC [74] FATAL:  role "root" does not exist
+{"time":"2026-12-18T05:27:58.252714269Z","level":"INFO","msg":"scenario-hooks serving","addr":":8443","ops":":9090"}

@@ -1,0 +1,2 @@
+configmap/ztd-ic-envoy-runtime-config created
+pod/ztd-ic-envoy-runtime created

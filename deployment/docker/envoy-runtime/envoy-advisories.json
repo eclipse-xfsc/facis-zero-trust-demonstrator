@@ -1,0 +1,35 @@
+{
+  "about": "The Envoy binary in this image, read against the security advisories that envoyproxy/envoy publishes on GitHub. The image scan does not see this binary, which belongs to no package, so this file is its assessment: every published advisory whose fix this version does not carry, with a conclusion. Statuses and justifications use the OpenVEX names. Renew it when the base image changes or a new advisory is published.",
+  "assessed": "2026-12-29",
+  "base": "docker.io/envoyproxy/envoy@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed",
+  "envoy": {
+    "version": "1.39.6",
+    "revision": "aacd0340210b536e99ec44ebe59ab9d16b259552",
+    "readFrom": "envoy --version in the image built from this directory",
+    "sameBinaryAs": "ENVOY_IMAGE in scripts/tools/pins.env: this image is built on it by digest, so the two carry the same Envoy binary; the connector-gateway, feed-bridge and guard charts run ENVOY_IMAGE by default, through the project's mirror"
+  },
+  "line": "1.39: supported until 2027-07-14 (RELEASES.md of envoyproxy/envoy); 1.39.6 is its latest release",
+  "advisories": {
+    "source": "https://github.com/envoyproxy/envoy/security/advisories",
+    "published": 137,
+    "newestPublished": "2026-12-23"
+  },
+  "notCarried": [
+    {
+      "id": "GHSA-474h-mmf7-3cp7",
+      "severity": "medium",
+      "fixedIn": "1.40 only",
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact": "A parameter injection in the OAuth2 filter's token-endpoint request. No Envoy configuration of this project uses that filter: it is named nowhere in deployment/, scripts/ or flows/, where the HTTP filters configured are the router and ext_authz, and ext_proc in one proof (scripts/verify-policy-hook)."
+    },
+    {
+      "id": "GHSA-cgpp-6xcr-2533",
+      "severity": "medium",
+      "fixedIn": "none yet, in any line",
+      "status": "not_affected",
+      "justification": "inline_mitigations_already_exist",
+      "impact": "TLS session resumption can carry a session across a change to a stricter client-authentication policy. Of this project's Envoy configurations, only the connector gateway's inbound listener requires client certificates, and only with the TRAIN allow list on (deployment/helm/connector-gateway/templates/config.yaml), and since 2026-12-29 it resumes no session: its DownstreamTlsContext sets disable_stateless_session_resumption and disable_stateful_session_resumption, the mitigation the advisory names, in every mode. scripts/verify-gateway-resumption/kind.sh shows it on kind with this image's Envoy: the entry, which speaks only TLS 1.3, sends no session ticket and refuses TLS 1.2, so a client has no session to offer and every connection makes the full handshake; with the two settings removed the entry sends tickets and the same client resumes its session. The feed bridge's inbound listener requests no client certificate, and no other Envoy configuration the deployment ships (deployment/) terminates TLS from clients; the stand-ins of the proofs under scripts/ are not deployed."
+    }
+  ]
+}

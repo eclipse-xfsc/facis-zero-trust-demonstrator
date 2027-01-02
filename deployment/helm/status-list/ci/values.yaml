@@ -1,0 +1,26 @@
+# Renders the chart in CI: a placeholder digest and the names of a Secret a zone creates before the
+# install; never deployed as is. No credential values.
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+issuer: https://issuer.zone-a.trust.invalid
+lists:
+  - {name: participant, size: 1024}
+writers:
+  - spiffe://zone-a.trust.invalid/ns/ztd-data/sa/scenario-hooks
+readers:
+  - spiffe://zone-a.trust.invalid/ns/ztd-mgmt/sa/verification-service
+  - spiffe://zone-a.trust.invalid/ns/ztd-data/sa/scenario-hooks
+openbao:
+  existingSecret: status-list-credentials
+mesh:
+  trustDomain: zone-a.trust.invalid
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: verification-service}}
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-data}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: scenario-hooks}}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: openbao}}
+      ports: [{port: 8200, protocol: TCP}]

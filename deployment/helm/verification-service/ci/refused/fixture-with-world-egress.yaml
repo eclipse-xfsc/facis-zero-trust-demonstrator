@@ -1,0 +1,10 @@
+# The FIXTURE trust source with an egress out of the cluster: refused.
+trust:
+  tcr:
+    url: ""
+    trustSchemePointers: []
+  fixtureTrustListKey: trust-list.fixture.json
+networkPolicy:
+  egress:
+    - to: [{ipBlock: {cidr: 0.0.0.0/0}}]
+      ports: [{port: 443, protocol: TCP}]

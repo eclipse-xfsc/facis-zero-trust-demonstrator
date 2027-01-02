@@ -1,0 +1,9 @@
+configmap/ztd-ic-train-zone-manager-zone created (server dry run)
+secret/ztd-ic-train-zone-manager-auth created (server dry run)
+Error from server (Forbidden): error when creating "specs/train-zone-manager/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-train-zone-manager-zone created (server dry run)
+secret/ztd-ic-train-zone-manager-auth created (server dry run)
+pod/ztd-ic-train-zone-manager created (server dry run)
+configmap/ztd-ic-train-zone-manager-zone created
+secret/ztd-ic-train-zone-manager-auth created
+Error from server (Forbidden): error when creating "specs/train-zone-manager/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s

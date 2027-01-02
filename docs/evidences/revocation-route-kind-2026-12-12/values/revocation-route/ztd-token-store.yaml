@@ -1,0 +1,70 @@
+image:
+  repository: kind-registry-revocation-route:5000/token-store
+  digest: sha256:eee47c784bbbc00d7642f5e4f5b76a1f9670bb9bf87c2d22cd63cf3f41d9cf64
+runtime:
+  credentialKeys:
+  - client-secret
+  - issuer-private.pem
+  - client-secret-participant-reader
+  holderSecret: seeded-credential
+  retireCallers:
+  - namespace: ztd-data
+    name: scenario-hooks
+  acquireCallers:
+  - namespace: ztd-data
+    name: scenario-hooks
+networkPolicy:
+  enabled: true
+  ingressFrom:
+  - podSelector:
+      matchLabels:
+        app.kubernetes.io/name: ztd-guard
+  - podSelector:
+      matchLabels:
+        app.kubernetes.io/name: scenario-hooks
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: ztd-postgres
+    ports:
+    - port: 5432
+      protocol: TCP
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: ztd-connector
+    ports:
+    - port: 8080
+      protocol: TCP
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ztd-mgmt
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: openbao
+          component: server
+    ports:
+    - port: 8200
+      protocol: TCP
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: istio-system
+      podSelector:
+        matchLabels:
+          app: istiod
+    ports:
+    - port: 15012
+      protocol: TCP
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ztd-mgmt
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: verification-service
+    ports:
+    - port: 8080
+      protocol: TCP

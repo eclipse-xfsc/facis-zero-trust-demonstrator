@@ -1,0 +1,15 @@
+{
+  "addressNote": "The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.",
+  "proof": "verify-dependencies",
+  "run": "dep-223005-21884",
+  "context": "zerotrust-a",
+  "started": "2026-12-03T22:30:05Z",
+  "finished": "2026-12-03T22:30:27Z",
+  "commit": "9f86caee96f91478738e92a73d2a7ca5e3052de4",
+  "dirty": false,
+  "failures": 0,
+  "kubernetes": "v1.34.7",
+  "keycloakIssuer": "https://keycloak.203.0.113.22.sslip.io/realms/facis-ztd",
+  "tspaDid": "did:web:tspa.facis.cloud",
+  "trustDomain": "zone-a.trust.facis.cloud"
+}

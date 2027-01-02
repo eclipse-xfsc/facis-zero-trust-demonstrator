@@ -1,0 +1,192 @@
+{{- if eq .Values.exposure "tls-proxy" }}
+{{- /*
+The feed without a mesh (README.md, exposure tls-proxy):
+  ztd-feed-bridge-ca    the chart's private CA (a self-signed root), the trust anchor the readers are
+                        given (its ca.crt only); its critical name constraints permit the Service's two
+                        fully qualified names and the names under them, and exclude every IP address,
+                        so a reader whose TLS stack applies a trust anchor's constraints (OpenSSL: the
+                        ORCE's Node.js, through NODE_EXTRA_CA_CERTS) trusts it for no other host,
+                        though it trusts it beside other CAs. The short names are left out:
+                        a reader's DNS search path resolves them in its own namespace first.
+  ztd-feed-bridge-tls   the server certificate of those two names, issued by that CA, which Envoy
+                        presents and reloads when cert-manager renews it
+  Envoy                 TLS 1.3, and only GET of the feed's paths; anything else is answered 404 by
+                        Envoy itself. /ingest has no route: the forwarder posts to the bridge on the
+                        pod's loopback, so the write path never crosses the network.
+  NetworkPolicy         the feed port from the readers' pods only, and no egress.
+*/ -}}
+{{- $t := .Values.tlsProxy }}
+{{- $svc := "ztd-feed-bridge" }}
+{{- $names := list (printf "%s.%s.svc" $svc .Release.Namespace) (printf "%s.%s.svc.cluster.local" $svc .Release.Namespace) }}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ztd-feed-bridge-selfsigned
+  namespace: {{ .Release.Namespace }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ztd-feed-bridge-ca
+  namespace: {{ .Release.Namespace }}
+spec:
+  isCA: true
+  commonName: ztd-feed-bridge-ca
+  secretName: ztd-feed-bridge-ca
+  duration: {{ $t.durations.ca }}
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Never}
+  issuerRef: {group: cert-manager.io, kind: Issuer, name: ztd-feed-bridge-selfsigned}
+  nameConstraints:
+    critical: true
+    permitted:
+      dnsDomains:
+        {{- range $names }}
+        - {{ . }}
+        {{- end }}
+    excluded:
+      ipRanges: ["0.0.0.0/0", "::/0"]
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ztd-feed-bridge-ca
+  namespace: {{ .Release.Namespace }}
+spec:
+  ca: {secretName: ztd-feed-bridge-ca}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ztd-feed-bridge-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  commonName: {{ printf "%s.%s.svc" $svc .Release.Namespace }}
+  dnsNames:
+    {{- range $names }}
+    - {{ . }}
+    {{- end }}
+  secretName: ztd-feed-bridge-tls
+  duration: {{ $t.durations.server }}
+  usages: ["server auth", "digital signature"]
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  issuerRef: {group: cert-manager.io, kind: Issuer, name: ztd-feed-bridge-ca}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-feed-bridge-envoy
+  namespace: {{ .Release.Namespace }}
+data:
+  # The server certificate by file-based SDS: reloaded when the Secret's volume is updated.
+  sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: server
+        tls_certificate:
+          certificate_chain: {filename: /etc/tls/tls.crt}
+          private_key: {filename: /etc/tls/tls.key}
+          watched_directory: {path: /etc/tls}
+  envoy.yaml: |
+    node: {id: ztd-feed-bridge, cluster: ztd-feed-bridge}
+    # A bound on the readers' connections (an event stream holds one open).
+    overload_manager:
+      resource_monitors:
+        - name: envoy.resource_monitors.global_downstream_max_connections
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.resource_monitors.downstream_connections.v3.DownstreamConnectionsConfig
+            max_active_downstream_connections: 256
+    static_resources:
+      listeners:
+        - name: feed
+          address: {socket_address: {address: 0.0.0.0, port_value: {{ $t.port }}}}
+          filter_chains:
+            - transport_socket:
+                name: envoy.transport_sockets.tls
+                typed_config:
+                  "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+                  common_tls_context:
+                    tls_params: {tls_minimum_protocol_version: TLSv1_3}
+                    alpn_protocols: ["h2", "http/1.1"]
+                    tls_certificate_sds_secret_configs:
+                      - name: server
+                        sds_config:
+                          path_config_source:
+                            path: /etc/envoy/sds.yaml
+                            watched_directory: {path: /etc/envoy}
+                          resource_api_version: V3
+              filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: feed
+                    codec_type: AUTO
+                    normalize_path: true
+                    merge_slashes: true
+                    path_with_escaped_slashes_action: REJECT_REQUEST
+                    access_log:
+                      - name: envoy.access_loggers.stdout
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                          log_format:
+                            json_format:
+                              time: "%START_TIME%"
+                              method: "%REQ(:METHOD)%"
+                              path: "%REQ(:PATH?)%"
+                              status: "%RESPONSE_CODE%"
+                              client: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+                    route_config:
+                      virtual_hosts:
+                        - name: feed
+                          domains: ["*"]
+                          routes:
+                            {{- range list "/v2/snapshot" "/snapshot" }}
+                            - match: {path: {{ . | quote }}, headers: [{name: ":method", string_match: {exact: GET}}]}
+                              route: {cluster: bridge, timeout: 10s}
+                            {{- end }}
+                            # Server-sent events: no overall timeout, an hour without an event at most.
+                            {{- range list "/v2/events" "/events" }}
+                            - match: {path: {{ . | quote }}, headers: [{name: ":method", string_match: {exact: GET}}]}
+                              route: {cluster: bridge, timeout: 0s, idle_timeout: 3600s}
+                            {{- end }}
+                            - match: {prefix: "/"}
+                              direct_response: {status: 404}
+                    http_filters:
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                          suppress_envoy_headers: true
+      clusters:
+        - name: bridge
+          type: STATIC
+          connect_timeout: 1s
+          load_assignment:
+            cluster_name: bridge
+            endpoints:
+              - lb_endpoints:
+                  - endpoint: {address: {socket_address: {address: 127.0.0.1, port_value: 8090}}}
+---
+# The feed port from the readers' pods only; the pod opens no connection of its own.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ztd-feed-bridge
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: ztd-feed-bridge}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- range $t.readers }}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .namespace }}}
+          podSelector:
+            matchLabels:
+              {{- toYaml .podLabels | nindent 14 }}
+        {{- end }}
+      ports: [{protocol: TCP, port: {{ $t.port }}}]
+  egress: []
+{{- end }}

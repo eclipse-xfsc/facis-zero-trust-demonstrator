@@ -1,0 +1,31 @@
+# What the rehearsal adds to the kind zone at OpenBao's first install (merged by
+# scripts/verify-token-path-zone/verify.sh, TOKEN_PATH_ZONE_EXTRA).
+openbaoKubernetesAuth:
+  # As zone A's file: the verification service's outcome key, the issuer's key, and the three roles.
+  signingKeys: [verification-service-outcome, demonstrator-issuer]
+  roles:
+    - name: ztd-verification-service
+      namespace: ztd-mgmt
+      serviceAccount: verification-service
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/verification-service-outcome" { capabilities = ["read"] }
+        path "transit/sign/verification-service-outcome" { capabilities = ["update"] }
+    - name: ztd-status-list
+      namespace: ztd-mgmt
+      serviceAccounts: [status-list, status-list-init]
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/demonstrator-issuer" { capabilities = ["read"] }
+        path "transit/sign/demonstrator-issuer" { capabilities = ["update"] }
+        path "secret/data/status-list/participant" { capabilities = ["create", "read", "update"] }
+    - name: ztd-seed-credential
+      namespace: ztd-mgmt
+      serviceAccount: seed-credential
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/demonstrator-issuer" { capabilities = ["read"] }
+        path "transit/sign/demonstrator-issuer" { capabilities = ["update"] }

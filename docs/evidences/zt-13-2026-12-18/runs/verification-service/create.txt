@@ -1,0 +1,5 @@
+secret/ztd-ic-verification-service-db created
+secret/ztd-ic-verification-service-credentials created
+configmap/ztd-ic-verification-service-trust created
+configmap/ztd-ic-verification-service-doubles created
+pod/ztd-ic-verification-service created

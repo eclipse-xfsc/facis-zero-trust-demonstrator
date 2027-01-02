@@ -1,0 +1,74 @@
+PASS  before, privileged in admission-proof: admitted
+PASS  no-policy: the loader has no policy of the TSA, and both webhook pods enforce its block
+PASS  no-policy, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  no-policy, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  no-policy, privileged in unlabelled: admitted
+PASS  v1: active in the TSA and enforced by both webhook pods
+PASS  v1: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  v1, compliant in admission-proof: admitted
+PASS  v1, may-run-as-root in admission-proof: admitted
+PASS  v1, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  v1, host-network: denied: [tsa-facis-admission] ADM-HOST-NAMESPACE: the pod shares the node's hostNetwork (policy facis/admission, revision v1) 
+PASS  v1, host-path: denied: [tsa-facis-admission] ADM-HOST-PATH: volume "node" mounts a path of the node (policy facis/admission, revision v1) 
+PASS  v1, privileged-deployment: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  v1, privileged in unlabelled: admitted
+PASS  v2: active in the TSA and enforced by both webhook pods
+PASS  v2: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  v2, compliant in admission-proof: admitted
+PASS  v2, may-run-as-root: denied: [tsa-facis-admission] ADM-RUN-AS-ROOT: container "app" may run as root (policy facis/admission, revision v2) 
+PASS  v2, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  v2, host-network: denied: [tsa-facis-admission] ADM-HOST-NAMESPACE: the pod shares the node's hostNetwork (policy facis/admission, revision v2) 
+PASS  v2, host-path: denied: [tsa-facis-admission] ADM-HOST-PATH: volume "node" mounts a path of the node (policy facis/admission, revision v2) 
+PASS  v2, privileged-deployment: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  v2: no pod of the TSA, the loader or Gatekeeper was replaced or restarted
+PASS  other-key: refused before the TSA (ADM-UNSIGNED: no valid signature by a trusted key for kind-registry-tsa-admission:5000/tsa-bundles@sha256:dbe7d7bc87343788d3322301e9b377452a75d17b3eb60f1d0164c970ebc12fcf), and Gatekeeper stays on v2
+PASS  other-key, may-run-as-root: denied: [tsa-facis-admission] ADM-RUN-AS-ROOT: container "app" may run as root (policy facis/admission, revision v2) 
+PASS  tsa-gone: the loader is not ready, and Gatekeeper stays on v2
+PASS  tsa-gone, compliant in admission-proof: admitted
+PASS  tsa-gone, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  tsa-gone: excludedNamespaces ["*"] was taken out again
+PASS  tsa-gone-by-hand, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v2) 
+PASS  tsa-gone: the TSA back, the loader is current on v2 again
+PASS  not-confirmed: v5 passed as a candidate and was written, no webhook pod reported it (no report by Gatekeeper's webhook pods in time), and the loader did not go back to v2: it blocks
+PASS  not-confirmed, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  not-confirmed, may-run-as-root: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  not-confirmed, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  planted: with no loader and no TSA, the template in force was given by hand a policy that refuses nothing, named v2, and both webhook pods took it
+PASS  planted, privileged in admission-proof: admitted
+PASS  restarted-without-tsa: with no TSA pod, the loader started anew took nothing of the planted policy and blocks
+PASS  restarted-without-tsa: that loader loaded no policy and said why it blocks (the TSA policy service did not answer)
+PASS  restarted-without-tsa, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  restarted-without-tsa, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  v5: the TSA back: its active policy is loaded, and the block is gone
+PASS  v5: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  tsa-back, may-run-as-root in admission-proof: admitted
+PASS  tsa-back, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v5) 
+PASS  v2: declared again, active in the TSA and enforced by both webhook pods
+PASS  refused-by-gatekeeper: revision v4: refused by Gatekeeper: ingest_error Could not ingest Rego: unable to compile modules: 1 error occurred: template:80: rego_type_error: undefined function http.send; only a candidate, and the loader did not stay on v2: it blocks
+PASS  refused-by-gatekeeper, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  refused-by-gatekeeper, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  refused-by-gatekeeper: a loader started anew was refused v4 too, and blocks
+PASS  new-loader, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  refused-by-gatekeeper: both webhook pods replaced while v4 is declared, and the new ones enforce the block
+PASS  new-webhooks, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  new-webhooks, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  v1: declared again, active in the TSA and enforced by both webhook pods
+PASS  v1: Gatekeeper's policy is the repository's, as the TSA holds it, with that revision's data
+PASS  rollback, may-run-as-root in admission-proof: admitted
+PASS  rollback, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  by-hand: enforcementAction dryrun was put back to deny
+PASS  by-hand: excludedNamespaces ["*"] was taken out again
+PASS  by-hand, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  planted-with-tsa: with no loader and the TSA there on v1, the template in force and the candidate were given by hand a policy that refuses nothing, named v1, and both webhook pods took them
+PASS  planted-with-tsa, privileged in admission-proof: admitted
+PASS  started-with-tsa: with the TSA there on v1, the loader started anew wrote its block over the planted policy, and both webhook pods enforce it
+PASS  started-with-tsa, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  started-with-tsa, privileged: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  started-with-tsa: that loader said first that it started blocking, wrote its block no later, by the second, than v1 to the candidate, loaded no policy while no webhook pod reported the candidate, and said why it goes on blocking (revision v1: no report by Gatekeeper's webhook pods in time)
+PASS  still-pending, compliant: denied: [tsa-facis-admission] ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none) 
+PASS  v1: Gatekeeper's answer on the candidate let through: the TSA's policy is loaded, and the block is gone
+PASS  candidate-taken: the template in force is v1's again, two changes after the planted policy: the block, and v1 over it
+PASS  candidate-taken, may-run-as-root in admission-proof: admitted
+PASS  candidate-taken, privileged: denied: [tsa-facis-admission] ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision v1) 
+PASS  loader: its account writes its own templates and constraint, reads none of them, and does nothing else
+verdict: all checks passed

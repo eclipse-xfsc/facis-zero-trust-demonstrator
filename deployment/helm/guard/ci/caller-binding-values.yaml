@@ -1,0 +1,2 @@
+# The caller binding required: the guard refuses a token of a client bound to no workload.
+requireCallerBinding: true

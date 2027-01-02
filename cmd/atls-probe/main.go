@@ -1,13 +1,14 @@
 // Command atls-probe exercises the attested channel of internal/atls between separate
 // processes, against real cmcd attesters, and leaves a machine-readable record of every run.
 //
-//	atls-probe server --listen ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--hold DUR] [--interval DUR] [--sessions N]
-//	atls-probe client --connect ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--hold DUR] [--interval DUR]
+//	atls-probe server --listen ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--attestation-mode MODE] [--hold DUR] [--interval DUR] [--sessions N]
+//	atls-probe client --connect ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--attestation-mode MODE] [--hold DUR] [--interval DUR]
 //	atls-probe relay  --listen ADDR --upstream ADDR --cert FILE --key FILE [--upstream-cert FILE --upstream-key FILE] --ca FILE... --record FILE
 //
 // server and client open the channel only through internal/atls, with one static certificate
-// and the cmcd of their zone. relay is a man-in-the-middle over plain TLS that forwards the
-// attestation exchange between two TLS sessions.
+// and the cmcd of their zone. --attestation-mode selects the report mode: mutual (the default),
+// server-side or client-side; both ends must use the same. relay is a man-in-the-middle over
+// plain TLS that forwards the attestation exchange between two TLS sessions.
 //
 // Exit status: 0 when the channel was established (relay: bytes were forwarded both ways),
 // 2 when it was not (refused, no peer), 1 for a usage or configuration error.
@@ -47,8 +48,8 @@ const (
 )
 
 const usage = `usage:
-  atls-probe server --listen ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--hold DUR] [--interval DUR] [--sessions N]
-  atls-probe client --connect ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--hold DUR] [--interval DUR]
+  atls-probe server --listen ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--attestation-mode MODE] [--hold DUR] [--interval DUR] [--sessions N]
+  atls-probe client --connect ADDR --cmcd ADDR --cert FILE --key FILE --ca FILE... --peer-id ID --record FILE [--attestation-mode MODE] [--hold DUR] [--interval DUR]
   atls-probe relay  --listen ADDR --upstream ADDR --cert FILE --key FILE [--upstream-cert FILE --upstream-key FILE] --ca FILE... --record FILE
 
 Run "atls-probe <mode> -h" for the flags of a mode.

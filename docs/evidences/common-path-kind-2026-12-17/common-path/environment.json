@@ -1,0 +1,180 @@
+{
+  "cluster_uid": "b420b053-b15f-4fa5-8929-e62e00ebb3c6",
+  "kubernetes": "v1.35.8",
+  "commit": "8bb23e88b6cd031b10be9692fefa24f4a2dab071",
+  "tree": "clean",
+  "releases": [
+    {
+      "name": "ztd-atls-gateway",
+      "chart": "atls-gateway-0.1.0",
+      "revision": "3",
+      "status": "deployed",
+      "updated": "2026-12-17 15:55:23.212348987 +0100 CET"
+    },
+    {
+      "name": "ztd-connector",
+      "chart": "connector-0.2.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 16:28:04.389361906 +0100 CET"
+    },
+    {
+      "name": "ztd-connector-gateway",
+      "chart": "connector-gateway-0.1.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 15:49:12.162599829 +0100 CET"
+    },
+    {
+      "name": "ztd-edge",
+      "chart": "connector-gateway-0.1.0",
+      "revision": "3",
+      "status": "deployed",
+      "updated": "2026-12-17 16:23:49.945661796 +0100 CET"
+    },
+    {
+      "name": "ztd-guard",
+      "chart": "guard-0.1.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 16:26:44.703040122 +0100 CET"
+    },
+    {
+      "name": "ztd-participant",
+      "chart": "application-service-0.3.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 16:30:47.666195073 +0100 CET"
+    },
+    {
+      "name": "ztd-postgres",
+      "chart": "ztd-postgres-0.1.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 16:27:20.478297593 +0100 CET"
+    },
+    {
+      "name": "ztd-resource",
+      "chart": "application-service-0.3.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 16:30:29.618050024 +0100 CET"
+    },
+    {
+      "name": "ztd-token-store",
+      "chart": "token-store-0.3.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 16:29:42.375811335 +0100 CET"
+    },
+    {
+      "name": "ztd-unlisted-gateway",
+      "chart": "connector-gateway-0.1.0",
+      "revision": "1",
+      "status": "deployed",
+      "updated": "2026-12-17 15:49:37.640771038 +0100 CET"
+    }
+  ],
+  "deployments": [
+    {
+      "deployment": "ztd-atls-gateway-egress",
+      "release": "ztd-atls-gateway",
+      "images": [
+        "kind-registry-atls:5000/atls-gateway@sha256:ecf0d3093c42a67a72420ecf533c37a37e54d33444114424b44f939a6ca25798"
+      ]
+    },
+    {
+      "deployment": "ztd-atls-gateway-ingress",
+      "release": "ztd-atls-gateway",
+      "images": [
+        "kind-registry-atls:5000/atls-gateway@sha256:ecf0d3093c42a67a72420ecf533c37a37e54d33444114424b44f939a6ca25798"
+      ]
+    },
+    {
+      "deployment": "ztd-caller",
+      "release": null,
+      "images": [
+        "docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b"
+      ]
+    },
+    {
+      "deployment": "ztd-connector",
+      "release": "ztd-connector",
+      "images": [
+        "kind-registry-atls:5000/connector@sha256:0cfd374ed75bc73d874c05fb9dc7c71581302058418a4b745e74c6599b119fa0"
+      ]
+    },
+    {
+      "deployment": "ztd-connector-gateway",
+      "release": "ztd-connector-gateway",
+      "images": [
+        "docker.io/envoyproxy/envoy@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"
+      ]
+    },
+    {
+      "deployment": "ztd-echo",
+      "release": null,
+      "images": [
+        "registry.k8s.io/e2e-test-images/agnhost:2.53"
+      ]
+    },
+    {
+      "deployment": "ztd-edge",
+      "release": "ztd-edge",
+      "images": [
+        "docker.io/envoyproxy/envoy@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394",
+        "kind-registry-atls:5000/connector@sha256:9eb0339ae365a8c06d4a9d44e3a20a9256ff7af8d5afda0bf745fc979e9f3ea3"
+      ]
+    },
+    {
+      "deployment": "ztd-guard",
+      "release": "ztd-guard",
+      "images": [
+        "kind-registry-atls:5000/guard@sha256:43325d9183ea908355b75ebf27cae979d65ffe8391de85ef0d063253e3d172d3",
+        "kind-registry-atls:5000/envoy-runtime@sha256:78bf1512e0e912be7931a32fbf0cdaddae41c62bd9753e8f442f736067dc26c5"
+      ]
+    },
+    {
+      "deployment": "ztd-participant",
+      "release": "ztd-participant",
+      "images": [
+        "kind-registry-atls:5000/participant@sha256:ae7c5ec30f3111ff85591a3b23bdf720b618521427c3ee4fa1a071e1f469ed4e"
+      ]
+    },
+    {
+      "deployment": "ztd-policy-evaluator",
+      "release": "ztd-guard",
+      "images": [
+        "kind-registry-atls:5000/policy-evaluator@sha256:05b20743df372b23bbefc2915d9aba96f6bf9a1986d6a1816a42f4b4f7f5ed8c"
+      ]
+    },
+    {
+      "deployment": "ztd-postgres",
+      "release": "ztd-postgres",
+      "images": [
+        "kind-registry-atls:5000/postgres-runtime@sha256:74632538d42e76939e592fa577a02443b5fdf74005e522fb7d6bc35d9882d9f0"
+      ]
+    },
+    {
+      "deployment": "ztd-protected-resource",
+      "release": "ztd-resource",
+      "images": [
+        "kind-registry-atls:5000/protected-resource@sha256:b58559a0516f5fd32474c1bc9b4577dc083715391ada161691a0f385a719bd40"
+      ]
+    },
+    {
+      "deployment": "ztd-token-store",
+      "release": "ztd-token-store",
+      "images": [
+        "kind-registry-atls:5000/token-store@sha256:b89b9da02882dc03618847a320d419ffb27b0a1de829d55ecc5ba43aae877699"
+      ]
+    },
+    {
+      "deployment": "ztd-unlisted-gateway",
+      "release": "ztd-unlisted-gateway",
+      "images": [
+        "docker.io/envoyproxy/envoy@sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"
+      ]
+    }
+  ]
+}

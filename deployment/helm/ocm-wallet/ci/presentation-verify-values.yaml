@@ -1,0 +1,17 @@
+# The presentation-verification variant, layered on values.yaml, under the mesh: the sd-jwt-service,
+# its pairs, a caller of the signer from another namespace and a status list it may fetch.
+mesh:
+  enabled: true
+trustDomain: zone-a.ztd.test
+presentationVerify:
+  enabled: true
+  callers:
+    - namespace: ztd-verify
+      serviceAccount: verification-service
+      podLabels: {app.kubernetes.io/name: verification-service}
+  statusListEgress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}
+      ports:
+        - {port: 8080, protocol: TCP}

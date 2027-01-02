@@ -1,0 +1,4 @@
+# the release's assets as published, read 2026-12-17T11:51:21Z
+6bebb58e45e62d2e9c1f71ef14cd1a3095106c9974c412227efad0ccd131e41b  did.json
+461c6dc545290106c7f630b08249cc8b037ae4efb9f07dc29108501a1da0f196  release-manifest.json
+39b39316f7541dd377dce86fedce4ce94ec18c008791263d97439339df5b079c  release-manifest.json.sig

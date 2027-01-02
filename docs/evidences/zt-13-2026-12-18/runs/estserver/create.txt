@@ -1,0 +1,4 @@
+configmap/ztd-ic-estserver-config created
+configmap/ztd-ic-estserver-metadata created
+secret/ztd-ic-estserver-tls created
+pod/ztd-ic-estserver created

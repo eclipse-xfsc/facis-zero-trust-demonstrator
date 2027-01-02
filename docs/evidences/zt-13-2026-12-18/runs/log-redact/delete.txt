@@ -1,0 +1,1 @@
+pod "ztd-ic-log-redact" deleted from ztd-imagecheck namespace

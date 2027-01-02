@@ -1,0 +1,5 @@
+$ scripts/supplychain/policy-package.sh deployment/admission built.tar.gz
+5eb3e0fafc6c1bebc319917fa980a058d0a2c3b9db4d1b19b6ff5646d603bcab  built.tar.gz
+$ sha256sum published.tar.gz && cmp built.tar.gz published.tar.gz   # published: the layer, read from the registry
+5eb3e0fafc6c1bebc319917fa980a058d0a2c3b9db4d1b19b6ff5646d603bcab  published.tar.gz
+built and published: the same bytes

@@ -1,0 +1,6 @@
+at	label	allow	rule_id	bundle_revision
+2026-12-17T21:44:52.321Z	baseline	true	m3-report-summary	v1
+2026-12-17T21:45:08.234Z	in-review	true	m3-report-summary	v1
+2026-12-17T21:49:40.636Z	after-change	false	m3-scope-withdrawn	v2
+2026-12-17T21:52:09.444Z	after-revert	true	m3-report-summary	v1
+2026-12-17T22:01:59.124Z	final	true	m3-report-summary	v1

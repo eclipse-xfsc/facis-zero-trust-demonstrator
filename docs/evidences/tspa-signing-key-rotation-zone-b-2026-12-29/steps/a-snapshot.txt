@@ -1,0 +1,31 @@
+== a) snapshot (zone) at 2026-12-29 08:36:54 UTC
+-- zone a: nodes  3 Ready | pods not Running: 0
+-- zone b: nodes  3 Ready | pods not Running: 0
+-- Secrets: tspa-signing-key | keys ["signing-key.jwk"] | signing-key.jwk=188 bytes | created 2026-11-21T23:22:26Z
+            tspa-signing-key-2 | does not exist
+-- tspa-did in the ConfigMap: {"vm":["trust-list-1"],"am":["trust-list-1"]}
+-- release tspa: revision 8 | pod nmpzq Running created 2026-12-28T18:36:56Z secret=tspa-signing-key
+-- public documents:
+   did.json did:web:tspa.facis.cloud | verificationMethod ['trust-list-1'] | assertionMethod ['trust-list-1']
+   list VC | proof trust-list-1 | issued 2026-12-27T10:46:26+01:00 | expires 2027-01-26T10:46:26+01:00
+   did-configuration JSON-LD | proof trust-list-1 | issued 2026-12-28T19:37:06+01:00 | expires 2027-01-27T19:37:06+01:00
+   did-configuration JWT | kid trust-list-1 | EdDSA | the signature verifies with: ['trust-list-1'] | issued 2026-12-28T19:37:06+01:00
+-- TCR:
+   {"zone":"a","when":"snapshot","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   {"zone":"b","when":"snapshot","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+-- list entries (4), saved for comparison:
+   {"UUID":"3724e47e","sti":"spiffe://zone-a.trust.facis.cloud/gateway"}
+   {"UUID":"4989e45c","sti":"spiffe://zone-b.trust.facis.cloud/gateway"}
+   {"UUID":"7d3c1e2a","sti":"did:web:connector-b.trust.facis.cloud"}
+   {"UUID":"b2cbd8af","sti":"did:web:connector-a.trust.facis.cloud"}
+-- full list saved for comparison (4 entry(ies), all fields; no temporary entry)
+-- writer: {"strategy":"Recreate","env":["TRAIN_WRITER_RESIGN=1","TRAIN_WRITER_RESIGN_AFTER=518400"]} | revision 5 | pod Running 0
+-- CronJob tspa-republish: [{"name":"tspa-republish","suspended":true}]
+PASS  zone a, zone-read.sh: 8 PASS, 0 FAIL
+PASS  zone b, zone-read.sh: 8 PASS, 0 FAIL
+PASS  request from A to B (facis-chave-083735): HTTP 200
+   zone A egress handshakes since 2026-12-29T08:37:35Z:
+         1 "decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b.trust.facis.cloud/gateway"
+== a) end at 2026-12-29 08:37:41 UTC; tspa starting revision: 8

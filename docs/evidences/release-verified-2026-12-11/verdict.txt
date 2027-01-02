@@ -1,0 +1,1 @@
+PASS: v0.1.0-rc.5 verified 2026-12-11T22:05:32Z to 2026-12-11T22:16:29Z; control (one byte added to sbom.json) refused: 1

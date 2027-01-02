@@ -26,6 +26,8 @@ documents its values in its own README.
 | Attester (cmcd) | `deployment/helm/cmcd` | new; CMC's cmcd with the software driver over the pipeline-signed material, which it fetches from the enrolment server, in the management plane | [cmcd/README.md](cmcd/README.md) |
 | IF-01 feed bridge | `deployment/helm/feed-bridge` | new; the feed in the mesh, the UI's identity only | [feed-bridge/README.md](feed-bridge/README.md) |
 | TSPA re-publication | `deployment/helm/tspa-republish` | in use on zone B (`ztd-train`) | [tspa-republish/README.md](tspa-republish/README.md) |
+| TRAIN's public entry | `deployment/helm/tspa-public` | new; the Caddy in front of the TSPA as zone B runs it, and the route that serves the release signing key's did:web document; proven on kind, takes over the zone's entry at its first install | [tspa-public/README.md](tspa-public/README.md) |
+| PostgreSQL for the token path | `deployment/helm/ztd-postgres` | in use on zone A (`ztd-data`); proven on kind: one instance for the connector's and the token store's databases, in the data plane | [ztd-postgres/README.md](ztd-postgres/README.md) |
 | Upstream SPIRE and Istio charts (values only) | `deployment/helm/values` | in use on kind | [values/README.md](values/README.md) |
 
 ## A zone

@@ -1,0 +1,4 @@
+# A wildcard host would open every name under it.
+# expect: egressHttps.hosts must be DNS names, no wildcard
+egressHttps:
+  hosts: ["*.github.com"]

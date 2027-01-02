@@ -11,9 +11,9 @@ cites Hubble's policy drop when the node's Cilium agent answers `hubble observe`
 
 | Section | Runs when | Passes when |
 |---|---|---|
-| egress-route | `ROLE=egress` (the gateway `GATEWAY` must exist in `ROUTE_NAMESPACE`) | its NetworkPolicy has one egress lane; the caller's request through it is served by the peer; the gateway's access log records it with the peer as upstream; the peer's log (`PEER_LOG_CMD`) records its arrival; an impostor with the caller's labels is refused by the gateway's proxy (403 and a denial line naming it) |
+| egress-route | `ROLE=egress` (the gateway `GATEWAY` must exist in `ROUTE_NAMESPACE`) | direct mode: its one lane out is `<gateway>-peer`, bound to its account; channel mode (`<gateway>-channel` exists): it has no lane out, one lane to the attested egress on 8080, and the one lane out is `ztd-atls-gateway-peer`, bound to the shared account `atls-gateway` and the egress label; no route NetworkPolicy names an address; the caller's request through it is served by the peer; the gateway's access log records it with its upstream (the peer, or the attested egress Service on 8080); the peer's log (`PEER_LOG_CMD`) records its arrival; an impostor with the caller's labels is refused by the gateway's proxy (403 and a denial line naming it) |
 | direct-path | both roles (a denial counts only with Hubble's policy drop or the destination's denial line) | the caller's direct attempt at the peer entry and at each `DIRECT_EXTERNAL` is dropped (and absent from the peer's log); each `DIRECT_TARGETS` Service is unreachable |
-| entry | `ROLE=ingress` | the entry forwards to one upstream; every `LoadBalancer`/`NodePort` port of the cluster is the entry's or declared in `DECLARED_FILE` (and every declared one is exposed), and each declared entry passes every assertion of its scope, sent from outside the cluster |
+| entry | `ROLE=ingress` | every route of the entry goes to one upstream cluster; everything exposed outside the cluster (every port of a `LoadBalancer`/`NodePort` Service or of a Service with `externalIPs`, every port of a pod on the host's network or with a `hostPort` in the entry's or the caller's namespace) is the entry Service's (`ENTRY_SERVICE`, default `ENTRY_NAME`) or declared in `DECLARED_FILE` (and every declared one is exposed), and each declared entry passes every assertion of its scope, sent from outside the cluster |
 | exemptions | always | the caller resolves cluster names; it reaches the collector (or a stand-in with the export row's labels and identity) on 4318 |
 
 On a participant cluster the context guard of `scripts/lib/proof.sh` applies (`ZTD_CONFIRM_CLUSTER`), and
@@ -33,6 +33,12 @@ its published trust list and VC with `TSPA_FRAMEWORK`, every TSPA write route wi
 405, TLS 1.2 refused; the DNS listener's zone answered and other names refused), `DIRECT_TARGETS` (each
 `<ns>/<svc>:<port>/<http|https>`) and `DIRECT_EXTERNAL` (`<IPv4>:<port>/<proto>`); the exact invocation is in
 the zone B record under `docs/evidences/connector-routing/`.
+
+Behind the attested channel the entry is a `ClusterIP` Service, and the attested ingress's Service exposes it:
+zone A with B → A runs the entry role as `ENTRY_NAMESPACE=ztd-data ENTRY_NAME=ztd-edge
+ENTRY_SERVICE=ztd-atls-gateway-ingress DECLARED_FILE=scripts/verify-connector-routing/declared/zone-a.txt`,
+and zone B's zone gateway in its channel mode runs the egress role (`ROUTE_NAMESPACE=ztd-m3-b`). A connection
+from outside the attested ingress's `sourceRanges` gets no answer (it times out), not a refusal.
 
 `kind.sh` rehearses both roles on a kind zone (`scripts/dev/kind-cilium-up.sh`, then
 `scripts/install-zone/install.sh install ztd spire-crds spire istio-base istiod istio-cni zone-policy`):

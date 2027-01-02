@@ -10,8 +10,9 @@ licence.
 
 - **Go dependencies** go through the Eclipse Dash licence gate on every pull request
   (`.github/workflows/eclipse-dash.yml`). A dependency Dash cannot clear is sent to the Eclipse IP
-  team for review, and a `restricted` licence blocks the merge. At the time of writing the gate
-  reports Go dependencies still awaiting that IP review; the review, not a waiver, closes it.
+  team for review, and a `restricted` licence blocks the merge. As of 29 December 2026 the gate
+  reports none awaiting that review ([OSS dependencies](dependencies.md)); when one does, the
+  review, not a waiver, closes it.
 - **Every release** publishes a CycloneDX SBOM with licences (`.github/workflows/sbom.yml`); it is
   the authoritative inventory.
 - The chosen components and the reasons for them are recorded in
@@ -21,7 +22,7 @@ licence.
 
 | Component | Version | Licence | Where |
 |---|---|---|---|
-| ORCE (upstream image `ecofacis/xfsc-orce`) and Node-RED | 2.0.13 / 4.0.9 | Apache-2.0 | base of the ORCE image, `deployment/docker/orce` |
+| ORCE (upstream image `ecofacis/xfsc-orce`) and Node-RED | 2.0.15 / 4.0.9 | Apache-2.0 | base of the ORCE image, `deployment/docker/orce` |
 | Helm | v4.3.2 (ORCE image), v4.3.0 (chart QA in CI) | Apache-2.0 | inside the ORCE image, and chart QA in CI |
 | kubectl | v1.35.10 | Apache-2.0 | inside the ORCE image |
 | `pause` image (Kubernetes) | pinned by digest | Apache-2.0 | the lifecycle fixture chart (test data) |
@@ -35,10 +36,10 @@ is declared to the client in writing before it is included
 ([the procedure](dependencies.md#licence-exceptions)). The Licence Exception Notice v1.0 of
 8 September 2026 covers **OpenBao** (MPL-2.0, prescribed by ZT-11) and **Grafana** (AGPL-3.0, for
 optional internal use only; the delivered visualization uses Prometheus and Jaeger instead). The
-client's decision is open and tracked as follow-up requirement F-07.
+client confirmed the exception (follow-up requirement F-07) on 23 October 2026.
 
 ## Image scan exceptions are not licence exceptions
 
 The ORCE image carries a time-boxed **vulnerability** scan exception for findings inside the
 upstream ORCE runtime ([CI/CD](ci-cd.md#image-scan-exceptions)). It concerns security findings, not
-licences, and it expires on 31 December 2026.
+licences, and it expires on 28 February 2027.

@@ -1,0 +1,3 @@
+# Port 0 is every port to Cilium.
+# expect: egress.endpoints: port must be one TCP port, 1-65535
+egress: {httpsHosts: [tspa.facis.cloud], endpoints: [{namespace: ztd-train, podSelector: {app.kubernetes.io/name: tspa-public}, port: 0}]}

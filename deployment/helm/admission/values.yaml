@@ -13,7 +13,9 @@ gatekeeper:
   certSecret: gatekeeper-webhook-server-cert
 
 # The Provider object Gatekeeper calls. timeoutSeconds is Gatekeeper's deadline; the provider answers
-# within requestTimeout, which must be shorter.
+# within requestTimeout (whole seconds), which must be shorter; the chart refuses it otherwise. Both must
+# be shorter than the webhook's timeout (deployment/admission/gatekeeper-values.yaml). To change them on a
+# running zone: scripts/admission/timeouts.sh.
 provider:
   name: ztd-image-verifier
   timeoutSeconds: 2

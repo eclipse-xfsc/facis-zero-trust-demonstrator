@@ -1,0 +1,241 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-seed-credential-in
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  bao-token: '<redacted: throwaway test value, deleted with the namespace>'
+  kube-token: '<redacted: throwaway test value, deleted with the namespace>'
+  tls.crt: '<redacted: throwaway test value, deleted with the namespace>'
+  tls.key: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-seed-credential-sa
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  token: '<redacted: throwaway test value, deleted with the namespace>'
+  ca.crt: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-seed-credential-openbao
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  token: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-seed-credential-doubles
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  doubles.js: "// Test double: OpenBao transit (http :8200) and, when TLS files are\
+    \ given, a Kubernetes API (https :6443)\n// for one pre-created Secret. Node built-ins\
+    \ only. Keys are generated in memory at start (throwaway).\n'use strict';\nconst\
+    \ http = require('http'), https = require('https'), crypto = require('crypto'),\
+    \ fs = require('fs');\nconst env = process.env;\nconst log = (m, o = {}) => console.log(JSON.stringify({\
+    \ t: new Date().toISOString(), msg: m, ...o }));\nconst read = (p) => fs.readFileSync(p,\
+    \ 'utf8').trim();\nconst baoToken = read(env.BAO_TOKEN_FILE);\nconst keys = {};\
+    \ // name -> {priv, pubPem}\n\nfunction body(req) {\n  return new Promise((res)\
+    \ => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => res(b));\
+    \ });\n}\nfunction send(res, status, obj) {\n  const b = obj === undefined ? ''\
+    \ : JSON.stringify(obj);\n  res.writeHead(status, { 'content-type': 'application/json'\
+    \ }); res.end(b);\n}\n\n// ---- OpenBao transit: GET/POST /v1/transit/keys/<name>,\
+    \ POST /v1/transit/sign/<name>\nhttp.createServer(async (req, res) => {\n  const\
+    \ b = await body(req);\n  const u = new URL(req.url, 'http://x');\n  log('openbao',\
+    \ { method: req.method, path: u.pathname });\n  if (req.headers['x-vault-token']\
+    \ !== baoToken) return send(res, 403, { errors: ['permission denied'] });\n  let\
+    \ m;\n  if ((m = u.pathname.match(/^\\/v1\\/transit\\/keys\\/([A-Za-z0-9._-]+)$/)))\
+    \ {\n    const name = m[1];\n    if (req.method === 'POST') {\n      const p =\
+    \ JSON.parse(b || '{}');\n      if (p.type !== 'ecdsa-p256') return send(res,\
+    \ 400, { errors: ['unsupported key type'] });\n      if (!keys[name]) {\n    \
+    \    const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve:\
+    \ 'P-256' });\n        keys[name] = { priv: privateKey, pubPem: publicKey.export({\
+    \ type: 'spki', format: 'pem' }) };\n        log('transit key created', { name,\
+    \ type: p.type, exportable: !!p.exportable });\n      }\n      return send(res,\
+    \ 204);\n    }\n    if (req.method === 'GET') {\n      const k = keys[name];\n\
+    \      if (!k) return send(res, 404, { errors: [] });\n      return send(res,\
+    \ 200, { data: { name, type: 'ecdsa-p256', exportable: false, allow_plaintext_backup:\
+    \ false,\n        latest_version: 1, min_encryption_version: 0, min_decryption_version:\
+    \ 1,\n        keys: { 1: { name: 'P-256', public_key: k.pubPem, creation_time:\
+    \ new Date().toISOString() } } } });\n    }\n  }\n  if ((m = u.pathname.match(/^\\\
+    /v1\\/transit\\/sign\\/([A-Za-z0-9._-]+)$/)) && req.method === 'POST') {\n   \
+    \ const k = keys[m[1]];\n    if (!k) return send(res, 400, { errors: ['signing\
+    \ key not found'] });\n    const p = JSON.parse(b);\n    if (p.hash_algorithm\
+    \ !== 'sha2-256' || p.prehashed || p.marshaling_algorithm !== 'jws' || p.key_version\
+    \ !== 1)\n      return send(res, 400, { errors: ['unsupported sign request'] });\n\
+    \    // jws marshaling: raw R||S (64 bytes), base64url without padding\n    const\
+    \ sig = crypto.sign('sha256', Buffer.from(p.input, 'base64'), { key: k.priv, dsaEncoding:\
+    \ 'ieee-p1363' });\n    log('transit signed', { key: m[1], input_bytes: Buffer.from(p.input,\
+    \ 'base64').length });\n    return send(res, 200, { data: { signature: 'vault:v1:'\
+    \ + sig.toString('base64url'), key_version: 1 } });\n  }\n  send(res, 404, { errors:\
+    \ [] });\n}).listen(8200, '127.0.0.1', () => log('openbao double listening', {\
+    \ addr: '127.0.0.1:8200' }));\n\n// ---- Kubernetes API: GET and merge-PATCH /api/v1/namespaces/<ns>/secrets/<name>\n\
+    if (env.K8S_TLS_CERT) {\n  const kubeToken = read(env.K8S_TOKEN_FILE);\n  const\
+    \ secrets = {}; // \"ns/name\" -> {rv, data}\n  for (const s of (env.K8S_SECRETS\
+    \ || '').split(',').filter(Boolean)) secrets[s] = { rv: 1, data: {} };\n  https.createServer({\
+    \ cert: fs.readFileSync(env.K8S_TLS_CERT), key: fs.readFileSync(env.K8S_TLS_KEY)\
+    \ }, async (req, res) => {\n    const b = await body(req);\n    log('kube', {\
+    \ method: req.method, path: req.url, content_type: req.headers['content-type']\
+    \ });\n    if (req.headers.authorization !== 'Bearer ' + kubeToken) return send(res,\
+    \ 401, { kind: 'Status', code: 401 });\n    const m = req.url.match(/^\\/api\\\
+    /v1\\/namespaces\\/([^/]+)\\/secrets\\/([^/?]+)$/);\n    const s = m && secrets[m[1]\
+    \ + '/' + m[2]];\n    if (!s) return send(res, 404, { kind: 'Status', code: 404\
+    \ });\n    const obj = () => ({ apiVersion: 'v1', kind: 'Secret', type: 'Opaque',\n\
+    \      metadata: { name: m[2], namespace: m[1], resourceVersion: String(s.rv)\
+    \ }, data: s.data });\n    if (req.method === 'GET') return send(res, 200, obj());\n\
+    \    if (req.method === 'PATCH' && req.headers['content-type'] === 'application/merge-patch+json')\
+    \ {\n      const p = JSON.parse(b);\n      if (p.metadata && p.metadata.resourceVersion\
+    \ && p.metadata.resourceVersion !== String(s.rv))\n        return send(res, 409,\
+    \ { kind: 'Status', code: 409 });\n      for (const [k, v] of Object.entries(p.data\
+    \ || {})) { if (v === null) delete s.data[k]; else s.data[k] = v; }\n      s.rv++;\n\
+    \      // Evidence: the stored SD-JWT VC's issuer JWT verifies with the transit\
+    \ key's public half.\n      const cred = s.data['credential.sdjwt'] && Buffer.from(s.data['credential.sdjwt'],\
+    \ 'base64').toString();\n      if (cred) {\n        const [h, pl, sg] = cred.split('~')[0].split('.');\n\
+    \        const kid = JSON.parse(Buffer.from(h, 'base64url')).kid;\n        const\
+    \ k = keys[kid.replace(/-v\\d+$/, '')];\n        const ok = !!k && crypto.verify('sha256',\
+    \ Buffer.from(h + '.' + pl), { key: k.pubPem, dsaEncoding: 'ieee-p1363' }, Buffer.from(sg,\
+    \ 'base64url'));\n        log('secret patched', { secret: m[1] + '/' + m[2], keys:\
+    \ Object.keys(s.data), kid, issuer_signature_valid: ok,\n          disclosures:\
+    \ cred.split('~').length - 2 });\n      }\n      return send(res, 200, obj());\n\
+    \    }\n    send(res, 405, { kind: 'Status', code: 405 });\n  }).listen(6443,\
+    \ '127.0.0.1', () => log('kubernetes API double listening', { addr: '127.0.0.1:6443'\
+    \ }));\n}\n"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-seed-credential
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  initContainers:
+  - name: doubles
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:3f4448e8597924c592b33c7735717f14ee612b0b2a48343afc8bcd1d9cde63d8
+    restartPolicy: Always
+    command:
+    - node
+    - /doubles/doubles.js
+    env:
+    - name: BAO_TOKEN_FILE
+      value: /doubles-in/bao-token
+    - name: K8S_TLS_CERT
+      value: /doubles-in/tls.crt
+    - name: K8S_TLS_KEY
+      value: /doubles-in/tls.key
+    - name: K8S_TOKEN_FILE
+      value: /doubles-in/kube-token
+    - name: K8S_SECRETS
+      value: ztd-imagecheck/holder
+    startupProbe:
+      exec:
+        command:
+        - node
+        - -e
+        - require('net').connect(6443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))
+      periodSeconds: 2
+      failureThreshold: 30
+    volumeMounts:
+    - name: doubles
+      mountPath: /doubles
+      readOnly: true
+    - name: doubles-in
+      mountPath: /doubles-in
+      readOnly: true
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+  containers:
+  - name: seed-credential
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential@sha256:6cbe11e4cf5c6e550472ff801039263ff51abaa507afce79bbdc74e4f077dd83
+    args:
+    - issue
+    env:
+    - name: SEED_CREDENTIAL_OPENBAO_URL
+      value: http://127.0.0.1:8200
+    - name: SEED_CREDENTIAL_OPENBAO_TOKEN_FILE
+      value: /var/run/seed/openbao/token
+    - name: SEED_CREDENTIAL_SIGNING_KEY
+      value: demo-issuer
+    - name: SEED_CREDENTIAL_ISSUER
+      value: https://issuer.test.invalid
+    - name: SEED_CREDENTIAL_JTI
+      value: urn:test:1
+    - name: SEED_CREDENTIAL_STATUS_URI
+      value: http://status-list.test.invalid:8080/lists/participant.jwt
+    - name: SEED_CREDENTIAL_NAMESPACE
+      value: ztd-imagecheck
+    - name: SEED_CREDENTIAL_SECRET
+      value: holder
+    - name: KUBERNETES_SERVICE_HOST
+      value: 127.0.0.1
+    - name: KUBERNETES_SERVICE_PORT
+      value: '6443'
+    volumeMounts:
+    - name: openbao
+      mountPath: /var/run/seed/openbao
+      readOnly: true
+    - name: sa
+      mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      readOnly: true
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+  volumes:
+  - name: doubles
+    configMap:
+      name: ztd-ic-seed-credential-doubles
+  - name: doubles-in
+    secret:
+      secretName: ztd-ic-seed-credential-in
+      defaultMode: 292
+  - name: openbao
+    secret:
+      secretName: ztd-ic-seed-credential-openbao
+      defaultMode: 292
+  - name: sa
+    secret:
+      secretName: ztd-ic-seed-credential-sa
+      defaultMode: 292

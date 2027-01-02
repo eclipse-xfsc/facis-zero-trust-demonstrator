@@ -1,0 +1,6 @@
+📦 Supply Chain Security Related artifacts for an image: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/postgres-runtime@sha256:5c699b224f0ae48ceeea6f6d101db3cb20a4c9f785be90dc08d9a0c0c213e634
+└── 💾 Attestations for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/postgres-runtime:sha256-5c699b224f0ae48ceeea6f6d101db3cb20a4c9f785be90dc08d9a0c0c213e634.att
+   ├── 🍒 sha256:0a5cfc2c7b8b9abbf3da05ca065e2c38b0b00b05479eecf43bdf0030d78d64d6
+   └── 🍒 sha256:dbaa91df51023e8c3b41cf4397818a274a2f65b9602dcf894badd628076b84e2
+└── 🔐 Signatures for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/postgres-runtime:sha256-5c699b224f0ae48ceeea6f6d101db3cb20a4c9f785be90dc08d9a0c0c213e634.sig
+   └── 🍒 sha256:a48e2044c84dc967ac666320d7d84a00a1184313fb6d3010b8e80e354372d28f

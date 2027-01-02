@@ -1,0 +1,4 @@
+# Revocation is all or none: one value alone is refused.
+# expect: revocation is all or none
+revocation:
+  profile: participant-reader

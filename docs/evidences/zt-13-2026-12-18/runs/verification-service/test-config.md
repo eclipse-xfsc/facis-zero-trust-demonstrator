@@ -1,0 +1,12 @@
+# verification-service
+- Real role: the zone's verification service, `verification-service serve` (deployment/helm/verification-service/templates/deployment.yaml:44). Startup before any listener: OpenBao transit EnsureKey (services/verification-service/main.go:103, exits 1 on failure), PostgreSQL schema migration (main.go:131, exits 1), trust set load, then API :8080 and ops :9090.
+- Pod: real `/verification-service serve` with token-file OpenBao auth at http://127.0.0.1:8200, DB url postgres://verification:...@127.0.0.1:5432/verification, FIXTURE trust source: ConfigMap with a throwaway issuer public JWK (private half discarded) and a trust list listing that issuer active. readinessProbe GET /readyz on ops.
+- Native sidecars (initContainers with restartPolicy Always + startupProbes, so both are up before the service starts):
+  - `doubles`: orce image used only as a Node.js runtime for `node /doubles/doubles.js` (ConfigMap, built-in modules only); orce's own role is not exercised. OpenBao transit double: checks X-Vault-Token, creates a real in-memory P-256 key, serves its PEM SPKI public key, signs with real ECDSA P-256 in `vault:v1:<b64url R||S>` form (the sign path is only hit when an outcome is issued).
+  - `postgres`: postgres-runtime, a real PostgreSQL 16 on loopback (as specs/scenario-hooks).
+- Calls the double answered (local run): GET /v1/transit/keys/verification-outcome (404), POST /v1/transit/keys/verification-outcome (ecdsa-p256, non-exportable), GET /v1/transit/keys/verification-outcome. The service then applied its schema on PostgreSQL.
+- Local docker (--network none, all three in one netns, service --read-only, files extracted from pod.yaml): Running after 75 s, 0 restarts; GET :9090/readyz = 200.
+  - `"msg":"trust set loaded","issuers":1`
+  - `"msg":"serving","addr":":8080","ops_addr":":9090","issuer":"https://verification.zone-b.invalid","kid":"verification-outcome-v1"`
+  - postgres logs one `FATAL: role "root" does not exist` per pg_isready probe (probe has no -U; harmless, same as scenario-hooks).
+- Expected cluster outcome: Running service (Ready), needs Kubernetes >= 1.29 for native sidecars.

@@ -1,0 +1,6 @@
+  v1 ztd-zt45-registry:5000/tsa-bundles@sha256:52961c840dd5648af34f2025552467dcd5f4d42633b1d4aaa091016d0ed1c069
+  v2 ztd-zt45-registry:5000/tsa-bundles@sha256:9c9b3c218250ae567df3aa27bf0280e8fd4a5a0840cc45431613a0f2e268c874
+  other ztd-zt45-registry:5000/tsa-bundles@sha256:956007a329ee0935eafec6cf985438ecbc226607a8c1fa9edc030beebb71f99f
+  unsigned ztd-zt45-registry:5000/tsa-bundles@sha256:c513a941a84521e344d45eb6b6f3d6b6ee4cb6bfb8580195d61f70e37d141ede
+  tampered ztd-zt45-registry:5000/tsa-bundles@sha256:67dd40bb94108887638e0436621c48cbca63329bb5404b6b7f1b74012e32a85e
+  lying ztd-zt45-registry:5000/tsa-bundles@sha256:73e59550250d66315959f3af5720668a4b52ca9205fe38607d5010fe2fa172de

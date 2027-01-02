@@ -1,0 +1,75 @@
+{
+ "role": "observer",
+ "identity": "demo-observer · ztd-observer",
+ "at": "2026-12-17T16:34:29.319Z",
+ "shown_run": "participant-b-63a241304ccdb4649dbe76e1",
+ "status": "Connected",
+ "panels": [
+  "participant-b unavailable\n\nReason: APP-TOKEN-RESOURCE-UNAVAILABLE\n\nObserved: 2026-12-17T16:34:09.632532386Z"
+ ],
+ "history": [
+  [
+   "0",
+   "2026-12-17T16:33:21.679999836Z",
+   "participant-b",
+   "registration",
+   "registering",
+   "APP-STEP-STARTED",
+   "participant-b-63a241304ccdb4649dbe76e1"
+  ],
+  [
+   "1",
+   "2026-12-17T16:33:21.962459669Z",
+   "participant-b",
+   "registration",
+   "registered",
+   "APP-STEP-COMPLETED",
+   "participant-b-63a241304ccdb4649dbe76e1"
+  ],
+  [
+   "2",
+   "2026-12-17T16:33:21.962606086Z",
+   "participant-b",
+   "status",
+   "presenting",
+   "APP-STEP-STARTED",
+   "participant-b-63a241304ccdb4649dbe76e1"
+  ],
+  [
+   "3",
+   "2026-12-17T16:33:21.968397919Z",
+   "participant-b",
+   "status",
+   "acquiring_token",
+   "APP-STEP-STARTED",
+   "participant-b-63a241304ccdb4649dbe76e1"
+  ],
+  [
+   "4",
+   "2026-12-17T16:33:22.126690669Z",
+   "participant-b",
+   "status",
+   "ready",
+   "APP-STEP-COMPLETED",
+   "participant-b-63a241304ccdb4649dbe76e1"
+  ],
+  [
+   "5",
+   "2026-12-17T16:34:08.319691635Z",
+   "participant-b",
+   "request",
+   "success",
+   "APP-RESOURCE-SUMMARY-RETURNED",
+   "1168f632ec01bda2c470eebe52d739fa"
+  ],
+  [
+   "6",
+   "2026-12-17T16:34:09.632532386Z",
+   "participant-b",
+   "request",
+   "unavailable",
+   "APP-TOKEN-RESOURCE-UNAVAILABLE",
+   "33570a830d5a11fa1cb759fb0dc961f7"
+  ]
+ ]
+}

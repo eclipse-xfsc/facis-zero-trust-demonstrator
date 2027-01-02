@@ -521,7 +521,7 @@
       "then": "the request is machine-readable and states the requested server-side, client-side or mutual attestation mode AND malformed requests or unsupported required attestation information do not advance the handshake.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
+      "status": "implemented",
       "cluster": false
     },
     {
@@ -539,7 +539,7 @@
       "then": "the response contains the required attestation report (or an empty/null report where none was requested) and respects the specified size constraint AND malformed responses are rejected by the receiving protocol flow.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
+      "status": "implemented",
       "cluster": false
     },
     {
@@ -557,8 +557,9 @@
       "then": "the report signature is cryptographically verifiable, required supporting information is available, and the TLS-exporter channel binding matches the active TLS channel AND a report with invalid signature or channel binding is rejected.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true,
+      "note": "Decided from one record of the attested channel: the participant zones' (zone-record.sh), or a two-zone kind run's (verify.sh --kind), which is local evidence, not the participant zones. The second acceptance criterion stays open: the receiver takes the metadata trust root from its own configuration, neither TRAIN nor the attestation response (specification changes)."
     },
     {
       "id": "ZT-32",
@@ -575,7 +576,7 @@
       "then": "the message is machine-readable and affirmative only after successful verification AND a failed verification never produces an affirmative result.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
+      "status": "implemented",
       "cluster": false
     },
     {
@@ -629,8 +630,8 @@
       "then": "the remote expected hash is resolved from TRAIN and compared with the received attestation report AND a missing or mismatching trusted hash prevents connection establishment.",
       "family": "trust-lists",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-36",
@@ -647,8 +648,8 @@
       "then": "Gatekeeper loads the policy through the TSA Policy Service and enforces the decision AND a workload violating the policy is denied at admission.",
       "family": "admission",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-37",
@@ -737,8 +738,8 @@
       "then": "each role receives its configured response AND a token carrying no permitted role receives no protected content.",
       "family": "policy",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-42",
@@ -851,8 +852,8 @@
       "then": "authentication and authorization are re-evaluated at the configured interval AND access is revoked automatically when the session becomes non-compliant.",
       "family": "fail-secure",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-48",
@@ -869,8 +870,8 @@
       "then": "each receives only the minimum permitted access and any privileged entitlement is time-bound/explicitly approved AND requests beyond the granted privilege are denied.",
       "family": "authorization",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-49",
@@ -887,8 +888,8 @@
       "then": "permitted zone-to-zone traffic is inspected and authorized AND unauthorized lateral movement is blocked and logged.",
       "family": "plane-separation",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-50",
@@ -923,8 +924,8 @@
       "then": "verification fails closed and the protected resource is not reached.",
       "family": "credential-lifecycle",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-52",
@@ -959,8 +960,8 @@
       "then": "own-tenant access follows authorization policy AND cross-tenant access is denied and evidenced.",
       "family": "plane-separation",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-54",
@@ -1139,8 +1140,8 @@
       "then": "it produces the defined mock measurement/attestation material in the format required by the attested-TLS flow AND malformed/unavailable mock attestation material is not accepted as trusted evidence.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-64",
@@ -1175,8 +1176,8 @@
       "then": "Connector 1 sends the required machine-readable attestation request and the handshake enters the attestation flow.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-66",
@@ -1193,8 +1194,8 @@
       "then": "it creates the required attestation report and sends it to Connector 1 in the protocol response.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-67",
@@ -1229,8 +1230,8 @@
       "then": "Connector 2 receives a machine-readable result reflecting the actual outcome AND a failed verification is reported as failure, never as success.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-69",
@@ -1247,8 +1248,8 @@
       "then": "the traffic is carried end to end over that channel AND traffic offered before the handshake completes is not carried.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-70",
@@ -1265,8 +1266,8 @@
       "then": "the protocol terminates and no application-layer communication is possible.",
       "family": "attested-channel",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "ZT-71",
@@ -1649,8 +1650,8 @@
       "then": "the required Keycloak and trust endpoints are reachable and their expected interfaces respond.",
       "family": "environments",
       "runner": "go",
-      "status": "pending",
-      "cluster": false
+      "status": "implemented",
+      "cluster": true
     },
     {
       "id": "TDR-BDD-11",

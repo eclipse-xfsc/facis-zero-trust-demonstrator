@@ -1,0 +1,9 @@
+NAME: ztd-scenario-hooks
+LAST DEPLOYED: Wed Dec  9 10:46:11 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+Waiting for deployment "scenario-hooks" rollout to finish: 0 of 1 updated replicas are available...
+deployment "scenario-hooks" successfully rolled out

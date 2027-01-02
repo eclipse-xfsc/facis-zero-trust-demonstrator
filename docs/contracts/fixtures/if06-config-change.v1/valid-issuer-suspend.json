@@ -1,0 +1,1 @@
+{"change_id":"00000000-0000-4000-8000-000000000022","kind":"issuer","target":"facis-ztd.local","payload":{"operation":"suspend","issuer":{"id":"issuer-c"}},"phase":"preview","validation":{"json_schema":true,"shacl":true,"errors":[]},"requested_by":"demo-operator"}

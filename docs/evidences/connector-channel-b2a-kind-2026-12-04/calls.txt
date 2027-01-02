@@ -1,0 +1,5 @@
+ztd-connector-gateway /echo?msg=through-channel-f9feea37a2f3: 200 through-channel-f9feea37a2f3
+ztd-unlisted-gateway /echo?msg=unlisted-0b8f1d0cb362: 403 CHAN-ZONE-UNKNOWN {"error":"peer_not_listed","reason_code":"CHAN-ZONE-UNKNOWN"}
+probe in ztd-m3-a (containers istio-validation,istio-proxy,probe, the listed gateway's client certificate) -> ztd-edge:8443: status=000command terminated with exit code 35, entry record: none
+impostor with the zone gateway's account -> zone A's attested ingress: status=000pod ztd-data/ztd-impostor terminated (Error)
+ztd-connector-gateway /echo?msg=after-cut-33bee0e04163: 200 after-cut-33bee0e04163

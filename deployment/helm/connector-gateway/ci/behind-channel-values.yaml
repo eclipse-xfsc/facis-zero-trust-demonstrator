@@ -12,7 +12,7 @@ ingress:
     enabled: true
     image: {digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
     zone: b
-    tspaUrl: http://tspa.ztd-train.svc.cluster.local:16003/tspa-service/tspa/v1
+    tspaUrl: https://tspa.example/tspa-service/tspa/v1
     framework: facis-ztd.example
     issuerDid: did:web:tspa.example
     clientCaCert: |
@@ -22,5 +22,5 @@ ingress:
     egress:
       - to:
           - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-train}}
-            podSelector: {matchLabels: {app.kubernetes.io/name: tspa}}
-        ports: [{protocol: TCP, port: 16003}]
+            podSelector: {matchLabels: {app.kubernetes.io/name: tspa-public}}
+        ports: [{protocol: TCP, port: 8443}]

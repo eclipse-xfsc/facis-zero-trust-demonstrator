@@ -20,11 +20,11 @@ function response() {
     set(k,v) {this.headers[k]=v; return this;}, append(k,v) {(this.headers[k]??=[]).push(v);},
     json(body) {this.body=body; return this;}, redirect(n,url) {this.statusCode=n; this.location=url;}, end() {this.ended=true;}};
 }
-function fixture(source = standalone) {
+function fixture(source = standalone, options = {}) {
   const UIAuth = new Function('nodeUrl','crypto','https','node','context','global','Buffer', source+'\nreturn UIAuth;')(
     require('node:url'), crypto, {request() {throw new Error('Unexpected network request');}}, {warn(){},status(){}}, {}, {set(){}}, Buffer);
   let time = 1802304000000;
-  const a = new UIAuth({now: () => time});
+  const a = new UIAuth({...options, now: () => time});
   a.request = async url => {if(url !== a.protocol+'/certs') throw new Error('Unexpected request: '+url); return {keys:[jwk]};};
   const claims = (extra = {}) => ({iss:a.issuer,aud:'ztd-ui',azp:'ztd-ui',sub:'subject-a',sid:'sid-a',preferred_username:'test-user',
     iat:Math.floor(time/1000),exp:Math.floor(time/1000)+300,realm_access:{roles:['ztd-operator']},...extra});

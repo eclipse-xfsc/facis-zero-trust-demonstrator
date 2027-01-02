@@ -1,0 +1,6 @@
+📦 Supply Chain Security Related artifacts for an image: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/scenario-hooks@sha256:0801208aec230799cc694366d755f39c09c8e5d5550962df582dd4014f558ecb
+└── 💾 Attestations for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/scenario-hooks:sha256-0801208aec230799cc694366d755f39c09c8e5d5550962df582dd4014f558ecb.att
+   ├── 🍒 sha256:0cefad9643ff138cdc06830e8cd0e567ba7e05e870de4b9e9fdfb0340e06ed0e
+   └── 🍒 sha256:fb189f18ce9e2a4ca5370956df3c177f0f27f0de6e60d4460744ee1387b45645
+└── 🔐 Signatures for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/scenario-hooks:sha256-0801208aec230799cc694366d755f39c09c8e5d5550962df582dd4014f558ecb.sig
+   └── 🍒 sha256:3aef31a63dee1b01f1ac837038c59aca0a977fc7478298600e4abe31239ca6ec

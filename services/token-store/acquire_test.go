@@ -27,8 +27,8 @@ func TestParseAcquire(t *testing.T) {
 	if _, err := parseAcquire("acquire", false, nil, get, io.Discard); err == nil {
 		t.Error("acquire without --route accepted")
 	}
-	if _, err := parseAcquire("sweep-orphans", true, nil, get, io.Discard); err != nil {
-		t.Errorf("sweep-orphans: %v", err)
+	if o, err := parseAcquire("sweep-orphans", true, nil, get, io.Discard); err != nil || o.timeout <= acquire.OrphanAge {
+		t.Errorf("sweep-orphans: timeout %v, %v; want room for two sweeps an orphan age apart", o.timeout, err)
 	}
 	var usage strings.Builder
 	_, err = parseAcquire("acquire", false, []string{"--bogus"}, get, &usage)

@@ -1,0 +1,9 @@
+HTTP/1.1 403 Forbidden
+content-type: application/json
+x-facis-reason-code: CHAN-ZONE-UNKNOWN
+content-length: 61
+date: Thu, 17 Dec 2026 15:35:48 GMT
+server: envoy
+x-envoy-upstream-service-time: 950
+
+{"error":"peer_not_listed","reason_code":"CHAN-ZONE-UNKNOWN"}

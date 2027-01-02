@@ -133,7 +133,10 @@ config:
     batch:
       timeout: 1s
       send_batch_size: 512
-    # Its scrapes are health signals the alerts read (otel-gateway.yaml): stamped ztd.source=collector.
+    # Its scrapes are health signals the alerts read (otel-gateway.yaml), and its log records are read
+    # from the pods' log files on the node, their namespace, pod and container from the file's path:
+    # both stamped ztd.source=collector. The IF-01 feed forwarder takes events only from log records
+    # with that stamp (internal/feedforward); the gateway's OTLP logs carry ztd.source=workload.
     resource/collector:
       attributes:
         - { key: ztd.source, value: collector, action: upsert }
@@ -178,7 +181,7 @@ config:
     pipelines:
       logs:
         receivers: [filelog]
-        processors: [memory_limiter, batch]
+        processors: [memory_limiter, resource/collector, batch]
         exporters: [otlp/entry]
       metrics:
         receivers: [prometheus]

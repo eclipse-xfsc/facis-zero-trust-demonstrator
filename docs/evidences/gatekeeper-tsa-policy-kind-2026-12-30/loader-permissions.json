@@ -1,0 +1,33 @@
+[
+  {
+    "apiGroups": [
+      "templates.gatekeeper.sh"
+    ],
+    "resourceNames": [
+      "tsafacisadmission",
+      "tsafacisadmissioncandidate"
+    ],
+    "resources": [
+      "constrainttemplates"
+    ],
+    "verbs": [
+      "patch",
+      "create"
+    ]
+  },
+  {
+    "apiGroups": [
+      "constraints.gatekeeper.sh"
+    ],
+    "resourceNames": [
+      "tsa-facis-admission"
+    ],
+    "resources": [
+      "tsafacisadmission"
+    ],
+    "verbs": [
+      "patch",
+      "create"
+    ]
+  }
+]

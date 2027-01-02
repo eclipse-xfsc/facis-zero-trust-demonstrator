@@ -1,0 +1,18 @@
+{
+  "commit": "e92a20ecfe53a9c6a3f581f04da6031d15138909",
+  "dirty_paths": 0,
+  "kind_node": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "istio": "1.31.1",
+  "postgres": "postgres:16.10-alpine@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+  "openbao": "openbao/openbao:2.7.0@sha256:71156a1c6623a5fa3f5e61b0c6a8ead0faf0df29a778339188443551995d1315",
+  "images": {
+    "connector": "sha256:f11fb78d42cb98ee64690169aefcd82bc7654e1ea3ca5d5038d97126e4f7e25b",
+    "token-store": "sha256:7b6e3197fab19e32aab69033163ec7d3369e502d78dafc4cc9609d643b2bc869",
+    "participant": "sha256:d712e15c7b83adebcac477698037bb7e528c9606fdb0ca09b3e24870775948ce",
+    "protected-resource": "sha256:6d2d65c5d6c285760a2b9473652cbc5a74e0fec7f00412178ec724b8ad957480",
+    "verification-service": "sha256:ce1565cbf7a19daf87b6ce370e7c9d3f9b932677ed944c69c254f85caa3d0ae3",
+    "status-list": "sha256:3777738845a6ac5669a123e7c12c780a57c0381deb0faedd8671bf1a4c97a214",
+    "seed-credential": "sha256:68489875e9173bccaf197f7e6cdde6b46fa47bb87fd298f180bcd426c7d89453",
+    "scenario-hooks": "sha256:39fecfba5ced845b2b5816daa4b97c21d10dbb9da3ffba84a60a9e4d84a4a5bf"
+  }
+}

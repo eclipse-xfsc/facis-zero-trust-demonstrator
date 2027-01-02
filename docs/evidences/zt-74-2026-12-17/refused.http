@@ -1,0 +1,9 @@
+HTTP/1.1 503 Service Unavailable
+cache-control: no-store
+content-type: application/json
+date: Thu, 17 Dec 2026 16:34:09 GMT
+content-length: 331
+x-envoy-upstream-service-time: 11
+server: envoy
+
+{"requestId":"33570a830d5a11fa1cb759fb0dc961f7","correlationId":"33570a830d5a11fa1cb759fb0dc961f7","source":"sample","mode":"token","outcome":"unavailable","reasonCode":"TOKEN_RESOURCE_UNAVAILABLE","explanation":"The Resource could not verify tokens or was unavailable.","timestamp":"2026-12-17T16:34:09.632595969Z","safeData":{}}

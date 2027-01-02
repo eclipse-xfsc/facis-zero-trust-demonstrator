@@ -13,8 +13,9 @@ waypoint, so nothing takes an L7 decision there.
 In ambient mode a lane that names ports also names the HBONE port 15008: ztunnel carries the
 captured connection to the destination pod on that port, so the application port alone would drop
 it (ADR-0018). A lane without ports opens every port already.
-A participant zone, or the demonstrator cluster in ambient mode (ADR-0018); the demonstrator
-cluster without a mesh has no planes.
+A row whose namespaceOf endpoint resolves to no namespace (the zone does not run that release)
+renders nothing. A participant zone, or the demonstrator cluster in ambient mode (ADR-0018); the
+demonstrator cluster without a mesh has no planes.
 */ -}}
 {{- $hbone := eq .Values.mesh.mode "ambient" }}
 {{- if include "ztd.hasPlanes" . }}
@@ -33,6 +34,7 @@ cluster without a mesh has no planes.
 {{- $l7Owner := ternary .l7Owner "none" (eq (toString $.Values.mesh.mode) "sidecar") }}
 {{- $ports := .to.ports }}
 {{- if and $hbone $ports }}{{ $ports = append $ports (dict "port" 15008 "protocol" "TCP") }}{{ end }}
+{{- if and $fromNs $toNs }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -93,6 +95,7 @@ spec:
       ports:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

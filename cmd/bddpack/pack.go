@@ -36,6 +36,9 @@ type Row struct {
 	Runner          string   `json:"runner"`
 	Status          string   `json:"status"`
 	Cluster         bool     `json:"cluster"`
+	// Note, on an implemented row, is the demonstrator's one-line qualification of its status (what
+	// the deciding evidence is, what stays open), shown in the catalogue. It is not Annex text.
+	Note string `json:"note,omitempty"`
 }
 
 const (
@@ -177,6 +180,9 @@ func validate(annex Annex) error {
 		}
 		if r.Cluster && r.Status == pending {
 			fail("%s: a pending row never carries @cluster", r.ID)
+		}
+		if r.Note != "" && (r.Status != implemented || r.Note != strings.TrimSpace(r.Note) || strings.ContainsAny(r.Note, "\n\r\u2028\u2029")) {
+			fail("%s: a note goes on an implemented row, on one line", r.ID)
 		}
 		if !evidenceP.MatchString(r.EvidencePath) {
 			fail("%s: evidence path %q", r.ID, r.EvidencePath)

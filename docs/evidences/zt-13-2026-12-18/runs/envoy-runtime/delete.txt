@@ -1,0 +1,2 @@
+configmap "ztd-ic-envoy-runtime-config" deleted from ztd-imagecheck namespace
+pod "ztd-ic-envoy-runtime" deleted from ztd-imagecheck namespace

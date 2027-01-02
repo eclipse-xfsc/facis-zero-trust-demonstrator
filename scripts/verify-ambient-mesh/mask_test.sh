@@ -7,8 +7,9 @@
 #
 #   scripts/verify-ambient-mesh/mask_test.sh
 #
-# Needs python3 and git. Exit status: the number of failed cases.
+# Needs bash 5, python3 and git. Exit status: the number of failed cases.
 set -uo pipefail
+[ "${BASH_VERSINFO[0]}" -ge 5 ] || { echo "needs bash 5 or later: an older one would skip the records" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -99,6 +100,16 @@ accepted "the guard: a listener on every address" '"addr":"[::]:8080"'
 accepted "the guard: a documentation address mapped into IPv6" '[::ffff:203.0.113.3]:80'
 accepted "the guard: an object identifier, a fingerprint, a name with colons" \
   '1.3.6.1.5.5.7.3.1 AB:CD:EF:01:23:45:67:89:AB:CD ztunnel::proxy std::error h2::codec core::v1::Pod std::e2e 2026-11-23T15:55:34.967341Z'
+accepted "the guard: a masked counter of Envoy's clusters" 'inbound|8080||::<cluster-address>:8080::cx_active::2'
+accepted "the guard: a counter of Envoy's clusters with a documentation address" 'out|80||a.svc::203.0.113.1:8080::rq_total::15'
+refused "the guard: an IPv4 address in a counter of Envoy's clusters" 'inbound|8080||::10.9.8.7:8080::cx_active::2'
+refused "the guard: an IPv6 address in a counter of Envoy's clusters" 'inbound|8080||::[fd00::5]:8080::cx_active::2'
+refused "the guard: an IPv6 address in the cluster name of such a counter" 'out|80||fd00::5::203.0.113.1:8080::cx_active::2'
+refused "the guard: an IPv6 address with its last 32 bits dotted in such a counter" 'svc::fdab::192.0.2.1:8080::cx_active::1'
+refused "the guard: the same, without a leading group" 'svc::::192.0.2.1:8080::cx_active::1'
+refused "the guard: the same, after an escaped line break" 'a::b\nfdab::192.0.2.1:8080::cx_active::1'
+refused "the guard: the same, with its IPv4 part masked" 'svc::fdab::<cluster-address>:8080::cx_active::1'
+refused "the guard: an IPv6 address after such a counter" 'in|80||::<cluster-address>:8080::cx_active::2 fd00::5'
 accepted "the guard: a masked record" \
   '[2001:db8:1:2:3:4:5:6]:80 2001:db8:1:2:3:4:5:6:80 src.addr=203.0.113.1:43612 192.0.2.10. 169.254.7.127/32 0.0.0.0/0 [2001:db8::1]:80 v1.35.6 15:55:34Z'
 printf 'first\nto 10.9.8.7\n' >"$work/record"
@@ -106,9 +117,9 @@ if [ "$(unmasked "$work/record")" = "$work/record:2" ]; then pass "the guard nam
 else fail "the guard names the file and the line, not the address"; fi
 if unmasked "$work/missing" >/dev/null 2>&1; then fail "the guard: a file it cannot read"; else pass "the guard: a file it cannot read"; fi
 
-# Every record under docs/evidences/, tracked or new, not only this proof's.
+# Every record under docs/evidences/, tracked or new, not only this proof's. A screenshot is not text.
 repo=$(git -C "$here" rev-parse --show-toplevel)
-mapfile -d '' -t records < <(cd "$repo" && git ls-files -z --cached --others --exclude-standard -- docs/evidences)
+mapfile -d '' -t records < <(cd "$repo" && git ls-files -z --cached --others --exclude-standard -- docs/evidences | grep -zv '\.png$')
 if [ "${#records[@]}" -eq 0 ]; then fail "no record found under docs/evidences/"
 elif held=$(cd "$repo" && unmasked "${records[@]}" 2>&1); then pass "every record under docs/evidences/ (${#records[@]} files)"
 else fail "records under docs/evidences/ hold an address of a cluster or a zone, at:"; printf '%s\n' "$held"; fi

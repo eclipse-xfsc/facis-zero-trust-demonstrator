@@ -22,6 +22,10 @@ metadata:
   namespace: {{ $.Release.Namespace }}
   labels:
     {{- include "atls-gateway.podLabels" $role | nindent 4 }}
+  annotations:
+    # The Secret of the certificate these pods present: scripts/lifecycle.sh holds the measurement record to
+    # its identity, the one the peers look up in TRAIN.
+    ztd.facis.io/identity-secret: {{ $v.tlsSecret | quote }}
 spec:
   {{- if $perNode }}
   updateStrategy:

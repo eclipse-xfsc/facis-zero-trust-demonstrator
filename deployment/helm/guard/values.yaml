@@ -2,12 +2,17 @@
 images:
   guard: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/guard, digest: ""}
   policy: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/policy-evaluator, digest: ""}
-  # Mirror the pinned Envoy v1.36.10 image without changing its manifest digest.
-  envoy: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/envoy, digest: "sha256:3a76238cdf52c7a3e33951f44c02d694108e6481feffe6663bf9319f55ec1394"}
+  # Mirror the pinned Envoy v1.39.6 image without changing its manifest digest.
+  envoy: {repository: ghcr.io/eclipse-xfsc/facis-zero-trust-demonstrator/envoy, digest: "sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed"}
 # The zone letter: the IF-01 v2 decision events carry source guard-<zone> and policy-<zone>.
 zone: b
 trustDomain: zone-b.trust.invalid
 participantServiceAccount: ztd-participant
+# More Participants of this namespace that the guard admits besides participantServiceAccount, each a
+# ServiceAccount whose pods carry it as app.kubernetes.io/name (as the application-service chart labels
+# them): the guard's mesh rule and network policy, its allowed_callers and the policy's
+# participant_callers. Empty: one Participant. Not with tenant.enabled.
+additionalParticipantServiceAccounts: []
 resourceName: ztd-protected-resource
 resourcePort: 8080
 # Unary gRPC methods guarded besides the REST route, as full method paths
@@ -33,6 +38,23 @@ config:
   allowed_callers: []
   scope_tenants: {"report:read": report-read, "report:summary": report-summary}
 policyRevision: m3-v1
+# ZT-52: refuse a request MESH-SVID-EXPIRED once the caller's certificate (as the sidecar forwards it,
+# zone-policy's xfcc-sanitize-set with Cert) or this pod's own SVID (its sidecar's admin /certs on the
+# loopback) has expired, also on a reused or resumed connection while SPIRE renews none; with it, the
+# EnvoyFilter ztd-guard-connection-age. A guard binary older than the check refuses its configuration
+# key at startup, so the chart renders it only for the image named here: guardDigest must equal
+# images.guard.digest, and changing either alone fails the render.
+svidFreshness:
+  enabled: false
+  guardDigest: ""
+  ownCertsURL: http://127.0.0.1:15000/certs
+# The caller binding: a token whose client the Connector bound to a workload (its spiffe_id) is used
+# only by that workload, and the guard refuses it 403 TOK-CALLER-MISMATCH from any other mesh caller.
+# With requireCallerBinding the guard also refuses a token whose client is bound to none. Off by
+# default, so a client registered without spiffe_id is still accepted: until it is on, the binding
+# holds only for the clients that declare one. Rendered as config require_caller_binding only when
+# on, since a guard binary older than the check refuses the key at startup.
+requireCallerBinding: false
 # Tenant mode (ZT-53): the release is a tenant's guard, installed in the tenant's namespace. Its
 # route belongs to that namespace (config target_tenant, from where it is installed, never from a
 # request) and its policy evaluator admits only that namespace's Participant as a member

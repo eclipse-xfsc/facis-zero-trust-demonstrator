@@ -1,0 +1,4 @@
+NAME                               READY   STATUS        RESTARTS   AGE   IP             NODE                NOMINATED NODE   READINESS GATES
+ztd-participant-54b46b9575-pvvtn   2/2     Terminating   0          38m   203.0.113.40   ztd-control-plane   <none>           <none>
+ztd-participant-54b46b9575-vbvcj   0/2     Init:0/2      0          1s    <none>         ztd-control-plane   <none>           <none>
+# The addresses of the cluster and the zone in this record are replaced by documentation addresses (RFC 5737, 203.0.113.0/24), the same address always by the same one; nothing else is changed.

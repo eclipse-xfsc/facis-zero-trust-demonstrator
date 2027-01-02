@@ -29,6 +29,7 @@ the daemon fetches once and would otherwise run without it. New metadata reaches
 restart, which the installer starts.
 The daemon's writable state (its software attestation key, caches) lives in an `emptyDir`: a new pod
 creates a new key, which the signed metadata does not pin, so evidence stays verifiable across restarts.
+cmcd keeps its peer cache in memory only; it is not persisted across restarts.
 
 | Value | Meaning |
 |---|---|

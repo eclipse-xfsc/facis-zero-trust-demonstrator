@@ -1,0 +1,67 @@
+{{- include "train-writer.validate" . -}}
+# The writer's identity: OpenBao's role train-writer binds this account of this namespace
+# (scripts/train-writer/openbao), and its API token reads and replaces the checkpoint, nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: train-writer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: train-writer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [{{ include "train-writer.checkpoint" . | quote }}]
+    verbs: [get, update]
+  # The fencing Lease (one writer: writer.py takes and renews it by compare-and-swap before writing).
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    resourceNames: [{{ include "train-writer.checkpoint" . | quote }}]
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: train-writer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: train-writer
+subjects:
+  - kind: ServiceAccount
+    name: train-writer
+    namespace: {{ .Release.Namespace }}
+---
+# The Lease, created without a holder: the writer takes it. Same name as the checkpoint.
+apiVersion: coordination.k8s.io/v1
+kind: Lease
+metadata:
+  name: {{ include "train-writer.checkpoint" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+spec: {}
+---
+# The checkpoint, created without data: the writer bootstraps it and keeps it. No upgrade touches its
+# data (the chart never renders any), and an uninstall leaves it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "train-writer.checkpoint" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "train-writer.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep

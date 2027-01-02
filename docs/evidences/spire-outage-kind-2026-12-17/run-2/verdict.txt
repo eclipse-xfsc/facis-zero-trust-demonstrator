@@ -1,0 +1,9 @@
+spire outage: FAIL at 2026-12-17T12:30:23Z
+PASS  1 SVID lifetime 5m (server.conf default_x509_svid_ttl: 5m); the Participant's SVID expires 12:23:38 UTC, the caller's 12:23:38 UTC
+PASS  2 2026-12-17T12:19:29Z: the Participant answers 200, outcome success, with the resource's data (spire-outage-121926-1)
+PASS  3 SpireServerDown for zone kind firing at 12:19:55 UTC, 19 s after SPIRE stopped, also in ALERTS{ztd_source="collector"}
+PASS  3 SpireAgentDown for zone kind firing at 12:19:55 UTC, 19 s after SPIRE stopped, also in ALERTS{ztd_source="collector"}
+NOTE  4 no refusal until 12:26:38 UTC, 3 min after the later SVID expiry (12:23:38 UTC): 37 request(s) served during the outage, 16 of them after the expiry
+FAIL  5 the request is still served 180 s after the Participant's pod was replaced during the outage
+PASS  6 served again at 12:30:20 UTC, 38 s after the restore started
+PASS  6 SpireServerDown and SpireAgentDown resolved by 2026-12-17T12:30:21Z

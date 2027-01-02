@@ -1,0 +1,3 @@
+# A list too large for the service.
+# expect: lists[].size
+lists: [{name: participant, size: 70000}]

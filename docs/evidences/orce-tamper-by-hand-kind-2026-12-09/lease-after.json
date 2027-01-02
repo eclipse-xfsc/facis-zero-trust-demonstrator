@@ -1,0 +1,10 @@
+{
+  "spec": {
+    "acquireTime": "2026-12-09T22:46:26.936248Z",
+    "holderIdentity": "train-writer-kind",
+    "leaseDurationSeconds": 120,
+    "leaseTransitions": 2,
+    "renewTime": "2026-12-09T22:46:26.936248Z"
+  },
+  "resourceVersion": "5150"
+}

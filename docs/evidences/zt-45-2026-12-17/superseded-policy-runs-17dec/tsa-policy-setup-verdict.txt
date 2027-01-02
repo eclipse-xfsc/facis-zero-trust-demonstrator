@@ -1,0 +1,15 @@
+PASS  v1 active, entitled summary request: {"allow":true,"rule_id":"m3-report-summary","bundle_revision":"v1","obligations":["substitute_upstream_token"]}
+PASS  v1 active, the same request for target tenant tenant-a, of which the bundle names no member: {"allow":false,"reason_code":"POL-RULE-DENY","rule_id":"m3-tenant-membership","bundle_revision":"v1","deny_body":{"error":"access_denied"}}
+PASS  v2 declared, same request: {"allow":false,"reason_code":"POL-RULE-DENY","rule_id":"m3-scope-withdrawn","bundle_revision":"v2","deny_body":{"error":"access_denied"}}
+PASS  no pod replaced or restarted: [{"pod":"tsa-policy-engine-58f86bd868-6pmmp","uid":"c449e71d-154e-4504-99d3-f595195413d5","restarts":{"bundle":0,"tsa":0,"nats":0,"git":0}},{"pod":"ztd-policy-evaluator-7d56d5c977-rg766","uid":"966f11ec-721d-4e4a-b46f-48d305476f22","restarts":{"policy-evaluator":0}}]
+PASS  unsigned bundle refused: ADM-UNSIGNED: no valid signature by a trusted key for ztd-zt45-registry:5000/tsa-bundles@sha256:312dad0e4a51681bcd96380139d5374d6d28650ab630bfc64337ebbcc882a169
+PASS  after the unsigned bundle: {"allow":false,"reason_code":"POL-RULE-DENY","rule_id":"m3-scope-withdrawn","bundle_revision":"v2","deny_body":{"error":"access_denied"}}
+PASS  other bundle refused: ADM-UNSIGNED: no valid signature by a trusted key for ztd-zt45-registry:5000/tsa-bundles@sha256:210f4bad69a77da19c3830d36f5e235422cea63bdfe1540424fd64bed423fb11
+PASS  after the other bundle: {"allow":false,"reason_code":"POL-RULE-DENY","rule_id":"m3-scope-withdrawn","bundle_revision":"v2","deny_body":{"error":"access_denied"}}
+PASS  tampered bundle refused: bundle signature does not verify with the trust root
+PASS  after the tampered bundle: {"allow":false,"reason_code":"POL-RULE-DENY","rule_id":"m3-scope-withdrawn","bundle_revision":"v2","deny_body":{"error":"access_denied"}}
+PASS  lying bundle refused: imported bundle evaluates as revision "v2", not "v4"
+PASS  after the lying bundle: {"allow":false,"reason_code":"POL-RULE-DENY","rule_id":"m3-scope-withdrawn","bundle_revision":"v2","deny_body":{"error":"access_denied"}}
+PASS  v1 declared again: {"allow":true,"rule_id":"m3-report-summary","bundle_revision":"v1","obligations":["substitute_upstream_token"]}
+PASS  still no pod replaced or restarted
+PASS  44 decisions logged, each with its rule_id and bundle_revision

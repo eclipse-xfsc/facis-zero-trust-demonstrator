@@ -16,6 +16,7 @@ import (
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/connectorclient"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/dpopproof"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/jose"
+	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/meshcaller"
 )
 
 // Exit codes of register, beyond the shared ones: refused is the connector's answer, unreachable
@@ -31,6 +32,7 @@ type registerOptions struct {
 	connector, endpoint        string
 	registrarID, registrarFile string
 	clientName, scope          string
+	spiffeID                   string
 	audience, grantTypes       []string
 	delegable                  []string
 	metadataFile, out          string
@@ -58,7 +60,8 @@ func parseRegister(args []string, env func(string) string, stderr io.Writer) (re
 		{"audience", "", "", "comma-separated absolute http(s) URLs the client may name", &audience},
 		{"grant-types", "", "client_credentials", "comma-separated grant types of the client", &grantTypes},
 		{"delegable-scopes", "CONNECTOR_REGISTRAR_DELEGABLE_SCOPES", "", "comma-separated scopes the connector lets the registrar delegate (its --registrar-delegable-scopes): left out of the registrar's token, which need not carry them", &delegable},
-		{"metadata-file", "", "", "send this JSON object as the client metadata instead of the four flags above", &o.metadataFile},
+		{"spiffe-id", "", "", "the SPIFFE ID of the workload the client is for: its tokens carry it, and the guard refuses them from any other caller", &o.spiffeID},
+		{"metadata-file", "", "", "send this JSON object as the client metadata instead of the five flags above", &o.metadataFile},
 		{"out", "", "", "the credentials file to write; refused when it exists", &o.out},
 		{"request-id", "", "", "X-Request-Id of both calls (1 to 128 visible ASCII characters), the correlation id of the connector's records", &o.requestID},
 	}
@@ -116,9 +119,9 @@ func parseRegister(args []string, env func(string) string, stderr io.Writer) (re
 	}
 	o.delegable = splitList(delegable)
 	if o.metadataFile != "" {
-		for _, name := range []string{"client-name", "scope", "audience", "grant-types"} {
+		for _, name := range []string{"client-name", "scope", "audience", "grant-types", "spiffe-id"} {
 			if set[name] {
-				return o, errors.New("--metadata-file replaces --client-name, --scope, --audience and --grant-types; set one or the other")
+				return o, errors.New("--metadata-file replaces --client-name, --scope, --audience, --grant-types and --spiffe-id; set one or the other")
 			}
 		}
 		return o, nil
@@ -129,6 +132,10 @@ func parseRegister(args []string, env func(string) string, stderr io.Writer) (re
 	o.grantTypes = splitList(grantTypes)
 	if o.clientName == "" || o.scope == "" || len(o.audience) == 0 {
 		return o, errors.New("missing: set --client-name, --scope and --audience, or --metadata-file")
+	}
+	// Set, even empty (an unset shell variable), it must be an ID: an empty one would register an unbound client.
+	if set["spiffe-id"] && !meshcaller.ValidSPIFFEID(o.spiffeID) {
+		return o, errors.New("--spiffe-id must be the SPIFFE ID of a workload: spiffe://<trust domain>/<path>")
 	}
 	if !validClientName(o.clientName) {
 		return o, errors.New("--client-name must be 1 to 128 printable characters, without leading or trailing spaces")
@@ -173,7 +180,7 @@ func register(args []string, stdout, stderr io.Writer) int {
 	// A delegable scope is the exception: the connector grants it to the client through the
 	// registrar's delegation ceiling, so the token need not carry it, and cannot when it is a
 	// verified-presentation scope.
-	reg := connectorclient.Registration{ClientName: o.clientName, GrantTypes: o.grantTypes, Scope: o.scope, Audience: o.audience}
+	reg := connectorclient.Registration{ClientName: o.clientName, GrantTypes: o.grantTypes, Scope: o.scope, Audience: o.audience, SPIFFEID: o.spiffeID}
 	tokenScope := registrarTokenScope(o.scope, o.delegable)
 	tokenAudience := append([]string{o.endpoint}, o.audience...)
 	if o.metadataFile != "" {

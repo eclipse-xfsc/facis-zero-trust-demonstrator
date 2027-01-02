@@ -17,7 +17,10 @@
 //     PeerVerifier, if configured, accepted the peer. On an end that does not, no result exists
 //     and the peer carries VerdictNotAttested.
 //
-// Every refusal closes the connection and returns an *Error matching exactly one sentinel.
+// Every refusal returns an *Error matching exactly one sentinel and closes the connection, except
+// on the dialer of a one-sided mode, whose connection CMC's own Dial owns: after a failed
+// attestation it stays open until a garbage collection (CMC limitation N8), and against a silent
+// server until the server or keep-alive ends it (CMC Finding 2).
 //
 // On a returned channel, Read and Write return io.EOF and timeout errors as the connection
 // returns them, and every other error as an *Error matching ErrChannelLost that wraps the cause.
@@ -33,6 +36,7 @@ import (
 	"sync"
 
 	ar "github.com/Fraunhofer-AISEC/cmc/attestationreport"
+	"github.com/Fraunhofer-AISEC/cmc/attestedtls"
 	"github.com/Fraunhofer-AISEC/cmc/cmc"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls/internal/testhook"
@@ -62,4 +66,17 @@ var (
 func jsonSerializer() (ar.Serializer, error) {
 	jsonOnce.Do(func() { jsonSer, jsonErr = ar.NewJsonSerializer() })
 	return jsonSer, jsonErr
+}
+
+type requestSerializer struct{ ar.Serializer }
+
+func (s requestSerializer) Marshal(v any) ([]byte, error) {
+	// CMC v0.9.15 sendAtlsRequest marshals &req, where req is already a
+	// pointer. Omit the unbounded advertisement so the peer sends full metadata.
+	if req, ok := v.(**attestedtls.AtlsHandshakeRequest); ok && req != nil && *req != nil {
+		out := **req
+		out.Cached = nil
+		return s.Serializer.Marshal(&out)
+	}
+	return s.Serializer.Marshal(v)
 }

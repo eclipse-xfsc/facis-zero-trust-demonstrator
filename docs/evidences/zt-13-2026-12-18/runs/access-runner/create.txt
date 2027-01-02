@@ -1,0 +1,4 @@
+configmap/ztd-ic-access-runner-config created
+secret/ztd-ic-access-runner-tls created
+secret/ztd-ic-access-runner-client created
+pod/ztd-ic-access-runner created

@@ -1,0 +1,2 @@
+configmap "ztd-ic-policy-evaluator-config" deleted from ztd-imagecheck namespace
+pod "ztd-ic-policy-evaluator" deleted from ztd-imagecheck namespace

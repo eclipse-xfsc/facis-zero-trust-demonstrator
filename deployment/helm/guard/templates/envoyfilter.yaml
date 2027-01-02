@@ -1,0 +1,34 @@
+{{- /*
+Envoy starts draining each of the guard sidecar's inbound HTTP connections 30 s after it opened
+(max_connection_duration) and closes it once its requests are answered or the drain period ends (ZT-52).
+The guard refuses a request whose caller certificate has expired (svidFreshness), but that refusal is
+an answer: without this the caller's proxy keeps the connection, and the certificate it was set up
+with, for as long as it stays open, and after SPIRE is back the caller would stay refused. With it the
+caller's proxy sets up a new connection, with its current SVID, on a request after the drain; when
+depends on the caller. On the guard's pods only (workloadSelector), not mesh-wide.
+*/ -}}
+{{- if .Values.svidFreshness.enabled }}
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: ztd-guard-connection-age
+  namespace: {{ .Release.Namespace }}
+spec:
+  workloadSelector:
+    labels: {app.kubernetes.io/name: ztd-guard}
+  configPatches:
+    - applyTo: NETWORK_FILTER
+      match:
+        context: SIDECAR_INBOUND
+        listener:
+          filterChain:
+            filter:
+              name: envoy.filters.network.http_connection_manager
+      patch:
+        operation: MERGE
+        value:
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+            common_http_protocol_options:
+              max_connection_duration: 30s
+{{- end }}

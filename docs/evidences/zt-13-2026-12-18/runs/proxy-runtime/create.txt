@@ -1,0 +1,2 @@
+configmap/ztd-ic-proxy-runtime-ca created
+pod/ztd-ic-proxy-runtime created

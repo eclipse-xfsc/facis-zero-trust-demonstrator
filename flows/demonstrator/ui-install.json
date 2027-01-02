@@ -4,7 +4,7 @@
     "type": "tab",
     "label": "FACIS UI assets",
     "disabled": false,
-    "info": "Manual installation of supplied static UI assets only. Fixed /data/uibuilder/facis-demo/src paths. No credentials or external downloads. Click Install UI assets once after deploying."
+    "info": "The unattended installer places the UI assets before ORCE starts. This optional flow copies locally staged assets when explicitly triggered."
   },
   {
     "id": "facis-native-ui-inject",

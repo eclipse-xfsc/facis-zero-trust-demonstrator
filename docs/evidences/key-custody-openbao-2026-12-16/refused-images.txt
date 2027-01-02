@@ -1,0 +1,10 @@
+REFUSED   <registry>/ztd/key-custody/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764: ADM-UNSIGNED: no valid signature by a trusted key for <registry>/ztd/key-custody/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+exit status 1
+
+REFUSED   <registry>/ztd/key-custody/wrongkey@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764: ADM-UNSIGNED: no valid signature by a trusted key for <registry>/ztd/key-custody/wrongkey@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764
+exit status 1
+
+cosign verify, interim key:
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+Error: no matching signatures: invalid signature when validating ASN.1 encoded signature
+error during command execution: no matching signatures: invalid signature when validating ASN.1 encoded signature

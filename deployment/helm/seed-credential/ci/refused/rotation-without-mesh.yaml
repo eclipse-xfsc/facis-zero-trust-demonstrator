@@ -1,0 +1,7 @@
+# The endpoint knows its caller by its mesh identity: without the mesh it is refused.
+# expect: rotation.enabled needs mesh.enabled
+mesh:
+  enabled: false
+rotation:
+  enabled: true
+  caller: spiffe://zone-a.trust.invalid/ns/ztd-data/sa/scenario-hooks

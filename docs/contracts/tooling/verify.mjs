@@ -20,16 +20,22 @@ const oasDir = path.join(here, 'oas-3.1');
 // Schemas outside docs/contracts that are part of the registry (IF-08, delivered before v1).
 const extraSchemas = ['docs/lifecycle-result.schema.json'];
 const extraOpenAPI = ['docs/lifecycle.openapi.yaml'];
-// Documents whose text is scanned for reason codes: every Markdown page under docs/ and features/
-// (pages, ADRs, fixture READMEs), so a code written anywhere a reader finds it is registered.
-const prose = [...markdownUnder('docs'), ...markdownUnder('features')];
-function markdownUnder(dir) {
+// Check first-party sources and deployed flow exports as well as documentation.
+// Vendored libraries and deliberate negative test inputs use their own vocabulary.
+const reasonCodeFiles = [
+  ...filesUnder('docs', /\.md$/),
+  ...filesUnder('features', /\.md$/),
+  ...filesUnder('flows/demonstrator', /\.(?:[cm]?js|json)$/),
+  ...filesUnder('ui/demonstrator', /\.(?:[cm]?js|html|md)$/),
+  ...filesUnder('scripts/application', /\.[cm]?js$/),
+];
+function filesUnder(dir, pattern) {
   const out = [];
   const walk = (d) => {
     for (const entry of readdirSync(path.join(root, d), { withFileTypes: true })) {
       const p = path.join(d, entry.name);
-      if (entry.isDirectory()) walk(p);
-      else if (entry.isFile() && entry.name.endsWith('.md')) out.push(p);
+      if (entry.isDirectory() && p !== path.join('ui/demonstrator/src/vendor')) walk(p);
+      else if (entry.isFile() && pattern.test(entry.name)) out.push(p);
     }
   };
   walk(dir);
@@ -386,7 +392,7 @@ for (const file of openapiFiles) {
   });
 }
 
-for (const file of prose) checkCodesInText(readFileSync(path.join(root, file), 'utf8'), file);
+for (const file of reasonCodeFiles) checkCodesInText(readFileSync(path.join(root, file), 'utf8'), file);
 
 if (failures.length > 0) {
   for (const f of failures) console.error(`FAIL ${f}`);

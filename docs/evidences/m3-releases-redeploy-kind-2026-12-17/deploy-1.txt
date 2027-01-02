@@ -1,0 +1,56 @@
+# ztd-resource
+Release "ztd-resource" does not exist. Installing it now.
+NAME: ztd-resource
+LAST DEPLOYED: Thu Dec 17 15:40:40 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+# ztd-participant
+Release "ztd-participant" does not exist. Installing it now.
+NAME: ztd-participant
+LAST DEPLOYED: Thu Dec 17 15:40:47 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+# ztd-connector
+Release "ztd-connector" does not exist. Installing it now.
+NAME: ztd-connector
+LAST DEPLOYED: Thu Dec 17 15:41:00 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+# ztd-guard
+Release "ztd-guard" does not exist. Installing it now.
+I1217 15:41:08.796944   15443 warnings.go:107] "Warning: EnvoyFilter exposes internal implementation details that may change at any time. Prefer other APIs if possible, and exercise extreme caution, especially around upgrades."
+I1217 15:41:08.796946   15443 warnings.go:107] "Warning: EnvoyFilter exposes internal implementation details that may change at any time. Prefer other APIs if possible, and exercise extreme caution, especially around upgrades."
+NAME: ztd-guard
+LAST DEPLOYED: Thu Dec 17 15:41:08 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+# ztd-token-store
+Release "ztd-token-store" does not exist. Installing it now.
+NAME: ztd-token-store
+LAST DEPLOYED: Thu Dec 17 15:41:13 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+# ztd-edge
+Release "ztd-edge" does not exist. Installing it now.
+NAME: ztd-edge
+LAST DEPLOYED: Thu Dec 17 15:41:30 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

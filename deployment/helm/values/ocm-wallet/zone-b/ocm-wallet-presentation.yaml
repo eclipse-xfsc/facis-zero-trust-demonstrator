@@ -1,0 +1,16 @@
+# Layered on ocm-wallet.yaml (helm upgrade ocm-wallet ... -f ocm-wallet.yaml -f this file): the
+# W-Stack's check of a presentation for the verification service (docs/ocm-wallet.md). The
+# sd-jwt-service beside the signer, the signer under the log redactor (no presentation reaches its
+# log), the verification service admitted to the signer's port, and the sd-jwt-service's egress to the
+# status list. Installed in the window after the status list and before the verification service
+# (deployment/helm/values/token-path/zone-b/README.md). The log redactor's digest is a placeholder: the
+# Release build of the candidate that carries it, set at the window.
+images:
+  logRedact: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/log-redact, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+presentationVerify:
+  enabled: true
+  callers:
+    - {namespace: ztd-mgmt, serviceAccount: verification-service, podLabels: {app.kubernetes.io/name: verification-service}}
+  statusListEgress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}}]
+      ports: [{port: 8080, protocol: TCP}]

@@ -71,7 +71,7 @@ yaml.safe_dump(z, open(sys.argv[2], "w"), sort_keys=False)
 PY
 if ZONE_VALUES="$work/ambient.yaml" KUBE_CONTEXT=none "$root/scripts/install-zone/install.sh" plan > "$work/ambient.log" 2>&1; then
   echo "FAIL  tenants in ambient mode are planned"; failures=$((failures + 1))
-elif grep -q 'with mesh.mode ambient, but these releases take their caller from the X-Forwarded-Client-Cert header' "$work/ambient.log"; then
+elif grep -q 'tenants.install.* with mesh.mode ambient: these releases need the sidecar path' "$work/ambient.log"; then
   echo "PASS  tenants in ambient mode: refused before anything is planned"
 else
   echo "FAIL  tenants in ambient mode: refused for another reason: $(tail -3 "$work/ambient.log")"; failures=$((failures + 1))
@@ -87,7 +87,7 @@ yaml.safe_dump(z, open(sys.argv[2], "w"), sort_keys=False)
 PY
 if ZONE_VALUES="$work/quoted.yaml" KUBE_CONTEXT=none "$root/scripts/install-zone/install.sh" plan > "$work/quoted.log" 2>&1; then
   echo "FAIL  tenants in ambient mode, switched on as the string \"true\", are planned"; failures=$((failures + 1))
-elif grep -q 'tenants.install, tenants.guard.install with mesh.mode ambient' "$work/quoted.log"; then
+elif grep -q 'tenants.install.* with mesh.mode ambient: these releases need the sidecar path' "$work/quoted.log"; then
   echo "PASS  tenants in ambient mode, switched on as the string \"true\": refused as well"
 else
   echo "FAIL  tenants in ambient mode as strings: refused for another reason: $(tail -3 "$work/quoted.log")"; failures=$((failures + 1))

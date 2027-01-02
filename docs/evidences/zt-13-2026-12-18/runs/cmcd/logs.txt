@@ -1,0 +1,9 @@
+time="2026-12-18T05:23:59Z" level=info msg="Running cmc from working directory /" service=cmcd
+time="2026-12-18T05:23:59Z" level=info msg="Running cmc v0.9.15" service=cmcd
+time="2026-12-18T05:24:39Z" level=warning msg="failed to fetch https://estserver.ztd-imagecheck.svc.cluster.local:9000/metadata-signed: failed to perform request: failed to perform HTTP request: Get \"https://estserver.ztd-imagecheck.svc.cluster.local:9000/metadata-signed\": dial tcp: lookup estserver.ztd-imagecheck.svc.cluster.local on 203.0.113.88:53: read udp 203.0.113.62:49480->203.0.113.88:53: i/o timeout" service=cmc
+time="2026-12-18T05:24:39Z" level=warning msg="failed to read cache /var/cmcd/cache: failed to get file info: stat /var/cmcd/cache: no such file or directory" service=cmc
+time="2026-12-18T05:24:39Z" level=warning msg="failed to retrieve any metadata" service=cmc
+time="2026-12-18T05:24:39Z" level=info msg="SW Provisioning REQUIRED" service=swdriver
+time="2026-12-18T05:24:39Z" level=info msg="Performing SW provisioning" service=swdriver
+time="2026-12-18T05:24:39Z" level=info msg="Starting CMC gRPC Server on 0.0.0.0:9955" service=cmcd
+time="2026-12-18T05:24:39Z" level=info msg="Waiting for grpc requests on [::]:9955" service=cmcd

@@ -1,0 +1,7 @@
+passed  Successful deployment [fixture release]  [@cluster @lifecycle @TDR-BDD-01 @BDD-TDR-001]
+passed  Invalid deployment parameters [fixture release] - release name missing  [@cluster @lifecycle @TDR-BDD-02 @BDD-TDR-002]
+passed  Invalid deployment parameters [fixture release] - values of the wrong type  [@cluster @lifecycle @TDR-BDD-02 @BDD-TDR-002]
+passed  Invalid deployment parameters [fixture release] - chart value rejected  [@cluster @lifecycle @TDR-BDD-02 @BDD-TDR-002]
+passed  Idempotent redeployment [fixture release]  [@cluster @lifecycle @TDR-BDD-03 @BDD-TDR-003]
+passed  Uninstall [fixture release]  [@cluster @lifecycle @TDR-BDD-04 @BDD-TDR-004]
+FAILED  Structured logging and ORCE errors  [@TDR-BDD-06 @BDD-TDR-006 @cluster]

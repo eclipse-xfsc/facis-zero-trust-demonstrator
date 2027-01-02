@@ -1,0 +1,40 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/tmp -Xmx768m
+Standard Commons Logging discovery in action with spring-jcl: please remove commons-logging.jar from classpath in order to avoid potential conflicts
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-18T05:38:49.904Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.TCRServiceApplication   : Starting TCRServiceApplication v1.0.5 using Java 21.0.13.one with PID 1 (/app/tcr.jar started by ? in /)
+2026-12-18T05:38:49.907Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.TCRServiceApplication   : No active profile set, falling back to 1 default profile: "default"
+2026-12-18T05:38:53.815Z  INFO 1 --- [trusted-content-resolver] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8087 (http)
+2026-12-18T05:38:54.687Z  INFO 1 --- [trusted-content-resolver] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-18T05:38:54.687Z  INFO 1 --- [trusted-content-resolver] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.62]
+2026-12-18T05:38:54.907Z  INFO 1 --- [trusted-content-resolver] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-18T05:38:54.908Z  INFO 1 --- [trusted-content-resolver] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 4891 ms
+Standard Commons Logging discovery in action with spring-jcl: please remove commons-logging.jar from classpath in order to avoid potential conflicts
+2026-12-18T05:38:55.900Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : resolver.enter; configured DNS hosts: [192.0.2.53], timeout: 5000
+2026-12-18T05:38:56.100Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : resolver.exit; returning resolver: ExtendedResolver of [SimpleResolver [/192.0.2.53:53]]
+2026-12-18T05:38:56.113Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.service.DNSResolver     : init; initializing DNS with resolver: ExtendedResolver of [SimpleResolver [/192.0.2.53:53]], DNSSEC: true
+2026-12-18T05:38:56.213Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : uniResolver.enter; configured base URI: local, config path: /etc/tcr/uni-resolver-config.json
+2026-12-18T05:38:56.817Z  INFO 1 --- [trusted-content-resolver] [           main] u.l.c.LocalUniResolverConfigurator       : Added driver for pattern '^did:web:((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})$' at https://$1/.well-known/did.json (null)
+2026-12-18T05:38:56.827Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : uniResolver.exit; returning resolver: uniresolver.local.LocalUniResolver@2c2e5e72
+2026-12-18T05:38:56.885Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : docLoaderCache.enter; cache size: 0, ttl: PT1M
+2026-12-18T05:38:56.888Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : docLoaderCache.exit; returning: Caffeine{expireAfterAccess=60000000000ns}
+2026-12-18T05:38:56.923Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.enter; cache: com.github.benmanes.caffeine.cache.BoundedLocalCache$BoundedLocalManualCache@696298ea
+2026-12-18T05:38:57.005Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : documentLoader.exit; returning: foundation.identity.jsonld.ConfigurableDocumentLoader@4e671ef
+2026-12-18T05:38:57.007Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : didDocumentCache.enter; cache size: 0, ttl: PT1M
+2026-12-18T05:38:57.007Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : didDocumentCache.exit; returning: Caffeine{expireAfterAccess=60000000000ns}
+2026-12-18T05:38:57.493Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : trustListCache.enter; cache size: 0, ttl: PT1M
+2026-12-18T05:38:57.493Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.config.ResolverConfig   : trustListCache.exit; returning: Caffeine{expireAfterAccess=60000000000ns}
+2026-12-18T05:38:59.196Z  INFO 1 --- [trusted-content-resolver] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-12-18T05:38:59.491Z  INFO 1 --- [trusted-content-resolver] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8087 (http) with context path '/'
+2026-12-18T05:38:59.509Z  INFO 1 --- [trusted-content-resolver] [           main] e.x.t.tcr.server.TCRServiceApplication   : Started TCRServiceApplication in 11.692 seconds (process running for 13.241)
+2026-12-18T05:39:08.057Z  INFO 1 --- [trusted-content-resolver] [nio-8087-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-18T05:39:08.058Z  INFO 1 --- [trusted-content-resolver] [nio-8087-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-18T05:39:08.059Z  INFO 1 --- [trusted-content-resolver] [nio-8087-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms

@@ -169,8 +169,12 @@ variants() {
       fi
       render_flags=(--post-renderer "$plugin")
     fi
-    echo "  variant $variant${render_flags[1]:+ (post-renderer ${render_flags[1]})}"
-    gate "$2" "$3-$variant" -f "$1/ci/values.yaml" -f "$file"
+    # A variant installed into a fixed namespace names it in ci/<variant>-namespace: the chart's own
+    # checks may compare a value with the release namespace.
+    local ns_flags=()
+    [ ! -f "$1/ci/$variant-namespace" ] || ns_flags=(--namespace "$(head -1 "$1/ci/$variant-namespace")")
+    echo "  variant $variant${render_flags[1]:+ (post-renderer ${render_flags[1]})}${ns_flags[1]:+ (namespace ${ns_flags[1]})}"
+    gate "$2" "$3-$variant" -f "$1/ci/values.yaml" -f "$file" ${ns_flags[@]+"${ns_flags[@]}"}
     render_flags=()
     if [ -n "$evidence" ]; then
       printf '{"chart":"%s","version":"%s","path":"%s","variant":"%s","lint":"%s","template":"%s","serverDryRun":"%s"}\n' \

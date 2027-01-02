@@ -1,6 +1,6 @@
 # ADR-0004: OpenBao as the X.509 key-value store under ZT-11
 
-- **Status:** Accepted, pending FACIS licence decision
+- **Status:** Accepted; FACIS confirmed the licence decision (F-07) on 2026-10-23
 - **Date:** 2026-09-08
 - **Deciders:** Project Leader (Robert Koning), Technical Design Authority (Kevin Kupilas)
 - **Requirement basis:** SRS ZT-11 (spelled "ObenBao" in the SRS)
@@ -16,7 +16,7 @@ Development Requirements require a formal written exception for any non-Apache l
 
 **OpenBao is used as prescribed by ZT-11.** It is deployed as a cluster-internal service, consumed unmodified
 through its API, and never linked into a project deliverable. A formal written licence exception has been
-submitted to FACIS (Licence Exception Notice v1.0, follow-up requirement F-07).
+submitted to FACIS (Licence Exception Notice v1.0, follow-up requirement F-07); FACIS confirmed the decisions on F-05 and F-07 (ADR-0001 to ADR-0005) on 23 October 2026.
 
 The exact version and deployment approach remain subject to written FACIS confirmation and to verification
 against the current Eclipse approved-licences list.

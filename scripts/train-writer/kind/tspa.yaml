@@ -1,0 +1,65 @@
+# Keycloak with upstream's test realm and our patched TSPA (deployment/docker/tspa), in the namespace
+# tspa of the train-writer's kind cluster; tspa-up.sh creates the realm ConfigMap, the signing-key
+# Secret and the properties before applying this. Keycloak's issuer is pinned to its in-cluster name,
+# so a token requested through a port-forward carries the iss the TSPA validates.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: keycloak, labels: {app: keycloak}}
+spec:
+  selector: {matchLabels: {app: keycloak}}
+  template:
+    metadata: {labels: {app: keycloak}}
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.0.8@sha256:09a381c715ab0b111835b70f2905955274843a219c6f27efb348e4d9f4086858
+          imagePullPolicy: IfNotPresent
+          args: [start-dev, --import-realm]
+          env:
+            - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin}
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: keycloak-admin, key: password}}
+            - {name: KC_HOSTNAME, value: "http://keycloak:8080"}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /realms/gxfs-dev-test, port: http}
+            periodSeconds: 5
+          volumeMounts: [{name: realm, mountPath: /opt/keycloak/data/import}]
+      volumes: [{name: realm, configMap: {name: keycloak-realm}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: keycloak}
+spec:
+  selector: {app: keycloak}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tspa, labels: {app: tspa}}
+spec:
+  selector: {matchLabels: {app: tspa}}
+  template:
+    metadata: {labels: {app: tspa}}
+    spec:
+      containers:
+        - name: tspa
+          image: TSPA_IMAGE
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SPRING_APPLICATION_JSON
+              valueFrom: {configMapKeyRef: {name: tspa-properties, key: properties.json}}
+          ports: [{name: http, containerPort: 16003}]
+          readinessProbe:
+            httpGet: {path: /tspa-service/api/docs, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          volumeMounts: [{name: key, mountPath: /var/run/tspa, readOnly: true}]
+      volumes: [{name: key, secret: {secretName: tspa-signing-key}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: tspa}
+spec:
+  selector: {app: tspa}
+  ports: [{name: http, port: 16003, targetPort: http}]

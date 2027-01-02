@@ -1,0 +1,20 @@
+# The chart gate's baseline: a meshed zone's values, as zone A's data plane would give them.
+image:
+  repository: ghcr.io/example/facis-zero-trust-demonstrator/postgres-runtime
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
+init:
+  existingSecret: ztd-postgres-init
+podAnnotations:
+  sidecar.istio.io/nativeSidecar: "true"
+networkPolicy:
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector-schema}}
+    # the token store's schema Job carries the store's name label, under its own account
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-token-store}}
+trustDomain: zone-a.trust.facis.cloud
+callers:
+  - {namespace: ztd-data, name: ztd-connector}
+  - {namespace: ztd-data, name: ztd-connector-schema}
+  - {namespace: ztd-data, name: ztd-token-store}
+  - {namespace: ztd-data, name: ztd-token-store-schema}

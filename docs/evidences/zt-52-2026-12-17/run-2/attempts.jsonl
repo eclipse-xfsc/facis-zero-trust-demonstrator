@@ -1,0 +1,3 @@
+{"time":"2026-12-17T15:36:20Z","requestId":"fail-closed-153620-1","http":"200","verdict":"served","body":"(the resource data, not kept)"}
+{"time":"2026-12-17T15:36:36Z","requestId":"fail-closed-153636-1","http":"503","verdict":"refused","body":"{\"requestId\":\"fail-closed-153636-1\",\"correlationId\":\"fail-closed-153636-1\",\"source\":\"sample\",\"mode\":\"token\",\"outcome\":\"unavailable\",\"reasonCode\":\"TOKEN_RESOURCE_UNAVAILABLE\",\"explanation\":\"The Resource could not verify tokens or was unavailable.\",\"timestamp\":\"2026-12-17T15:36:36.927856552Z\",\"safeData\":{}} "}
+{"time":"2026-12-17T15:36:55Z","requestId":"fail-closed-153655-1","http":"200","verdict":"served","body":"(the resource data, not kept)"}

@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-atls-gateway-config
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  gateway.json: "{\n  \"role\": \"ingress\",\n  \"certificate\": \"/etc/gateway/tls/tls.crt\"\
+    ,\n  \"key\": \"/etc/gateway/tls/tls.key\",\n  \"ca\": \"/etc/gateway/trust/ca.pem\"\
+    ,\n  \"cmcd\": \"cmcd.test.invalid:9955\",\n  \"health\": \"0.0.0.0:8081\",\n\
+    \  \"listen\": \"0.0.0.0:8443\",\n  \"target\": \"upstream.test.invalid:8080\"\
+    ,\n  \"peerIdentity\": \"spiffe://test-zone/gateway\"\n}\n"
+---
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+  name: ztd-ic-atls-gateway-tls
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+stringData:
+  tls.crt: '<redacted: throwaway test value, deleted with the namespace>'
+  tls.key: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-atls-gateway-trust
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  ca.pem: '-----BEGIN CERTIFICATE-----
+
+    MIIBHTCBxAIJAIf6bHdU0BmGMAoGCCqGSM49BAMCMBcxFTATBgNVBAMMDHp0MTMg
+
+    dGVzdCBDQTAeFw0yNjEyMTgwNTA5MDRaFw0yNzAxMTcwNTA5MDRaMBcxFTATBgNV
+
+    BAMMDHp0MTMgdGVzdCBDQTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJupb6bg
+
+    GDE1lg7FQ2H0JqgIGs68LDmM9+Dwmr+bKxJBrdI1yrmLMCjUArlySdwsrJTcSaNF
+
+    xIornjbjgpUfsngwCgYIKoZIzj0EAwIDSAAwRQIgZaApaONLLsQU30R10l1eByhi
+
+    Hy/g6QJ97Ylkg7D6ltQCIQD9XUkskn8OOgO9V7HgGNMK4BxcJLIigaRsqkNwPwRG
+
+    5g==
+
+    -----END CERTIFICATE-----
+
+    '
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-atls-gateway
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: atls-gateway
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway@sha256:c1badd868c028361d0e16663dc277ed2cbc18a3ac6ade386f25bb5a6d90d3131
+    args:
+    - --config
+    - /etc/gateway/gateway.json
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+    - name: config
+      mountPath: /etc/gateway
+      readOnly: true
+    - name: tls
+      mountPath: /etc/gateway/tls
+      readOnly: true
+    - name: trust
+      mountPath: /etc/gateway/trust
+      readOnly: true
+  volumes:
+  - name: config
+    configMap:
+      name: ztd-ic-atls-gateway-config
+  - name: tls
+    secret:
+      secretName: ztd-ic-atls-gateway-tls
+      defaultMode: 292
+  - name: trust
+    configMap:
+      name: ztd-ic-atls-gateway-trust

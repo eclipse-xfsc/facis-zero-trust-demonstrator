@@ -422,6 +422,27 @@ if [ "$state" = initialized ]; then
     fi
     code=$(bao POST auth/kubernetes/config /auth/config.json)
     [ "$code" = 204 ] || die "configuring auth/kubernetes/: HTTP $code"
+    # The signing keys the roles' policies name: a role may sign with its key and read it, never
+    # create it, so the key exists before the first login. One that exists is checked, not replaced.
+    for f in /auth/key-*.json; do
+      [ -e "$f" ] || continue
+      n=${f#/auth/key-}; n=${n%.json}
+      code=$(bao GET "transit/keys/$n") || die "reading signing key $n: OpenBao did not answer"
+      case "$code" in
+        200) # Left as it is only when it is what a created one would be: a key of another type
+             # could not sign, and an exportable or imported one exists, or can, outside the store.
+             key=$(tr -d '\n ' < "$W/bbody")
+             case "$key" in *'"type":"ecdsa-p256"'*) ;; *) die "signing key $n exists and is not an ecdsa-p256 key" ;; esac
+             case "$key" in *'"exportable":false'*) ;; *) die "signing key $n exists and is exportable" ;; esac
+             # Stated, not absent: a store that does not say whether a key was imported is not
+             # taken to mean that it was not.
+             case "$key" in *'"imported_key":false'*) ;; *) die "signing key $n exists and is not stated as not imported" ;; esac
+             say "signing key $n exists" ;;
+        404) code=$(bao POST "transit/keys/$n" "$f") || die "creating signing key $n: OpenBao did not answer"
+             case "$code" in 200|204) say "signing key $n created" ;; *) die "signing key $n: HTTP $code" ;; esac ;;
+        *) die "reading signing key $n: HTTP $code" ;;
+      esac
+    done
     for f in /auth/role-*.json; do
       n=${f#/auth/role-}; n=${n%.json}
       code=$(bao PUT "sys/policies/acl/$n" "/auth/policy-$n.json")
@@ -473,3 +494,17 @@ service_tokens_check
 rm -f "$W/bbody" "$W/btoken" "$W/secret" "$W/svcsecret"
 say "done: initialised, unsealed, kv-v2 at secret/, transit at transit/, service tokens checked, root token revoked"
 {{- end }}
+
+{{/*
+The ports of the API server under Cilium: the `kubernetes` Service port, 443, and the zone's endpoint
+ports (cilium.kubeApi.ports, zone fact networkPolicy.kubeApi.ports), as the umbrella's kubeApi lane
+renders them. With kube-proxy Cilium sees the Service port before it is translated, without it the
+endpoint port; a rule without ports would open every port of the node the API server runs on.
+*/}}
+{{- define "ztd-openbao.kubeApiPorts" -}}
+{{- $ports := list "443" -}}
+{{- range .Values.cilium.kubeApi.ports }}{{ $ports = append $ports (toString .) }}{{ end -}}
+{{- $rules := list -}}
+{{- range (uniq $ports) }}{{ $rules = append $rules (dict "port" . "protocol" "TCP") }}{{ end -}}
+{{- toYaml $rules -}}
+{{- end -}}

@@ -100,6 +100,15 @@ reader's missing size bound cannot be fixed from outside (CMC asserts a `*tls.Co
 contained by mutual TLS in front of it, the handshake cap and a memory limit on the pod, and is
 reported upstream through the project's disclosure process.
 
+*Amended on 8 December 2026:* in the mutual mode the dialer no longer calls CMC's `Dial`, which does
+not close the connection of a failed attestation and has no deadline in its attestation phase. The
+wrapper opens the TCP connection itself and runs CMC's exported `attestedtls.Listener` exchange on
+it, as its own listener does; with mutual attestation the side CMC plays changes nothing on the wire
+(`attestation.go`, `convertAttestMode`). The wrapper then closes the connection on every error and
+when the handshake deadline ends. The one-sided modes keep CMC's `Dial`, because there the side
+decides who attests and the mode travels in the request; the connector gateway accepts only the
+mutual mode. Decision 1 stands: CMC is used as published, with no fork and no `replace`.
+
 ### 5. Static certificates from the zone PKI; rotation by a new channel
 
 Each process holds one static TLS certificate and key issued by its zone's PKI; dynamic certificate

@@ -1,0 +1,45 @@
+context kind-ztd-revocation-route: kube-system UID 4bc55e98-f3bc-4375-a507-6d1f7d31065f
+== preflight (switch)
+ready      release ztd-postgres is deployed
+ready      release ztd-connector is deployed
+ready      release ztd-token-store is deployed
+ready      release ztd-resource is deployed
+ready      release ztd-participant is deployed
+ready      release ztd-guard is deployed
+ready      secret/ztd-connector-credentials exists, created by this script
+ready      configmap/ztd-connector-verification exists, created by this script
+ready      secret/ztd-token-path-fixture exists, created by this script
+ready      configmap/ztd-token-store-acquisition exists, created by this script
+ready      secret/ztd-token-store-credentials exists, created by this script
+ready      configmap/ztd-token-path-clients exists, created by this script
+ready      no pre-switch copies yet: they are made from the current ConfigMaps and releases
+ready      release ztd-status-list is deployed in ztd-mgmt
+ready      release ztd-verification-service is deployed in ztd-mgmt
+ready      release ztd-seed-credential is deployed in ztd-mgmt
+ready      release ztd-scenario-hooks is deployed in ztd-data
+ready      Secret seeded-credential holds credential.sdjwt and holder-key.pem (the seed Job's; values not read)
+ready      ConfigMap scenario-hooks-trust names one public P-256 outcome key of https://verification.zone-a.trust.facis.cloud, kid verification-service-outcome-v1 (only that issuer is taken)
+ready      the lane authorizationpolicy ztd-mgmt/allow-token-store-to-verification-service exists
+ready      the lane networkpolicy ztd-mgmt/allow-token-store-to-verification-service-ingress exists
+ready      the lane networkpolicy ztd-data/allow-token-store-to-verification-service-egress exists
+ready      chart deployment/helm/token-store renders ztd-token-store with the overlay
+ready      chart deployment/helm/application-service renders ztd-resource with the overlay
+ready      chart deployment/helm/application-service renders ztd-participant with the overlay
+would: create ConfigMap ztd-data/install-token-path-lock (the run's lock: its id, its command, its start; removed when the run ends, by its run label); --dry-run takes none
+== the plan (--dry-run: nothing is written)
+planned    the store trusts https://verification.zone-a.trust.facis.cloud (kid verification-service-outcome-v1) and gains the route participant-reader; the connector trusts it and maps {"role":"participant","entitlement":"read","scopes":["report:summary"]}
+== 1 the pre-switch state
+would: create ConfigMaps ztd-data/ztd-token-store-acquisition-base and ztd-data/ztd-connector-verification-base in one call (the data before the switch, and the revisions ztd-token-store=1,ztd-resource=1,ztd-participant=1; no secret)
+== 2 the route's client
+would: create ServiceAccount ztd-data/operator and Pod ztd-data/operator (docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b), labelled ztd.facis.io/run=<this run>, removed when the step is done
+would: obtain the registrar's token at http://ztd-connector:8080/oauth2/token and register the client store-route-participant-reader (scope report:summary, audience https://resource.facis.invalid) at http://ztd-connector:8080/oauth2/register
+would: add the keys client-secret-participant-reader and client-secret-participant-reader-client-id to Secret ztd-token-store-credentials in one patch, and participant-reader-client-id to ConfigMap ztd-token-path-clients; delete this run's Pod and ServiceAccount operator
+== 3 the store's acquisition and the connector's trust
+would: replace ConfigMap ztd-data/ztd-token-store-acquisition: the copy's acquisition.json plus the trusted issuer https://verification.zone-a.trust.facis.cloud (/etc/token-store/outcome.pem) and the route participant-reader (verification_outcomes, holder kind file in /var/run/token-store/holder), and the key outcome.pem
+would: replace ConfigMap ztd-data/ztd-connector-verification: the copy's trusted issuers plus https://verification.zone-a.trust.facis.cloud's outcome key, the copy's scope map plus {"role":"participant","entitlement":"read","scopes":["report:summary"]}
+would: kubectl rollout restart deployment/ztd-connector (it reads its trusted issuers and scope map at start)
+== 4 the three releases with the overlay
+would: helm --kube-context kind-ztd-revocation-route upgrade ztd-token-store deployment/helm/token-store -n ztd-data -f /var/folders/xw/7s9sy4q96mqd2gq263wgkty40000gn/T/tmp.NzysmuDnwz/kind-slice/ztd-token-store.yaml -f /var/folders/xw/7s9sy4q96mqd2gq263wgkty40000gn/T/tmp.NzysmuDnwz/kind-slice/revocation-route/ztd-token-store.yaml --wait --timeout 6m
+would: helm --kube-context kind-ztd-revocation-route upgrade ztd-resource deployment/helm/application-service -n ztd-data -f /var/folders/xw/7s9sy4q96mqd2gq263wgkty40000gn/T/tmp.NzysmuDnwz/kind-slice/ztd-resource.yaml -f /var/folders/xw/7s9sy4q96mqd2gq263wgkty40000gn/T/tmp.NzysmuDnwz/kind-slice/revocation-route/ztd-resource.yaml --wait --timeout 6m
+would: helm --kube-context kind-ztd-revocation-route upgrade ztd-participant deployment/helm/application-service -n ztd-data -f /var/folders/xw/7s9sy4q96mqd2gq263wgkty40000gn/T/tmp.NzysmuDnwz/kind-slice/ztd-participant.yaml -f /var/folders/xw/7s9sy4q96mqd2gq263wgkty40000gn/T/tmp.NzysmuDnwz/kind-slice/revocation-route/ztd-participant.yaml --wait --timeout 6m
+the plan ends here: nothing was written

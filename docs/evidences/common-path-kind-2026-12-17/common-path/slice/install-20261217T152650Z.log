@@ -1,0 +1,63 @@
+context kind-ztd-atls-a: kube-system UID b420b053-b15f-4fa5-8929-e62e00ebb3c6
+== preflight
+ready      namespace ztd-data exists with the label ztd.facis.io/plane=data
+ready      namespace ztd-data does not carry facis.ztd/admission-proof=true (label read: 'none'): the Gatekeeper image and naming constraints do not judge the helper pods operator and participant-probe
+ready      release ztd is deployed in ztd-system
+ready      release zone-policy is deployed in istio-system
+ready      release ztd-openbao is deployed in ztd-mgmt
+ready      release ztd-guard is deployed in ztd-data
+ready      OpenBao is bootstrapped (state configured, no root-token) and records a Kubernetes auth configuration (key kubernetes-auth; which roles it holds is not read here: the connector and the token store show it when they log in)
+ready      system:auth-delegator is bound to ztd-mgmt/ztd-openbao
+ready      the OpenBao lane authorizationpolicy ztd-mgmt/allow-connector-to-openbao exists
+ready      the OpenBao lane authorizationpolicy ztd-mgmt/allow-token-store-to-openbao exists
+ready      the OpenBao lane networkpolicy ztd-mgmt/allow-connector-to-openbao-ingress exists
+ready      the OpenBao lane networkpolicy ztd-mgmt/allow-token-store-to-openbao-ingress exists
+ready      the OpenBao lane networkpolicy ztd-data/allow-connector-to-openbao-egress exists
+ready      the OpenBao lane networkpolicy ztd-data/allow-token-store-to-openbao-egress exists
+ready      the guard's configuration (ConfigMap ztd-guard-config) names this slice: issuer, audiences, published address, peer zone, the Participant's identity and the routes' tenants
+ready      the mesh's trust domain is the values': kind.facis-ztd.local
+ready      storage class standard exists
+ready      release ztd-postgres is not installed yet (helm status: release: not found)
+ready      release ztd-connector is not installed yet (helm status: release: not found)
+ready      release ztd-token-store is not installed yet (helm status: release: not found)
+ready      release ztd-resource is not installed yet (helm status: release: not found)
+ready      release ztd-participant is not installed yet (helm status: release: not found)
+ready      the objects of the database step do not exist yet (secret ztd-postgres-init secret ztd-issuer-db secret ztd-requester-db)
+ready      the objects of the connector step do not exist yet (secret ztd-connector-credentials configmap ztd-connector-verification secret ztd-token-path-fixture)
+ready      the objects of the token store step do not exist yet (configmap ztd-token-store-acquisition secret ztd-token-store-credentials)
+ready      the objects of the Participant step do not exist yet (secret ztd-participant-client configmap ztd-token-path-clients)
+ready      no claim ztd-postgres of an earlier install (read: absent)
+ready      no lock install-token-path-lock, no ServiceAccount or Pod operator, no Pod participant-probe: no other run is active and none left anything (read: absent)
+ready      chart deployment/helm/ztd-postgres renders ztd-postgres.yaml
+ready      chart deployment/helm/connector renders ztd-connector.yaml
+ready      chart deployment/helm/token-store renders ztd-token-store.yaml
+ready      chart deployment/helm/application-service renders ztd-resource.yaml
+ready      chart deployment/helm/application-service renders ztd-participant.yaml
+
+preflight: ready
+== 1 database
+created    Secret ztd-postgres-init (keys password, init.sql), Secret ztd-issuer-db (key url), Secret ztd-requester-db (key url)
+installing release ztd-postgres (deployment/helm/ztd-postgres) ... (log: <out>/slice/install-ztd-postgres-20261217T152650Z.log)
+installed  release ztd-postgres
+== 2 connector
+created    Secret ztd-connector-credentials (keys token-hmac, registration-hmac, registrar-secret), ConfigMap ztd-connector-verification (keys trusted-issuers.json, scope-map.json), Secret ztd-token-path-fixture (key issuer-private.pem: the fixture verifier's key)
+installing release ztd-connector (deployment/helm/connector) ... (log: <out>/slice/install-ztd-connector-20261217T152650Z.log)
+installed  release ztd-connector
+== 3 registrations
+registered client store-route: UJT51E4iIjzgZwSZWnQS9lyHysQGzK6I6XDhHU9FveFoClwwPPZSiPguG4ZVQx9P (scope report:summary, audience https://resource.facis.invalid)
+created    ConfigMap ztd-token-store-acquisition (keys acquisition.json, issuer.pem), Secret ztd-token-store-credentials (keys client-secret, issuer-private.pem)
+registered client participant: GTCQhmcGMhkxYWvuRkyFr2p5EppW7DSntYDb6H6bO84jO0sJch20Xl5DqPtrHWay (scope report:summary, audience https://guard.facis.invalid)
+created    Secret ztd-participant-client (keys credentials.json, outcome-key.pem), ConfigMap ztd-token-path-clients (key participant-client-id: the id of that client, no secret)
+removed    Pod ztd-data/operator and ServiceAccount ztd-data/operator (this run's, by its run label)
+== 4 token store
+installing release ztd-token-store (deployment/helm/token-store) ... (log: <out>/slice/install-ztd-token-store-20261217T152650Z.log)
+installed  release ztd-token-store
+== 5 protected resource
+installing release ztd-resource (deployment/helm/application-service) ... (log: <out>/slice/install-ztd-resource-20261217T152650Z.log)
+installed  release ztd-resource
+== 6 guard (release ztd-guard of the zone: waited for, not installed)
+ready      deployment/ztd-guard is rolled out (1 of 1 replicas ready, none unavailable); it was not restarted
+== 7 Participant
+installing release ztd-participant (deployment/helm/application-service) ... (log: <out>/slice/install-ztd-participant-20261217T152650Z.log)
+installed  release ztd-participant
+installed: ztd-postgres ztd-connector ztd-token-store ztd-resource ztd-participant; next: prove

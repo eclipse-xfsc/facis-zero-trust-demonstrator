@@ -1,0 +1,88 @@
+go version go1.27.0 linux/amd64
+    error_message_test.go:584: response 267 bytes
+    error_message_test.go:594: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: peer ADDR reports failed attestation: hand-made peer: attestation of the real end failed, want atls: local attester unavailable
+    error_message_test.go:642: response 267 bytes
+    error_message_test.go:647: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: peer ADDR reports failed attestation: hand-made peer: attestation of the real end failed, want atls: local attester unavailable
+    error_message_test.go:666: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: peer ADDR reports failed attestation: atls response returned error: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp ADDR: connect: connection refused", want atls: local attester unavailable
+--- FAIL: TestErrorMessageOwnAttesterDown (0.36s)
+    --- FAIL: TestErrorMessageOwnAttesterDown/listener,_hand-made_client (0.04s)
+    --- FAIL: TestErrorMessageOwnAttesterDown/dialer,_hand-made_server (0.31s)
+    --- FAIL: TestErrorMessageOwnAttesterDown/dialer,_real_listener (0.01s)
+    modes_test.go:282: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: peer ADDR reports failed attestation: atls response returned error: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp ADDR: connect: connection refused", want atls: local attester unavailable
+--- FAIL: TestOneSidedModeLimitations (0.01s)
+    --- FAIL: TestOneSidedModeLimitations/own_attester_down (0.01s)
+    own_report_test.go:226: RESULT listener | working attester | peer claims success | channel established, 47 application bytes read
+    own_report_test.go:229: RESULT dialer | working attester | peer claims success | channel established, 47 application bytes read
+    own_report_test.go:233: RESULT listener | attester returns an error | peer claims success | channel=true refusal=<nil> | told success=true | 0 bytes after | closed=false in 300.4ms
+    own_report_test.go:233: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:233: CHANNEL ESTABLISHED: the listener returned a channel although it presented no report
+    own_report_test.go:233: after the peer's success the listener sent 0 bytes, closed=false after 300.420845ms; want 0 bytes and a close within 3s
+    own_report_test.go:236: RESULT dialer | attester returns an error | peer claims success | channel=true refusal=<nil> | told success=true | 0 bytes after | closed=false in 301.2ms
+    own_report_test.go:236: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:236: CHANNEL ESTABLISHED: the dialer returned a channel although it presented no report
+    own_report_test.go:236: after the peer's success the dialer sent 0 bytes, closed=false after 301.179393ms; want 0 bytes and a close within 3s
+    own_report_test.go:250: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: attestation with peer ADDR failed: atls response returned error: atls response returned error: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail, want atls: local attester unavailable
+    own_report_test.go:259: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: attestation with peer ADDR failed: atls response returned error: atls response returned error: internal error: prover ADDR: could not obtain own AR: failed to obtain AR: rpc error: code = Unknown desc = attest: the stand-in was told to fail, want atls: local attester unavailable
+    own_report_test.go:233: RESULT listener | attester returns an empty report | peer claims success | channel=true refusal=<nil> | told success=true | 0 bytes after | closed=false in 301.2ms
+    own_report_test.go:233: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:233: CHANNEL ESTABLISHED: the listener returned a channel although it presented no report
+    own_report_test.go:233: after the peer's success the listener sent 0 bytes, closed=false after 301.238982ms; want 0 bytes and a close within 3s
+    own_report_test.go:236: RESULT dialer | attester returns an empty report | peer claims success | channel=true refusal=<nil> | told success=true | 0 bytes after | closed=false in 300.9ms
+    own_report_test.go:236: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:236: CHANNEL ESTABLISHED: the dialer returned a channel although it presented no report
+    own_report_test.go:236: after the peer's success the dialer sent 0 bytes, closed=false after 300.903239ms; want 0 bytes and a close within 3s
+    own_report_test.go:250: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: peer ADDR reports failed attestation: verifier ADDR: failed to attest ADDR: attestation report verification failed, want atls: local attester unavailable
+    own_report_test.go:259: got atls: peer not attested: the peer reported a failed attestation: atls handshake failed: ADDR: peer ADDR reports failed attestation: verifier ADDR: failed to attest ADDR: attestation report verification failed, want atls: local attester unavailable
+--- FAIL: TestOwnReportFailureRefusesChannel (2.04s)
+    --- PASS: TestOwnReportFailureRefusesChannel/listener/control,_peer_claims_success (0.33s)
+    --- PASS: TestOwnReportFailureRefusesChannel/dialer/control,_peer_claims_success (0.32s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_error/peer_claims_success (0.33s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_error/peer_claims_success (0.32s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_error/honest_peer (0.02s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_error/honest_peer (0.04s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_empty_report/peer_claims_success (0.33s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_empty_report/peer_claims_success (0.32s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/listener/attester_returns_an_empty_report/honest_peer (0.02s)
+    --- FAIL: TestOwnReportFailureRefusesChannel/dialer/attester_returns_an_empty_report/honest_peer (0.02s)
+    own_report_test.go:286: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:287: CHANNEL ESTABLISHED: the listener returned a channel although it presented no report
+    own_report_test.go:290: the peer verifier was asked although this end presented no report
+--- FAIL: TestOwnReportFailureAsksNoVerifier (0.02s)
+    own_report_test.go:408: RESULT ingress | control, working attester | decisions [{Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:325e22290e24232915a2cb7e6cf6e77baca7b069578cca2a3277d17bbac24bb3 TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | upstream: connection=true, 55 application bytes | peer read 69 application bytes | closed=true in 1.5ms
+    own_report_test.go:488: RESULT egress | control, working attester | decisions [{Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:3818755a94a48a0e9ed839c73276e446816709bb857e0c7f7cbd0e6b184274d8 TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | destination read 55 application bytes | caller read 69 bytes, closed=true | destination saw close=false in 400µs
+    own_report_test.go:408: RESULT ingress | attester returns an error | decisions [{Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:952bbcbff39a80fe0a96f5a0c9222d04938138d8edd7ea7b5b64d1c62eccd2ee TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | upstream: connection=true, 55 application bytes | peer read 69 application bytes | closed=true in 400µs
+    own_report_test.go:423: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:424: CHANNEL ESTABLISHED: the gateway recorded {Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:952bbcbff39a80fe0a96f5a0c9222d04938138d8edd7ea7b5b64d1c62eccd2ee TLSVersion:772 Code: Detail: Train:<nil>} although it presented no report
+    own_report_test.go:424: the gateway recorded [{Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:952bbcbff39a80fe0a96f5a0c9222d04938138d8edd7ea7b5b64d1c62eccd2ee TLSVersion:772 Code: Detail: Train:<nil>}], want one refusal with the reason "atls: local attester unavailable"
+    own_report_test.go:426: APPLICATION BYTES PASSED: the upstream got a connection carrying 55 bytes "GET /own-report HTTP/1.1\r\nHost: destination.example\r\n\r\n" (<nil>), want no connection and 0 bytes
+    own_report_test.go:429: the peer read 69 bytes after the handshake: "HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\ndestination", want 0
+    own_report_test.go:488: RESULT egress | attester returns an error | decisions [{Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:e20ca4fc64b4ef283bb06c2a64224ff5b5a4d2535755466574816139d407d23d TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | destination read 55 application bytes | caller read 69 bytes, closed=true | destination saw close=false in 800µs
+    own_report_test.go:503: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:504: CHANNEL ESTABLISHED: the gateway recorded {Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:e20ca4fc64b4ef283bb06c2a64224ff5b5a4d2535755466574816139d407d23d TLSVersion:772 Code: Detail: Train:<nil>} although it presented no report
+    own_report_test.go:504: the gateway recorded [{Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:e20ca4fc64b4ef283bb06c2a64224ff5b5a4d2535755466574816139d407d23d TLSVersion:772 Code: Detail: Train:<nil>}], want one refusal with the reason "atls: local attester unavailable"
+    own_report_test.go:506: APPLICATION BYTES PASSED: the destination read 55 bytes "GET /own-report HTTP/1.1\r\nHost: destination.example\r\n\r\n" after the attestation messages, want 0
+    own_report_test.go:509: the caller read 69 bytes "HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\ndestination", closed=true; want 0 bytes and a closed connection
+    own_report_test.go:512: the egress closed=false 764.807µs after the peer's success, want a close within 3s
+    own_report_test.go:408: RESULT ingress | attester returns an empty report | decisions [{Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:d772917367615640d3fe03484bf05cc4c7ddf84d50a9dd3fcba9d05a54cf8a67 TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | upstream: connection=true, 55 application bytes | peer read 69 application bytes | closed=true in 400µs
+    own_report_test.go:423: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:424: CHANNEL ESTABLISHED: the gateway recorded {Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:d772917367615640d3fe03484bf05cc4c7ddf84d50a9dd3fcba9d05a54cf8a67 TLSVersion:772 Code: Detail: Train:<nil>} although it presented no report
+    own_report_test.go:424: the gateway recorded [{Role:ingress Decision:established Reason:mutual_attestation Peer:spiffe://zone-a/gateway Binding:d772917367615640d3fe03484bf05cc4c7ddf84d50a9dd3fcba9d05a54cf8a67 TLSVersion:772 Code: Detail: Train:<nil>}], want one refusal with the reason "atls: local attester unavailable"
+    own_report_test.go:426: APPLICATION BYTES PASSED: the upstream got a connection carrying 55 bytes "GET /own-report HTTP/1.1\r\nHost: destination.example\r\n\r\n" (<nil>), want no connection and 0 bytes
+    own_report_test.go:429: the peer read 69 bytes after the handshake: "HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\ndestination", want 0
+    own_report_test.go:488: RESULT egress | attester returns an empty report | decisions [{Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:523991880b931ac6bec737ffc233b5beffa1fde2c9ef2cc10ccb29072e75e584 TLSVersion:772 Code: Detail: Train:<nil>}] | told success=true | destination read 55 application bytes | caller read 69 bytes, closed=true | destination saw close=false in 200µs
+    own_report_test.go:503: the failing end told its peer success=true error="", want success false with an error
+    own_report_test.go:504: CHANNEL ESTABLISHED: the gateway recorded {Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:523991880b931ac6bec737ffc233b5beffa1fde2c9ef2cc10ccb29072e75e584 TLSVersion:772 Code: Detail: Train:<nil>} although it presented no report
+    own_report_test.go:504: the gateway recorded [{Role:egress Decision:established Reason:mutual_attestation Peer:spiffe://zone-b/gateway Binding:523991880b931ac6bec737ffc233b5beffa1fde2c9ef2cc10ccb29072e75e584 TLSVersion:772 Code: Detail: Train:<nil>}], want one refusal with the reason "atls: local attester unavailable"
+    own_report_test.go:506: APPLICATION BYTES PASSED: the destination read 55 bytes "GET /own-report HTTP/1.1\r\nHost: destination.example\r\n\r\n" after the attestation messages, want 0
+    own_report_test.go:509: the caller read 69 bytes "HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\ndestination", closed=true; want 0 bytes and a closed connection
+    own_report_test.go:512: the egress closed=false 227.642µs after the peer's success, want a close within 3s
+--- FAIL: TestOwnReportFailureThroughGateway (0.12s)
+    --- PASS: TestOwnReportFailureThroughGateway/ingress/control,_working_attester (0.02s)
+    --- PASS: TestOwnReportFailureThroughGateway/egress/control,_working_attester (0.02s)
+    --- FAIL: TestOwnReportFailureThroughGateway/ingress/attester_returns_an_error (0.02s)
+    --- FAIL: TestOwnReportFailureThroughGateway/egress/attester_returns_an_error (0.02s)
+    --- FAIL: TestOwnReportFailureThroughGateway/ingress/attester_returns_an_empty_report (0.02s)
+    --- FAIL: TestOwnReportFailureThroughGateway/egress/attester_returns_an_empty_report (0.02s)
+FAIL
+FAIL	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls	2.570s
+FAIL

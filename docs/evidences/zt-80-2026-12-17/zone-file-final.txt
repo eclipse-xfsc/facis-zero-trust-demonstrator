@@ -1,0 +1,5 @@
+$ORIGIN zt80.test.
+@ 3600 IN SOA ns.zt80.test. hostmaster.zt80.test. 1797544252 7200 3600 1209600 10
+@ 3600 IN NS ns.zt80.test.
+ns 3600 IN A 127.0.0.1
+_scheme._trust.zone-a.zt80.test. 10 IN URI 10 1 "https://trust-a.zt80.test/lists/zone-a.json"

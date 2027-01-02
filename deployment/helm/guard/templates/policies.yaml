@@ -58,6 +58,12 @@ spec:
     - from:
         - podSelector:
             matchLabels: {app.kubernetes.io/name: {{ $source }}}
+        {{- if eq $target "guard" }}
+        {{- range $.Values.additionalParticipantServiceAccounts }}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: {{ . | quote }}}
+        {{- end }}
+        {{- end }}
         {{- if and (eq $target "guard") $.Values.tenant.enabled }}
         {{- range $.Values.tenant.callerNamespaces }}
         - namespaceSelector:

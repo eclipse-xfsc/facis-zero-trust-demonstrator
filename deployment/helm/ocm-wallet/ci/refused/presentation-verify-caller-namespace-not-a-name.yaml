@@ -1,0 +1,5 @@
+# Not a namespace name: the peer would select no namespace, and the principal would name none.
+# expect: presentationVerify.callers[0].namespace must be a namespace name
+presentationVerify:
+  enabled: true
+  callers: [{namespace: ztd_mgmt, serviceAccount: verification-service, podLabels: {app.kubernetes.io/name: verification-service}}]

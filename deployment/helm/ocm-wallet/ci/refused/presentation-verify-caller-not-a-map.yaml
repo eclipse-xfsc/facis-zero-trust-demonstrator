@@ -1,0 +1,3 @@
+# A caller is named by its namespace, its account and its pods' labels, not by a bare name.
+# expect: presentationVerify.callers[0] must be a map
+presentationVerify: {enabled: true, callers: [verification-service]}

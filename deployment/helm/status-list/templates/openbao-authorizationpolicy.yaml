@@ -1,0 +1,40 @@
+{{- if .Values.mesh.trustDomain }}
+{{- /*
+The release's pairs to the zone's OpenBao server on 8200: the zone denies every mesh request by
+default and OpenBao's own release admits only its bootstrap and verification identities, so the
+caller's chart brings its rules (as the OCM wallet and the seeded credential do). One for the server's
+identity, an ordinary resource; one for the init Job's, a hook beside the Job, since the Job runs
+before the release's resources exist. Identities and the port only; the L7 owner is OpenBao's sidecar.
+*/ -}}
+{{- range $hook, $account := dict "" $.Values.serviceAccount.name "init" (include "status-list.initAccount" $) }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ printf "allow-%s-to-openbao" $account }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "status-list.labels" $ | nindent 4 }}
+  annotations:
+    ztd.facis.io/pair: {{ printf "%s-to-openbao" $account }}
+    ztd.facis.io/l7-owner: sidecar
+    {{- if $hook }}
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- toYaml $.Values.mesh.openbaoSelector | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ printf "%s/ns/%s/sa/%s" $.Values.mesh.trustDomain $.Release.Namespace $account | quote }}
+      to:
+        - operation:
+            ports: ["8200"]
+{{- end }}
+{{- end }}

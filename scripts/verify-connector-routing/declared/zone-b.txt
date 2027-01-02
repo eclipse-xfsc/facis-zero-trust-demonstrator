@@ -29,3 +29,13 @@ probe ztd-train/tspa-public|https|POST tspa.facis.cloud /tspa-service/tspa/v1/ro
 probe ztd-train/tspa-public|https|POST tspa.facis.cloud /.well-known/did.json {}|404/405
 probe ztd-train/tspa-public|https|GET tspa.facis.cloud /tspa-service/actuator/health|404/405
 probe ztd-train/tspa-public|https|GET tspa.facis.cloud /tspa-service/api/docs|404/405
+
+# The OCM wallet's public documents (did:web:wallet.zone-b.trust.facis.cloud, approved 4 Dec 2026): TLS 1.3
+# only, the two documents and nothing else.
+entry ztd-wallet/ocm-wallet-edge:443/TCP
+probe ztd-wallet/ocm-wallet-edge|tls12|wallet.zone-b.trust.facis.cloud|refused
+probe ztd-wallet/ocm-wallet-edge|https|GET wallet.zone-b.trust.facis.cloud /.well-known/did.json|200
+probe ztd-wallet/ocm-wallet-edge|https|GET wallet.zone-b.trust.facis.cloud /.well-known/jwks.json|200
+probe ztd-wallet/ocm-wallet-edge|https|GET wallet.zone-b.trust.facis.cloud /|404
+probe ztd-wallet/ocm-wallet-edge|https|GET wallet.zone-b.trust.facis.cloud /.well-known/openid-configuration|404
+probe ztd-wallet/ocm-wallet-edge|https|POST wallet.zone-b.trust.facis.cloud /.well-known/did.json {}|404/405

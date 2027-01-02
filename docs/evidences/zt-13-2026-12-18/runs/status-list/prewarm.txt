@@ -1,0 +1,6 @@
+secret/ztd-ic-status-list-openbao created (server dry run)
+Error from server (Forbidden): error when creating "specs/status-list/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+secret/ztd-ic-status-list-openbao created (server dry run)
+pod/ztd-ic-status-list created (server dry run)
+secret/ztd-ic-status-list-openbao created
+Error from server (Forbidden): error when creating "specs/status-list/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s

@@ -369,10 +369,11 @@ interim trust domain is re-installed with the final name once it is confirmed, a
 evidence until then.
 
 A kept zone holds the eight mesh releases only: the clean slate uninstalls the whole zone, the
-telemetry releases `otel-node` and `otel-gateway` included, and so are the guard and tenant releases
-the zone file opts into (on zone A `ztd-guard`, `ztd-tenant-tenant-a` and `ztd-tenant-tenant-b`); the
-proof installs the eight back, not those. The uninstall of the umbrella also deletes the plane namespaces, and with them the
-zone's telemetry client certificate. After a kept-zone run, copy the certificate in again from the
+telemetry releases `otel-node` and `otel-gateway` included, and so are the other releases the zone file
+opts into (on zone A the guard, the attester, the TCR resolver, the revocation services and the tenants;
+on zone B the attester and the TCR resolver); the proof installs the eight back, not those. `install.sh plan` lists them all. The
+uninstall of the umbrella also deletes the plane namespaces, and with them the zone's telemetry client
+certificate and the attester's signed material. After a kept-zone run, copy the certificate in again from the
 demonstrator side, then install the two releases:
 
 ```bash
@@ -384,8 +385,20 @@ KUBE_CONTEXT=zerotrust-a ZONE_VALUES=deployment/helm/ztd/zones/zone-a.yaml \
 
 (zone B: `zone-b`, `zerotrust-b`, `zones/zone-b.yaml`). The installer refuses the two releases
 while the zone file leaves `telemetryExport.entry` or `telemetryExport.revocationStatusListUrl`
-empty, as before the demonstrator role is installed. On zone A, install the guard and the tenants
-again after them the same way: `install ztd-guard ztd-tenant-tenant-a ztd-tenant-tenant-b`.
+empty, as before the demonstrator role is installed. After them come the zone's remaining releases. One command does not
+install them all: the deleted namespaces also held the Secrets, the databases and the services they need.
+
+- The attester and the TCR resolver, on both zones: `install ztd-estserver ztd-cmcd ztd-tcr`, with
+  `ATTESTATION_MATERIAL` set to the signed material ([scripts/install-zone](../install-zone/README.md)).
+- The guard, on zone A, and the token path it calls, which the clean slate removed with its namespace.
+  The guard is ready only while the token path answers, and `scripts/install-token-path/install.sh`
+  needs the guard's release there first. So put the guard in without waiting (`install.sh render
+  ztd-guard` with `RENDER_DIR`, then `helm --kube-context <zone A's context> upgrade --install ztd-guard
+  deployment/helm/guard -n ztd-data` with the values it writes and no `--wait`), not with `install ztd-guard`, which waits and rolls it back; then install the token path.
+- The revocation services, on zone A: `ztd-status-list`, `ztd-verification-service` and
+  `ztd-seed-credential`, each by name after the phase of `scripts/install-zone/provision-revocation.sh`
+  it depends on (the script's header gives the order).
+- The tenants, on zone A: `install ztd-tenant-tenant-a ztd-tenant-tenant-b`.
 
 A kept zone is removed by hand with:
 

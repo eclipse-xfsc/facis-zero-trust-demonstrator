@@ -80,6 +80,7 @@ func TestParseServe(t *testing.T) {
 				t.Errorf("Kubernetes auth: %+v", o)
 			}
 		}},
+		{name: "a login mount that is no mount path", args: []string{"--acquire-config", "/etc/routes.json", "--openbao-auth-role", "r", "--openbao-auth-mount", "../sys"}, env: both, wantErr: "--openbao-auth-mount must be a mount path"},
 		{name: "token file and Kubernetes auth together", args: []string{"--acquire-config", "/etc/routes.json", "--openbao-token-file", "/run/t", "--openbao-auth-role", "r"}, env: both, wantErr: "only one"},
 		{name: "no database", args: nil, env: serveEnv(map[string]string{"TOKEN_STORE_OPENBAO_URL": testOpenBao}), wantErr: "no database"},
 		{name: "no key-value store", args: nil, env: serveEnv(map[string]string{"TOKEN_STORE_DATABASE_URL": testDatabase}), wantErr: "no key-value store"},

@@ -9,7 +9,8 @@
 //	                                 consumers' trusted-issuers file (if03.ParseIssuers' format)
 //
 // Every flag defaults to the VERIFICATION_SERVICE_* variable of the same name (upper case,
-// dashes as underscores). The database URL and the OpenBao token are never logged.
+// dashes as underscores). The database URL, the OpenBao token and the service-account token are
+// never logged.
 package main
 
 import (
@@ -47,6 +48,9 @@ flags (each defaults to VERIFICATION_SERVICE_<NAME>, e.g. --database-url and VER
   --database-url URL            PostgreSQL: the requests, answered once
   --openbao-url URL             OpenBao, http(s)://host[:port]
   --openbao-token-file PATH     file holding the OpenBao token, read on every call
+  --openbao-auth-role ROLE      OpenBao Kubernetes auth role: log in with the projected service-account token instead of a token file
+  --openbao-auth-mount PATH     OpenBao Kubernetes auth mount (default kubernetes)
+  --openbao-jwt-file PATH       projected service-account token, reread at every login (default /var/run/secrets/openbao/token)
   --signing-key NAME            transit key that signs the outcomes (created if missing)
   --issuer URI                  iss of the outcomes
   --callers IDS                 comma-separated SPIFFE IDs allowed to call (the token store's)
@@ -57,13 +61,21 @@ flags (each defaults to VERIFICATION_SERVICE_<NAME>, e.g. --database-url and VER
   --trust-refresh DURATION      how often the trust set is rebuilt (default 5m)
   --accepted-vct LIST           comma-separated credential types accepted
   --status-prefixes LIST        comma-separated URL prefixes status lists may be fetched from
+  --wstack-url URL              the OCM W-Stack signer's base URL: a presentation the policy verifies is
+                                verified only if the signer's /v1/presentation/verify accepts it too
+  --wstack-timeout DURATION     how long that call may take, 100ms to 8s (default 2s): inside the
+                                caller's own budget for the whole exchange (5s, at most 10s)
 `
 
 type options struct {
 	addr, opsAddr, publicURL, databaseURL, openBaoURL, openBaoTokenFile, signingKey, issuer string
-	callers, acceptedVCT, statusPrefixes, pointers                                          []string
-	issuerKeysFile, trustListFile, tcrURL                                                   string
-	trustRefresh                                                                            time.Duration
+	// Kubernetes auth instead of the token file: set by the role (exclusive with the file).
+	openBaoAuthRole, openBaoAuthMount, openBaoJWTFile string
+	callers, acceptedVCT, statusPrefixes, pointers    []string
+	issuerKeysFile, trustListFile, tcrURL             string
+	trustRefresh                                      time.Duration
+	wstackURL                                         string
+	wstackTimeout                                     time.Duration
 }
 
 func main() {
@@ -83,7 +95,7 @@ func run(args []string, env func(string) string, stdout, stderr io.Writer) int {
 	log := slog.New(slog.NewJSONHandler(stdout, nil))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
-	kv, err := transit.New(transit.Config{Addr: o.openBaoURL, Token: tokenFile(o.openBaoTokenFile)})
+	kv, err := o.openBao()
 	if err != nil {
 		log.Error("openbao", "err", err)
 		return 1
@@ -134,6 +146,11 @@ func serve(ctx context.Context, o options, log *slog.Logger, kv *transit.Client,
 	}
 	s := &server{store: st, callers: callers, issuer: o.issuer, kid: kid, publicURL: o.publicURL, log: log, now: time.Now,
 		sign: func(ctx context.Context, in []byte) ([]byte, error) { return kv.Sign(ctx, key, in) }}
+	if o.wstackURL != "" {
+		s.wstack, _ = newWStack(o.wstackURL, newWStackClient(o.wstackTimeout)) // the URL was checked in parse
+		log.Info("the W-Stack verifies the presentations the policy verifies", "wstack_url", s.wstack.url,
+			"wstack_timeout", o.wstackTimeout.String())
+	}
 	trust := trustConfig{keysFile: o.issuerKeysFile, listed: listed, acceptedVCT: o.acceptedVCT, statusPrefixes: o.statusPrefixes, statusHTTP: noRedirect}
 	trust.refresh(ctx, s)
 	go func() {
@@ -185,6 +202,16 @@ func serve(ctx context.Context, o options, log *slog.Logger, kv *transit.Client,
 	return 0
 }
 
+// openBao is the transit client, with the token file or, given a role, the Kubernetes auth login.
+func (o options) openBao() (*transit.Client, error) {
+	token := tokenFile(o.openBaoTokenFile)
+	if o.openBaoAuthRole != "" {
+		token = (&transit.KubernetesAuth{Addr: o.openBaoURL, Mount: o.openBaoAuthMount,
+			Role: o.openBaoAuthRole, JWTFile: o.openBaoJWTFile}).Token
+	}
+	return transit.New(transit.Config{Addr: o.openBaoURL, Token: token})
+}
+
 func tokenFile(path string) transit.TokenSource {
 	return func(context.Context) (string, error) {
 		b, err := os.ReadFile(path)
@@ -195,6 +222,9 @@ func tokenFile(path string) transit.TokenSource {
 	}
 }
 
+// defaultJWTFile is where the chart projects the service-account token for the Kubernetes auth login.
+const defaultJWTFile = "/var/run/secrets/openbao/token"
+
 func parse(cmd string, args []string, env func(string) string, stderr io.Writer) (options, error) {
 	var o options
 	var callers, vct, prefixes, pointers string
@@ -203,13 +233,16 @@ func parse(cmd string, args []string, env func(string) string, stderr io.Writer)
 	str := map[string]*string{
 		"addr": &o.addr, "ops-addr": &o.opsAddr, "public-url": &o.publicURL, "database-url": &o.databaseURL,
 		"openbao-url": &o.openBaoURL, "openbao-token-file": &o.openBaoTokenFile, "signing-key": &o.signingKey,
+		"openbao-auth-role": &o.openBaoAuthRole, "openbao-auth-mount": &o.openBaoAuthMount, "openbao-jwt-file": &o.openBaoJWTFile,
 		"issuer": &o.issuer, "callers": &callers, "issuer-keys-file": &o.issuerKeysFile, "trust-list-file": &o.trustListFile,
 		"tcr-url": &o.tcrURL, "trust-scheme-pointers": &pointers, "accepted-vct": &vct, "status-prefixes": &prefixes,
+		"wstack-url": &o.wstackURL,
 	}
 	for name, p := range str {
 		fs.StringVar(p, name, "", "") // the usage text above documents them
 	}
 	refresh := fs.String("trust-refresh", "", "")
+	wstackTimeout := fs.String("wstack-timeout", "", "")
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
@@ -227,12 +260,23 @@ func parse(cmd string, args []string, env func(string) string, stderr io.Writer)
 		fill(name, p)
 	}
 	fill("trust-refresh", refresh)
+	fill("wstack-timeout", wstackTimeout)
 	o.callers, o.acceptedVCT, o.statusPrefixes, o.pointers = list(callers), list(vct), list(prefixes), list(pointers)
 	if o.addr == "" {
 		o.addr = ":8080"
 	}
 	if o.opsAddr == "" {
 		o.opsAddr = ":9090"
+	}
+	// An empty mount given on the command line is refused below, as the token store refuses it;
+	// unset (or empty in the environment) means the default.
+	mountGiven := false
+	fs.Visit(func(f *flag.Flag) { mountGiven = mountGiven || f.Name == "openbao-auth-mount" })
+	if o.openBaoAuthMount == "" && !mountGiven {
+		o.openBaoAuthMount = "kubernetes"
+	}
+	if o.openBaoJWTFile == "" {
+		o.openBaoJWTFile = defaultJWTFile
 	}
 	o.trustRefresh = 5 * time.Minute
 	if *refresh != "" {
@@ -250,8 +294,14 @@ func parse(cmd string, args []string, env func(string) string, stderr io.Writer)
 		}
 		return nil
 	}
-	if err := missing("openbao-url", "openbao-token-file", "signing-key", "issuer"); err != nil {
+	if err := missing("openbao-url", "signing-key", "issuer"); err != nil {
 		return o, err
+	}
+	if (o.openBaoTokenFile == "") == (o.openBaoAuthRole == "") {
+		return o, errors.New("set exactly one of --openbao-token-file (VERIFICATION_SERVICE_OPENBAO_TOKEN_FILE) and --openbao-auth-role (VERIFICATION_SERVICE_OPENBAO_AUTH_ROLE)")
+	}
+	if o.openBaoAuthRole != "" && transit.ValidMount(o.openBaoAuthMount) != nil {
+		return o, errors.New("--openbao-auth-mount must be a mount path: segments of 1-128 characters from A-Z, a-z, 0-9, '.', '_' and '-', joined by '/'")
 	}
 	if cmd == "trust-set" {
 		return o, nil
@@ -267,6 +317,19 @@ func parse(cmd string, args []string, env func(string) string, stderr io.Writer)
 	}
 	for _, p := range o.statusPrefixes {
 		if err := statuslist.ValidPrefix(p); err != nil {
+			return o, err
+		}
+	}
+	o.wstackTimeout = defaultWStackTimeout
+	if *wstackTimeout != "" {
+		d, err := time.ParseDuration(*wstackTimeout)
+		if err != nil || d < minWStackTimeout || d > maxWStackTimeout {
+			return o, errors.New("--wstack-timeout must be a duration from 100ms to 8s")
+		}
+		o.wstackTimeout = d
+	}
+	if o.wstackURL != "" {
+		if _, err := newWStack(o.wstackURL, nil); err != nil {
 			return o, err
 		}
 	}

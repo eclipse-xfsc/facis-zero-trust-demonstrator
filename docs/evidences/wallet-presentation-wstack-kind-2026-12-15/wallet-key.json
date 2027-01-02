@@ -1,0 +1,17 @@
+{
+  "name": "wallet-zone-a",
+  "type": "ecdsa-p256",
+  "exportable": false,
+  "allow_plaintext_backup": false,
+  "deletion_allowed": false,
+  "latest_version": 1,
+  "min_decryption_version": 1,
+  "keys": {
+    "1": {
+      "certificate_chain": "",
+      "creation_time": "2026-12-15T14:52:52.312082627Z",
+      "name": "P-256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFG8S/yDBAHagtBj5gdJmJ6xo1Cw5\nGW+cfZ/PzJejyLgNoRpr1OHV1y/6Nxvo9PK5TnTRHnUYsrFmjhRF/MhDhg==\n-----END PUBLIC KEY-----\n"
+    }
+  }
+}

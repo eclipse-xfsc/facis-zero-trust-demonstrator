@@ -89,6 +89,26 @@ the AuthorizationPolicy do not match. The Protected Resource sample service serv
 service's `Check` in token mode (`PROTECTED_RESOURCE_GRPC_ADDRESS`, chart value `grpcPort`). The
 503 refusal over gRPC is not exercised.
 
+## SPIRE credentials on every request (ZT-52)
+
+With `svidFreshness.enabled` (off by default; see below) the guard refuses a request `503 MESH-SVID-EXPIRED` once
+the caller's certificate, as its sidecar forwards it in `X-Forwarded-Client-Cert` (`Cert`, set by
+zone-policy's `xfcc-sanitize-set`), or this pod's own SVID, read every 5 s from its sidecar's admin
+`/certs` on the loopback, has expired, or when its own SVID has not been read for 15 s. The decision
+event names both expiries. A proxy checks certificates only when a connection is set up; this check
+holds on every request that reaches the guard, on a connection set up before the expiry or after it (the kind runs saw refusals consistent with a resumed session). With it the chart renders the
+`EnvoyFilter` `ztd-guard-connection-age`: Envoy starts draining each of the guard sidecar's inbound
+HTTP connections 30 s after it opened (max_connection_duration) and closes it once its requests are
+answered or the drain period ends, so that after SPIRE is back the caller's proxy sets up a new
+connection, with its renewed SVID, on a later request; when it does depends on the caller (33 s after
+SPIRE's restore began on kind). Without zone-policy's `Cert` the guard refuses every request
+`MESH-PAIR-DENIED`: the two go out together, zone-policy first.
+
+The check is off by default (`svidFreshness.enabled`). A guard binary older than the check refuses the
+`svid_freshness` key at startup, so the chart renders it only with `svidFreshness.guardDigest` equal to
+`images.guard.digest`: set both to the digest of a guard that has the check, in one change. [Fail-closed behaviour](../../../docs/fail-closed.md#spire)
+has the bound and the record.
+
 ## Dependencies
 
 The guard reports its dependencies (policy engine, key set, token store) on its ops port, and the
@@ -99,6 +119,14 @@ and pod labels: the chart then admits that identity alone to `GET /metrics` on p
 that is not ready. The scraper must be in the mesh, scrape every 5 s with a 1 s timeout and evaluate
 the rules every 5 s; [Fail-closed behaviour](../../../docs/fail-closed.md) has the timing, what each
 outage does to a request, and what is proven.
+
+The demonstrator's Prometheus (`deployment/helm/values/prometheus.yaml`) does not load this file as
+it is: it scrapes nothing in a zone and reads only what the zone collectors send with
+`ztd_source="collector"`. It carries the dependency rule as `ZtdGuardDependencyDown`, over the zone
+gateway's scrape of `ztd-guard-metrics` (every 5 s, 1 s timeout; the installer sets the target when the
+zone installs the guard), with `for: 5s`: the guard's check (5 s, 2 s timeout) plus scrape, batch,
+export and evaluation is 26 s. The zone must set `metrics.scraper` to the gateway's identity
+(zone A's file does). The scrape-failing, series-missing and target-absent rules are not carried there.
 
 ## Audience boundary
 
@@ -151,6 +179,45 @@ disjoint from `config.scope_tenants`). Insufficient scope is its own rule, `m3-s
 `guard.install: true`, into `guard.namespace`, with `guard.values` as this chart's values and
 `trustDomain` from `zone.trustDomain`; `install.sh render ztd-guard` renders it the same way, and
 the policy checks (`scripts/ci/render-zones.sh`) render it for every shipped zone file that sets it.
+
+## More than one Participant
+
+`participantServiceAccount` names the namespace's Participant. `additionalParticipantServiceAccounts`
+(empty by default) names more Participants of the same namespace, each a ServiceAccount whose pods
+carry the same name as `app.kubernetes.io/name`, as the application-service chart labels them. Each one
+is added to the guard's AuthorizationPolicy, its ingress NetworkPolicy, its `allowed_callers` and the
+evaluator's `participant_callers`. Each Participant brings its own client and token: the guard picks
+the store's tenant by the token's scope (`config.scope_tenants`), never by the caller. The list is
+refused with `tenant.enabled`, whose `tenant_members` names one Participant, and it must not name
+`participantServiceAccount` or name an account twice. `scripts/verify-second-participant` proves a
+second Participant on kind.
+
+One Participant using another's token is refused by the proof check and, when its client was
+registered with a `spiffe_id`, by the caller binding as well:
+
+- The token is DPoP-bound (`cnf.jkt`). Each Participant generates its DPoP key in memory at startup
+  (`services/participant`) and never stores it in a Secret, so another caller has no key to make the
+  proof with, and the guard refuses with `TOK-JKT-MISMATCH`.
+- The token names its client's workload. A client registered with `spiffe_id` (`connector register
+  --spiffe-id`, [connector](../../../docs/connector.md)) gets tokens carrying that SPIFFE ID, and the
+  guard compares it, as a whole ID, with the mesh caller after the proof check. Another caller is
+  refused `403 TOK-CALLER-MISMATCH`, the decision event's detail naming the token's ID when it fits the
+  event's 512-byte detail. This holds also for a pod that holds another Participant's client Secret,
+  makes its own key and obtains a token of that client: the DPoP check accepts that token, the binding
+  does not.
+
+A token of a client registered without `spiffe_id` carries no ID, and the guard accepts it unless
+`requireCallerBinding` is on (off by default), when it refuses it `TOK-CALLER-MISMATCH` too. Until it
+is on, the binding is advisory: it holds only for the clients that declare one, and the Participants
+stay apart by the assumption that each pod mounts only its own client Secret. The plan is to turn it on
+wherever a second Participant runs, not only in the kind proof. The chart renders the guard's
+`require_caller_binding` only when the value is on, since a guard binary older than the check refuses
+the key at startup: turn it on with a guard image that has the check, after every Participant's client
+is registered with its `spiffe_id`. `scripts/install-token-path` registers both Participants with it
+when `slice.json` sets `caller_binding`; a client keeps the binding it was registered with, so a slice
+installed without it needs new registrations. `scripts/verify-second-participant` proves on kind, with
+both on, that a bound token is refused from another Participant; no case there sends a token of an
+unbound client.
 
 ## Tenant mode (ZT-53)
 

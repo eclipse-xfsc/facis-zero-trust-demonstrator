@@ -32,7 +32,7 @@ Feature: Authorization surface
     When it dynamically registers and requests protected-resource access
     Then it obtains the required access token, passes the Connector/PEP path, receives the protected-resource response and exposes the interaction to the visualization AND a failed registration/authorization is surfaced as a refusal outcome.
 
-  @ZT-48 @BDD-ZT-048 @pending
+  @ZT-48 @BDD-ZT-048 @cluster
   Scenario: Least Privilege Access Control
     Given identities with different approved roles/attributes
     When they request functions with different privilege requirements

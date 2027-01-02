@@ -1,0 +1,28 @@
+Verification-service chart on kind (2026-12-11T14:59:36Z, commit 31ec265d8165906d6354c091efec457fd0e96b95)
+
+PASS  helm install --wait: the release is ready (database, outcome key in transit, trust set)
+PASS  PeerAuthentication STRICT and DestinationRule ISTIO_MUTUAL pinned to the service's SPIFFE ID are applied
+PASS  trust-set prints the outcome key's public JWK (no private member)
+PASS  no forwarded mesh identity: 403
+PASS  another workload's identity: 403
+PASS  two forwarded certificates (a forged one next to the sidecar's): 403
+PASS  the declared caller opens a request: 201
+PASS  the same challenge again: 400
+PASS  the declared caller answers with a non-credential: a signed failed outcome: 200
+PASS  the outcome says failed/CRED-INVALID
+PASS  the request answered again: 404
+PASS  the request is recorded consumed, with its outcome and detail
+PASS  OpenBao's Service selects no pod (it selected openbao-77fd9fcc87-z99mt )
+PASS  with OpenBao cut off the declared caller still opens a request (no signature needed): 201
+PASS  with OpenBao cut off a presentation, whose outcome must be signed, is answered 500: 500
+PASS  the 500 carries no outcome: its body is the service's "signer"
+PASS  the request is recorded consumed, with no outcome and detail signer-failed
+NOTE  found behaviour, recorded: with OpenBao cut off for over 95 s the pod's Ready condition is True (its readiness does not ask OpenBao)
+PASS  OpenBao's Service has exactly its own selector again ({"app":"openbao"})
+PASS  with OpenBao's selector restored the service signs again: a presentation is answered 200 with a signed failed/CRED-INVALID outcome
+PASS  with PostgreSQL gone the pod leaves Ready
+PASS  with PostgreSQL gone a presentation request is refused unavailable: 503
+PASS  with PostgreSQL back the pod is Ready again
+PASS  no record carries the OpenBao token
+
+verdict: PASS

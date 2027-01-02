@@ -1,0 +1,15 @@
+acquire-route r0 gen=1 value= -> 200 {"requestId":"r0-a640529c","step":"acquire-route","value":{"outcome":"activated"}}
+read-status r1 gen=1 value= -> 200 {"requestId":"r1-a640529c","step":"read-status","value":0}
+publish-status r2 gen=1 value=1 -> 200 {"requestId":"r2-a640529c","step":"publish-status","value":1}
+read-status r3 gen=1 value= -> 200 {"requestId":"r3-a640529c","step":"read-status","value":1}
+cache-expiry r4 gen=1 value={"statusListSeconds":60} -> 200 {"requestId":"r4-a640529c","step":"cache-expiry","value":true}
+retire-fixture-token r5 gen=1 value="participant-reader" -> 200 {"requestId":"r5-a640529c","step":"retire-fixture-token","value":true}
+verify-revocation r6 gen=1 value= -> 200 {"requestId":"r6-a640529c","step":"verify-revocation","value":"revoked"}
+acquire-route r7 gen=1 value= -> 200 {"requestId":"r7-a640529c","step":"acquire-route","value":{"cause":"CRED-REVOKED","code":"CRED-OUTCOME-NOT-VERIFIED","outcome":"refused"}}
+publish-status s1 gen=2 value=0 -> 200 {"requestId":"s1-a640529c","step":"publish-status","value":0}
+read-status s2 gen=2 value= -> 200 {"requestId":"s2-a640529c","step":"read-status","value":0}
+cache-expiry s3 gen=2 value={"statusListSeconds":60} -> 200 {"requestId":"s3-a640529c","step":"cache-expiry","value":true}
+reset-resource s4 gen=2 value= -> 200 {"requestId":"s4-a640529c","step":"reset-resource","value":{"seedVersion":"v1","status":"reset"}}
+reset-participant s5 gen=2 value= -> 200 {"requestId":"s5-a640529c","step":"reset-participant","value":{"history":[{"state":"idle","reason":"reset"}],"state":"idle"}}
+observe-bootstrap s6 gen=2 value= -> 200 {"requestId":"s6-a640529c","step":"observe-bootstrap","value":"ready"}
+acquire-route s7 gen=2 value= -> 200 {"requestId":"s7-a640529c","step":"acquire-route","value":{"outcome":"activated"}}

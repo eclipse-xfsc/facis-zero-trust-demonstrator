@@ -1,0 +1,5 @@
+# An empty selector would admit every pod of the caller's namespace to the signer.
+# expect: presentationVerify.callers[0].podLabels must be a non-empty label map
+presentationVerify:
+  enabled: true
+  callers: [{namespace: ztd-mgmt, serviceAccount: verification-service, podLabels: {}}]

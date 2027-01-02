@@ -1,0 +1,16 @@
+The TCR image's builds on hosted runners read for the section of 9 Dec 2026: from each build's output, the order the
+service's test classes ran in, how long the two that name the demo TSPA took, and the connections to it that timed out.
+
+Service tests at (UTC)  Dockerfile                 Order the service's test classes ran in                                      VCResolveTest    TLResolverTest  Connection timed out  Service tests
+----------------------  -------------------------  ---------------------------------------------------------------------------  ---------------  --------------  --------------------  ----------------
+2026-12-02 21:24        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.7 s    268 s           2                     15 run, 0 errors
+2026-12-04 10:35        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.4 s    272 s           2                     15 run, 0 errors
+2026-12-07 13:59        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.8 s    272 s           2                     15 run, 0 errors
+2026-12-09 00:00        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.6 s    272 s           2                     15 run, 0 errors
+2026-12-09 13:19        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.9 s    270 s           2                     15 run, 0 errors
+2026-12-09 13:57        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.6 s    270 s           2                     15 run, 0 errors
+2026-12-09 17:14        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.6 s    272 s           2                     15 run, 0 errors
+2026-12-09 17:50        before, the release build  ResolverConfig ResolutionController Health DIDResolver TLResolver VCResolve  3 errors, 811 s  272 s           2                     15 run, 3 errors
+2026-12-09 20:28        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.7 s    268 s           2                     15 run, 0 errors
+2026-12-09 21:01        before                     Health ResolutionController ResolverConfig VCResolve DIDResolver TLResolver  3 pass, 1.5 s    270 s           2                     15 run, 0 errors
+2026-12-09 21:05        VCResolveTest excluded     Health ResolutionController ResolverConfig DIDResolver TLResolver            not run          269 s           2                     12 run, 0 errors

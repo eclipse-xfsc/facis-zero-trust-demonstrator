@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-trace-echo to node-4
+2026-12-18T05:09:41Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/trace-echo@sha256:9180732d4075dccbdfee186d4884ff013f534bf78e5c510629bdbad3db73eb09"
+2026-12-18T05:09:43Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/trace-echo@sha256:9180732d4075dccbdfee186d4884ff013f534bf78e5c510629bdbad3db73eb09" in 2.273s (2.273s including waiting). Image size: 5891434 bytes.
+2026-12-18T05:09:43Z   Created     Created container: trace-echo
+2026-12-18T05:09:43Z   Started     Started container trace-echo

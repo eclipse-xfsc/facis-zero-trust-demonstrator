@@ -1,0 +1,13 @@
+{"t":"2026-12-18T05:43:05.544Z","msg":"openbao double listening","addr":"127.0.0.1:8200"}
+{"t":"2026-12-18T05:43:05.632Z","msg":"kubernetes API double listening","addr":"127.0.0.1:6443"}
+{"t":"2026-12-18T05:43:09.538Z","msg":"openbao","method":"GET","path":"/v1/transit/keys/demo-issuer"}
+{"t":"2026-12-18T05:43:09.542Z","msg":"openbao","method":"POST","path":"/v1/transit/keys/demo-issuer"}
+{"t":"2026-12-18T05:43:09.544Z","msg":"transit key created","name":"demo-issuer","type":"ecdsa-p256","exportable":false}
+{"t":"2026-12-18T05:43:09.545Z","msg":"openbao","method":"GET","path":"/v1/transit/keys/demo-issuer"}
+{"t":"2026-12-18T05:43:09.546Z","msg":"openbao","method":"GET","path":"/v1/transit/keys/demo-issuer"}
+{"t":"2026-12-18T05:43:09.550Z","msg":"kube","method":"GET","path":"/api/v1/namespaces/ztd-imagecheck/secrets/holder"}
+{"t":"2026-12-18T05:43:09.551Z","msg":"openbao","method":"POST","path":"/v1/transit/sign/demo-issuer"}
+{"t":"2026-12-18T05:43:09.553Z","msg":"transit signed","key":"demo-issuer","input_bytes":836}
+{"t":"2026-12-18T05:43:09.554Z","msg":"kube","method":"PATCH","path":"/api/v1/namespaces/ztd-imagecheck/secrets/holder","content_type":"application/merge-patch+json"}
+{"t":"2026-12-18T05:43:09.554Z","msg":"secret patched","secret":"ztd-imagecheck/holder","keys":["credential.sdjwt","holder-key.pem"],"kid":"demo-issuer-v1","issuer_signature_valid":true,"disclosures":3}
+{"time":"2026-12-18T05:43:09.55564198Z","level":"INFO","msg":"seeded credential","action":"issued","issuer":"https://issuer.test.invalid","kid":"demo-issuer-v1","jti":"urn:test:1","status_uri":"http://status-list.test.invalid:8080/lists/participant.jwt","status_index":0,"secret":"ztd-imagecheck/holder","holder":"generated","header_jwk":false}

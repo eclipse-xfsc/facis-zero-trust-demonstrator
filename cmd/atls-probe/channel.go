@@ -91,6 +91,7 @@ func (p *probe) channel(ctx context.Context, mode string, args []string) int {
 	c.register(fs)
 	cmcd := fs.String("cmcd", "", "`address` (host:port) of this zone's cmcd")
 	peerID := fs.String("peer-id", "", "`identity` the peer's certificate must carry, e.g. spiffe://b/gateway")
+	attestationMode := fs.String("attestation-mode", atls.ModeMutual.String(), "report mode (mutual, server-side or client-side)")
 	hold := fs.Duration("hold", 0, "keep the channel open this long, exchanging heartbeats; 0 exchanges one heartbeat and closes")
 	interval := fs.Duration("interval", time.Second, "time between heartbeats while holding")
 	handshakeTimeout := fs.Duration("handshake-timeout", 0, "bound of the attested handshake; 0 uses the wrapper's default")
@@ -160,6 +161,15 @@ func (p *probe) channel(ctx context.Context, mode string, args []string) int {
 		CmcdAddr:             *cmcd,
 		ExpectedPeerIdentity: *peerID,
 		HandshakeTimeout:     *handshakeTimeout,
+	}
+	switch *attestationMode {
+	case atls.ModeMutual.String():
+	case atls.ModeServer.String():
+		cfg.Mode = atls.ModeServer
+	case atls.ModeClient.String():
+		cfg.Mode = atls.ModeClient
+	default:
+		return p.configError(rec, fmt.Errorf("unknown attestation mode %q", *attestationMode))
 	}
 	h := holder{probe: p, rec: rec, hold: *hold, interval: *interval}
 

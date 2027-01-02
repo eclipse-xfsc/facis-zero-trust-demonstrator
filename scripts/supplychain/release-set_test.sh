@@ -263,6 +263,8 @@ check "the notes give a delivery command with its zone file, its context and an 
   grep -q 'ZONE_VALUES=<zone file> KUBE_CONTEXT=<context> ATTESTATION_MATERIAL="$PWD/material" ATTESTATION_CA=docs/contracts/keys/interim-metadata-ca.crt' "$notes"
 check "and it installs the attester and the gateway with the material, not the material alone" \
   grep -q 'install.sh install ztd-estserver ztd-cmcd ztd-atls-gateway' "$notes"
+check "with the gateway's measurement record, without which the installer refuses the gateway" \
+  grep -q '^  LIFECYCLE_VERIFY_RECORD=<.*> TSPA_URL=<.*> TSPA_FRAMEWORK=<.*> \\$' "$notes"
 with_ca "$work/set" "$work/out" > "$work/closing"
 check "the closing line counts the zones" grep -q 'the attestation material of 2 zone(s)' "$work/closing"
 first="$(sha "$work/out/assets/attestation-zone-a.tar.gz")"

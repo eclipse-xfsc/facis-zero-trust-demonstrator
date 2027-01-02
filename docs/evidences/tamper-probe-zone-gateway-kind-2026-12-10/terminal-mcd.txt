@@ -1,0 +1,25 @@
+step 4c (MCD_DURATION=1m) started 2026-12-10T13:20:33Z, commit b65e45fe0e3274f820cec53f0d73bfeae100853d, dirty: 0 path(s)
+2026-12-10T13:20:35Z before: egress.peer.maxConnectionDuration null; rendered: max_connection_duration: 840s
+2026-12-10T13:20:45Z upgraded: rendered max_connection_duration: 60s
+2026-12-10T13:20:45.337Z restart ztd-connector-gateway started
+2026-12-10T13:21:04.100Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:21:04.402Z restart ztd-unlisted-gateway started
+2026-12-10T13:21:33.092Z restart ztd-unlisted-gateway ready (1 pod(s))
+2026-12-10T13:21:41Z warm: 5 calls, 1 channel(s) established at zone A's egress
+2026-12-10T13:24:41Z idle 180 s: 0 channel(s) established at zone A's egress
+2026-12-10T13:27:43Z steady, one call every 2 s for 180 s (79 calls): 3 channel(s) established
+2026-12-10T13:27:43.489Z restart ztd-unlisted-gateway started
+2026-12-10T13:27:56.418Z restart ztd-unlisted-gateway ready (1 pod(s))
+2026-12-10T13:27:56.521Z by-hand 4c-tamper-probe-through-unlisted (TAMPER_PROBE_URL=http://ztd-unlisted-gateway:8080/echo) started
+2026-12-10T13:28:16.479Z by-hand 4c-tamper-probe-through-unlisted exit 0: {"status":200,"code":null}
+2026-12-10T13:28:16Z first call through ztd-connector-gateway not answered 200 after the tamper's result: 0 s (call 1)0
+2026-12-10T13:28:29Z collected since 2026-12-10T13:20:33Z: egress-a established 5, refused 2; ingress-b 7; listed gateway records 85
+2026-12-10T13:28:29.827Z restart ztd-unlisted-gateway started
+2026-12-10T13:28:49.438Z restart ztd-unlisted-gateway ready (1 pod(s))
+2026-12-10T13:28:49.529Z by-hand 4c-restore-probe-through-unlisted (TAMPER_PROBE_URL=http://ztd-unlisted-gateway:8080/echo) started
+2026-12-10T13:29:08.476Z by-hand 4c-restore-probe-through-unlisted exit 0: {"status":200,"code":null}
+2026-12-10T13:29:21.389Z restart ztd-connector-gateway started
+2026-12-10T13:29:35.822Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:29:35Z given back: rendered max_connection_duration: 840s; the same as before: yes
+4c done 2026-12-10T13:29:36Z
+mcd exit 0

@@ -1,0 +1,6 @@
+📦 Supply Chain Security Related artifacts for an image: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tcr@sha256:fcfdccbda532cb281128693ba6e427a608818bcd1bc8cf3eb378483b38203df7
+└── 💾 Attestations for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tcr:sha256-fcfdccbda532cb281128693ba6e427a608818bcd1bc8cf3eb378483b38203df7.att
+   ├── 🍒 sha256:427fa7f47871b105650e349dc309f32e33040344a7849fc1d5b8bf6ac6c679f2
+   └── 🍒 sha256:24b3c9d9107e45074182910e6130483cc4119336dd8758618325b4653c2b90df
+└── 🔐 Signatures for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tcr:sha256-fcfdccbda532cb281128693ba6e427a608818bcd1bc8cf3eb378483b38203df7.sig
+   └── 🍒 sha256:d032585d4b5391d98b67d5daf02231364a367167c6141e4fc5fd86938c004423

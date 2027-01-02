@@ -1,0 +1,5 @@
+# Reset callers under a wildcard trust domain: the principal would match that account in every domain.
+# expect: must be a SPIFFE trust domain name
+trustDomain: "*"
+resetCallers:
+  - {namespace: ztd-data, name: scenario-hooks}

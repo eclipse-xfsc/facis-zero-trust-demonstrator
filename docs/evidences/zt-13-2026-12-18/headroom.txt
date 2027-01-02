@@ -1,0 +1,11 @@
+# zone A node headroom, captured 2026-12-18T05:55:55Z (after the runs; the same read before the first start, 05:00Z, showed 143-257m CPU and 1766-3868Mi memory in use, 39-53 % CPU requested)
+NAME                                                  CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+node-3   247m         6%       3830Mi          25%         
+node-4   193m         4%       1798Mi          12%         
+node-5   252m         6%       2727Mi          18%         
+  cpu                1602m (40%)       8100m (206%)
+  memory             4916432841 (31%)  8610Mi (57%)
+  cpu                1541m (39%)       16350m (417%)
+  memory             2704988422 (17%)  11938Mi (80%)
+  cpu                2082m (53%)       16350m (417%)
+  memory             5050650569 (32%)  20002Mi (134%)

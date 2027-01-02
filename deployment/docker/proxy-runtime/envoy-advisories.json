@@ -1,0 +1,34 @@
+{
+  "about": "The Envoy binary in this image (the proxy of Istio, the mesh's sidecar and gateway), read against the security advisories that envoyproxy/envoy publishes on GitHub. The image scan does not see this binary, which belongs to no package, so this file is its assessment: every published advisory whose fix this version does not carry, with a conclusion. Statuses and justifications use the OpenVEX names. Renew it when the base image changes or a new advisory is published.",
+  "assessed": "2026-12-28",
+  "base": "docker.io/istio/proxyv2@sha256:3a859d99ee5716a74a858769ea458c8324fa4f4b284ed34dacb4ea57393edeef",
+  "envoy": {
+    "version": "1.39.7-dev",
+    "revision": "adcc3c8f98e9bc8d88bc60abbfda731d448d3ed5",
+    "readFrom": "envoy --version in the image built from this directory; the revision is istio/proxy's",
+    "builtFrom": "envoyproxy/envoy dc169e0f62847203510a3c966fb521c9f6f8d754 of 2026-11-20 (ENVOY_SHA in istio/proxy's WORKSPACE at that revision), 120 commits after v1.39.6 and none behind it; Istio 1.31.5 pins the same proxy revision"
+  },
+  "line": "1.39: supported; its last release is 1.39.6, carried",
+  "advisories": {
+    "source": "https://github.com/envoyproxy/envoy/security/advisories",
+    "published": 137,
+    "newestPublished": "2026-12-23"
+  },
+  "notCarried": [
+    {
+      "id": "GHSA-474h-mmf7-3cp7",
+      "severity": "medium",
+      "fixedIn": "1.40 only",
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact": "A parameter injection in the OAuth2 filter's token-endpoint request. Istio adds that filter only when configured to; this project's two EnvoyFilter resources (deployment/helm/guard, deployment/helm/zone-policy) only merge settings into the HTTP connection manager, and nothing else here configures an OAuth2 filter."
+    },
+    {
+      "id": "GHSA-cgpp-6xcr-2533",
+      "severity": "medium",
+      "fixedIn": "none yet, in any line",
+      "status": "under_investigation",
+      "impact": "TLS session resumption can carry a session across a change to a stricter client-authentication policy. Left open until the listeners Istio generates for the mesh are read: how it handles session resumption and ticket keys on the inbound side."
+    }
+  ]
+}

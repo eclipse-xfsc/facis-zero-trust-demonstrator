@@ -1,0 +1,2 @@
+secret/ztd-ic-status-list-openbao configured
+pod/ztd-ic-status-list created

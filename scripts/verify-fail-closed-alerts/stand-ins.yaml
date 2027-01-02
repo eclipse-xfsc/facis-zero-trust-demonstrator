@@ -1,0 +1,32 @@
+# Stand-ins for a kind cluster without the TRAIN resolver and the verification service: Deployments
+# of the names the alerts select (ztd-tcr, verification-service), each one pause container, in a
+# namespace outside the planes (no mesh, no plane admission). The alerts read only the Deployment's
+# available replicas, so the stand-ins exercise the rules and the telemetry path, not the services.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zt52-stand-ins
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ztd-tcr, namespace: zt52-stand-ins}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: ztd-tcr}}
+  template:
+    metadata: {labels: {app: ztd-tcr}}
+    spec:
+      containers:
+        - {name: pause, image: registry.k8s.io/pause:3.10, imagePullPolicy: IfNotPresent}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: verification-service, namespace: zt52-stand-ins}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: verification-service}}
+  template:
+    metadata: {labels: {app: verification-service}}
+    spec:
+      containers:
+        - {name: pause, image: registry.k8s.io/pause:3.10, imagePullPolicy: IfNotPresent}

@@ -1,0 +1,8 @@
+Release "ztd-feed-bridge" has been upgraded. Happy Helming!
+NAME: ztd-feed-bridge
+LAST DEPLOYED: Thu Dec 17 15:33:27 2026
+NAMESPACE: ztd-observability
+STATUS: deployed
+REVISION: 13
+DESCRIPTION: Upgrade complete
+TEST SUITE: None

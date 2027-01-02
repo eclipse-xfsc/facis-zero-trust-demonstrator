@@ -172,6 +172,7 @@ func TestVerify_HeaderPolicy(t *testing.T) {
 	other := newKey(t)
 	jwk := jwkJSON(k)
 	dpop := HeaderPolicy{Typ: "dpop+jwt", JWKNeeded: true}
+	withKid := HeaderPolicy{Typ: "at+jwt", KidNeeded: true, JWKWithKid: true}
 	for _, tc := range []struct {
 		name   string
 		header string
@@ -190,6 +191,10 @@ func TestVerify_HeaderPolicy(t *testing.T) {
 		{"jwk RSA refused", `{"alg":"ES256","typ":"dpop+jwt","jwk":{"kty":"RSA","n":"AQAB","e":"AQAB"}}`, dpop},
 		{"jwk not an object", `{"alg":"ES256","typ":"dpop+jwt","jwk":"x"}`, dpop},
 		{"jwk off-curve point refused", `{"alg":"ES256","typ":"dpop+jwt","jwk":` + offCurveJWK(other) + `}`, dpop},
+		{"jwk beside the kid: another key refused", `{"alg":"ES256","typ":"at+jwt","kid":"k","jwk":` + jwkJSON(other) + `}`, withKid},
+		{"jwk beside the kid: needs the kid", `{"alg":"ES256","typ":"at+jwt","jwk":` + jwk + `}`, HeaderPolicy{Typ: "at+jwt", JWKWithKid: true}},
+		{"jwk beside the kid: private d refused", `{"alg":"ES256","typ":"at+jwt","kid":"k","jwk":` + strings.TrimSuffix(jwk, "}") + `,"d":"AAAA"}}`, withKid},
+		{"jwk beside the kid: off-curve refused", `{"alg":"ES256","typ":"at+jwt","kid":"k","jwk":` + offCurveJWK(k) + `}`, withKid},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tok := signRaw(t, k, tc.header, `{}`)
@@ -198,6 +203,30 @@ func TestVerify_HeaderPolicy(t *testing.T) {
 				t.Errorf("err = %v, want a header refusal", err)
 			}
 		})
+	}
+}
+
+// A jwk beside the kid is accepted only when it is the key the kid resolves to, and never picks the
+// key: a token signed by the header's key verifies only if the kid's key is that key too.
+func TestVerify_JWKBesideKid(t *testing.T) {
+	k, other := newKey(t), newKey(t)
+	policy := HeaderPolicy{Typ: "at+jwt", KidNeeded: true, JWKWithKid: true}
+	withJWK := func(signer, carried *ecdsa.PrivateKey) string {
+		return signRaw(t, signer, `{"alg":"ES256","typ":"at+jwt","kid":"k","jwk":`+jwkJSON(carried)+`}`, `{}`)
+	}
+	h, _, err := Verify(withJWK(k, k), policy, fixed(k))
+	if err != nil || h.JWK == nil || h.Kid != "k" {
+		t.Fatalf("the kid's own key beside it: header %+v, err %v", h, err)
+	}
+	if _, _, err := Verify(signRaw(t, k, `{"alg":"ES256","typ":"at+jwt","kid":"k"}`, `{}`), policy, fixed(k)); err != nil {
+		t.Fatalf("without a jwk: %v", err)
+	}
+	// Signed by another key that the header carries: the kid's key decides, and refuses it.
+	if _, _, err := Verify(withJWK(other, other), policy, fixed(k)); !errors.Is(err, ErrHeader) {
+		t.Fatalf("a self-carried key: err = %v, want a header refusal", err)
+	}
+	if _, _, err := Verify(withJWK(k, k), HeaderPolicy{Typ: "at+jwt", KidNeeded: true}, fixed(k)); !errors.Is(err, ErrHeader) {
+		t.Fatalf("a policy without JWKWithKid: err = %v, want a header refusal", err)
 	}
 }
 
@@ -484,5 +513,34 @@ func TestInteger(t *testing.T) {
 func TestIsB64URL(t *testing.T) {
 	if !IsB64URL("") || !IsB64URL("AZaz09-_") || IsB64URL("a+b") || IsB64URL("a/b") || IsB64URL("a=") || IsB64URL("a\nb") {
 		t.Error("alphabet check")
+	}
+}
+
+// Text reads a JSON string, blanks around it allowed, and nothing else: json.Unmarshal would read
+// null into a string as "" without an error.
+func TestText(t *testing.T) {
+	for raw, want := range map[string]struct {
+		value string
+		ok    bool
+	}{
+		`"abc"`:       {"abc", true},
+		` "a\"b" `:    {`a"b`, true},
+		`""`:          {"", true},
+		`null`:        {"", false},
+		` null`:       {"", false},
+		`1`:           {"", false},
+		`{}`:          {"", false},
+		`["a"]`:       {"", false},
+		`"abc`:        {"", false},
+		``:            {"", false},
+		`"a" "b"`:     {"", false},
+		"\t\"a\"\r\n": {"a", true},
+		"\v\"a\"":     {"", false},
+		"\u00a0\"a\"": {"", false},
+	} {
+		value, ok := Text(json.RawMessage(raw))
+		if value != want.value || ok != want.ok {
+			t.Errorf("Text(%q) = %q, %v; want %q, %v", raw, value, ok, want.value, want.ok)
+		}
 	}
 }

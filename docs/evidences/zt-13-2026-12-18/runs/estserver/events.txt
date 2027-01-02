@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-estserver to node-4
+2026-12-18T05:25:14Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver@sha256:ff0f401fb08a56fa4f1c5fdcc83a0fb43c28ae4a035aa12bb6077e6bdcc51d27"
+2026-12-18T05:25:16Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver@sha256:ff0f401fb08a56fa4f1c5fdcc83a0fb43c28ae4a035aa12bb6077e6bdcc51d27" in 2.231s (2.231s including waiting). Image size: 6186476 bytes.
+2026-12-18T05:25:16Z   Created     Created container: estserver
+2026-12-18T05:25:16Z   Started     Started container estserver

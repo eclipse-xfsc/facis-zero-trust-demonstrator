@@ -93,7 +93,10 @@ logs guard > "$out/guard-events.jsonl"
 logs policy-evaluator > "$out/policy-events.jsonl"
 resource_log > "$out/resource.log"
 kubectl -n "$tsa_ns" logs deploy/tsa-policy-engine -c bundle > "$out/bundle-sidecar.log" 2>&1 || true
-kubectl -n "$ns" get deploy,svc,authorizationpolicy,networkpolicy -o yaml > "$out/guard-namespace.yaml" 2>/dev/null || true
+# The Deployments carry the run's OpenBao dev root token, in OpenBao's env and in its last-applied
+# annotation: the record holds <redacted> in its place.
+kubectl -n "$ns" get deploy,svc,authorizationpolicy,networkpolicy -o yaml 2>/dev/null \
+  | sed "s/${bao_root:?}/<redacted>/g" > "$out/guard-namespace.yaml" || true
 by_tsa=$(jq -c 'select(.engine? == "tsa" and .msg == "policy decision" and .rule_id != null)' "$out/policy-events.jsonl" | wc -l | tr -d ' ')
 if [ "$by_tsa" -ge 6 ] && grep -q "bundle activated" "$out/bundle-sidecar.log" && grep -q "$revision" "$out/bundle-sidecar.log"; then
   pass "the evaluator took $by_tsa decisions from the TSA; the bundle sidecar activated revision $revision"

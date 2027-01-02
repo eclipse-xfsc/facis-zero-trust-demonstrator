@@ -1,0 +1,9 @@
+{"time":"2026-12-03T21:46:56.953842377Z","level":"INFO","msg":"feed forwarder started","zones":{"zone-a":{"guard-a":"ztd-data","policy-a":"ztd-data"},"zone-b":{"guard-b":"ztd-data"}},"checkpoint":"/var/lib/feed-forwarder/checkpoint.json"}
+{"time":"2026-12-03T21:46:56.955872252Z","level":"INFO","msg":"events forwarded","posted":2,"accepted":2}
+{"time":"2026-12-03T21:46:56.956166669Z","level":"WARN","msg":"event refused","zone":"zone-a","reason":"unapproved_source","source":"connector-a","run_id":"kind-unapproved"}
+{"time":"2026-12-03T21:46:56.956189502Z","level":"WARN","msg":"event refused","zone":"zone-a","reason":"unstamped","source":"guard-a","run_id":"kind-pushed"}
+{"time":"2026-12-03T21:46:56.956262627Z","level":"WARN","msg":"event refused","zone":"zone-a","reason":"unstamped","source":"guard-a","run_id":"kind-unstamped"}
+{"time":"2026-12-03T21:46:56.95658846Z","level":"INFO","msg":"events forwarded","posted":1,"accepted":1}
+{"time":"2026-12-03T21:46:56.95708671Z","level":"WARN","msg":"event refused","zone":"zone-b","reason":"zone_mismatch","source":"guard-a","run_id":"kind-impostor"}
+{"time":"2026-12-03T21:46:56.957399544Z","level":"INFO","msg":"events forwarded","posted":2,"accepted":2}
+{"time":"2026-12-03T21:46:56.95868046Z","level":"INFO","msg":"feed forwarder counters","counters":{"accepted":5,"refused":{"unapproved_source":1,"unstamped":2,"zone_mismatch":1},"rejected":0,"retried":0,"skipped":0,"replays":0}}

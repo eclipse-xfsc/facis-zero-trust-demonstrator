@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-tsa-git
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: tsa-git
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-git@sha256:bb5b6a0f11b478a3da76a578e32ec1c87c2bede53c128426b5b966308caa4432
+    command:
+    - sh
+    - -ec
+    - "mkdir -p /srv/git/bootstrap && cd /srv/git/bootstrap\n[ -d .git ] || { git\
+      \ init -q -b main && echo 'No policy is active until a verified bundle is imported.'\
+      \ > README &&\n  git add README && git -c user.name=bootstrap -c user.email=bootstrap@invalid\
+      \ commit -qm bootstrap; }\nexec git daemon --export-all --base-path=/srv/git\
+      \ --listen=127.0.0.1 --port=9418 --reuseaddr /srv/git\n"
+    env:
+    - name: HOME
+      value: /srv
+    startupProbe:
+      exec:
+        command:
+        - git
+        - ls-remote
+        - -q
+        - git://127.0.0.1/bootstrap
+      periodSeconds: 1
+      failureThreshold: 60
+    volumeMounts:
+    - name: git
+      mountPath: /srv
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+  volumes:
+  - name: git
+    emptyDir:
+      sizeLimit: 8Mi

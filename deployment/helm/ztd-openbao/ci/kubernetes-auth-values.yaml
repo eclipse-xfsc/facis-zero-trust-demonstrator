@@ -1,4 +1,5 @@
-# The bundled server with the Kubernetes auth method and the two workload roles of the token path,
+# The bundled server with the Kubernetes auth method and the workload roles of the token path and the status
+# list,
 # layered on values.yaml. The policies are the services' least-privilege policies
 # (docs/token-store.md#key-custody, docs/secrets.md#kubernetes-auth).
 openbao:
@@ -27,3 +28,17 @@ kubernetesAuth:
         path "secret/data/ztd/token-store/upstream/*" { capabilities = ["create", "read"] }
         path "secret/metadata/ztd/token-store/upstream" { capabilities = ["list"] }
         path "secret/metadata/ztd/token-store/upstream/*" { capabilities = ["read", "list", "delete"] }
+    # A program whose pods run as two accounts: the status list and its init Job.
+    - name: ztd-status-list
+      namespace: ztd-mgmt
+      serviceAccounts: [status-list, status-list-init]
+      audience: openbao
+      ttl: 1h
+      policy: |
+        path "transit/keys/demonstrator-issuer" { capabilities = ["read"] }
+        path "transit/sign/demonstrator-issuer" { capabilities = ["update"] }
+        path "secret/data/status-list/participant" { capabilities = ["create", "read", "update"] }
+  signingKeys:
+    - demonstrator-issuer
+    - connector-at
+    - ztd-token-store

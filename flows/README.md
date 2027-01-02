@@ -129,7 +129,8 @@ with separate `participant-backend` and `protected-resource` adapters. Either
 role can select `mock` or `sample-http` without changing the pipeline. The
 Participant prepares the normalized request; the Resource returns the bounded
 sample result. This preparation module is not wired into the deployed Journey
-or the Connector security core. The current UI's real-API choice remains disabled.
+or the Connector security core. The UI offers the real adapter only for a role
+the deployment approved ([approved real targets](../docs/governed-config.md#approved-real-targets)).
 
 ```js
 import { createReplacementJourney, replacementContracts } from './flows/demonstrator/replacement-adapters.mjs';
@@ -153,9 +154,21 @@ const result = await journey.run({
 
 For either role, select `sample-http` and provide that sample server's numeric
 loopback origin to replace its mock. These adapters deliberately permit only
-local sample HTTP servers. `real` is rejected as
-`REPLACEMENT_TARGET_NOT_APPROVED`; no IONOS or OCM-W interface or authentication
-is assumed before the client supplies the approved target contract.
+local sample HTTP servers.
+
+`real` is for the Participant backend only, and only at the base URL approved
+for it. `createReplacementJourney(config, approved)` takes the approved targets
+(role to base URL, as `FACIS_APPROVED_REAL_TARGETS`) apart from the
+configuration; empty by default. A `real` whose `baseURL` is not exactly the
+approved one, or a real protected resource, is refused as
+`REPLACEMENT_TARGET_NOT_APPROVED` before any call. A real Participant reads the
+resource itself, through the guard, so the resource configuration must then be
+`mock`, which is not called. The adapter sends one `POST /demo` with
+`{requestId, correlationId, resource, action}` (no scenario: the Participant's
+answer is its own) and checks the answer against the Participant's contract
+(`participant-contract.js`). The result and its events are labelled `mode:
+'real'`, `securitySource: 'participant'`; an answer outside the contract is
+`REPLACEMENT_RESPONSE_INVALID`.
 
 Both role configurations are validated before network access. Each selected
 HTTP sample must then expose `GET /interface` returning exactly these values:
@@ -196,6 +209,8 @@ select endpoints or inject roles or authorization headers.
 
 Run `node --test tests/demonstrator/replacement-adapters.test.cjs` to launch
 and close disposable loopback HTTP sample servers. The 21 checks exercise all
-four adapter combinations and refusal/failure cases. They prepare
-BDD-ZT-007/077 component evidence only. Real API replacement acceptance remains
-blocked pending the approved targets, authentication and deterministic data.
+four adapter combinations and refusal/failure cases;
+`tests/demonstrator/approved-real-targets.test.cjs` covers the real Participant
+backend and its approval. They prepare
+BDD-ZT-007/077 component evidence only. Whether a real replacement decides
+ZT-77 is not settled by these checks.

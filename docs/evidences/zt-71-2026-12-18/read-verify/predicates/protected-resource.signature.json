@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/protected-resource"},"image":{"docker-manifest-digest":"sha256:153ddba01be7f297ae4a1eb49a5fed68714c504b5c883f9fad6b7e1b682eabe9"},"type":"cosign container image signature"},"optional":null}]

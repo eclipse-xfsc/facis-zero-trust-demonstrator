@@ -1,0 +1,20 @@
+2026-12-17T01:46:54Z mode check, run 10547cd92f2389bb, namespace ztd-m3-b, commit 890bd7f6943f44f8cb47196d15989810117a027a
+2026-12-17T01:46:54Z PASS  cluster (kube-system UID): a39ae8ea-ac02-4aec-9c13-cda127b17e2d
+2026-12-17T01:46:54Z PASS  trust domain of the mesh: zone-b.trust.facis.cloud
+2026-12-17T01:46:55Z PASS  ztd-m3-b labelled for admission: true
+2026-12-17T01:46:55Z PASS  ztd-m3-b injects the sidecar: enabled
+2026-12-17T01:46:55Z PASS  no pod of another proof run
+2026-12-17T01:46:55Z PASS  webhook failure policy: Fail
+2026-12-17T01:46:55Z PASS  constraints that deny: ztd-allowed-repositories ztd-image-digest ztd-naming ztd-verified-images
+2026-12-17T01:46:55Z       last audit of ztd-verified-images: 0 violations at 2026-12-17T01:46:23Z (recorded, not judged: see verifier-timeouts.md)
+2026-12-17T01:46:55Z PASS  policy applications Synced and Healthy: admission-constraints admission-exemptions admission-templates ztd-admission
+2026-12-17T01:46:56Z PASS  admission components ready, every image by digest: gatekeeper-audit gatekeeper-controller-manager ztd-admission-provider
+2026-12-17T01:46:56Z PASS  verification provider, replicas desired/ready: 2/2
+2026-12-17T01:46:56Z PASS  ready endpoints of the provider's Service: 2
+2026-12-17T01:46:56Z PASS  one sidecar image in ztd-m3-b: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:7686c8cb78cf18fb0ddaacd5525aaa8bfda60db78dc42b34c59cdec31d2a2910
+2026-12-17T01:46:56Z PASS  keys the provider trusts: 1
+2026-12-17T01:46:56Z PASS  trusted key fingerprint equals the interim key's: d27dd73a7fb7b2fd6dfc859d3e4b44cd1ceb4898a23b575c0fc3ba607c585914
+2026-12-17T01:46:56Z PASS  images admitted without a signature (allowedDigests): 0
+2026-12-17T01:46:56Z PASS  the manifests differ only in name and image repository
+2026-12-17T01:46:56Z PASS  the namespace's other pods listed
+2026-12-17T01:46:56Z check only: nothing was created; failures: 0

@@ -1,0 +1,2 @@
+secret/ztd-ic-orce-credentials configured
+pod/ztd-ic-orce created

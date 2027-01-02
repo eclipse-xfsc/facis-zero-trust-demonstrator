@@ -1,0 +1,10 @@
+{
+  "train": {
+    "pointers": [
+      "zone-b"
+    ],
+    "resolveTimeoutSeconds": 5,
+    "tcr": "http://tcr.ztd-mgmt.svc.cluster.local:8087",
+    "ttlSeconds": 1
+  }
+}

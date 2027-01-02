@@ -39,14 +39,14 @@ import (
 // file. Both write their record to API_DOCK_RECORD when it is set.
 
 const (
-	cloudReportID = "CLOUD-DATACENTERS"
+	cloudReportID = "CLOUD-PULL-REQUESTS"
 	seedReportID  = "FACIS-SAMPLE-REPORT-001"
 )
 
-// cloudStandIn answers the provider's documented list operation (GET /datacenters, Bearer token,
-// a collection of datacenter items) and refuses anything else. It returns its base URL, CA file and
-// call counter.
-func cloudStandIn(t *testing.T, token, itemType string) (string, string, *atomic.Int32) {
+// cloudStandIn answers the provider's documented list operation (GET
+// /repos/{owner}/{repo}/pulls, Bearer token, a JSON array of open pull requests) and refuses anything
+// else. It returns its base URL, CA file and call counter.
+func cloudStandIn(t *testing.T, token, state string) (string, string, *atomic.Int32) {
 	t.Helper()
 	calls := &atomic.Int32{}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -55,25 +55,24 @@ func cloudStandIn(t *testing.T, token, itemType string) (string, string, *atomic
 		switch {
 		case r.Header.Get("Authorization") != "Bearer "+token:
 			w.WriteHeader(http.StatusUnauthorized)
-			_, _ = io.WriteString(w, `{"httpStatus":401,"messages":[{"errorCode":"315","message":"Unauthorized"}]}`)
-		case r.Method != http.MethodGet || r.URL.Path != "/cloudapi/v6/datacenters":
+			_, _ = io.WriteString(w, `{"message":"Bad credentials","documentation_url":"https://docs.github.com/rest","status":"401"}`)
+		case r.Method != http.MethodGet || r.URL.Path != "/repos/eclipse-xfsc/facis-zero-trust-demonstrator/pulls":
 			w.WriteHeader(http.StatusNotFound)
-			_, _ = io.WriteString(w, `{"httpStatus":404,"messages":[{"errorCode":"309","message":"Resource does not exist"}]}`)
+			_, _ = io.WriteString(w, `{"message":"Not Found","documentation_url":"https://docs.github.com/rest","status":"404"}`)
 		default:
-			href := "https://" + r.Host + "/cloudapi/v6/datacenters"
-			item := func(id, name string) map[string]any {
-				return map[string]any{"id": id, "type": itemType, "href": href + "/" + id,
-					"metadata":   map[string]any{"etag": "stand-in", "state": "AVAILABLE"},
-					"properties": map[string]any{"name": name, "location": "de/txl", "version": 1}}
+			pull := func(number int, title string) map[string]any {
+				return map[string]any{"id": 1000 + number, "number": number, "state": state, "title": title,
+					"html_url": "https://" + r.Host + "/eclipse-xfsc/facis-zero-trust-demonstrator/pull/" + fmt.Sprint(number),
+					"user":     map[string]any{"login": "stand-in"},
+					"head":     map[string]any{"sha": strings.Repeat("a", 40), "ref": "stand-in"},
+					"base":     map[string]any{"sha": strings.Repeat("b", 40), "ref": "main"}}
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"id": "datacenters", "type": "collection", "href": href,
-				"items":  []any{item("15f67991-0f51-4efc-a8ad-ef1fb31a480c", "stand-in one"), item("25f67991-0f51-4efc-a8ad-ef1fb31a480d", "stand-in two")},
-				"offset": 0, "limit": 100, "_links": map[string]any{"self": href + "?depth=0&limit=100"}})
+			_ = json.NewEncoder(w).Encode([]any{pull(78, "stand-in one"), pull(77, "stand-in two")})
 		}
 	}))
 	t.Cleanup(srv.Close)
 	ca := writeFile(t, "cloud-ca.pem", pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
-	return srv.URL + "/cloudapi/v6", ca, calls
+	return srv.URL, ca, calls
 }
 
 func digest(parts ...string) string {
@@ -83,7 +82,7 @@ func digest(parts ...string) string {
 
 func TestAPIDockJourney(t *testing.T) {
 	token := "stand-in-" + connectortest.RandHex(12)
-	apiURL, ca, calls := cloudStandIn(t, token, "datacenter")
+	apiURL, ca, calls := cloudStandIn(t, token, "open")
 	apiDock(t, "local stand-in", apiURL, ca, writeFile(t, "cloud-token", []byte(token+"\n")), calls)
 }
 
@@ -261,7 +260,7 @@ func apiDock(t *testing.T, upstream, apiURL, caFile, tokenFile string, standInCa
 		// An API that does not satisfy the documented interface is refused at configuration time: the
 		// Resource is not built, and the refusal is in its log.
 		token, _ := os.ReadFile(tokenFile)
-		wrongURL, wrongCA, wrongCalls := cloudStandIn(t, strings.TrimSpace(string(token)), "server")
+		wrongURL, wrongCA, wrongCalls := cloudStandIn(t, strings.TrimSpace(string(token)), "closed")
 		_, err := dock(map[string]string{"PROTECTED_RESOURCE_CLOUD_API_URL": wrongURL, "PROTECTED_RESOURCE_CLOUD_CA_FILE": wrongCA})
 		if err == nil || err.Error() != "CLOUD_INTERFACE_REJECTED: CLOUD_RESPONSE_INVALID" || wrongCalls.Load() != 1 ||
 			!strings.Contains(resourceLogs.String(), `"msg":"protected resource configuration rejected","adapter":"cloud-api","reasonCode":"CLOUD_INTERFACE_REJECTED","cause":"CLOUD_RESPONSE_INVALID"`) {

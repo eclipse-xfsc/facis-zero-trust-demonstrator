@@ -1,0 +1,1 @@
+pod "ztd-ic-tspa" deleted from ztd-imagecheck namespace

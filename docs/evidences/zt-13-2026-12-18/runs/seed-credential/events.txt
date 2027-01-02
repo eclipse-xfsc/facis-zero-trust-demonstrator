@@ -1,0 +1,9 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-seed-credential to node-4
+2026-12-18T05:43:05Z   Pulled      Container image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:3f4448e8597924c592b33c7735717f14ee612b0b2a48343afc8bcd1d9cde63d8" already present on machine
+2026-12-18T05:43:05Z   Created     Created container: doubles
+2026-12-18T05:43:05Z   Started     Started container doubles
+2026-12-18T05:43:07Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential@sha256:6cbe11e4cf5c6e550472ff801039263ff51abaa507afce79bbdc74e4f077dd83"
+2026-12-18T05:43:09Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential@sha256:6cbe11e4cf5c6e550472ff801039263ff51abaa507afce79bbdc74e4f077dd83" in 2.167s (2.167s including waiting). Image size: 3276881 bytes.
+2026-12-18T05:43:09Z   Created     Created container: seed-credential
+2026-12-18T05:43:09Z   Started     Started container seed-credential
+2026-12-18T05:43:10Z   Killing     Stopping container doubles

@@ -1,0 +1,4 @@
+# An IP address, which the flows would rewrite: a DNS name only.
+# expect: approvedRealTargets.participant-backend must be
+approvedRealTargets:
+  participant-backend: http://10.0.0.010:8085

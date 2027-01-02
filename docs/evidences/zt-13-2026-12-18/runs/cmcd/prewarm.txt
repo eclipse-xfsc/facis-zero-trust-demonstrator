@@ -1,0 +1,3 @@
+configmap/ztd-ic-cmcd-config created (server dry run)
+secret/ztd-ic-cmcd-material created (server dry run)
+pod/ztd-ic-cmcd created (server dry run)

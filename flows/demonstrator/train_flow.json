@@ -1,0 +1,61 @@
+[
+  {
+    "id": "module-train",
+    "type": "tab",
+    "label": "TRAIN configuration",
+    "disabled": false,
+    "info": "Public trust list reads; issuer writes disabled pending IF-06."
+  },
+  {
+    "id": "train-runtime-in",
+    "type": "link in",
+    "z": "module-train",
+    "name": "TRAIN commands",
+    "links": [
+      "facis-native-train-out"
+    ],
+    "x": 100,
+    "y": 120,
+    "wires": [
+      [
+        "train-runtime"
+      ]
+    ]
+  },
+  {
+    "id": "train-runtime",
+    "type": "function",
+    "z": "module-train",
+    "name": "TRAIN public reads",
+    "func": "// Public TRAIN reads. Only the server chooses the host, path and framework.\nconst viewer = msg.req?.facis;\nconst answer = payload => { msg.payload = payload; return msg; };\nconst fail = code => answer({ok:false,error:{code}});\nif (!viewer || viewer.scope !== 'oidc-review' ||\n    !['ztd-operator','ztd-observer'].includes(viewer.role)) return fail('UI-NOT-AUTHORISED');\nif (['train-create','train-update'].includes(msg.type)) return fail('TRAIN_DIRECT_WRITE_DISABLED');\nif (!['train-status','train-read','train-credential'].includes(msg.type)) return fail('INVALID_COMMAND');\nconst framework = env.get('TRAIN_FRAMEWORK');\nconst configured = framework === 'trust.facis.cloud';\nif (msg.type === 'train-status') return answer({ok:true,data:{train:{\n  available:configured ? null : false, configured, canApply:false,\n  reasonCode:configured?'TRAIN_READ_CONFIGURED':'TRAIN_FRAMEWORK_UNAVAILABLE'\n}}});\nif (!configured) return fail('TRAIN_FRAMEWORK_UNAVAILABLE');\n\nconst object = value => value !== null && typeof value === 'object' && !Array.isArray(value);\nconst label = value => typeof value === 'string' ? value.slice(0,512) : undefined;\nfunction project(data) {\n  const observedAt = new Date().toISOString();\n  if (msg.type === 'train-credential') {\n    const types = Array.isArray(data?.type) ? data.type : [data?.type];\n    if (!object(data) || !types.includes('VerifiableCredential')) throw Error();\n    return {result:{framework,observedAt,issuer:label(data.issuer?.id ?? data.issuer),\n      issuedAt:label(data.issuanceDate ?? data.validFrom),expiresAt:label(data.expirationDate ?? data.validUntil),\n      signatureValidation:'Not performed',trustResolution:'Not performed'}};\n  }\n  const list = data?.TrustServiceStatusList;\n  if (!object(list) || list.FrameworkInformation?.FrameworkName?.Name !== framework) throw Error();\n  const providers = list.TrustServiceProviderList;\n  const entries = providers === undefined ? [] : providers?.TrustServiceProvider;\n  if (!Array.isArray(entries) ||\n      entries.some(entry => !object(entry) || typeof entry.UUID !== 'string' || !entry.UUID)) throw Error();\n  const issuers = [];\n  let budget = 0;\n  for (const entry of entries) {\n    const issuer = {uuid:label(entry.UUID),name:label(entry.TSPName),tradeName:label(entry.TSPTradeName)};\n    budget += Buffer.byteLength(JSON.stringify(issuer)) + 1;\n    if (budget > 65536) break;\n    issuers.push(issuer);\n  }\n  return {saved:{framework,observedAt,totalIssuers:entries.length,\n    displayedIssuers:issuers.length,issuers}};\n}\n\nconst suffix = msg.type === 'train-credential' ? '/vc/trust-list' : '/trust-list';\nconst path = '/tspa-service/tspa/v1/' + encodeURIComponent(framework) + suffix;\nlet request, timer, settled = false;\nfunction finish(payload) {\n  if (settled) return;\n  settled = true;\n  clearTimeout(timer);\n  node.send(answer(payload),false);\n  node.done();\n}\nconst unavailable = () => finish({ok:false,error:{code:'TRAIN_READ_UNAVAILABLE'}});\ntry {\n  timer = setTimeout(() => { unavailable(); request?.destroy(); },10000);\n  request = nodeHTTPS.request({hostname:'tspa.facis.cloud',port:443,path,method:'GET',\n    rejectUnauthorized:true,headers:{accept:'application/json, application/vc+ld+json, application/ld+json'}},res=>{\n    if (res.statusCode !== 200) { unavailable(); res.destroy(); return; }\n    let size = 0;\n    const chunks = [];\n    res.on('data',chunk=>{\n      size += chunk.length;\n      if (size > 1024*1024) { unavailable(); res.destroy(); }\n      else if (!settled) chunks.push(chunk);\n    });\n    res.on('aborted',unavailable);\n    res.on('error',unavailable);\n    res.on('end',()=>{\n      if (settled) return;\n      try { finish({ok:true,data:{train:project(JSON.parse(Buffer.concat(chunks).toString('utf8')))}}); }\n      catch { unavailable(); }\n    });\n  });\n  request.on('error',unavailable);\n  request.end();\n} catch { unavailable(); }\nreturn;\n",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+      {
+        "var": "nodeHTTPS",
+        "module": "https"
+      }
+    ],
+    "x": 350,
+    "y": 120,
+    "wires": [
+      [
+        "train-runtime-reply"
+      ]
+    ]
+  },
+  {
+    "id": "train-runtime-reply",
+    "type": "link out",
+    "z": "module-train",
+    "name": "TRAIN HTTP result",
+    "mode": "link",
+    "links": [
+      "facis-native-journey-in"
+    ],
+    "x": 620,
+    "y": 120,
+    "wires": []
+  }
+]

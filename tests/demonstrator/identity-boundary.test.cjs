@@ -59,10 +59,19 @@ test('configuration preview enforces kinds, targets and payloads without live ap
  {kind:'trust-zone',target:'zone-b',payload:{zone:'zone-b'}},
  {kind:'measurement',target:'zone-a-gateway',payload:{digest:'sha256:'+'a'.repeat(64)}},
  {kind:'mock-replacement',target:'protected-resource',payload:{adapter:'mock'}},
- {kind:'policy-ref',target:'guard-b',payload:{bundle:'candidate',revision:'1'}}];
+ {kind:'policy-ref',target:'guard-b',payload:{bundle:'candidate',revision:'1'}},
+ {kind:'protected-resource',target:'sample-report',payload:{endpoint:'resource-a'}},
+ {kind:'protected-resource',target:'sample-report',payload:{endpoint:'resource-b'}},
+ {kind:'participant-backend',target:'journey',payload:{backend:'participant-b'}},
+ {kind:'attestation-procedure',target:'zone-a-zone-b',payload:{mode:'server-side'}},
+ {kind:'dns-record',target:'zone-a-trust-list',payload:{uri:'https://trust-b.zt80.test/lists/zone-a.json'}}];
  for(const change of cases){const r=response();await a.command(req('config-preview',change),r,()=>assert.fail());assert.equal(r.body.ok,true);assert.equal(r.body.data.applied,false);assert.equal(r.body.data.preview.phase,'preview');if(change.kind==='policy-ref')assert.equal(r.body.data.preview.validation,'awaiting-registry');}
- for(const change of [{participantBackend:'edited'}, {...cases[0],target:'unknown'}, {...cases[0],payload:{zone:'zone-a'}}, {...cases[1],payload:{digest:'sha256:abc'}}, {...cases[2],payload:{adapter:'arbitrary'}}, {...cases[3],payload:{bundle:'candidate',revision:''}}]){const r=response();await a.command(req('config-preview',change),r,()=>assert.fail());assert.equal(r.statusCode,400);assert.equal(r.body.error.code,'CFG-SCHEMA-INVALID');}
- const r=response();await a.command(req('config-preview',{...cases[2],payload:{adapter:'real'}}),r,()=>assert.fail());assert.equal(r.body.error.code,'CFG-REAL-API-UNAVAILABLE');
+ for(const change of [{participantBackend:'edited'}, {...cases[0],target:'unknown'}, {...cases[0],payload:{zone:'zone-a'}}, {...cases[1],payload:{digest:'sha256:abc'}}, {...cases[2],payload:{adapter:'arbitrary'}}, {...cases[3],payload:{bundle:'candidate',revision:''}},
+   {...cases[5],payload:{endpoint:'http://elsewhere'}}, {...cases[5],target:'other-report'}, {...cases[6],payload:{backend:'participant-c'}},
+   {...cases[7],payload:{mode:'none'}}, {...cases[7],payload:{mode:'mutual',extra:1}}, {...cases[8],payload:{uri:'http://trust-b.zt80.test/'}},
+   {...cases[8],payload:{uri:'https://user@trust-b.zt80.test/'}}, {...cases[8],payload:{uri:'https://trust-b.zt80.test/a?b=1'}}, {...cases[8],target:'zone-b-trust-list'},
+   {kind:'issuer',target:'trust.facis.cloud',payload:{}}, {...cases[8],kind:['dns-record'],payload:{uri:'http://x'}}]){const r=response();await a.command(req('config-preview',change),r,()=>assert.fail());assert.equal(r.statusCode,400);assert.equal(r.body.error.code,'CFG-SCHEMA-INVALID');}
+ for(const target of ['participant-backend','protected-resource']){const r=response();await a.command(req('config-preview',{...cases[2],target,payload:{adapter:'real'}}),r,()=>assert.fail());assert.equal(r.body.error.code,'CFG-REAL-API-UNAVAILABLE');}
 });
 
 function refreshed(f, changes={}) {

@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-cmcd-config
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  cmcd.json: "{\n  \"allowSystemCerts\": true,\n  \"api\": \"grpc\",\n  \"cache\"\
+    : \"/var/cmcd/cache\",\n  \"cmcAddr\": \"0.0.0.0:9955\",\n  \"ctr\": true,\n \
+    \ \"ctrDriver\": \"sw\",\n  \"ctrLog\": \"/etc/cmcd/material/measurements.json\"\
+    ,\n  \"drivers\": [\"sw\"],\n  \"endorsementMode\": \"direct\",\n  \"enrollmentAddr\"\
+    : \"https://127.0.0.1:1/never-contacted\",\n  \"enrollmentMode\": \"est\",\n \
+    \ \"hashAlg\": \"SHA-256\",\n  \"logLevel\": \"info\",\n  \"metadata\": [\"https://estserver.ztd-imagecheck.svc.cluster.local:9000/metadata-signed\"\
+    ],\n  \"rootCas\": [\"/etc/cmcd/material/metadata-ca.pem\"],\n  \"storage\": \"\
+    /var/cmcd/storage\",\n  \"vendorCache\": \"/var/cmcd/vendor-cache\"\n}\n"
+---
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+  name: ztd-ic-cmcd-material
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+stringData:
+  measurements.json: '<redacted: throwaway test value, deleted with the namespace>'
+  metadata-ca.pem: '<redacted: throwaway test value, deleted with the namespace>'
+  estserver-ca.pem: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-cmcd
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: cmcd
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd@sha256:8beee043ec36c70d9b13e710087aa80d6bf088aaad0cbd82e9eb35bb24f87204
+    args:
+    - --config
+    - /etc/cmcd/cmcd.json
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    env:
+    - name: SSL_CERT_FILE
+      value: /etc/cmcd/material/estserver-ca.pem
+    - name: SSL_CERT_DIR
+      value: /var/cmcd/no-system-roots
+    volumeMounts:
+    - name: config
+      mountPath: /etc/cmcd/cmcd.json
+      readOnly: true
+      subPath: cmcd.json
+    - name: material
+      mountPath: /etc/cmcd/material
+      readOnly: true
+    - name: state
+      mountPath: /var/cmcd
+  volumes:
+  - name: config
+    configMap:
+      name: ztd-ic-cmcd-config
+  - name: material
+    secret:
+      secretName: ztd-ic-cmcd-material
+      defaultMode: 292
+  - name: state
+    emptyDir: {}

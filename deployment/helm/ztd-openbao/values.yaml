@@ -16,17 +16,22 @@ managementNamespace: ztd-mgmt
 # The Kubernetes API lane of the bootstrap Job under Cilium (zone fact: cni.cilium.enabled). Under
 # Cilium a NetworkPolicy ipBlock does not select the API server, so the chart opens the Job's lane
 # with a CiliumNetworkPolicy to the kube-apiserver entity; with another CNI the umbrella's
-# networkPolicy.kubeApi lane must be open in the management plane.
+# networkPolicy.kubeApi lane must be open in the management plane. `kubeApi.ports` is the port the
+# API server listens on behind the `kubernetes` Service (zone fact: networkPolicy.kubeApi.ports;
+# 6443 on kind, 443 on zone A and zone B): the chart's Cilium lanes to the API server, the
+# bootstrap's and the server's TokenReview lane, open the Service port 443 and these ports only.
 cilium:
   enabled: true
+  kubeApi:
+    ports: [6443]
 
 # The zone's mesh (zone facts: mesh.mode and zone.trustDomain). Under a mesh (any mode but none) the
 # release renders the allow rules of its own pairs (templates/authorizationpolicy-own-pairs.yaml):
 # the zone-policy release denies every mesh request by default, so the bootstrap Job
 # (spiffe://<trust domain>/ns/<management namespace>/sa/ztd-openbao-bootstrap) and the verification
 # hook (.../sa/ztd-verify-openbao) are admitted to the server on its API port by their SPIFFE
-# identities, and this release admits no other identity to it (another caller: its own chart, as
-# the OCM wallet's). Without a mesh (the secrets baseline on kind's own
+# identities, and this release admits no other identity to it (other callers: zone-policy's rules
+# from the umbrella's rows, or the caller's own chart, as the OCM wallet's). Without a mesh (the secrets baseline on kind's own
 # CNI, scripts/secrets/baseline.sh) nothing is rendered: there is no AuthorizationPolicy CRD there.
 # The trust domain is required when mode is not none.
 mesh:
@@ -121,6 +126,14 @@ kubernetesAuth:
   #   policy: |
   #     path "transit/keys/connector-at" { capabilities = ["read"] }
   #     path "transit/sign/connector-at" { capabilities = ["update"] }
+  # The signing keys the roles' policies name, in the shared transit engine: the bootstrap creates
+  # each one that is missing (ECDSA P-256, not exportable) together with the roles, while it holds
+  # the root token, since a role signs with its key and reads it but may not create it. Part of
+  # the configuration whose hash the bootstrap records: adding one to a configured store needs an
+  # administrator, as a role does.
+  signingKeys: []
+  # - connector-at
+  # - ztd-token-store
 
 # An OpenBao the zone does not own, such as the one the XFSC ArgoCD deployment installs. When
 # `address` is set, openbao.server.enabled must be false: nothing is installed or initialised, and

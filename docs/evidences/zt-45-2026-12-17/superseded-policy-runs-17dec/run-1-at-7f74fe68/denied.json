@@ -1,0 +1,42 @@
+[
+  {
+    "at": "2026-12-17T14:35:26.463Z",
+    "who": "observer",
+    "type": "config-submit",
+    "request": {
+      "kind": "policy-ref",
+      "target": "guard-b",
+      "payload": {
+        "bundle": "ztd-zt45-registry:5000/tsa-bundles@sha256:d36765d4635e7d480e45153fb757bbd5325ca5c9c4321de59b53904e96512f43",
+        "revision": "v2"
+      }
+    },
+    "status": 403,
+    "code": "CFG-NOT-AUTHORISED"
+  },
+  {
+    "at": "2026-12-17T14:35:28.045Z",
+    "who": "operator",
+    "type": "config-submit",
+    "request": {
+      "kind": "policy-ref",
+      "target": "guard-b",
+      "payload": {
+        "bundle": "ztd-zt45-registry:5000/tsa-bundles@sha256:d36765d4635e7d480e45153fb757bbd5325ca5c9c4321de59b53904e96512f43",
+        "revision": "v9"
+      }
+    },
+    "status": 422,
+    "code": "CFG-REGISTRY-INVALID"
+  },
+  {
+    "at": "2026-12-17T14:39:03.412Z",
+    "who": "operator",
+    "type": "config-revert",
+    "request": {
+      "change_id": "f2e341bd-3bb6-4034-bdb3-db56be4b0253"
+    },
+    "status": 422,
+    "code": "CFG-BASELINE-CHANGED"
+  }
+]

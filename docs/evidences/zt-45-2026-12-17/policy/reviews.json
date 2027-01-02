@@ -1,0 +1,34 @@
+[
+  {
+    "commit_id": "e497f72cf992033b6a022e6398919574fa9141a7",
+    "pr": 29,
+    "reviewer": "lfortes-dev",
+    "state": "APPROVED",
+    "submitted_at": "2026-12-17T22:00:52Z",
+    "type": "User"
+  },
+  {
+    "commit_id": "fd7693ab211da975bc9091a6ed93221945023bfa",
+    "pr": 28,
+    "reviewer": "lfortes-dev",
+    "state": "APPROVED",
+    "submitted_at": "2026-12-17T21:58:47Z",
+    "type": "User"
+  },
+  {
+    "commit_id": "0e508aa37f8a01d03189dc8739071b497baa16e3",
+    "pr": 27,
+    "reviewer": "lfortes-dev",
+    "state": "APPROVED",
+    "submitted_at": "2026-12-17T21:50:32Z",
+    "type": "User"
+  },
+  {
+    "commit_id": "29393165bdff525e3969018870b319554ad1ac76",
+    "pr": 24,
+    "reviewer": "lfortes-dev",
+    "state": "APPROVED",
+    "submitted_at": "2026-12-17T21:47:49Z",
+    "type": "User"
+  }
+]

@@ -1,0 +1,17 @@
+case	grant_id	approved_by_distinct_approver	not_after_utc	event_utc	expected	observed
+no grant	-	-	-	2026-12-17T16:41:06Z	refused	403 grant_signature_invalid
+no caller token	it-admin-scope	yes	+600 s	2026-12-17T16:41:06Z	refused	401 caller_unauthenticated
+self-approved	it-admin-self	no (approver = subject)	+3600 s	2026-12-17T16:41:06Z	refused	403 grant_self_approved
+another caller's grant	it-admin-scope	yes	+600 s	2026-12-17T16:41:06Z	refused	403 grant_subject_mismatch
+out of scope: cluster-operator grant	it-cluster-operator-*	yes	+3600 s	2026-12-17T16:41:06Z	refused	403 grant_operation_not_granted
+out of scope: user-admin grant	it-user-admin-*	yes	+3600 s	2026-12-17T16:41:06Z	refused	403 grant_operation_not_granted
+out of scope: admin grant for cluster-restart	it-admin-scope	yes	+600 s	2026-12-17T16:41:06Z	refused	403 grant_operation_not_granted
+within the grant	it-admin-expiry-1797525696	yes	2026-12-17T16:41:36Z	2026-12-17T16:41:07.0Z	issued, full admin	done; can-i * * = yes; namespace it-admin-made created
+grant end: sweep	it-admin-expiry-1797525696	yes	2026-12-17T16:41:36Z	2026-12-17T16:41:37.5Z	SA and binding deleted	cluster-admin credential ended (ServiceAccount, binding)
+grant end: old credential	it-admin-expiry-1797525696	yes	2026-12-17T16:41:36Z	before 2026-12-17T16:41:46.7Z	rejected	Forbidden after the binding went, then Unauthorized; break-glass control answered
+grant end: same grant again	it-admin-expiry-1797525696	yes	2026-12-17T16:41:36Z	2026-12-17T16:41:46.7Z	refused	403 grant_expired
+revocation: issued	it-admin-revoked	yes	+3600 s	2026-12-17T16:41:46.8Z	issued	done
+revocation: sweep	it-admin-revoked	yes	+3600 s	2026-12-17T16:41:47.5Z	SA and binding deleted	cluster-admin credential ended (ServiceAccount, binding)
+revocation: old credential	it-admin-revoked	yes	+3600 s	before 2026-12-17T16:41:57.6Z	rejected	Forbidden, then Unauthorized; break-glass control answered
+revocation: same grant again	it-admin-revoked	yes	+3600 s	2026-12-17T16:41:57.6Z	refused	403 grant_revoked
+runner operations (existing)	it-user-admin-*	yes	+8 s grant	see access-runner.log	ends at its time	403 grant_expired with the same caller token

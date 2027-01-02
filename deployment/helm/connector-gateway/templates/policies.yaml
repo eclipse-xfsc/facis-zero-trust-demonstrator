@@ -3,7 +3,7 @@ single L7 owner of that hop (ztd.facis.io/l7-owner), which scripts/ci/check-poli
 caller-to-gateway sidecar, gateway-to-peer none, outside-to-entry none, entry-to-upstream sidecar, and in
 the channel modes gateway-to-channel sidecar and channel-to-entry sidecar. In a channel mode every route
 policy also carries ztd.facis.io/connector-mode (channel or behind-channel): the policy checks then
-refuse a hop that leaves the mesh and excuse no address. */ -}}
+refuse a hop that leaves the mesh and excuse no address but an entry's trust-list lane (<name>-trust-list). */ -}}
 {{- $v := .Values }}
 {{- $sel := dict "app.kubernetes.io/name" $v.name }}
 {{- /* The attested-channel gateway's pods of each role (deployment/helm/atls-gateway). */ -}}
@@ -120,6 +120,70 @@ spec:
               {{- end }}
       to:
         - operation: {ports: [{{ $v.egress.port | quote }}]}
+{{- with $v.egress.tunnel }}{{- if .enabled }}
+---
+# The trust-list tunnel's port (egress.tunnel) admits its one caller, the zone's entry: its pods at the
+# network layer (this rule, and <name>-tunnel-others, which denies the port to every other pod of the
+# namespace), its identity at the mesh layer (the port is opaque TCP, so the rule has no HTTP field).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $v.name }}-tunnel
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    ztd.facis.io/connector-route: {{ printf "tunnel:%s" $p.name | quote }}
+    ztd.facis.io/connector-hop: caller-to-gateway
+    ztd.facis.io/l7-owner: sidecar
+    ztd.facis.io/connector-mode: channel
+spec:
+  podSelector: {matchLabels: {{ toJson $sel }}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {{ toJson .caller.podSelector }}}}]
+      ports: [{protocol: TCP, port: {{ .port }}}]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ $v.name }}-tunnel
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    ztd.facis.io/connector-route: {{ printf "tunnel:%s" $p.name | quote }}
+    ztd.facis.io/connector-hop: caller-to-gateway
+    ztd.facis.io/l7-owner: sidecar
+    ztd.facis.io/connector-mode: channel
+spec:
+  selector: {matchLabels: {{ toJson $sel }}}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [{{ printf "%s/ns/%s/sa/%s" $v.trustDomain $.Release.Namespace .caller.serviceAccount | quote }}]
+      to:
+        - operation: {ports: [{{ .port | quote }}]}
+---
+# The network layer's refusal of every other pod of the namespace. Kubernetes policies only add, and a plane
+# namespace's allow-intra-plane (the umbrella's baseline) admits every pod of the namespace to every port,
+# this one included: a deny rule of the CNI, which goes before every allow, takes the tunnel port out of
+# it. It denies the port to the pods of the namespace that lack a label of the caller (one selector per
+# label; a pod that lacks the label counts as not carrying its value), opens nothing, and leaves the
+# gateway's other port as it was. Not a Connector route: no request is admitted by it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $v.name }}-tunnel-others
+  namespace: {{ $.Release.Namespace }}
+spec:
+  description: "the trust-list tunnel port admits the zone's entry alone: every other pod of the namespace is denied"
+  endpointSelector: {matchLabels: {{ toJson $sel }}}
+  enableDefaultDeny: {ingress: false, egress: false}
+  ingressDeny:
+    - fromEndpoints:
+        {{- range $key, $value := .caller.podSelector }}
+        - matchExpressions: [{key: {{ $key | quote }}, operator: NotIn, values: [{{ $value | quote }}]}]
+        {{- end }}
+      toPorts: [{ports: [{port: {{ .port | quote }}, protocol: TCP}]}]
+{{- end }}{{- end }}
 {{- else }}
 {{- $behind := $v.ingress.behindChannel.enabled }}
 apiVersion: networking.k8s.io/v1
@@ -173,8 +237,15 @@ spec:
 {{- with $v.ingress.peerAllowList }}
 {{- if .enabled }}
 ---
+{{- if or .proxy $v.ingress.tunnel.enabled }}
+# The TRAIN allow list's lane (ZT-18), selectors only: the entry's pod to TRAIN's public read-only entry
+# inside the cluster or, with peerAllowList.proxy, to its zone gateway's tunnel port, nothing else. Not a
+# Connector route: no application request takes it; on an entry that ends the trust-list tunnel
+# (ingress.tunnel), it also carries the peer's tunnelled read to that public entry.
+{{- else }}
 # The TRAIN allow list's lane (ZT-18): the entry's pod to the TSPA and the trust list issuer's DID
 # document, nothing else. Not a Connector route: no application traffic takes it.
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

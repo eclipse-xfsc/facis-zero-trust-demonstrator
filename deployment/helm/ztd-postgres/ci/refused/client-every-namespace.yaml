@@ -1,0 +1,3 @@
+# An empty namespace selector is every namespace.
+# expect: /networkPolicy/ingressFrom/0/namespaceSelector
+networkPolicy: {ingressFrom: [{namespaceSelector: {}}]}

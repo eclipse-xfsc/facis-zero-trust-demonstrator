@@ -1,0 +1,15 @@
+Release "ocm-wallet" does not exist. Installing it now.
+NAME: ocm-wallet
+LAST DEPLOYED: Thu Dec 10 09:37:19 2026
+NAMESPACE: ztd-mgmt
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+ocm-wallet 0.1.0 for tenant zone-a in ztd-mgmt:
+  DID            did:web:wallet.kind.facis-ztd.local
+  document       https://wallet.kind.facis-ztd.local/.well-known/did.json  (Service ztd-wallet/ocm-wallet-edge, ClusterIP; published by job/ocm-wallet-publisher, served about a minute later)
+  transit engine ocm/zone-a/  key wallet-zone-a  (token Secret ztd-openbao-ocm-wallet)
+  NATS subjects  zone-a.offering / .storage / .signer on nats://ocm-nats:4222
+  mesh on: STRICT PeerAuthentications, the lane's allow rules under kind.facis-ztd.local (three on the zone's OpenBao, NATS and Cassandra pods), native sidecars, the signer's LIST translator; the edge is outside the mesh · network policies on (+ Cilium node entities) · identity label on

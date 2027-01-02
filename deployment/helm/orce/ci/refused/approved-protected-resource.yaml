@@ -1,0 +1,4 @@
+# The protected resource: reached through the guard alone, never replaced from ORCE.
+# expect: approvedRealTargets: protected-resource is not a role
+approvedRealTargets:
+  protected-resource: https://report.ztd-data.svc:8443

@@ -1,0 +1,47 @@
+exporters:
+  file/zone-b:
+    flush_interval: 1s
+    format: json
+    path: /var/lib/ztd-logs/zone-b.jsonl
+    rotation:
+      localtime: false
+      max_backups: 9
+      max_megabytes: 921
+processors:
+  batch/entry:
+    send_batch_size: 1024
+    timeout: 1s
+  memory_limiter/entry:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  transform/entry-zone-zone-b:
+    error_mode: ignore
+    log_statements:
+    - set(resource.attributes["zone"], "zone-b")
+    - delete_key(log.attributes, "zone")
+    metric_statements:
+    - set(resource.attributes["zone"], "zone-b")
+    - delete_key(datapoint.attributes, "zone")
+    trace_statements:
+    - set(resource.attributes["zone"], "zone-b")
+    - delete_key(span.attributes, "zone")
+receivers:
+  otlp/zone-b:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4319
+service:
+  pipelines:
+    logs/entry:
+      exporters:
+      - file/zone-b
+      processors:
+      - memory_limiter/entry
+      - transform/entry-zone-zone-b
+      - batch/entry
+      receivers:
+      - otlp/zone-b
+  telemetry:
+    metrics:
+      level: none

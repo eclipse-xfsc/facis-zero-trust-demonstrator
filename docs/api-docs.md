@@ -13,7 +13,7 @@ is the Go interface of `internal/atls`, outside `docs/contracts/` and the `Contr
 | Interface | Purpose | v1 artefacts | Status |
 |---|---|---|---|
 | IF-01 | Security-state event stream to the demonstrator UI | [event](contracts/if01-event.v1.schema.json), [event v2](contracts/if01-event.v2.schema.json), [snapshot](contracts/if01-snapshot.v1.schema.json), [feed API](contracts/if01-feed.v1.openapi.yaml) | v1 |
-| IF-02 | Connector authorization surface — registration and token issuance | [connector API](contracts/if02-connector.v1.openapi.yaml), [rules](#if-02-connector-authorization-surface) | v1 (1.1.1) |
+| IF-02 | Connector authorization surface — registration and token issuance | [connector API](contracts/if02-connector.v1.openapi.yaml), [rules](#if-02-connector-authorization-surface) | v1 (1.2.0) |
 | IF-03 | Credential verification outcome | [JWS payload](contracts/if03-verification-outcome.v1.schema.json), [JWS header](contracts/if03-jws-header.v1.schema.json), [signing rules](#if-03-signed-verification-outcome) | v1 |
 | IF-04 | Observability and evidence | The IF-01 event schema, as a JSON log line; [rules](#if-04-observability-and-evidence) | v1 |
 | IF-05 | Policy decision input and output | [input](contracts/if05-policy-input.v1.schema.json), [decision](contracts/if05-policy-decision.v1.schema.json), [header rules](#header-propagation-guard-to-gateway) | v1 |
@@ -54,7 +54,7 @@ status.
 |---|---|---|---|---|
 | `ADM` | admission | 403 | `BLOCKED-ADMISSION` | — |
 | `MESH` | identity and mesh policy | none (connection refused) | `BLOCKED-IDENTITY` | — |
-| `TOK` | token authentication | 401 | `DENIED-TOKEN` | `TOK-SCOPE` 403, `TOK-REQUEST-INVALID` 400, `TOK-REGISTRATION-REJECTED` 400, `TOK-NO-UPSTREAM` 409, `TOK-CALLER-DENIED` 403, `TOK-ROUTE-DENIED` 403, `TOK-STORE-UNAVAILABLE` 503, `TOK-SERVER-ERROR` 500, `TOK-KEYSET-UNAVAILABLE` 503 |
+| `TOK` | token authentication | 401 | `DENIED-TOKEN` | `TOK-SCOPE` 403, `TOK-CALLER-MISMATCH` 403, `TOK-REQUEST-INVALID` 400, `TOK-REGISTRATION-REJECTED` 400, `TOK-NO-UPSTREAM` 409, `TOK-CALLER-DENIED` 403, `TOK-ROUTE-DENIED` 403, `TOK-STORE-UNAVAILABLE` 503, `TOK-SERVER-ERROR` 500, `TOK-KEYSET-UNAVAILABLE` 503 |
 | `POL` | policy decision | 403 | `DENIED-POLICY` | `POL-PRESENTATION-REQUIRED` 401, `POL-PDP-UNAVAILABLE` 503, `POL-BUNDLE-STALE` 503 |
 | `CRED` | credential verification | 403 | `DENIED-CREDENTIAL` | `CRED-REQUEST-INVALID` 400, `CRED-REQUEST-UNKNOWN` 404 |
 | `CHAN` | attested channel | none (handshake refused) | `CHANNEL-DOWN` | — |
@@ -78,7 +78,10 @@ Admission refusals, one code per cause: `ADM-UNSIGNED`, `ADM-NO-ATTESTATION`,
 `ADM-ARCH-UNSUPPORTED` (only `linux/amd64` is admitted), `ADM-INDEX-UNSUPPORTED` (only
 single-platform manifests are admitted), `ADM-NOT-DIGEST`,
 `ADM-REGISTRY-DENIED`, `ADM-NAME-INVALID`, and `ADM-PROVIDER-DOWN` when verification cannot run —
-admission then fails closed.
+admission then fails closed. The admission policy Gatekeeper loads from the TSA policy service
+([TSA policy service](tsa-policy.md)) refuses with five more: `ADM-PRIVILEGED`, `ADM-HOST-NAMESPACE`,
+`ADM-HOST-PATH`, `ADM-RUN-AS-ROOT` and `ADM-KIND`. While its loader knows of no policy of the TSA
+that Gatekeeper confirmed, every object that policy is asked about is refused with `ADM-NO-POLICY`.
 
 ### Mapping of existing vocabularies
 
@@ -135,7 +138,11 @@ both.
 The guard refuses some requests before policy. Its verifier's runtime codes are mapped to the
 registry; the runtime code stays in the event's `detail`, so two causes under one code (a missing
 and an invalid proof) remain distinguishable in the audit trail. The test
-`TestRefusalsUseTheRegistry` (`services/guard`) holds the table to the registry.
+`TestRefusalsUseTheRegistry` (`services/guard`) holds the table to the registry. After the
+verifier, the guard compares the token's `spiffe_id` with the mesh caller: `caller_mismatch` is a
+token bound to another workload, its detail naming the token's ID when it fits the event's
+512-byte detail, and `caller_unbound` a token
+bound to none while the guard requires a binding (`requireCallerBinding`; the guard chart's README, `deployment/helm/guard/README.md`, "More than one Participant").
 
 | Runtime code (event `detail`) | Registry code | Status |
 |---|---|---|
@@ -146,6 +153,7 @@ and an invalid proof) remain distinguishable in the audit trail. The test
 | `token_expired` | `TOK-EXPIRED` | 401 |
 | `proof_absent`, `proof_invalid` | `TOK-PROOF-INVALID` | 401 |
 | `key_binding_mismatch` | `TOK-JKT-MISMATCH` | 401 |
+| `caller_mismatch`, `caller_unbound` | `TOK-CALLER-MISMATCH` | 403 |
 | `proof_replayed` | `TOK-REPLAY` | 401 |
 | `scope_insufficient` | `TOK-SCOPE` | 403 |
 | `request_invalid` | `TOK-REQUEST-INVALID` | 400 |
@@ -203,10 +211,11 @@ source. Producers post their lines to `/ingest`. Ownership:
 ## IF-02 — connector authorization surface
 
 The connector's token, registration and challenge endpoints
-([connector API](contracts/if02-connector.v1.openapi.yaml), v1.1.1;
+([connector API](contracts/if02-connector.v1.openapi.yaml), v1.2.0;
 [Connector OAuth2 provider](oauth2-provider.md)). Version 1.1 adds, compatibly, the
 verified-presentation grant, which consumes IF-03 outcomes; 1.1.1 names the `audience` member of
-the client metadata, which registrations already carried:
+the client metadata, which registrations already carried; 1.2 adds the optional `spiffe_id` member,
+the caller binding:
 
 - **Challenge.** `POST /oauth2/challenge`, client authentication as at the token endpoint, form
   `audience` — exactly one of the client's registered audiences. The client must be registered for
@@ -237,7 +246,8 @@ the client metadata, which registrations already carried:
   configures for it, since its own token can never carry such a scope. The connector's own
   registration policy ([Connector service](connector.md#the-policy)) requires a `client_name`,
   `grant_types`, a `client_secret_basic` client, `dpop_bound_access_tokens: true`, a `scope` and
-  one or more absolute `audience` URLs, and admits no member outside those six; a violation is
+  one or more absolute `audience` URLs, admits an optional `spiffe_id`, and no member outside those
+  seven; a violation is
   refused as `400 invalid_client_metadata` with the reason `registration_rejected` and a
   description naming the rule, the shape of the library's own refusal. Every registration
   decision is audited (`TOK-REGISTRATION-REJECTED` for a refused registration).
@@ -247,6 +257,14 @@ the client metadata, which registrations already carried:
   a refusal under the policy is one of the answers a 1.1.0 client already had to handle. Nothing a
   1.1.0 client receives changed shape, and the one member 1.1.1 adds, `audience`, was already sent
   by every registrar. A client that sends what the policy requires is accepted under both.
+- **Caller binding (1.2).** The registrar may declare `spiffe_id`, the SPIFFE ID of the workload the
+  client is for; the connector checks its form, stores it with the client and refuses to commit a
+  client whose stored binding differs from the one sent. Every access token of the client carries
+  it as the `spiffe_id` claim, taken from the stored client and never from the token request; a
+  client registered without it gets tokens without the claim. A guard compares the claim with the
+  mesh caller and refuses another caller `403 TOK-CALLER-MISMATCH`
+  (`deployment/helm/guard/README.md`, "More than one Participant"). The addition is
+  compatible: the member is optional, and a 1.1 client neither sends it nor reads the claim.
 
 ## IF-03 — signed verification outcome
 
@@ -390,7 +408,7 @@ is frozen and how the interface may change. Also fixed:
 The mock attestation document — what a Trusted Execution Environment would emit, produced in
 software because the demonstrator has no TEE hardware — is described by
 [`contracts/mock-attestation.schema.json`](contracts/mock-attestation.schema.json), with one sample
-per vendor profile in [`contracts/samples/`](contracts/samples/).
+per vendor profile in `contracts/samples/`.
 
 The two sides of the evidence path, the artefact attached to a release and verified at admission
 and the report exchanged inside the attested channel, share CMC's `attestationreport` evidence and
@@ -413,9 +431,13 @@ The scenario driver hook that deploys and uninstalls a release through the ORCE 
 what the lifecycle acceptance scenarios (TDR-BDD-01..04) drive, and it is the same workflow an
 operator uses.
 
-- **Command:** `POST /lifecycle` on ORCE, HTTP Basic (`httpNodeAuth`), TLS 1.3, management plane
-  only — [OpenAPI definition](lifecycle.openapi.yaml). The answer comes at once: `202` with
-  `data.accepted`, or `400` with `errors.fields` naming each invalid parameter.
+- **Command:** `POST /lifecycle` on ORCE, HTTP Basic (`httpNodeAuth`), TLS 1.3 —
+  [OpenAPI definition](lifecycle.openapi.yaml). The answer comes at once: `202` with
+  `data.accepted`, or `400` with `errors.fields` naming each invalid parameter. Before the flow,
+  ORCE refuses a body it cannot read (for example in a charset it cannot decode) with `400` and
+  `errors.fields.command` `could not be read`, a body larger than 5 MB with `413`, and a compressed
+  body with `415` (ORCE does not accept compressed request bodies), in the same result shape; none
+  of these is kept in the context.
 - **Result:** asynchronous, kept in the ORCE flow context under `lifecycle.jobs[requestId]` —
   [JSON Schema](lifecycle-result.schema.json). Read it with the ORCE admin API,
   `GET /context/flow/ztd-lifecycle-tab/lifecycle`, using a read-only bearer token.

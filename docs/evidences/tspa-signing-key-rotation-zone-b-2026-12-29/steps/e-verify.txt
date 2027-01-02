@@ -1,0 +1,21 @@
+== e) verification (zone) at 2026-12-29 09:11:17 UTC
+   did.json did:web:tspa.facis.cloud | verificationMethod ['trust-list-1', 'trust-list-2'] | assertionMethod ['trust-list-1', 'trust-list-2']
+   list VC | proof trust-list-2 | issued 2026-12-29T10:03:44+01:00 | expires 2027-01-28T10:03:44+01:00
+   did-configuration JSON-LD | proof trust-list-2 | issued 2026-12-29T09:52:12+01:00 | expires 2027-01-28T09:52:12+01:00
+   did-configuration JWT | kid trust-list-2 | EdDSA | the signature verifies with: ['trust-list-2'] | issued 2026-12-29T09:52:12+01:00
+PASS  the three documents name trust-list-2 and the JWT verifies only with trust-list-2
+PASS  the list entries are step a's (4)
+PASS  the full list is step a's, all fields, no temporary entries
+   {"zone":"a","when":"e","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+PASS  zone a: the TCR accepts the peer's gateway, didVerified and vcVerified
+   {"zone":"b","when":"e","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+PASS  zone b: the TCR accepts the peer's gateway, didVerified and vcVerified
+PASS  the writer is at TRAIN_WRITER_RESIGN_AFTER=518400
+PASS  zone a, zone-read.sh: 8 PASS, 0 FAIL
+PASS  zone b, zone-read.sh: 8 PASS, 0 FAIL
+PASS  request from A to B (facis-chave-091149): HTTP 200
+   zone A egress handshakes since 2026-12-29T09:11:49Z:
+         1 "decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b.trust.facis.cloud/gateway"
+== e) end at 2026-12-29 09:11:55 UTC: 0 failure(s)

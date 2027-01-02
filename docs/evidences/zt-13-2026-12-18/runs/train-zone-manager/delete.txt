@@ -1,0 +1,3 @@
+configmap "ztd-ic-train-zone-manager-zone" deleted from ztd-imagecheck namespace
+secret "ztd-ic-train-zone-manager-auth" deleted from ztd-imagecheck namespace
+pod "ztd-ic-train-zone-manager" deleted from ztd-imagecheck namespace

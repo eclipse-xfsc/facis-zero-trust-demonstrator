@@ -1,0 +1,11 @@
+{
+  "PARTICIPANT_ADAPTER_MODE": "token",
+  "PARTICIPANT_AUDIENCE": "https://guard.facis.invalid",
+  "PARTICIPANT_CONNECTOR_URL": "http://ztd-connector:8080",
+  "PARTICIPANT_CREDENTIALS_FILE": "/var/run/participant/credentials.json",
+  "PARTICIPANT_OUTCOME_ISSUER": "https://verifier.verify.invalid",
+  "PARTICIPANT_OUTCOME_KEY_FILE": "/var/run/participant/outcome-key.pem",
+  "PARTICIPANT_OUTCOME_KID": "verify",
+  "PARTICIPANT_OUTCOME_ROLE": "viewer",
+  "PARTICIPANT_RESOURCE_URL": "http://ztd-guard:8080"
+}

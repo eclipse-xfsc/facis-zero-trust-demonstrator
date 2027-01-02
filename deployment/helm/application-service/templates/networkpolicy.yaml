@@ -20,6 +20,21 @@ spec:
         - port: {{ $.Values.port }}
           protocol: TCP
     {{- end }}
+    {{- with .Values.resetCallers }}
+    # The scenario-hook runner's pods, for POST /reset (<name>-reset restricts them to that path).
+    - from:
+        {{- range . }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ .name | quote }}
+        {{- end }}
+      ports:
+        - port: {{ $.Values.port }}
+          protocol: TCP
+    {{- end }}
   egress:
     - to:
         - namespaceSelector:

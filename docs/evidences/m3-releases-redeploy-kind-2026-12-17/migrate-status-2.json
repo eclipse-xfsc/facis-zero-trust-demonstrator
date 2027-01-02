@@ -1,0 +1,36 @@
+{
+  "current": 5,
+  "latest": 5,
+  "applied": [
+    {
+      "version": 1,
+      "name": "initial",
+      "checksum": "d1dd05ad2a7cad5be6e7b50e8bf2f3f448ac98c6eef7b18c1c3b0f330f54cc86",
+      "applied_at": "2026-12-17T16:41:17.698556Z"
+    },
+    {
+      "version": 2,
+      "name": "replay_epoch",
+      "checksum": "08679546ebe1a633342880f5ff3998cf7226a36a8c199a2272b8a54eae6c15ac",
+      "applied_at": "2026-12-17T16:41:17.725295Z"
+    },
+    {
+      "version": 3,
+      "name": "verified_presentation",
+      "checksum": "253c5343f72dab17505dad9dc887037d43e8876d3c10877146c34331ffb5320e",
+      "applied_at": "2026-12-17T16:41:17.726993Z"
+    },
+    {
+      "version": 4,
+      "name": "one_live_token_per_route",
+      "checksum": "1fcb48b7246a888b2408a23f80c9930473e42b1d126c4472f4f1d0190ea5afa0",
+      "applied_at": "2026-12-17T16:41:17.731416Z"
+    },
+    {
+      "version": 5,
+      "name": "one_active_signing_key_per_key",
+      "checksum": "13aee9eb218130fd2bb0e39eb9b8aeee71a831ff49c88a732163ff1d4fdd09dc",
+      "applied_at": "2026-12-17T16:41:17.732853Z"
+    }
+  ]
+}

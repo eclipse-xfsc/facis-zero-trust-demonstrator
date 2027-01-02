@@ -1,0 +1,4 @@
+configmap "ztd-ic-estserver-config" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-estserver-metadata" deleted from ztd-imagecheck namespace
+secret "ztd-ic-estserver-tls" deleted from ztd-imagecheck namespace
+pod "ztd-ic-estserver" deleted from ztd-imagecheck namespace

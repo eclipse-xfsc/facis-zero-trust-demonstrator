@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-train-writer to node-4
+2026-12-18T05:33:07Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-writer@sha256:bf8df347d7ae42a5e877c5fcdf2204b9508f0a2be27a62ea970c07d47d445569"
+2026-12-18T05:33:10Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-writer@sha256:bf8df347d7ae42a5e877c5fcdf2204b9508f0a2be27a62ea970c07d47d445569" in 3.283s (3.283s including waiting). Image size: 27150831 bytes.
+2026-12-18T05:33:10Z   Created     Created container: train-writer
+2026-12-18T05:33:10Z   Started     Started container train-writer

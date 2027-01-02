@@ -2,9 +2,9 @@ name: Policy package
 
 # The publication of the admission policy (ZT-12, ZT-37): the catalogue under deployment/admission -
 # templates, constraints, exemptions - packaged as one tar.gz layer of an OCI artefact, pushed to the
-# policy registry, signed by digest with the interim key and verified against the committed public
-# key: the signing profile of the candidate images (scripts/supplychain/). A zone that reads the
-# registry instead of Git reads this artefact.
+# policy registry, signed by digest with the selected key (SIGNING_KEY_SOURCE, interim by default) and
+# verified against its committed public key: the signing profile of the candidate images
+# (scripts/supplychain/). A zone that reads the registry instead of Git reads this artefact.
 #
 # Restricted and logged: the job runs in the protected release environment, only from main - on a push
 # that touches the catalogue, or by hand with a version - and only once the gator suite has passed on
@@ -13,7 +13,8 @@ name: Policy package
 # the log of who published what; the summary prints the digest, and the manifest's annotations name
 # the commit it came from.
 #
-# The registry is POLICY_REGISTRY (a repository variable, for example harbor.example.org/facis/policy)
+# The registry is POLICY_REGISTRY (a variable of the environment, never of the repository, for example
+# harbor.example.org/facis/policy)
 # with the POLICY_REGISTRY_USER and POLICY_REGISTRY_PASSWORD secrets of a robot account allowed to push
 # there; the publish script hands them to oras and cosign itself, with no `docker login` (see the
 # script). While none is configured, the package goes to this repository's GHCR namespace with the job
@@ -56,11 +57,42 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] ||
             { echo "::error::$GITHUB_REF is not refs/heads/main: the policy package is published from main only"; exit 1; }
 
+  # The runner the job that holds the signing key runs on: the repository variable SIGNING_RUNNER, a
+  # JSON array of labels, checked here; GitHub's hosted runner while it is unset (docs/ci-cd.md).
+  signing-runner:
+    name: Signing runner
+    runs-on: ubuntu-latest
+    outputs:
+      labels: ${{ steps.labels.outputs.labels }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # This job names no environment, so it sees only what is set on the repository or its organisation.
+      - name: Refuse a selector or destination set on the repository
+        env:
+          ON_REPOSITORY: >-
+            ${{ vars.SIGNING_KEY_SOURCE != '' && 'SIGNING_KEY_SOURCE' || '' }}
+            ${{ vars.SIGNING_TRANSIT_KEY != '' && 'SIGNING_TRANSIT_KEY' || '' }}
+            ${{ vars.SIGNING_TRANSIT_PATH != '' && 'SIGNING_TRANSIT_PATH' || '' }}
+            ${{ vars.SIGNING_VAULT_ADDR != '' && 'SIGNING_VAULT_ADDR' || '' }}
+            ${{ vars.POLICY_REGISTRY != '' && 'POLICY_REGISTRY' || '' }}
+        run: scripts/supplychain/signing-target.sh repository
+
+      - name: Check the runner labels
+        id: labels
+        env:
+          SIGNING_RUNNER: ${{ vars.SIGNING_RUNNER }}
+        # Assigned first: inside the echo a refusal would not fail the step.
+        run: |
+          labels="$(scripts/supplychain/runner-labels.sh)"
+          echo "labels=$labels" | tee -a "$GITHUB_OUTPUT"
+
   publish:
     name: Package, push and sign
-    needs: [ref]
-    runs-on: ubuntu-latest
-    # The interim signing key lives only in this protected environment's secrets.
+    needs: [ref, signing-runner]
+    runs-on: ${{ fromJSON(needs.signing-runner.outputs.labels) }}
+    # The signing key, or the token that reaches it, lives only in this protected environment's secrets.
     environment: release
     permissions:
       contents: read
@@ -68,6 +100,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Before the first credential: the runner this job is on, and the hosts its credentials go to.
+      - name: Show and check where this job runs
+        env:
+          LABELS: ${{ needs.signing-runner.outputs.labels }}
+          SIGNING_KEY_SOURCE: ${{ vars.SIGNING_KEY_SOURCE }}
+          SIGNING_TRANSIT_KEY: ${{ vars.SIGNING_TRANSIT_KEY }}
+          SIGNING_TRANSIT_PATH: ${{ vars.SIGNING_TRANSIT_PATH }}
+          SIGNING_VAULT_ADDR: ${{ vars.SIGNING_VAULT_ADDR }}
+          POLICY_REGISTRY: ${{ vars.POLICY_REGISTRY }}
+        run: scripts/supplychain/signing-target.sh job
 
       - name: Install the pinned tools
         run: |
@@ -78,11 +121,22 @@ jobs:
       - name: Verify the constraint suite
         run: gator verify -v deployment/admission
 
+      # The key source (SIGNING_KEY_SOURCE) and its public key: references and paths only, into the job's env.
+      - name: Select the signing key
+        env:
+          SIGNING_KEY_SOURCE: ${{ vars.SIGNING_KEY_SOURCE }}
+          SIGNING_TRANSIT_KEY: ${{ vars.SIGNING_TRANSIT_KEY }}
+          SIGNING_TRANSIT_PATH: ${{ vars.SIGNING_TRANSIT_PATH }}
+          SIGNING_VAULT_ADDR: ${{ vars.SIGNING_VAULT_ADDR }}
+        run: scripts/supplychain/key-source.sh >> "$GITHUB_ENV"
+
       # Before anything is pushed: the key must be present and match the committed public key.
       - name: Check the signing key
         env:
-          COSIGN_INTERIM_KEY: ${{ secrets.COSIGN_INTERIM_KEY }}
-          COSIGN_PASSWORD: ${{ secrets.COSIGN_INTERIM_PASSWORD }}
+          COSIGN_INTERIM_KEY: ${{ (vars.SIGNING_KEY_SOURCE || 'interim') == 'interim' && secrets.COSIGN_INTERIM_KEY || '' }}
+          COSIGN_CLIENT_KEY: ${{ vars.SIGNING_KEY_SOURCE == 'client' && secrets.COSIGN_CLIENT_KEY || '' }}
+          COSIGN_PASSWORD: ${{ (vars.SIGNING_KEY_SOURCE || 'interim') == 'interim' && secrets.COSIGN_INTERIM_PASSWORD || (vars.SIGNING_KEY_SOURCE == 'client' && secrets.COSIGN_CLIENT_PASSWORD || '') }}
+          VAULT_TOKEN: ${{ vars.SIGNING_KEY_SOURCE == 'openbao-transit' && secrets.SIGNING_VAULT_TOKEN || '' }}
         run: scripts/supplychain/check-key.sh
 
       # The policy registry when one is configured, else GHCR (names are lower case; the owner may not be).
@@ -114,16 +168,22 @@ jobs:
         env:
           REPOSITORY: ${{ steps.registry.outputs.repository }}
           VERSION: ${{ steps.version.outputs.version }}
-          # The robot account of the policy registry, or the job token for GHCR.
-          REGISTRY_USER: ${{ vars.POLICY_REGISTRY != '' && secrets.POLICY_REGISTRY_USER || github.actor }}
-          REGISTRY_PASSWORD: ${{ vars.POLICY_REGISTRY != '' && secrets.POLICY_REGISTRY_PASSWORD || github.token }}
-          COSIGN_KEY: env://COSIGN_INTERIM_KEY
-          COSIGN_INTERIM_KEY: ${{ secrets.COSIGN_INTERIM_KEY }}
-          COSIGN_PASSWORD: ${{ secrets.COSIGN_INTERIM_PASSWORD }}
+          # The job token for GHCR, the robot account for the policy registry: a missing robot secret
+          # stays empty and is refused below, instead of the job token going to that registry.
+          REGISTRY_USER: ${{ vars.POLICY_REGISTRY == '' && github.actor || secrets.POLICY_REGISTRY_USER }}
+          REGISTRY_PASSWORD: ${{ vars.POLICY_REGISTRY == '' && github.token || secrets.POLICY_REGISTRY_PASSWORD }}
+          COSIGN_INTERIM_KEY: ${{ (vars.SIGNING_KEY_SOURCE || 'interim') == 'interim' && secrets.COSIGN_INTERIM_KEY || '' }}
+          COSIGN_CLIENT_KEY: ${{ vars.SIGNING_KEY_SOURCE == 'client' && secrets.COSIGN_CLIENT_KEY || '' }}
+          COSIGN_PASSWORD: ${{ (vars.SIGNING_KEY_SOURCE || 'interim') == 'interim' && secrets.COSIGN_INTERIM_PASSWORD || (vars.SIGNING_KEY_SOURCE == 'client' && secrets.COSIGN_CLIENT_PASSWORD || '') }}
+          VAULT_TOKEN: ${{ vars.SIGNING_KEY_SOURCE == 'openbao-transit' && secrets.SIGNING_VAULT_TOKEN || '' }}
           SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
           # The channel tag the zones' pullers follow, moved to the signed digest; only main publishes.
           CHANNEL: main
         run: |
+          if [ -z "$REGISTRY_USER" ] || [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "::error::POLICY_REGISTRY is set and the POLICY_REGISTRY_USER or POLICY_REGISTRY_PASSWORD secret is missing - nothing is pushed"
+            exit 1
+          fi
           # The commit's own time as the created annotation: the same commit publishes the same digest,
           # and the puller orders packages by it, so a tag moved back to an older one is refused.
           CREATED="$(git show -s --format=%cI HEAD)" scripts/supplychain/policy-publish.sh \
@@ -137,7 +197,7 @@ jobs:
           REFERENCE: ${{ steps.publish.outputs.reference }}
         run: |
           {
-            echo "### Policy package (interim key - not the client trust chain)"
+            echo "### Policy package (signing key: $SIGNING_KEY_SOURCE, $SIGNING_PUBLIC_KEY)"
             echo "- version: \`$VERSION\`"
             echo "- commit: \`$GITHUB_SHA\`"
             echo "- published by: $GITHUB_ACTOR"
@@ -150,3 +210,29 @@ jobs:
         with:
           name: policy-package
           path: package/
+
+  # ZT-10: once the signing job has completed, successful or not, its published log must hold no
+  # private-key material (scripts/secrets/log_audit.py signing-audit); counts and verdicts only.
+  signing-log-audit:
+    name: Signing log audit
+    needs: [publish]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # downloads the signing job's published log
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Audit the signing job's log
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/secrets/log_audit.py signing-audit --job "Package, push and sign" --out bundles/signing
+
+      - name: Keep the audit record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signing-log-audit
+          path: bundles/signing

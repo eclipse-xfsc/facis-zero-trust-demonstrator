@@ -1,0 +1,4 @@
+# A list, not a map of role to URL.
+# expect: approvedRealTargets must be a map
+approvedRealTargets:
+  - http://ztd-participant-b.ztd-data.svc:8085

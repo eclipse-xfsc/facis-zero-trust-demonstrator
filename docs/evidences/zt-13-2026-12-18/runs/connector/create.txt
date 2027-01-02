@@ -1,0 +1,3 @@
+secret/ztd-ic-connector-db created
+secret/ztd-ic-connector-credentials created
+pod/ztd-ic-connector created

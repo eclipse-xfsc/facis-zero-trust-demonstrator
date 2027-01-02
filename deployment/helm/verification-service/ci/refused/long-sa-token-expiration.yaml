@@ -1,0 +1,6 @@
+# expect: at most 86400
+openbao:
+  auth:
+    method: kubernetes
+    role: verification-service
+    expirationSeconds: 604800

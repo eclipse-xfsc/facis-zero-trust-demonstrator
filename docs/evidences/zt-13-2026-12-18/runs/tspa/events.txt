@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-tspa to node-4
+2026-12-18T05:13:26Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tspa@sha256:26062cb20aae78eb2d14727f56d699d26f3409e8be30e429446115e7123482e9"
+2026-12-18T05:13:39Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tspa@sha256:26062cb20aae78eb2d14727f56d699d26f3409e8be30e429446115e7123482e9" in 12.113s (12.113s including waiting). Image size: 297684358 bytes.
+2026-12-18T05:13:39Z   Created     Created container: tspa
+2026-12-18T05:13:39Z   Started     Started container tspa

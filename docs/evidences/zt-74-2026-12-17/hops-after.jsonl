@@ -1,0 +1,12 @@
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/operator","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":9}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/operator","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"201","requests":5}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/operator","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"400","requests":5}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/operator","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"401","requests":5}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-guard","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":885}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":36}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"400","requests":18}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-protected-resource","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":9}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-token-store","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"200","requests":133}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-token-store","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-connector","security":"mutual_tls","response_code":"400","requests":59}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-guard","security":"mutual_tls","response_code":"200","requests":10}
+{"source":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","destination":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-guard","security":"mutual_tls","response_code":"503","requests":10}

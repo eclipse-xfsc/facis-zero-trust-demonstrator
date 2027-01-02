@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/access-runner"},"image":{"docker-manifest-digest":"sha256:a28f261ea066541d4e5112643ee4f3b466c75f994a97564f2b99bbe53910a942"},"type":"cosign container image signature"},"optional":null}]

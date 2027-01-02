@@ -61,9 +61,10 @@ What the cases exercise is exactly what the verifier accepts; a presentation out
   and `kid` in the configured set, never by `x5c` or a key in the token.
 - `cnf` is exactly `{"jwk": <public P-256 JWK>}`; `_sd_alg` is absent or `sha-256`; `vct` is one
   the verifier accepts; `nbf` and `exp` are honoured with 30 s of skew.
-- Disclosures are `[salt, name, value]` resolved against `_sd` at any depth of the claim set;
-  decoys are fine; array element disclosures (`{"...": digest}`), reserved names and registered
-  claims are refused; the envelope (`iss`, `cnf`, `status`, ...) is never a claim.
+- Disclosures are UTF-8 `[salt, name, value]`, the salt a JSON text and the name a non-empty one
+  without U+FFFD (neither `null`), resolved against `_sd` at any depth of the claim set; decoys are
+  fine; array element disclosures (`{"...": digest}`), reserved names and registered claims are
+  refused; the envelope (`iss`, `cnf`, `status`, ...) is never a claim.
 - The key-binding JWT has header exactly `alg` `ES256` and `typ` `kb+jwt`, is signed by the `cnf`
   key, and its payload is exactly `iat`, `aud` (a string), `nonce` and `sd_hash`; `nonce` is the
   connector's challenge, `aud` the audience, `iat` within [now − 300 s, now + 30 s].
@@ -85,7 +86,19 @@ keys, digests, claims and expectations as the committed one; only the ECDSA sign
 differ. The scalars are in the source, so these keys are public knowledge: the fixture issuer must
 never appear in a deployed trust set, and `cmd/sdjwt-fixture`'s test fails when this tree and the
 generator drift apart. `cmd/sdjwt-fixture` also takes `--status-uri`, `--audience` and `--nonce`,
-which a proof uses to bind the same cases to the list server and challenge it runs with.
+which a proof uses to bind the same cases to the list server and challenge it runs with, and
+`--header-jwk`, which writes the issuer's public key beside the kid in the status lists' header (for
+the W-Stack's sd-jwt-service, which takes the key from there; the cases are unchanged).
+
+```
+go run ./cmd/sdjwt-fixture issue --holder-jwk FILE --role ROLE --status-uri URI --out FILE
+```
+
+`issue` signs one credential with the same fixture issuer, bound to a public key it is given (a
+wallet's, read from its DID document; a JWK with a private member is refused), for a proof that
+presents with a real holder key; with `--header-jwk` its header also carries the issuer's public
+key beside the kid. The rule above holds for it too: a credential it writes is trusted only where
+the fixture issuer is, which is never a deployed trust set.
 
 ## What they are not
 

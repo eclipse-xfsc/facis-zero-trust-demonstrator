@@ -1,0 +1,5 @@
+# A port entry without a number opens every port of its protocol.
+# expect: presentationVerify.statusListEgress[0].ports entries must name a port
+presentationVerify:
+  enabled: true
+  statusListEgress: [{to: [{podSelector: {matchLabels: {app.kubernetes.io/name: status-list}}}], ports: [{protocol: TCP}]}]

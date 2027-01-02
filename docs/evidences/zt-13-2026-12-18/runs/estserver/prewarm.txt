@@ -1,0 +1,8 @@
+configmap/ztd-ic-estserver-config created (server dry run)
+configmap/ztd-ic-estserver-metadata created (server dry run)
+secret/ztd-ic-estserver-tls created (server dry run)
+Error from server (Forbidden): error when creating "specs/estserver/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-estserver-config created (server dry run)
+configmap/ztd-ic-estserver-metadata created (server dry run)
+secret/ztd-ic-estserver-tls created (server dry run)
+pod/ztd-ic-estserver created (server dry run)

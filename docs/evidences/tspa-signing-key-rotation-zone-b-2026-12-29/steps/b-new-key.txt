@@ -1,0 +1,17 @@
+== b) new key (zone) at 2026-12-29 08:38:55 UTC
+-- new Secret: tspa-signing-key-2 | keys ["signing-key.jwk"] | signing-key.jwk=162 bytes | created 2026-12-29T08:38:58Z
+-- tspa-did: {"vm":["trust-list-1","trust-list-2"],"am":["trust-list-1","trust-list-2"]} (at 2026-12-29 08:38:59 UTC)
+   the public entry serves {"vm":["trust-list-1","trust-list-2"],"am":["trust-list-1","trust-list-2"]} (17 s)
+   zone a: ztd-tcr restart at 2026-12-29 08:39:16 UTC
+   zone a: ztd-tcr ready at 2026-12-29 08:39:44 UTC
+   {"zone":"a","when":"after b","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   zone b: ztd-tcr restart at 2026-12-29 08:39:49 UTC
+   zone b: ztd-tcr ready at 2026-12-29 08:40:12 UTC
+   {"zone":"b","when":"after b","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+   did.json did:web:tspa.facis.cloud | verificationMethod ['trust-list-1', 'trust-list-2'] | assertionMethod ['trust-list-1', 'trust-list-2']
+   list VC | proof trust-list-1 | issued 2026-12-27T10:46:26+01:00 | expires 2027-01-26T10:46:26+01:00
+   did-configuration JSON-LD | proof trust-list-1 | issued 2026-12-28T19:37:06+01:00 | expires 2027-01-27T19:37:06+01:00
+   did-configuration JWT | kid trust-list-1 | EdDSA | the signature verifies with: ['trust-list-1'] | issued 2026-12-28T19:37:06+01:00
+== b) end at 2026-12-29 08:40:19 UTC

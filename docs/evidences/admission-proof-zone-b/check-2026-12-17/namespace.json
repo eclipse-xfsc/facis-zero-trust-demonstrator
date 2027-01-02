@@ -1,0 +1,10 @@
+{
+  "name": "ztd-m3-b",
+  "uid": "ef71dd81-5629-4f9e-9b10-6adeb3e8298a",
+  "labels": {
+    "facis.ztd/admission-proof": "true",
+    "istio-injection": "enabled",
+    "kubernetes.io/metadata.name": "ztd-m3-b",
+    "ztd.facis.io/plane": "m3"
+  }
+}

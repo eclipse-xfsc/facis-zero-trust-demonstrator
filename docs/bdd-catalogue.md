@@ -13,7 +13,7 @@ reported is described in [BDD acceptance](bdd.md).
   This page is built from the repository, not from a run: each cluster run publishes its own
   copy of the catalogue with the basis filled in.
 
-94 rows: 33 implemented, 61 pending.
+94 rows: 52 implemented, 42 pending.
 
 | Row | Requirement | Gate | Status | Runner |
 |---|---|---|---|---|
@@ -45,31 +45,31 @@ reported is described in [BDD acceptance](bdd.md).
 | [ZT-26](#zt-26) | Ingress and Egress | G3 | implemented | godog |
 | [ZT-27](#zt-27) | Observability | G3 | implemented | godog |
 | [ZT-28](#zt-28) | Attested TLS | G4 | pending | godog |
-| [ZT-29](#zt-29) | Attestation Request | G4 | pending | godog |
-| [ZT-30](#zt-30) | Attestation Response | G4 | pending | godog |
-| [ZT-31](#zt-31) | Attestation Report Format | G4 | pending | godog |
-| [ZT-32](#zt-32) | Verification Result Message | G4 | pending | godog |
+| [ZT-29](#zt-29) | Attestation Request | G4 | implemented | godog |
+| [ZT-30](#zt-30) | Attestation Response | G4 | implemented | godog |
+| [ZT-31](#zt-31) | Attestation Report Format | G4 | implemented | godog |
+| [ZT-32](#zt-32) | Verification Result Message | G4 | implemented | godog |
 | [ZT-33](#zt-33) | Error Message | G4 | pending | godog |
 | [ZT-34](#zt-34) | Proxy Integration | G4 | pending | godog |
-| [ZT-35](#zt-35) | Hash Management/TRAIN Integration | G4 | pending | godog |
-| [ZT-36](#zt-36) | OPA Gatekeeper | G2 | pending | godog |
+| [ZT-35](#zt-35) | Hash Management/TRAIN Integration | G4 | implemented | godog |
+| [ZT-36](#zt-36) | OPA Gatekeeper | G2 | implemented | godog |
 | [ZT-37](#zt-37) | OPA Gatekeeper Policies | G2 | pending | godog |
 | [ZT-38](#zt-38) | Container Signing Pipeline | G2 | pending | godog |
 | [ZT-39](#zt-39) | Participant Backend Mockup | G5 | pending | godog |
 | [ZT-40](#zt-40) | Credential-Based Access Control (CrBAC) | G5 | pending | godog |
-| [ZT-41](#zt-41) | Protected Resource Mockup | G5 | pending | godog |
+| [ZT-41](#zt-41) | Protected Resource Mockup | G5 | implemented | godog |
 | [ZT-42](#zt-42) | UX Concept | G2 | pending | Cucumber.js |
 | [ZT-43](#zt-43) | ORCE Usage | G5 | pending | Cucumber.js |
 | [ZT-44](#zt-44) | Value Visualization | G5 | pending | Cucumber.js |
 | [ZT-45](#zt-45) | Demonstrator Configuration | G5 | pending | Cucumber.js |
 | [ZT-46](#zt-46) | User Journey Scenario | G5 | pending | Cucumber.js |
-| [ZT-47](#zt-47) | Continuous Authentication Enforcement | G6 | pending | godog |
-| [ZT-48](#zt-48) | Least Privilege Access Control | G6 | pending | godog |
-| [ZT-49](#zt-49) | Micro-Segmentation | G6 | pending | godog |
+| [ZT-47](#zt-47) | Continuous Authentication Enforcement | G6 | implemented | godog |
+| [ZT-48](#zt-48) | Least Privilege Access Control | G6 | implemented | godog |
+| [ZT-49](#zt-49) | Micro-Segmentation | G6 | implemented | godog |
 | [ZT-50](#zt-50) | Cryptographic Standards (BSI TR-02102) | G6 | pending | godog |
-| [ZT-51](#zt-51) | Credential Revocation | G6 | pending | godog |
+| [ZT-51](#zt-51) | Credential Revocation | G6 | implemented | godog |
 | [ZT-52](#zt-52) | Fail-Secure (Fail-Closed) Behavior | G6 | pending | godog |
-| [ZT-53](#zt-53) | Multi-Tenancy and Tenant Isolation | G6 | pending | godog |
+| [ZT-53](#zt-53) | Multi-Tenancy and Tenant Isolation | G6 | implemented | godog |
 | [ZT-54](#zt-54) | Software Bill of Materials (SBOM) | G6 | pending | godog |
 | [ZT-55](#zt-55) | Management Plane / Data Plane Separation | G6 | implemented | godog |
 | [ZT-56](#zt-56) | CI/CD Pipeline Security (Zero Trust for the Pipeline) | G6 | pending | godog |
@@ -79,14 +79,14 @@ reported is described in [BDD acceptance](bdd.md).
 | [ZT-60](#zt-60) | Unsuccessful Identification | G3 | implemented | godog |
 | [ZT-61](#zt-61) | Traffic routed via Service Mesh | G3 | implemented | godog |
 | [ZT-62](#zt-62) | Limited Communication within Mesh | G3 | implemented | godog |
-| [ZT-63](#zt-63) | TEE Mock Setup | G4 | pending | godog |
+| [ZT-63](#zt-63) | TEE Mock Setup | G4 | implemented | godog |
 | [ZT-64](#zt-64) | Expected Measurement Retrieval | G4 | pending | godog |
-| [ZT-65](#zt-65) | Connection Start | G4 | pending | godog |
-| [ZT-66](#zt-66) | Remote Attestation | G4 | pending | godog |
+| [ZT-65](#zt-65) | Connection Start | G4 | implemented | godog |
+| [ZT-66](#zt-66) | Remote Attestation | G4 | implemented | godog |
 | [ZT-67](#zt-67) | Attestation Report Verification | G4 | pending | godog |
-| [ZT-68](#zt-68) | Verification Result | G4 | pending | godog |
-| [ZT-69](#zt-69) | Established Connection | G4 | pending | godog |
-| [ZT-70](#zt-70) | Refused Connection | G4 | pending | godog |
+| [ZT-68](#zt-68) | Verification Result | G4 | implemented | godog |
+| [ZT-69](#zt-69) | Established Connection | G4 | implemented | godog |
+| [ZT-70](#zt-70) | Refused Connection | G4 | implemented | godog |
 | [ZT-71](#zt-71) | Image Signing and mock Attestation | G2 | pending | godog |
 | [ZT-72](#zt-72) | Secure Pod Startup | G2 | implemented | godog |
 | [ZT-73](#zt-73) | Authorized Upstreaming over the Zero Trust Connector | G3 | implemented | godog |
@@ -107,7 +107,7 @@ reported is described in [BDD acceptance](bdd.md).
 | [TDR-BDD-07](#tdr-bdd-07) | TLS 1.3 runtime validation | G4 | pending | godog |
 | [TDR-BDD-08](#tdr-bdd-08) | Secrets and log masking | G2 | implemented | godog |
 | [TDR-BDD-09](#tdr-bdd-09) | Required Kubernetes objects | G6 | pending | godog |
-| [TDR-BDD-10](#tdr-bdd-10) | External dependency reachability | G2 | pending | godog |
+| [TDR-BDD-10](#tdr-bdd-10) | External dependency reachability | G2 | implemented | godog |
 | [TDR-BDD-11](#tdr-bdd-11) | Helm lint and dry-run | G6 | implemented | godog |
 | [M7-01](#m7-01) | Final Validation and Demonstration | G7 | pending | Cucumber.js |
 | [M7-02](#m7-02) | Joint Final Report | G7 | pending | Cucumber.js |
@@ -739,8 +739,8 @@ Then the channel uses mutually attested TLS with TLS 1.3 or later and certificat
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-029/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -761,8 +761,8 @@ Then the request is machine-readable and states the requested server-side, clien
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-030/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -783,10 +783,11 @@ Then the response contains the required attestation report (or an empty/null rep
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-031/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
+| Status note | Decided from one record of the attested channel: the participant zones' (zone-record.sh), or a two-zone kind run's (verify.sh --kind), which is local evidence, not the participant zones. The second acceptance criterion stays open: the receiver takes the metadata trust root from its own configuration, neither TRAIN nor the attestation response (specification changes). |
 
 ```gherkin
 Given an attestation report received during the TLS handshake
@@ -805,8 +806,8 @@ Then the report signature is cryptographically verifiable, required supporting i
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-032/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -871,8 +872,8 @@ Then the reverse proxy accepts the attested upstream connection and routes it to
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-035/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/trust-lists.feature` |
 
@@ -893,8 +894,8 @@ Then the remote expected hash is resolved from TRAIN and compared with the recei
 | Test type | Technical BDD / inspection |
 | Gate | G2 - Platform and documentation baseline (with BDD submission) |
 | Evidence | `evidence/bdd-zt-036/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/admission.feature` |
 
@@ -1003,8 +1004,8 @@ Then the Connector obtains/maintains the counter-side access token via OCM/OID4V
 | Test type | BDD / integration |
 | Gate | G5 - Code ready for QA + ORCE user journey and visualization |
 | Evidence | `evidence/bdd-zt-041/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/policy.feature` |
 
@@ -1135,8 +1136,8 @@ Then the journey is shown step by step, including credential issuance/presentati
 | Test type | Negative-path BDD |
 | Gate | G6 - Quality readiness |
 | Evidence | `evidence/bdd-zt-047/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/fail-secure.feature` |
 
@@ -1157,8 +1158,8 @@ Then authentication and authorization are re-evaluated at the configured interva
 | Test type | BDD / integration |
 | Gate | G6 - Quality readiness |
 | Evidence | `evidence/bdd-zt-048/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/authorization.feature` |
 
@@ -1179,8 +1180,8 @@ Then each receives only the minimum permitted access and any privileged entitlem
 | Test type | Negative-path BDD |
 | Gate | G6 - Quality readiness |
 | Evidence | `evidence/bdd-zt-049/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/plane-separation.feature` |
 
@@ -1223,8 +1224,8 @@ Then only BSI TR-02102-compliant algorithms/strengths are present and auditable 
 | Test type | Negative-path BDD |
 | Gate | G6 - Quality readiness |
 | Evidence | `evidence/bdd-zt-051/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/credential-lifecycle.feature` |
 
@@ -1267,8 +1268,8 @@ Then access is denied, the failure is detected within 30 seconds and an alert/ev
 | Test type | Technical BDD / inspection |
 | Gate | G6 - Quality readiness |
 | Evidence | `evidence/bdd-zt-053/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/plane-separation.feature` |
 
@@ -1487,8 +1488,8 @@ Then the permitted identity communicates successfully AND the non-permitted iden
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-063/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -1531,8 +1532,8 @@ Then it retrieves the expected measurement from TRAIN and uses it for comparison
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-065/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -1553,8 +1554,8 @@ Then Connector 1 sends the required machine-readable attestation request and the
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-066/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -1597,8 +1598,8 @@ Then the observed and expected values plus cryptographic/channel-binding checks 
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-068/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -1619,8 +1620,8 @@ Then Connector 2 receives a machine-readable result reflecting the actual outcom
 | Test type | BDD / integration |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-069/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -1641,8 +1642,8 @@ Then the traffic is carried end to end over that channel AND traffic offered bef
 | Test type | Negative-path BDD |
 | Gate | G4 - Bidirectional inter-cluster trust |
 | Evidence | `evidence/bdd-zt-070/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/attested-channel.feature` |
 
@@ -2108,8 +2109,8 @@ Then the required namespace, ingress, service and deployment objects exist and a
 | Test type | Integration readiness test |
 | Gate | G2 - Platform and documentation baseline (with BDD submission) |
 | Evidence | `evidence/bdd-tdr-010/` |
-| Automation status | pending |
-| Evidence basis | none (pending) |
+| Automation status | implemented, runs on a cluster |
+| Evidence basis | recorded per run |
 | Runner | godog |
 | Scenario file | `features/go/environments.feature` |
 

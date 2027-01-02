@@ -1,0 +1,15 @@
+apiVersion: v2
+name: scenario-hooks
+description: >-
+  Zone A's scenario-hook runner (services/scenario-hooks): the backend ORCE calls step by step to
+  reset the demonstrator or revoke the seeded credential, in the data plane, behind one public
+  TLS 1.3 listener admitted only from ORCE's egress range.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - facis
+  - zero-trust
+  - scenario-hooks
+sources:
+  - https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator

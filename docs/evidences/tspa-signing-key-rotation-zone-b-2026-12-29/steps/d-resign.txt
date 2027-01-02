@@ -1,0 +1,57 @@
+== d) re-sign with trust-list-2 (zone) at 2026-12-29 08:59:39 UTC
+-- entries now (4):
+   {"UUID":"3724e47e","sti":"spiffe://zone-a.trust.facis.cloud/gateway","teem":["bd01a285e5fc"]}
+   {"UUID":"4989e45c","sti":"spiffe://zone-b.trust.facis.cloud/gateway","teem":["bd01a285e5fc"]}
+   {"UUID":"7d3c1e2a","sti":"did:web:connector-b.trust.facis.cloud","teem":["111111111111"]}
+   {"UUID":"b2cbd8af","sti":"did:web:connector-a.trust.facis.cloud","teem":[]}
+-- full list (before d): equal to step a's, 4 entry(ies), all fields; no temporary entry
+Are these the entries the key will sign? Type sim to continue: -- do the TCRs accept before re-signing?
+   {"zone":"a","when":"before d","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   {"zone":"b","when":"before d","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+-- VC before: {"proof":"trust-list-1","issuanceDate":"2026-12-27T10:46:26+01:00","expirationDate":"2027-01-26T10:46:26+01:00"}
+   == drift: does the candidate's chart with the release values reproduce the stored manifest?
+      CiliumNetworkPolicy/train-writer: 0 paths differ
+      ConfigMap/train-writer-trust.facis.cloud: 0 paths differ
+      Deployment/train-writer: 0 paths differ
+      Lease/train-writer-trust.facis.cloud: 0 paths differ
+      NetworkPolicy/train-writer: 0 paths differ
+      Role/train-writer: 0 paths differ
+      RoleBinding/train-writer: 0 paths differ
+      ServiceAccount/train-writer: 0 paths differ
+   == what the upgrade changes
+      Deployment train-writer: spec.template.spec.containers[0].env[13].value: 518400 -> 60
+   RESULT: YES, only TRAIN_WRITER_RESIGN_AFTER changes, from 518400 to 60
+-- dry run of the writer upgrade on the API server (without force; no conflict)
+   networkpolicy.networking.k8s.io/train-writer serverside-applied (server dry run)
+   serviceaccount/train-writer serverside-applied (server dry run)
+   configmap/train-writer-trust.facis.cloud serverside-applied (server dry run)
+   role.rbac.authorization.k8s.io/train-writer serverside-applied (server dry run)
+   rolebinding.rbac.authorization.k8s.io/train-writer serverside-applied (server dry run)
+   deployment.apps/train-writer serverside-applied (server dry run)
+   ciliumnetworkpolicy.cilium.io/train-writer serverside-applied (server dry run)
+   lease.coordination.k8s.io/train-writer-trust.facis.cloud serverside-applied (server dry run)
+-- dry run of the rollback to revision 5
+-- writer: upgrade with resign.afterSeconds=60 at 2026-12-29 09:00:58 UTC (starting revision 5)
+-- writer: revision 6, pod Running 0 
+-- writer said: {"ts": "2026-12-29T09:03:44Z", "event": "resigned", "writes": ["PUT", "DELETE"], "entries": 4, "expiresBefore": "2027-01-26T10:46:26+01:00", "expiresAfter": "2027-01-28T10:03:44+01:00"}
+-- writer: rollback to revision 5 (518400) at 2026-12-29 09:03:49 UTC. If this does not finish, run: helm --kubeconfig <zone B kubeconfig> -n ztd-train-writer rollback train-writer 5
+-- writer: revision 7 (deployed), TRAIN_WRITER_RESIGN_AFTER=518400
+-- the writer's Deployment is the same as before
+-- writer: pod …d6d76 (518400), created 2026-12-29T09:04:24Z, ready 2026-12-29T09:06:34Z: it made a full pass
+   the pod's events since its start: lease 1, not-leader 2
+-- full list (after d): equal to step a's, 4 entry(ies), all fields; no temporary entry
+   did.json did:web:tspa.facis.cloud | verificationMethod ['trust-list-1', 'trust-list-2'] | assertionMethod ['trust-list-1', 'trust-list-2']
+   list VC | proof trust-list-2 | issued 2026-12-29T10:03:44+01:00 | expires 2027-01-28T10:03:44+01:00
+   did-configuration JSON-LD | proof trust-list-2 | issued 2026-12-29T09:52:12+01:00 | expires 2027-01-28T09:52:12+01:00
+   did-configuration JWT | kid trust-list-2 | EdDSA | the signature verifies with: ['trust-list-2'] | issued 2026-12-29T09:52:12+01:00
+   zone a: ztd-tcr restart at 2026-12-29 09:06:44 UTC
+   zone a: ztd-tcr ready at 2026-12-29 09:07:01 UTC
+   {"zone":"a","when":"after d","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   zone b: ztd-tcr restart at 2026-12-29 09:07:07 UTC
+   zone b: ztd-tcr ready at 2026-12-29 09:07:27 UTC
+   {"zone":"b","when":"after d","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+== d) end at 2026-12-29 09:07:32 UTC

@@ -1,0 +1,15 @@
+# before deletion 2026-12-18T05:56:04Z
+NAME                           DATA   AGE
+configmap/istio-ca-crl         1      51m
+configmap/istio-ca-root-cert   1      51m
+configmap/kube-root-ca.crt     1      51m
+
+NAME                                                      POD-SELECTOR   AGE
+networkpolicy.networking.k8s.io/ztd-imagecheck-deny-all   <none>         51m
+
+NAME                                 REQUEST                                                                                                                                                  LIMIT                                   AGE
+resourcequota/ztd-imagecheck-quota   persistentvolumeclaims: 0/0, pods: 0/2, requests.cpu: 0/2, requests.memory: 0/4Gi, services: 0/0, services.loadbalancers: 0/0, services.nodeports: 0/0   limits.cpu: 0/2, limits.memory: 0/4Gi   51m
+# kubectl delete namespace ztd-imagecheck --wait=true
+namespace "ztd-imagecheck" deleted
+# after 2026-12-18T05:56:13Z
+Error from server (NotFound): namespaces "ztd-imagecheck" not found

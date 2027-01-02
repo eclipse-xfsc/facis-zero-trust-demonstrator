@@ -247,6 +247,31 @@ func TestVerify_ValidRequestYieldsIdentityFromValidatedClaims(t *testing.T) {
 	}
 }
 
+func TestVerify_SPIFFEIDClaimReachesTheIdentity(t *testing.T) {
+	const bound = "spiffe://zone-b.trust.invalid/ns/ztd/sa/ztd-participant"
+	for _, tc := range []struct {
+		name  string
+		claim any // nil: no claim
+		want  string
+	}{{"bound", bound, bound}, {"unbound", nil, ""}} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			tok := f.token(func(c map[string]any) {
+				if tc.claim != nil {
+					c["spiffe_id"] = tc.claim
+				}
+			})
+			id, err := f.v.Verify(request(http.MethodGet, tok, f.proof(f.client, http.MethodGet, baseURL+path, tok)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if id.SPIFFEID != tc.want {
+				t.Errorf("SPIFFEID = %q, want %q", id.SPIFFEID, tc.want)
+			}
+		})
+	}
+}
+
 func TestVerify_TokenClaimsAreEnforced(t *testing.T) {
 	skew := 5 * time.Second
 	for _, tc := range []struct {
@@ -294,6 +319,17 @@ func TestVerify_TokenClaimsAreEnforced(t *testing.T) {
 		{"audience array empty", func(c map[string]any, _ time.Time) { c["aud"] = []any{} }, ErrMalformed},
 		{"audience an object", func(c map[string]any, _ time.Time) { c["aud"] = map[string]any{"a": audience} }, ErrMalformed},
 		{"insufficient scope", func(c map[string]any, _ time.Time) { c["scope"] = "write readonly" }, ErrScope},
+		{"spiffe_id a workload", func(c map[string]any, _ time.Time) {
+			c["spiffe_id"] = "spiffe://zone-b.trust.invalid/ns/ztd/sa/ztd-participant"
+		}, nil},
+		{"spiffe_id not a string", func(c map[string]any, _ time.Time) { c["spiffe_id"] = 7 }, ErrMalformed},
+		{"spiffe_id null", func(c map[string]any, _ time.Time) { c["spiffe_id"] = nil }, ErrMalformed},
+		{"spiffe_id empty", func(c map[string]any, _ time.Time) { c["spiffe_id"] = "" }, ErrMalformed},
+		{"spiffe_id without a path", func(c map[string]any, _ time.Time) { c["spiffe_id"] = "spiffe://zone-b.trust.invalid" }, ErrMalformed},
+		{"spiffe_id another scheme", func(c map[string]any, _ time.Time) { c["spiffe_id"] = "https://zone-b.trust.invalid/ns/ztd/sa/x" }, ErrMalformed},
+		{"spiffe_id an array", func(c map[string]any, _ time.Time) {
+			c["spiffe_id"] = []string{"spiffe://zone-b.trust.invalid/ns/ztd/sa/x"}
+		}, ErrMalformed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)

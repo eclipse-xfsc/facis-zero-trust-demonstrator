@@ -1,0 +1,3 @@
+configmap/ztd-ic-cmcd-config created
+secret/ztd-ic-cmcd-material created
+pod/ztd-ic-cmcd created

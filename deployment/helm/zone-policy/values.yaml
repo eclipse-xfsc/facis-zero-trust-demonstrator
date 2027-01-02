@@ -6,7 +6,7 @@
 # controller-manager and the mesh both run with this one.
 trustDomain: ""
 
-# Where the SPIRE release (`spire`, chart spire 0.30.2) put its pieces. These follow from the
+# Where the SPIRE release (`spire`, chart spire 0.30.4) put its pieces. These follow from the
 # release name and namespace the installer uses; change them only together with the installer.
 # `enabled: false` is the zone without SPIRE (the demonstrator cluster in ambient mode, ADR-0018):
 # the chart then renders the mesh-wide STRICT PeerAuthentication, the no-sidecar admission policy
@@ -50,7 +50,7 @@ peerAuthentication:
 
 # No mesh proxy without the SPIRE socket (templates/validatingadmissionpolicy-proxy-spire-socket.yaml).
 # In a plane namespace, a pod may not choose its injection templates (inject.istio.io/templates),
-# and every mesh proxy of a pod (named istio-proxy, running the proxyv2 image, or naming
+# and every mesh proxy of a pod (named istio-proxy, running proxyv2 or an image named below, or naming
 # pilot-agent) must mount the SPIFFE CSI driver's volume where Istio looks for the SPIRE socket, so
 # a pod cannot drop the `spire` injection template, or run Istio's agent under another name, and
 # take a certificate from istiod's CA.
@@ -78,7 +78,8 @@ proxySocketPolicy:
   proxyImage: docker.io/istio/proxyv2@sha256:3a859d99ee5716a74a858769ea458c8324fa4f4b284ed34dacb4ea57393edeef
   # Per namespace, a proxy image other than proxyImage that the injected proxy may carry there
   # (namespace: image by digest), e.g. a proxy runtime built for that namespace's workloads. Empty:
-  # every namespace takes proxyImage. Set from the zone file's mesh.namespaceProxyImages.
+  # every namespace takes proxyImage. A container of any plane namespace that runs an image of this name
+  # counts as a mesh proxy, whatever the container is called. Set from the zone file's mesh.namespaceProxyImages.
   namespaceProxyImages: {}
 
 # One L7 owner per path (templates/validatingadmissionpolicy-l7-owner.yaml, README.md "The L7 owner
@@ -127,7 +128,9 @@ checks:
 # Filled by scripts/install-zone: the umbrella's allowMatrix rows followed by its intraPlanePairs,
 # both written once in the zone values (deployment/helm/ztd/values.yaml); the installer refuses a
 # zone whose rendered rules are not exactly one per row and pair (pairs_coupling). A release that
-# needs pairs between its own pods declares them in its own chart (ztd-openbao), not here.
+# needs pairs between its own pods declares them in its own chart (ztd-openbao), not here; so does
+# a release whose service accounts carry its release name, for the pairs from its pods to another
+# release's pods in the same plane (ocm-wallet: to the OpenBao server, NATS and Cassandra).
 #   - name: pdp-adapter-to-tsa                          # the rule is allow-<name>
 #     from: { plane: data, serviceAccount: ztd-policy-evaluator }  # or namespace: <ns>; or wholePlane: true
 #     to:

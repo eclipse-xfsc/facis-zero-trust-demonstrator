@@ -1,0 +1,10 @@
+{
+  "key": "interim key (docs/contracts/keys/interim-cosign.pub), not the client trust chain",
+  "fingerprint": "SHA-256 of the public key in DER form",
+  "liveFingerprint": "d27dd73a7fb7b2fd6dfc859d3e4b44cd1ceb4898a23b575c0fc3ba607c585914",
+  "repositoryFingerprint": "d27dd73a7fb7b2fd6dfc859d3e4b44cd1ceb4898a23b575c0fc3ba607c585914",
+  "trustedRepositories": [
+    "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator"
+  ],
+  "allowedDigests": []
+}

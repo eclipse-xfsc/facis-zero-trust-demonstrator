@@ -1,0 +1,2 @@
+secret "ztd-ic-participant-client" deleted from ztd-imagecheck namespace
+pod "ztd-ic-participant" deleted from ztd-imagecheck namespace

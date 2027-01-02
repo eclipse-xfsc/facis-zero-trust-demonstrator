@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-connector-db
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  url: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-connector-credentials
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  token-hmac: '<redacted: throwaway test value, deleted with the namespace>'
+  registration-hmac: '<redacted: throwaway test value, deleted with the namespace>'
+  registrar-secret: '<redacted: throwaway test value, deleted with the namespace>'
+  openbao-token: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-connector
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: connector
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector@sha256:7e318d4a317b0ebde746e9b3d4ad988120aa358149d9f5057fd0ca5c85308c5d
+    args:
+    - serve
+    env:
+    - name: CONNECTOR_DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: ztd-ic-connector-db
+          key: url
+    - name: CONNECTOR_ADDR
+      value: :8080
+    - name: CONNECTOR_OPS_ADDR
+      value: :9090
+    - name: CONNECTOR_ZONE
+      value: a
+    - name: CONNECTOR_OPENBAO_URL
+      value: http://ztd-openbao.invalid:8200
+    - name: CONNECTOR_SIGNING_KEY
+      value: connector-at
+    - name: CONNECTOR_SIGNING_KEY_VERSION
+      value: '1'
+    - name: CONNECTOR_ISSUER
+      value: https://connector.zone-a.invalid
+    - name: CONNECTOR_REGISTRATION_ENDPOINT
+      value: http://ztd-connector:8080/oauth2/register
+    - name: CONNECTOR_TOKEN_SECRET_FILE
+      value: /var/run/connector/credentials/token-hmac
+    - name: CONNECTOR_REGISTRATION_SECRET_FILE
+      value: /var/run/connector/credentials/registration-hmac
+    - name: CONNECTOR_REGISTRAR_SECRET_FILE
+      value: /var/run/connector/credentials/registrar-secret
+    - name: CONNECTOR_OPENBAO_TOKEN_FILE
+      value: /var/run/connector/credentials/openbao-token
+    - name: CONNECTOR_EXCLUSIVE_AUDIENCES
+      value: ''
+    - name: CONNECTOR_ALLOW_AUDIENCE_MIGRATION
+      value: 'false'
+    - name: CONNECTOR_REGISTRAR_ID
+      value: ztd-registrar
+    - name: CONNECTOR_REGISTRAR_SCOPES
+      value: connector:client_registration
+    - name: CONNECTOR_REGISTRAR_AUDIENCES
+      value: http://ztd-connector:8080/oauth2/register,https://guard.facis.invalid,https://resource.facis.invalid
+    - name: CONNECTOR_REGISTRAR_DELEGABLE_SCOPES
+      value: report:read,report:summary
+    - name: CONNECTOR_ACCESS_TOKEN_LIFESPAN
+      value: 300s
+    - name: CONNECTOR_DPOP_ENFORCE
+      value: 'true'
+    - name: CONNECTOR_DPOP_NONCE
+      value: 'true'
+    - name: CONNECTOR_READINESS_TIMEOUT
+      value: 2s
+    - name: CONNECTOR_DRAIN_DELAY
+      value: 5s
+    - name: CONNECTOR_SHUTDOWN_TIMEOUT
+      value: 10s
+    - name: CONNECTOR_LOG_LEVEL
+      value: info
+    volumeMounts:
+    - name: credentials
+      mountPath: /var/run/connector/credentials
+      readOnly: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+  volumes:
+  - name: credentials
+    secret:
+      secretName: ztd-ic-connector-credentials

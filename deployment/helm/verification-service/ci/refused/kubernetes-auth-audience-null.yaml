@@ -1,0 +1,6 @@
+# expect: openbao.auth.audience must be 1-256 printable characters
+openbao:
+  auth:
+    method: kubernetes
+    role: verification-service
+    audience: null

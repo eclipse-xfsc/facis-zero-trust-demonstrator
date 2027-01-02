@@ -20,6 +20,28 @@ serviceAccountName: orce
 # How long one lifecycle command may take.
 lifecycleTimeout: 5m
 
+# The IF-01 security feed this ORCE reads (docs/environments/ionos.md, "The IF-01 feed"). Both empty,
+# the chart sets nothing for it; one set, both are required:
+#   baseUrl   the feed's HTTPS address without a trailing slash, given to the flows as
+#             FACIS_IF01_BASE_URL (on IONOS https://ztd-feed-bridge.ztd-observability.svc:8443);
+#   caSecret  a Secret in the release namespace, created outside the chart, whose ca.crt is the CA of
+#             the feed's certificate (a copy of ca.crt of ztd-feed-bridge-ca, never its key). Node.js
+#             trusts it besides its own CAs through NODE_EXTRA_CA_CERTS, read when ORCE starts: a new
+#             CA takes a restart.
+feed:
+  baseUrl: ""
+  caSecret: ""
+
+# The service approved to replace a mock application role, by role, to the base URL of the service:
+# http or https, a DNS name and optional port, nothing after them. Only participant-backend can be listed;
+# the protected resource is reached through the guard alone. For example
+#   participant-backend: http://ztd-participant-b.ztd-data.svc:8085
+# Given to the flows as FACIS_APPROVED_REAL_TARGETS. A configuration change may then choose the real
+# adapter for a listed role only, and the UI offers it for that role only; the URL is never taken
+# from the request. Empty, the default, no role may: the change is refused with
+# CFG-REAL-API-UNAVAILABLE, as before.
+approvedRealTargets: {}
+
 resources:
   requests:
     cpu: 100m

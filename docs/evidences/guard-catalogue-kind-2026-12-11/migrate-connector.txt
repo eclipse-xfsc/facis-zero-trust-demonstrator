@@ -1,0 +1,7 @@
+{"time":"2026-12-11T14:41:28.816742881Z","level":"INFO","msg":"migration applied","version":1,"name":"initial"}
+{"time":"2026-12-11T14:41:28.816774506Z","level":"INFO","msg":"migration applied","version":2,"name":"replay_epoch"}
+{"time":"2026-12-11T14:41:28.816776006Z","level":"INFO","msg":"migration applied","version":3,"name":"verified_presentation"}
+{"time":"2026-12-11T14:41:28.816776881Z","level":"INFO","msg":"migration applied","version":4,"name":"one_live_token_per_route"}
+{"time":"2026-12-11T14:41:28.816777631Z","level":"INFO","msg":"migration applied","version":5,"name":"one_active_signing_key_per_key"}
+{"time":"2026-12-11T14:41:28.816778298Z","level":"INFO","msg":"migration applied","version":6,"name":"route_generation"}
+{"time":"2026-12-11T14:41:28.817267298Z","level":"INFO","msg":"schema is current","version":6,"applied_now":6}

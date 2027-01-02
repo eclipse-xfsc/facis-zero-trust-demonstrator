@@ -1,0 +1,112 @@
+{
+ "read_at": "2026-12-18T05:34:10Z",
+ "templates": [
+  {
+   "name": "k8sztdallowedrepositories",
+   "tracking": "admission-templates:templates.gatekeeper.sh/ConstraintTemplate:gatekeeper-system/k8sztdallowedrepositories",
+   "created": true,
+   "rego_sha256": "45a4e4b4c4ad11a0fa75e233e6b0ae22df931c45cf89be204e0e45308ac518db",
+   "rego_mentions_allowedDigests": true
+  },
+  {
+   "name": "k8sztdimagedigest",
+   "tracking": "admission-templates:templates.gatekeeper.sh/ConstraintTemplate:gatekeeper-system/k8sztdimagedigest",
+   "created": true,
+   "rego_sha256": "ffa588ca0bd96909481e8051f3007e1ba9880fc2e555866bde90b0ff6d3d9ace",
+   "rego_mentions_allowedDigests": false
+  },
+  {
+   "name": "k8sztdnaming",
+   "tracking": "admission-templates:templates.gatekeeper.sh/ConstraintTemplate:gatekeeper-system/k8sztdnaming",
+   "created": true,
+   "rego_sha256": "39c794789e824d19defd326c613b20834073882f83ac937253837db165b60ad3",
+   "rego_mentions_allowedDigests": false
+  },
+  {
+   "name": "k8sztdverifiedimages",
+   "tracking": "admission-templates:templates.gatekeeper.sh/ConstraintTemplate:gatekeeper-system/k8sztdverifiedimages",
+   "created": true,
+   "rego_sha256": "7d8fe2e54eb3386906929e956d8d3c1f5ee2224eb0ce79b55c55b139de2b7224",
+   "rego_mentions_allowedDigests": false
+  }
+ ],
+ "constraints": [
+  {
+   "kind": "K8sZtdAllowedRepositories",
+   "name": "ztd-allowed-repositories",
+   "tracking": "admission-constraints:constraints.gatekeeper.sh/K8sZtdAllowedRepositories:gatekeeper-system/ztd-allowed-repositories",
+   "enforcementAction": "deny",
+   "namespaceSelector": {
+    "matchLabels": {
+     "facis.ztd/admission-proof": "true"
+    }
+   },
+   "parameters": {
+    "allowedDigests": [],
+    "repositories": [
+     "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator"
+    ]
+   },
+   "enforced_by_pods": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "kind": "K8sZtdImageDigest",
+   "name": "ztd-image-digest",
+   "tracking": "admission-constraints:constraints.gatekeeper.sh/K8sZtdImageDigest:gatekeeper-system/ztd-image-digest",
+   "enforcementAction": "deny",
+   "namespaceSelector": {
+    "matchLabels": {
+     "facis.ztd/admission-proof": "true"
+    }
+   },
+   "parameters": null,
+   "enforced_by_pods": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "kind": "K8sZtdNaming",
+   "name": "ztd-naming",
+   "tracking": "admission-constraints:constraints.gatekeeper.sh/K8sZtdNaming:gatekeeper-system/ztd-naming",
+   "enforcementAction": "deny",
+   "namespaceSelector": {
+    "matchLabels": {
+     "facis.ztd/admission-proof": "true"
+    }
+   },
+   "parameters": {
+    "pattern": "^ztd-[a-z0-9-]+$"
+   },
+   "enforced_by_pods": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "kind": "K8sZtdVerifiedImages",
+   "name": "ztd-verified-images",
+   "tracking": "admission-constraints:constraints.gatekeeper.sh/K8sZtdVerifiedImages:gatekeeper-system/ztd-verified-images",
+   "enforcementAction": "deny",
+   "namespaceSelector": {
+    "matchLabels": {
+     "facis.ztd/admission-proof": "true"
+    }
+   },
+   "parameters": {
+    "provider": "ztd-image-verifier"
+   },
+   "enforced_by_pods": [
+    true,
+    true,
+    true
+   ]
+  }
+ ]
+}

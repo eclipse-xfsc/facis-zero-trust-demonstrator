@@ -1,0 +1,97 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-envoy-runtime-config
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  envoy.yaml: "admin:\n  address:\n    socket_address: {address: 127.0.0.1, port_value:\
+    \ 9901}\nstatic_resources:\n  listeners:\n    - name: guarded\n      address:\n\
+    \        socket_address: {address: 0.0.0.0, port_value: 8080}\n      filter_chains:\n\
+    \        - filters:\n            - name: envoy.filters.network.http_connection_manager\n\
+    \              typed_config:\n                \"@type\": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager\n\
+    \                stat_prefix: guarded\n                use_remote_address: true\n\
+    \                # Preserve only the trusted sidecar's XFCC for the local hook.\
+    \ The hook removes it upstream.\n                forward_client_cert_details:\
+    \ ALWAYS_FORWARD_ONLY\n                route_config:\n                  name:\
+    \ protected\n                  virtual_hosts:\n                    - name: protected\n\
+    \                      domains: [\"ztd-guard:8080\"]\n                      routes:\n\
+    \                        - match: {path: /demo}\n                          route:\n\
+    \                            cluster: resource\n                            timeout:\
+    \ 15s\n                            host_rewrite_literal: \"ztd-protected-resource.ztd-data.svc.cluster.local\"\
+    \n                http_filters:\n                  - name: envoy.filters.http.ext_authz\n\
+    \                    typed_config:\n                      \"@type\": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz\n\
+    \                      transport_api_version: V3\n                      failure_mode_allow:\
+    \ false\n                      status_on_error: {code: ServiceUnavailable}\n \
+    \                     grpc_service:\n                        envoy_grpc: {cluster_name:\
+    \ hook}\n                        timeout: 9s\n                  - name: envoy.filters.http.router\n\
+    \                    typed_config:\n                      \"@type\": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router\n\
+    \                      suppress_envoy_headers: true\n  clusters:\n    - name:\
+    \ resource\n      type: STRICT_DNS\n      connect_timeout: 1s\n      load_assignment:\n\
+    \        cluster_name: resource\n        endpoints:\n          - lb_endpoints:\n\
+    \              - endpoint:\n                  address:\n                    socket_address:\
+    \ {address: ztd-protected-resource, port_value: 8080}\n    - name: hook\n    \
+    \  type: STATIC\n      connect_timeout: 1s\n      typed_extension_protocol_options:\n\
+    \        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:\n          \"\
+    @type\": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions\n\
+    \          explicit_http_config:\n            http2_protocol_options: {}\n   \
+    \   load_assignment:\n        cluster_name: hook\n        endpoints:\n       \
+    \   - lb_endpoints:\n              - endpoint:\n                  address:\n \
+    \                   socket_address: {address: 127.0.0.1, port_value: 50051}\n\n"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-envoy-runtime
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+  containers:
+  - name: envoy-runtime
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:d476bcdd015653e590a12623fb59bddab098c8007c4ed256701c7526ec4345bf
+    args:
+    - -c
+    - /etc/runtime/envoy.yaml
+    - --log-level
+    - info
+    - --concurrency
+    - '2'
+    volumeMounts:
+    - name: config
+      mountPath: /etc/runtime
+      readOnly: true
+    - name: tmp
+      mountPath: /tmp
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+  volumes:
+  - name: config
+    configMap:
+      name: ztd-ic-envoy-runtime-config
+  - name: tmp
+    emptyDir: {}

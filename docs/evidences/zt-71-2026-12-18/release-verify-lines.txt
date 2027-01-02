@@ -1,0 +1,59 @@
+release run 50228929591 attempt 2, job Candidate images, step 'Sign, attest and verify every image by digest' (lines of the published log)
+2026-12-18T05:49:20.7712495Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/access-runner@sha256:a28f261ea066541d4e5112643ee4f3b466c75f994a97564f2b99bbe53910a942
+2026-12-18T05:49:24.0198636Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/admission-provider@sha256:b55bfcb076fe6cb9e3b97f19a9f2b30f69ec6f4b57769286fb41c1d09eaf0410
+2026-12-18T05:49:27.4702421Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/atls-gateway@sha256:2a9c199ac3fe9ecdb189a3d256fcea0a928e8780ec106f0e3da3890db47dbc42
+2026-12-18T05:49:30.9200065Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/cmcd@sha256:2ab23ebd3e5ed8abe21d1edcb7b0cbda0f420d4a45f3da82053b23bb85b25186
+2026-12-18T05:49:34.3639194Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/connector@sha256:bfe24eac9db17e9627bb6605239b3bac6ceba5ba562bf61d2f63f6a200e9270d
+2026-12-18T05:49:38.1593602Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/envoy-runtime@sha256:a5ca344c06480d501b35d5bf76de80fbd0a375534e91cf6bf222a6626db55c67
+2026-12-18T05:49:41.6108312Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/estserver@sha256:600d641f6a311704f771efe3b8d9c99e57ceedb59c4592ae310db1d8fcb189f1
+2026-12-18T05:49:44.8661107Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/feed-bridge@sha256:d543397fbb15647f7e5bbfe66c7e88f75e8a5b3324ea3033f9ce091a915878ce
+2026-12-18T05:49:48.3033124Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/guard@sha256:1cb2f1c046fb20c37285b187da654037f920fdc455abec2496c6d8e45aa10ee8
+2026-12-18T05:49:51.5511750Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/log-redact@sha256:9269cb3d9a4664127f733946f8a7eef775804ddc54e10e4f8bc29f114ebea3c1
+2026-12-18T05:49:55.7177789Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/orce@sha256:b9b70cd51ff0e261ebf81ede66d519db3f747cefad77ae507e2a834a4e72a36a
+2026-12-18T05:49:58.8772526Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/participant@sha256:0b3d234f45585caee50156778f700477a30bd994d482a24a05c55a3fd81648e7
+2026-12-18T05:50:02.7898268Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-evaluator@sha256:ac96dd344503b7b6d8afd224d5e459b3f379f4c39da314effbb1681294a56aaa
+2026-12-18T05:50:06.0443977Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-puller@sha256:d69a8760e448541f90bd282f1a27328d2639d3677cd3d9b058a20196e65ec835
+2026-12-18T05:50:09.6749313Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/postgres-runtime@sha256:5c699b224f0ae48ceeea6f6d101db3cb20a4c9f785be90dc08d9a0c0c213e634
+2026-12-18T05:50:12.9454949Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/protected-resource@sha256:153ddba01be7f297ae4a1eb49a5fed68714c504b5c883f9fad6b7e1b682eabe9
+2026-12-18T05:50:16.8220545Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/proxy-runtime@sha256:617346bbda3ac52b74b7fdfdfa33c2b3bf84e96d2ab24fb5991998f10459d8a7
+2026-12-18T05:50:20.0855303Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/scenario-hooks@sha256:0801208aec230799cc694366d755f39c09c8e5d5550962df582dd4014f558ecb
+2026-12-18T05:50:23.3300147Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/seed-credential@sha256:66e19199ce4698937edb9697f0ab95765b3e959b4194e9d3c909aa45372864e2
+2026-12-18T05:50:26.5809028Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/status-list@sha256:fcb4502f5b82e1f9c81863785ad0e22aa659284bd208c191d804570b3d1546b6
+2026-12-18T05:50:30.5482508Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tcr@sha256:fcfdccbda532cb281128693ba6e427a608818bcd1bc8cf3eb378483b38203df7
+2026-12-18T05:50:33.7900540Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/token-store@sha256:406544129e049a3951cf5a6a788263fc7e3fa17946e63365ea8d597e4803dc98
+2026-12-18T05:50:37.2364874Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/trace-echo@sha256:1c5c4b6a07020b726621e79f3b7cc18149918f8a545bbb611baa9640c9a46558
+2026-12-18T05:50:40.8922349Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/train-writer@sha256:a10206d0a7c6661574e6ea0ecc08863bea9a5f049c72677f63cdb494dbf30284
+2026-12-18T05:50:44.7521044Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/train-zone-manager@sha256:23938a3d1b35d408030091fb75e116250e2465f9bec517abbb1121c5e60b3c82
+2026-12-18T05:50:48.0023408Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tsa-bundle@sha256:31a61bf16c92f6d2a6fa7fc6afa0178d2436cf0034ca87078dd8e52cae9873a6
+2026-12-18T05:50:51.5371394Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tsa-git@sha256:4927f2eafbc89602759addd9d45df2edc8d0b4c5babf5b4034d909609961124e
+2026-12-18T05:50:55.6092927Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tspa@sha256:3a9aca62711f6310243d193aad8843b02233bf83b75a365d53b3ee629ca60ade
+2026-12-18T05:50:58.8582341Z verified  node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/verification-service@sha256:7a59893b71ce97dca3f80de276134c3e427d00e969244fd473adc2204d2fe53f
+2026-12-18T05:51:04.6900346Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/access-runner@sha256:a28f261ea066541d4e5112643ee4f3b466c75f994a97564f2b99bbe53910a942
+2026-12-18T05:51:09.7914501Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/admission-provider@sha256:b55bfcb076fe6cb9e3b97f19a9f2b30f69ec6f4b57769286fb41c1d09eaf0410
+2026-12-18T05:51:15.4610430Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/atls-gateway@sha256:2a9c199ac3fe9ecdb189a3d256fcea0a928e8780ec106f0e3da3890db47dbc42
+2026-12-18T05:51:20.8042542Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/cmcd@sha256:2ab23ebd3e5ed8abe21d1edcb7b0cbda0f420d4a45f3da82053b23bb85b25186
+2026-12-18T05:51:26.4262795Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/connector@sha256:bfe24eac9db17e9627bb6605239b3bac6ceba5ba562bf61d2f63f6a200e9270d
+2026-12-18T05:51:32.5390185Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/envoy-runtime@sha256:a5ca344c06480d501b35d5bf76de80fbd0a375534e91cf6bf222a6626db55c67
+2026-12-18T05:51:37.8501582Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/estserver@sha256:600d641f6a311704f771efe3b8d9c99e57ceedb59c4592ae310db1d8fcb189f1
+2026-12-18T05:51:42.9479744Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/feed-bridge@sha256:d543397fbb15647f7e5bbfe66c7e88f75e8a5b3324ea3033f9ce091a915878ce
+2026-12-18T05:51:48.1812559Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/guard@sha256:1cb2f1c046fb20c37285b187da654037f920fdc455abec2496c6d8e45aa10ee8
+2026-12-18T05:51:53.1737764Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/log-redact@sha256:9269cb3d9a4664127f733946f8a7eef775804ddc54e10e4f8bc29f114ebea3c1
+2026-12-18T05:51:59.8263047Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/orce@sha256:b9b70cd51ff0e261ebf81ede66d519db3f747cefad77ae507e2a834a4e72a36a
+2026-12-18T05:52:05.2382750Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/participant@sha256:0b3d234f45585caee50156778f700477a30bd994d482a24a05c55a3fd81648e7
+2026-12-18T05:52:10.1469463Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-evaluator@sha256:ac96dd344503b7b6d8afd224d5e459b3f379f4c39da314effbb1681294a56aaa
+2026-12-18T05:52:15.0081002Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-puller@sha256:d69a8760e448541f90bd282f1a27328d2639d3677cd3d9b058a20196e65ec835
+2026-12-18T05:52:20.5313970Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/postgres-runtime@sha256:5c699b224f0ae48ceeea6f6d101db3cb20a4c9f785be90dc08d9a0c0c213e634
+2026-12-18T05:52:25.4743935Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/protected-resource@sha256:153ddba01be7f297ae4a1eb49a5fed68714c504b5c883f9fad6b7e1b682eabe9
+2026-12-18T05:52:31.4044117Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/proxy-runtime@sha256:617346bbda3ac52b74b7fdfdfa33c2b3bf84e96d2ab24fb5991998f10459d8a7
+2026-12-18T05:52:36.3564297Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/scenario-hooks@sha256:0801208aec230799cc694366d755f39c09c8e5d5550962df582dd4014f558ecb
+2026-12-18T05:52:41.2835466Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/seed-credential@sha256:66e19199ce4698937edb9697f0ab95765b3e959b4194e9d3c909aa45372864e2
+2026-12-18T05:52:46.2487187Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/status-list@sha256:fcb4502f5b82e1f9c81863785ad0e22aa659284bd208c191d804570b3d1546b6
+2026-12-18T05:52:52.6340824Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tcr@sha256:fcfdccbda532cb281128693ba6e427a608818bcd1bc8cf3eb378483b38203df7
+2026-12-18T05:52:57.6094367Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/token-store@sha256:406544129e049a3951cf5a6a788263fc7e3fa17946e63365ea8d597e4803dc98
+2026-12-18T05:53:02.7617595Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/trace-echo@sha256:1c5c4b6a07020b726621e79f3b7cc18149918f8a545bbb611baa9640c9a46558
+2026-12-18T05:53:08.3285092Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/train-writer@sha256:a10206d0a7c6661574e6ea0ecc08863bea9a5f049c72677f63cdb494dbf30284
+2026-12-18T05:53:14.4722435Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/train-zone-manager@sha256:23938a3d1b35d408030091fb75e116250e2465f9bec517abbb1121c5e60b3c82
+2026-12-18T05:53:19.4638633Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tsa-bundle@sha256:31a61bf16c92f6d2a6fa7fc6afa0178d2436cf0034ca87078dd8e52cae9873a6
+2026-12-18T05:53:24.7344159Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tsa-git@sha256:4927f2eafbc89602759addd9d45df2edc8d0b4c5babf5b4034d909609961124e
+2026-12-18T05:53:31.1239934Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/tspa@sha256:3a9aca62711f6310243d193aad8843b02233bf83b75a365d53b3ee629ca60ade
+2026-12-18T05:53:36.0004661Z cosign verified node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/verification-service@sha256:7a59893b71ce97dca3f80de276134c3e427d00e969244fd473adc2204d2fe53f

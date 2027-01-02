@@ -1,0 +1,109 @@
+name: Harbor evidence (ZT-71, ZT-12)
+
+# Evidence of 18 December 2026, read from the client's registry; it signs and pushes nothing. ZT-71:
+# every image of the release run named in docs/evidences/zt-71-2026-12-18/images.txt read back with the
+# read-only robot account and verified apart from the release job, then the admission gate on kind.
+# ZT-12: the policy package rebuilt from the upstream commit and compared with the published layer,
+# and its signature verified, with a control key. Runs on a push of the evidence branch only.
+on:
+  push:
+    branches: ['dec/zt71-zt12-harbor']
+
+permissions:
+  contents: read
+
+env:
+  HARBOR: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io
+  UNSIGNED: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/push-probe@sha256:57816d959facc5fc125202859ae2bc7b2c86e05b60ebc9b692ca5bc7e2055854
+  PACKAGE: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission@sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c
+  UPSTREAM_COMMIT: 40965cd1f220690c757e242d0f3368e62268ae7a
+
+jobs:
+  read-verify:
+    name: ZT-71 read back and verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Install the pinned tools
+        run: |
+          scripts/tools/install.sh "$RUNNER_TEMP/bin" cosign
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Log in with the read-only robot account
+        env:
+          REGISTRY_KIND: harbor
+          REGISTRY_HOST: ${{ env.HARBOR }}
+          REGISTRY_USER: ${{ secrets.HARBOR_READ_USER }}
+          REGISTRY_PASSWORD: ${{ secrets.HARBOR_READ_PASSWORD }}
+        run: |
+          scripts/supplychain/registry-login.sh "$RUNNER_TEMP/read-docker"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/read-docker" >> "$GITHUB_ENV"
+      - name: Read and verify every image
+        env:
+          IMAGEVERIFY_FLAGS: -registry-username ${{ secrets.HARBOR_READ_USER }}
+          IMAGEVERIFY_PASSWORD: ${{ secrets.HARBOR_READ_PASSWORD }}
+        run: docs/evidences/zt-71-2026-12-18/harbor-read-verify.sh docs/evidences/zt-71-2026-12-18/images.txt out
+      - name: Log out
+        if: always()
+        run: docker logout "$HARBOR" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zt71-read-verify
+          path: out
+
+  gate:
+    name: ZT-71 admission gate on kind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the pinned tools
+        run: |
+          scripts/tools/install.sh "$RUNNER_TEMP/bin" kind kubectl cosign syft gatekeeper-chart
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Gate
+        run: BIN="$RUNNER_TEMP/bin" docs/evidences/zt-71-2026-12-18/harbor-gate-kind.sh docs/evidences/zt-71-2026-12-18/images.txt "$UNSIGNED" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zt71-gate
+          path: out
+
+  package:
+    name: ZT-12 package against the upstream commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: eclipse-xfsc/facis-zero-trust-demonstrator
+          ref: ${{ env.UPSTREAM_COMMIT }}
+          path: upstream
+      - name: Install the pinned tools
+        run: |
+          scripts/tools/install.sh "$RUNNER_TEMP/bin" cosign oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Rebuild, compare, verify, control
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          (cd upstream && git log -1 --format='upstream commit %H %cI %s') | tee out/package.txt
+          (cd upstream && scripts/supplychain/policy-package.sh deployment/admission "$PWD/../out/built.tar.gz")
+          oras pull --output out/published "$PACKAGE"
+          sha256sum out/built.tar.gz out/published/admission.tar.gz | tee -a out/package.txt
+          cmp out/built.tar.gz out/published/admission.tar.gz
+          echo "same bytes: the published layer is the upstream commit's catalogue" | tee -a out/package.txt
+          cosign verify --key upstream/docs/contracts/keys/interim-cosign.pub --insecure-ignore-tlog=true "$PACKAGE" > out/verify.json
+          echo "signature verifies against the interim key of the upstream commit: exit 0" | tee -a out/package.txt
+          (cd "$RUNNER_TEMP" && COSIGN_PASSWORD= cosign generate-key-pair >/dev/null)
+          set +e; cosign verify --key "$RUNNER_TEMP/cosign.pub" --insecure-ignore-tlog=true "$PACKAGE" > out/control.txt 2>&1; rc=$?; set -e
+          echo "control, another key: exit $rc" | tee -a out/package.txt
+          [ "$rc" -ne 0 ]
+          rm -f out/built.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zt12-package
+          path: out

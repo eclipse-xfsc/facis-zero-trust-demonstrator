@@ -1,0 +1,7 @@
+PASS  accepted: with zone B's baseline published, the A -> B call was answered 200 by zone B's echo (which logged it), and zone A's egress recorded established with the TRAIN entry (expectedCount 1): the published TemplateHash equals the measurement the gateway extracted from zone B's evidence
+PASS  accepted: the B -> A call was answered 200, and zone A's ingress recorded established with the TRAIN entry of its peer, zone B's gateway
+PASS  tamper: the set of zone B's gateway was replaced by the tampered value alone, read back from the public list
+PASS  tamper: the next A -> B call got no answer, zone A's egress recorded refused CHAN-MEASUREMENT-MISMATCH (atls: peer rejected by verifier) for spiffe://zone-b/gateway and no channel, and zone B's echo logged nothing of the call
+PASS  tamper: a B -> A call got no answer either: zone A's ingress, checking the same peer, recorded refused CHAN-MEASUREMENT-MISMATCH for spiffe://zone-b/gateway, and zone A's echo logged nothing of it
+PASS  restore: with the baseline back in the list, the next A -> B call was answered 200 by zone B's echo over a channel TRAIN accepted
+verdict: all checks passed

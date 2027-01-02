@@ -1,0 +1,29 @@
+== 1 inputs: the charts and the values of the corrected record
+PASS  charts: the 95 files of the six charts, packed from their source commits, are those of the six packages, none more and none less
+PASS  values: no node is selected, in the six values files and in what the six charts render with them, the token store's 2 hook Jobs included
+PASS  control: with a host name put back as the selector, the same reading names both hook Jobs
+== 2 ground: kind, Cilium, the zone's base releases and what the six expect to find
+PASS  ground: 10 releases deployed, none of the six among them: ztd-postgres in ztd-m3-b
+== 3 first deploy: the six, with their hooks
+PASS  first deploy: six of six releases installed, their workloads ready
+PASS  first deploy, the migration hook ran: Job 629bb160-f5bd-4919-a8ea-54e8dbd6481a, created 2026-12-17T16:41:14Z, completed 2026-12-17T16:41:22Z; its pod left with 0 from the serving image; its log: schema is current, version 5, applied now 5; Helm: Succeeded
+PASS  first deploy, migrate status: version 5 of 5, nothing pending, no drift
+PASS  data: the store accepted five proofs from the guard's identity and wrote them; twelve rows more were put in its database; it now holds 24 rows (audit_event 5, proof_jti 5, replay_epoch 1, schema_migrations 5, signing_key 2, upstream_token 3, verified_outcome 3), digest 3f58d594017c74e2fa90a9562b739ff10a9db8f0df972ccdb5e1df8ae70f45e7
+== 4 second deploy: the same charts and values, with their hooks
+PASS  second deploy: six of six releases upgraded, their workloads ready
+PASS  second deploy, the migration hook ran again, in another Job: Job 19de2b47-fe05-49ed-93c8-15e752a544a9, created 2026-12-17T16:41:43Z, completed 2026-12-17T16:41:53Z; its pod left with 0 from the serving image; its log: schema is current, version 5, applied now 0; Helm: Succeeded
+PASS  second deploy, migrate status: the same answer, byte for byte, the times the five migrations were applied included
+PASS  data kept: the same 24 rows, each with the same digest and not written again, digest 3f58d594017c74e2fa90a9562b739ff10a9db8f0df972ccdb5e1df8ae70f45e7; the same 38 tables, indexes and sequences, none made again
+PASS  objects: objects before=104 after=104 same UID=102; none gone, new, recreated, changed or restarted, every pod ready, but the hook's own two, which every run of the hooks makes again: NetworkPolicy ztd-token-store-schema new UID, ServiceAccount ztd-token-store-schema new UID
+PASS  releases: six of six from revision 1 to 2, deployed, the same chart, manifest and hooks, the stored values those of the corrected files, with the one adapted value of ztd-resource
+PASS  selectors: none in the six releases as stored (computed values, manifest and hooks) and none in the 9 pods, all running and ready
+PASS  the service still knows its data: the five proofs recorded before the second deploy are refused as replays, and a sixth, never sent, is accepted
+== 5 controls: each comparison is given what it must find
+PASS  control: one field of one row changed in the database is the one difference reported
+PASS  control: one row written again with the same content is the one difference reported
+PASS  control: one row deleted is the one difference reported
+PASS  control: an object deleted and created again with the same content is the one difference reported
+PASS  control: a third deploy of the token store, without hooks, is deployed as revision 3 and the same reading finds no Job
+PASS  control: with the selector of a node that is gone, as the old values had, the same deploy fails: the hook's pod is 'Pending Unschedulable', and no row changes
+PASS  the corrected values again: revision 5 deployed, the hook ran (c0dcd98a-a60c-4f92-992e-db524d909308), and no row changed
+verdict: all checks passed

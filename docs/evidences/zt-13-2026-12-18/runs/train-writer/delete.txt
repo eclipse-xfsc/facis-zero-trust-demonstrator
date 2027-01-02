@@ -1,0 +1,1 @@
+pod "ztd-ic-train-writer" deleted from ztd-imagecheck namespace

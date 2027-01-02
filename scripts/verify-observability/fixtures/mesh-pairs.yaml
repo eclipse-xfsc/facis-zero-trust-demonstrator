@@ -4,11 +4,14 @@
 # rule from the umbrella's allowMatrix); the two calls inside one plane namespace that only the proof
 # makes are declared here, as a release declares the pairs between its own pods, and applied by
 # verify.sh before its fixtures start: the client to the echo (the trace check) and the zone gateway
-# to the stand-in of the revocation status list (the probe; on a zone the list is outside the zone).
+# to the proof's own status list (status-list-probe, the target of the revocation probe during the
+# proof; the zone's status list has its own policy, from its chart, and this one does not select it).
 # Each rule admits one caller by its SPIFFE principal on the destination's HTTP port and names
 # nothing else, as the zone's rules do. The client runs under a service account of its own, so that
 # its principal names it alone. Placeholders: ${NS_DATA}, ${NS_MGMT}, ${TRUST_DOMAIN}. Every object
-# carries app.kubernetes.io/part-of: verify-observability, by which the proof removes them.
+# carries app.kubernetes.io/part-of: verify-observability. The proof removes the objects of the data
+# namespace by that label, and the one of the management namespace (proof-gateway-to-status-list-probe)
+# by name: a label selector there could also remove an object of the zone that carries the label.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -37,12 +40,12 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: proof-gateway-to-status-list
+  name: proof-gateway-to-status-list-probe
   namespace: ${NS_MGMT}
   labels: { app.kubernetes.io/name: verify-observability-pairs, app.kubernetes.io/part-of: verify-observability }
 spec:
   selector:
-    matchLabels: { app.kubernetes.io/name: status-list }
+    matchLabels: { app.kubernetes.io/name: status-list-probe }
   action: ALLOW
   rules:
     - from:

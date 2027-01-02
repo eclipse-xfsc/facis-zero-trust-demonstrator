@@ -1,0 +1,5 @@
+{"ts":"2026-12-18T05:33:11Z","event":"retry","what":"GET /apis/coordination.k8s.io/v1/namespaces/ztd-imagecheck/leases/train-writer-imagecheck","attempt":1,"error":"[Errno 111] Connection refused","delay":2.0}
+{"ts":"2026-12-18T05:33:13Z","event":"retry","what":"GET /apis/coordination.k8s.io/v1/namespaces/ztd-imagecheck/leases/train-writer-imagecheck","attempt":2,"error":"[Errno 111] Connection refused","delay":4.0}
+{"ts":"2026-12-18T05:33:17Z","event":"retry","what":"GET /apis/coordination.k8s.io/v1/namespaces/ztd-imagecheck/leases/train-writer-imagecheck","attempt":3,"error":"[Errno 111] Connection refused","delay":8.0}
+{"ts":"2026-12-18T05:33:25Z","event":"retry","what":"GET /apis/coordination.k8s.io/v1/namespaces/ztd-imagecheck/leases/train-writer-imagecheck","attempt":4,"error":"[Errno 111] Connection refused","delay":16.0}
+{"ts":"2026-12-18T05:33:41Z","event":"pass-failed","error":"[Errno 111] Connection refused"}

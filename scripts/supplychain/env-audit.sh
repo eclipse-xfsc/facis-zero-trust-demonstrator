@@ -5,9 +5,9 @@
 # signing-environment-audit.yml, by hand only.
 #
 #   1. the probe ref: PROBE_REF if given, else a branch this run owns, audit/env-probe-<run id>-<attempt>,
-#      created at this commit and deleted at the end - the cleanup is armed before the branch is
-#      created, retried, and a branch it cannot delete fails the audit; a ref the allowlist admits is
-#      refused as a probe;
+#      created at this commit and deleted at the end - only once GitHub has confirmed that this run
+#      created it, retried, and a branch it cannot delete fails the audit; a ref the allowlist admits is
+#      refused as a probe, and a branch of that name made by anyone else is left alone;
 #   2. signing-environment-audit.yml dispatched on it with mode=probe, the run found and waited for;
 #   3. the verdict from the probe job and the annotations of its check run (check_run_url): refused (no
 #      step ran, the job failed and GitHub says the ref is not allowed to deploy), admitted (a step
@@ -59,18 +59,27 @@ delete_ref() {
 }
 
 # allowlisted <ref>  -> succeeds for a ref the release environment is meant to admit
-allowlisted() { case "$1" in main|candidate/*|v*) return 0 ;; *) return 1 ;; esac; }
+allowlisted() { case "$1" in main|candidate/*|fixtures/*|v*) return 0 ;; *) return 1 ;; esac; }
 
 main() {
   [ $# -eq 1 ] || { echo "usage: $0 <out dir>" >&2; exit 2; }
-  local out=$1 repo=$GITHUB_REPOSITORY ref=${PROBE_REF:-} since run="" job="{}" notes="" result errors=()
+  local out=$1 repo=$GITHUB_REPOSITORY ref=${PROBE_REF:-} since run="" job="{}" notes="" found result errors=()
   mkdir -p "$out"
   if [ -z "$ref" ]; then
     ref="audit/env-probe-$GITHUB_RUN_ID-${GITHUB_RUN_ATTEMPT:-1}"
+    if found="$(gh api "repos/$repo/git/ref/heads/$ref" 2>&1)" || ! grep -q 'HTTP 404' <<<"$found"; then
+      echo "::error::the branch $ref exists already, or GitHub did not say that it is absent - it is left alone" >&2
+      exit 1
+    fi
+    # The name may have been taken since. GitHub creates a ref only if it is absent, so its answer, and
+    # nothing before it, makes the branch this run's to delete.
+    if ! gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$ref" -f sha="$GITHUB_SHA" >/dev/null; then
+      echo "::error::GitHub did not confirm that this run created $ref, so it is not deleted - if the branch is there and no other run made it, delete it by hand" >&2
+      exit 1
+    fi
     OWNED_REPO=$repo OWNED_REF=$ref
     # shellcheck disable=SC2154 # rc is set inside the trap
     trap 'rc=$?; if ! delete_ref "$OWNED_REPO" "$OWNED_REF"; then echo "::error::could not delete the probe branch $OWNED_REF - delete it by hand" >&2; rc=1; fi; exit "$rc"' EXIT
-    gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$ref" -f sha="$GITHUB_SHA" >/dev/null
   fi
   if allowlisted "$ref"; then
     echo "::error::$ref is on the release environment's allowlist; the probe needs a ref outside it" >&2
@@ -95,7 +104,7 @@ main() {
   [ ${#errors[@]} -eq 0 ] || result=inconclusive
   jq -n --arg ref "$ref" --arg run "$run" --arg result "$result" --argjson job "$job" \
     --argjson errors "$(printf '%s\n' "${errors[@]}" | jq -R . | jq -sc 'map(select(. != ""))')" \
-    --arg allowed "main, candidate/*, v*" \
+    --arg allowed "main, candidate/*, fixtures/*, v*" \
     '{probeRef: $ref, probeRun: (if $run == "" then null else ($run | tonumber) end), allowlist: $allowed,
       probeJob: {conclusion: $job.conclusion, stepsRun: ([$job.steps[]? | select(.conclusion != null and .conclusion != "skipped")] | length)},
       errors: $errors, result: $result}' > "$out/env-audit.json"

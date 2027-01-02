@@ -1,0 +1,37 @@
+PASS  participant-backend change settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/18
+PASS  participant-backend revert settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/19
+PASS  mock-replacement change settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/20
+PASS  mock-replacement revert settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/21
+PASS  attestation-procedure change settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/22
+PASS  attestation-procedure revert settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/23
+PASS  dns-record change settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/25
+PASS  dns-record revert settled present: https://github.com/Fune5tiAtlas/facis-zero-trust-demonstrator/pull/26
+PASS  participant-backend change settled PR #18: progress verified
+PASS  participant-backend change settled PR #18 review: approved on head ca719da1 before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  participant-backend change settled PR #18 receipt: merge 61f22843, receipt 61f22843
+PASS  participant-backend revert settled PR #19: progress rolled-back
+PASS  participant-backend revert settled PR #19 review: approved on head 9f4eca51 before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  participant-backend revert settled PR #19 receipt: merge 20158207, receipt 20158207
+PASS  mock-replacement change settled PR #20: progress verified
+PASS  mock-replacement change settled PR #20 review: approved on head d5bcb346 before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  mock-replacement change settled PR #20 receipt: merge affb5c71, receipt affb5c71
+PASS  mock-replacement revert settled PR #21: progress rolled-back
+PASS  mock-replacement revert settled PR #21 review: approved on head 05db4d3a before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  mock-replacement revert settled PR #21 receipt: merge 843444e8, receipt 843444e8
+PASS  attestation-procedure change settled PR #22: progress verified
+PASS  attestation-procedure change settled PR #22 review: approved on head 4fa0339d before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  attestation-procedure change settled PR #22 receipt: merge 0cfe574f, receipt 0cfe574f
+PASS  attestation-procedure revert settled PR #23: progress rolled-back
+PASS  attestation-procedure revert settled PR #23 review: approved on head d0288c92 before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  attestation-procedure revert settled PR #23 receipt: merge c07ab74b, receipt c07ab74b
+PASS  dns-record change settled PR #25: progress verified
+PASS  dns-record change settled PR #25 review: approved on head c90b622f before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  dns-record change settled PR #25 receipt: merge da113d69, receipt da113d69
+PASS  dns-record revert settled PR #26: progress rolled-back
+PASS  dns-record revert settled PR #26 review: approved on head b639e5c1 before merge by lfortes-dev; decisions before merge from lfortes-dev; author Fune5tiAtlas
+PASS  dns-record revert settled PR #26 receipt: merge 354b0fae, receipt 354b0fae
+PASS  participant-backend/journey observed: baseline {"backend":"participant-a"}, after change {"backend":"participant-b"} (deployed {"backend":"participant-b"}), after revert {"backend":"participant-a"}
+PASS  mock-replacement/protected-resource observed: baseline {"adapter":"mock"}, after change {"adapter":"real"} (deployed {"adapter":"real"}), after revert {"adapter":"mock"}
+PASS  attestation-procedure/zone-a-zone-b observed: baseline {"mode":"mutual"}, after change {"mode":"server-side"} (deployed {"mode":"server-side"}), after revert {"mode":"mutual"}
+PASS  dns-record/zone-a-trust-list observed: baseline {"uri":"https://trust-a.zt80.test/lists/zone-a.json"}, after change {"uri":"https://trust-b.zt80.test/lists/zone-a.json"} (deployed {"uri":"https://trust-b.zt80.test/lists/zone-a.json"}), after revert {"uri":"https://trust-a.zt80.test/lists/zone-a.json"}
+approver list: lfortes-dev,rgomes-ui,blopes-atals

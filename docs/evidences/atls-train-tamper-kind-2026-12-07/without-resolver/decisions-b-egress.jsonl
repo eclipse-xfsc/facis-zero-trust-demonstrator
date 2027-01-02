@@ -1,0 +1,2 @@
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a/gateway","binding":"6999c252a0d38aa173dd86b70d82abf0f0ddc27277a633ce413eb21f2e4fef08","tlsVersion":772}
+{"role":"egress","decision":"refused","reason":"atls: peer not attested"}

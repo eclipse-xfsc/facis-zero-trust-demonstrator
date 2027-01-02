@@ -5,12 +5,15 @@
 # ConfigMap. It checks that the release comes up ready (database reachable, outcome key created in
 # transit, trust set loaded), that `verification-service trust-set` in the pod prints the outcome
 # key for the consumers, that the service refuses a caller without a forwarded mesh identity, with
-# another one and with two, serves the declared caller, refuses a challenge offered twice, and stops
-# being ready while PostgreSQL is gone. There is no mesh here: the Istio CRDs are installed inert so
-# the chart's PeerAuthentication and DestinationRule are accepted, and the script plays the sidecar
-# by setting X-Forwarded-Client-Cert through the API server's pod proxy. The presentation path
-# itself (presentation, outcome, grant, token, protected call, renewal) is the Go end-to-end test
-# services/token-store/internal/renew/verification_e2e_test.go.
+# another one and with two, serves the declared caller, refuses a challenge offered twice; that with
+# OpenBao cut off (its Service selecting no pod) it still opens a request but answers a presentation
+# 500 and records it signer-failed, and signs again once the Service's own selector is back (whether
+# the pod stayed Ready meanwhile is recorded as found, not judged); and that it stops being ready
+# while PostgreSQL is gone and answers a request 503 then. There is no mesh here: the Istio CRDs are
+# installed inert so the chart's PeerAuthentication and DestinationRule are accepted, and the script
+# plays the sidecar by setting X-Forwarded-Client-Cert through the API server's pod proxy. The
+# presentation path itself (presentation, outcome, grant, token, protected call, renewal) is the Go
+# end-to-end test services/token-store/internal/renew/verification_e2e_test.go.
 #
 #   scripts/verify-verification-service/verify.sh [--out DIR]   default .dev/verification-service (git-ignored)
 #   BIN=<dir with kind and kubectl> ...                          default .tools/bin
@@ -54,11 +57,16 @@ cluster_owned=false
 registry_owned=false
 proxy_pid=""
 proxy_port=""
+undo=""   # the function that ends the outage in force, if any; the EXIT trap runs it too
 failures=0
 pass() { echo "PASS  $*" | tee -a "$out/run.txt"; }
 fail() { echo "FAIL  $*" | tee -a "$out/run.txt"; failures=$((failures + 1)); }
+# note: a behaviour found and recorded, not judged; it counts as neither a pass nor a failure.
+note() { echo "NOTE  $*" | tee -a "$out/run.txt"; }
 step() { echo; echo "== $*"; }
 cleanup() {
+  # The outage in force is ended on a cluster that stays: kept, or not this run's own.
+  if [ -n "$undo" ] && { [ -n "${KEEP:-}" ] || [ "$cluster_owned" != true ]; }; then "$undo" >/dev/null 2>&1 || true; fi
   if [ -n "$proxy_pid" ]; then kill "$proxy_pid" >/dev/null 2>&1 || true; fi
   if [ -n "${KEEP:-}" ]; then echo "kept: cluster $cluster, registry $reg_name, KUBECONFIG=$KUBECONFIG"; return; fi
   if [ "$cluster_owned" = true ]; then kind delete cluster --name "$cluster" >/dev/null 2>&1 || true; fi
@@ -203,9 +211,12 @@ for _ in $(seq 1 50); do
   [ -n "$proxy_port" ] && break
   sleep 0.2
 done
-challenge=$(openssl rand -hex 24)
-body=$(jq -nc --arg ch "$challenge" --arg exp "$(date -u -v+90S +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '+90 seconds' +%Y-%m-%dT%H:%M:%SZ)" \
-  '{challenge: $ch, client_id: "zone-a-token-store", audience: "https://api.zone-b.trust.invalid", expires_at: $exp}')
+# fresh: a request body with a challenge of its own, expiring 90 s from now.
+fresh() {
+  jq -nc --arg ch "$(openssl rand -hex 24)" --arg exp "$(date -u -v+90S +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '+90 seconds' +%Y-%m-%dT%H:%M:%SZ)" \
+    '{challenge: $ch, client_id: "zone-a-token-store", audience: "https://api.zone-b.trust.invalid", expires_at: $exp}'
+}
+body=$(fresh)
 check() {
   local want=$1 label=$2 code
   shift 2
@@ -230,11 +241,82 @@ kubectl -n "$ns" exec deploy/postgres -- psql -U postgres -d verification -Atc \
 grep -q "^$id|t|failed|CRED-INVALID|malformed-presentation$" "$out/requests.txt" \
   && pass "the request is recorded consumed, with its outcome and detail" || fail "records: $(cat "$out/requests.txt")"
 
+# Before PostgreSQL's row: its pod keeps no volume, so it comes back with an empty database, and the
+# service creates its table at start only.
+step "Signing without OpenBao"
+# A partition, not a stop, as scripts/verify-token-store-failures does it: OpenBao's Service selects no
+# pod, then its own selector again, and the dev-mode server keeps the outcome key. The service's
+# transit client keeps an idle connection for up to 90 s (Go's default transport), which a Service
+# change does not close (kube-proxy steers new connections only), so the presentation waits that out.
+# Where the datapath drops rather than refuses, a new connection fails at the 30 s dial timeout.
+endpoints() { kubectl -n "$ns" get endpointslices -l kubernetes.io/service-name=openbao -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" "}{end}'; }
+bao_selector=$(kubectl -n "$ns" get service openbao -o json | jq -cS .spec.selector)
+[ "$(jq -r type <<<"$bao_selector")" = object ] || { fail "OpenBao's Service has no selector to restore"; exit 1; }
+# The read that must come back empty is first seen to name OpenBao's pod.
+bao_pods=$(endpoints) && [ -n "${bao_pods// /}" ] || { fail "OpenBao's Service has no endpoint to cut: '${bao_pods:-unread}'"; exit 1; }
+bao_back() { kubectl -n "$ns" patch service openbao --type=json -p "[{\"op\":\"replace\",\"path\":\"/spec/selector\",\"value\":$bao_selector}]" >/dev/null; }
+undo=bao_back
+kubectl -n "$ns" patch service openbao --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"nobody"}}]' >/dev/null
+bao_cut=no
+for _ in $(seq 1 30); do
+  if e=$(endpoints) && [ -z "${e// /}" ]; then bao_cut=yes; break; fi
+  sleep 2
+done
+[ "$bao_cut" = yes ] && pass "OpenBao's Service selects no pod (it selected $bao_pods)" || fail "OpenBao's Service still has endpoints: $(endpoints 2>&1)"
+sleep 95
+check 201 "with OpenBao cut off the declared caller still opens a request (no signature needed)" POST 8080 /v1/requests "$(xfcc "$store_id")" \
+  -H 'Content-Type: application/json' --data "$(fresh)"
+unsigned_id=$(jq -r '.request_id // empty' "$work/body" 2>/dev/null || true)
+check 500 "with OpenBao cut off a presentation, whose outcome must be signed, is answered 500" POST 8080 "/v1/responses/$unsigned_id" "$(xfcc "$store_id")" \
+  -H 'Content-Type: application/x-www-form-urlencoded' --data 'vp_token=not-a-credential' -m 60
+[ "$(cat "$work/body" 2>/dev/null)" = signer ] && pass "the 500 carries no outcome: its body is the service's \"signer\"" || fail "the 500's body: $(head -c 300 "$work/body" 2>/dev/null)"
+kubectl -n "$ns" exec deploy/postgres -- psql -U postgres -d verification -Atc \
+  "SELECT request_id, consumed_at IS NOT NULL, status, reason_code, detail FROM verification_request WHERE request_id = '$unsigned_id'" > "$out/unsigned-request.txt" 2>&1 || true
+[ -n "$unsigned_id" ] && grep -qx "$unsigned_id|t|||signer-failed" "$out/unsigned-request.txt" \
+  && pass "the request is recorded consumed, with no outcome and detail signer-failed" || fail "records: $(cat "$out/unsigned-request.txt")"
+# Recorded, not judged: /readyz asks the trust set and PostgreSQL only (services/verification-service/main.go),
+# and docs/verification-service.md says the pod stays Ready.
+if ready=$(kubectl -n "$ns" get pod "$(pod)" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null) && [ -n "$ready" ]; then
+  note "found behaviour, recorded: with OpenBao cut off for over 95 s the pod's Ready condition is $ready (its readiness does not ask OpenBao)"
+else
+  fail "with OpenBao cut off the pod's Ready condition could not be read"
+fi
+bao_back
+undo=""
+[ "$(kubectl -n "$ns" get service openbao -o json | jq -cS .spec.selector)" = "$bao_selector" ] \
+  && pass "OpenBao's Service has exactly its own selector again ($bao_selector)" \
+  || fail "OpenBao's Service selector after the restore: $(kubectl -n "$ns" get service openbao -o jsonpath='{.spec.selector}' 2>&1)"
+# The Service's endpoints and kube-proxy's rules follow within seconds: a few tries, each a new request.
+signed=no
+for _ in $(seq 1 10); do
+  code=$(call POST 8080 /v1/requests "$(xfcc "$store_id")" -H 'Content-Type: application/json' --data "$(fresh)")
+  rid=$(jq -r '.request_id // empty' "$work/body" 2>/dev/null || true)
+  if [ "$code" = 201 ] && [ -n "$rid" ]; then
+    code=$(call POST 8080 "/v1/responses/$rid" "$(xfcc "$store_id")" \
+      -H 'Content-Type: application/x-www-form-urlencoded' --data 'vp_token=not-a-credential' -m 60)
+    echo "with OpenBao back, a presentation -> $code $(cat "$work/body" 2>/dev/null)" >> "$out/calls.txt"
+    if [ "$code" = 200 ] && jq -e '.status == "failed" and .reason_code == "CRED-INVALID" and (.outcome | type == "string" and length > 0)' "$work/body" >/dev/null 2>&1; then
+      signed=yes; break
+    fi
+  fi
+  sleep 3
+done
+[ "$signed" = yes ] && pass "with OpenBao's selector restored the service signs again: a presentation is answered 200 with a signed failed/CRED-INVALID outcome" \
+  || fail "with OpenBao's selector restored no presentation was signed: $code $(head -c 300 "$work/body" 2>/dev/null)"
+
 step "Readiness without PostgreSQL"
+postgres_back() { kubectl -n "$ns" scale deploy/postgres --replicas=1 >/dev/null; }
+undo=postgres_back
 kubectl -n "$ns" scale deploy/postgres --replicas=0 >/dev/null
 kubectl -n "$ns" wait --for=condition=Ready=false pod -l "$sel" --timeout=120s >/dev/null 2>&1 \
   && pass "with PostgreSQL gone the pod leaves Ready" || fail "with PostgreSQL gone the pod stayed Ready"
-kubectl -n "$ns" scale deploy/postgres --replicas=1 >/dev/null
+# The pod proxy reaches the pod Ready or not, so the service answers itself. Its connection to the
+# database is refused at once or, where the datapath drops it, fails at the kernel's connect retries
+# (about two minutes): the driver sets no dial timeout of its own.
+check 503 "with PostgreSQL gone a presentation request is refused unavailable" POST 8080 /v1/requests "$(xfcc "$store_id")" \
+  -H 'Content-Type: application/json' --data "$(fresh)" -m 150
+postgres_back
+undo=""
 kubectl -n "$ns" wait --for=condition=Ready pod -l "$sel" --timeout=180s >/dev/null 2>&1 \
   && pass "with PostgreSQL back the pod is Ready again" || fail "the pod did not come back Ready"
 kubectl -n "$ns" logs deploy/verification-service > "$out/service-log.json" 2>&1 || true

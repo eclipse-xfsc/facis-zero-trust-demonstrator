@@ -1,0 +1,26 @@
+{
+  "started": "2026-12-09T14:39:18Z",
+  "finished": "2026-12-09T14:44:37Z",
+  "commit": "e5ba6d92fe8355a78982c535c0bb842c5c4265c1",
+  "uncommittedFilesOutsideTheRecord": 0,
+  "did": "did:web:tspa.kind.test:ztd:release-keys",
+  "url": "https://tspa.kind.test/ztd/release-keys/did.json",
+  "documentSha256": "7de87fa5642dd58a4e22ff16c0653d27850fb240e6603565b3bc28f387754940",
+  "versions": {
+    "kind": "v0.33.0",
+    "kubernetes": "v1.37.0",
+    "helm": "v4.3.2+g8346aaa",
+    "go": "go1.27.0",
+    "curl": "curl 8.7.1"
+  },
+  "images": {
+    "entry": "docker.io/library/caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b",
+    "standIns": "docker.io/library/python@sha256:e5fa639e49b85986c4481e28faa2564b45aa8021413f31026c3856e5911618b1"
+  },
+  "standIns": {
+    "tspa": "scripts/train-publish/fake_tspa.py",
+    "resolver": "scripts/train-resolve/fake_tcr.py"
+  },
+  "checks": 64,
+  "failures": 0
+}

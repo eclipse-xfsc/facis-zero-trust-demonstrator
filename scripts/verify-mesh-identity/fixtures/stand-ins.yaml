@@ -73,7 +73,7 @@ spec:
       image: docker.io/curlimages/curl:8.10.1@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b
       command: [sleep, "3600"]
     - name: svid
-      image: ghcr.io/spiffe/spire-agent:1.15.3@sha256:41b0dcd8b258a69db9e2768292a060766fb76fd866e4bc925849981ea1b825ff
+      image: ghcr.io/spiffe/spire-agent:1.15.5@sha256:3652c732b0f0d36f4dd78394230a1b1cd0ddcc29548a46c67a996b1a78c14481
       command: [/opt/spire/bin/spire-agent]
       args: [api, watch, -socketPath, /run/spiffe/socket]
       volumeMounts: [{ name: spiffe-workload-api, mountPath: /run/spiffe, readOnly: true }]
@@ -124,7 +124,7 @@ spec:
   serviceAccountName: unregistered-svid
   containers:
     - name: svid
-      image: ghcr.io/spiffe/spire-agent:1.15.3@sha256:41b0dcd8b258a69db9e2768292a060766fb76fd866e4bc925849981ea1b825ff
+      image: ghcr.io/spiffe/spire-agent:1.15.5@sha256:3652c732b0f0d36f4dd78394230a1b1cd0ddcc29548a46c67a996b1a78c14481
       command: [/opt/spire/bin/spire-agent]
       args: [api, watch, -socketPath, /run/spiffe/socket]
       volumeMounts: [{ name: spiffe-workload-api, mountPath: /run/spiffe, readOnly: true }]

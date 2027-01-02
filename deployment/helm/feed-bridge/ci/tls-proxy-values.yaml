@@ -1,0 +1,8 @@
+# Render-only: the feed outside a mesh (layered on values.yaml).
+exposure: tls-proxy
+tlsProxy:
+  readers: [{namespace: ztd-orce, podLabels: {app.kubernetes.io/name: orce, app.kubernetes.io/instance: orce}}]
+forwarder:
+  zones:
+    zone-a: [guard-a@ztd-data, policy-a@ztd-data]
+    zone-b: [guard-b@ztd-data, policy-b@ztd-data, verification]

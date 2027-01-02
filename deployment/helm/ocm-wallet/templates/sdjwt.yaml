@@ -1,0 +1,88 @@
+{{- if and .Values.presentationVerify.enabled (not .Values.edge.serviceOnly) }}
+{{- /*
+The W-Stack's sd-jwt-service, for the signer's presentation verification: the signer forwards a
+dc+sd-jwt presentation to POST /verify here (SDJWT_SERVICE_URL, signer.yaml) and answers its caller
+with the result. It holds no key and no secret: it checks the issuer's signature with the key the
+credential's JWT header carries and fetches the status list the credential names
+(presentationVerify.statusListEgress). Only the signer calls it.
+*/ -}}
+{{- $c := dict "Release" .Release "Values" .Values "Chart" .Chart "component" "sdjwt" -}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sdjwt
+spec:
+  selector:
+    {{- include "wallet.selector" $c | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wallet.component" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sdjwt
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "wallet.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "wallet.podLabels" $c | nindent 8 }}
+      {{- with include "wallet.meshAnnotations" . }}
+      annotations:
+        {{- . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "wallet.component" $c }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # The image's user, node, by number: the kubelet cannot check a user name against runAsNonRoot.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sdjwt
+          image: {{ include "wallet.image" (dict "Values" .Values "image" "sdjwt") | quote }}
+          imagePullPolicy: IfNotPresent
+          # The image also reads DID_RESOLVER and SIGNER_SIGN_URL, both "CHANGE" placeholders, left
+          # as they are: /verify calls neither while the credential's and the status list's JWT
+          # headers carry their key (jwk) and the holder's key is a jwk or a did:jwk. A key named by
+          # any other DID would be resolved through DID_RESOLVER, so such a presentation is refused.
+          env:
+            - name: PORT
+              value: "3000"
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /isAlive
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /isAlive
+              port: http
+            periodSeconds: 15
+            initialDelaySeconds: 10
+          resources:
+            {{- toYaml .Values.resources.sdjwt | nindent 12 }}
+          securityContext:
+            {{- include "wallet.containerSecurity" . | nindent 12 }}
+{{- end }}

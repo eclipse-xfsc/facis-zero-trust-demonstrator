@@ -1,0 +1,6 @@
+📦 Supply Chain Security Related artifacts for an image: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/atls-gateway@sha256:2a9c199ac3fe9ecdb189a3d256fcea0a928e8780ec106f0e3da3890db47dbc42
+└── 💾 Attestations for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/atls-gateway:sha256-2a9c199ac3fe9ecdb189a3d256fcea0a928e8780ec106f0e3da3890db47dbc42.att
+   ├── 🍒 sha256:eb18c44f6b2197e7e013e4d3830bfb1c29da88a441cb57c70b2c7227f5132e27
+   └── 🍒 sha256:7d66502d3498ad0cf759a1b32cd29b29a86186e5215a53db45c197347268d87e
+└── 🔐 Signatures for an image tag: node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/atls-gateway:sha256-2a9c199ac3fe9ecdb189a3d256fcea0a928e8780ec106f0e3da3890db47dbc42.sig
+   └── 🍒 sha256:544db3db82340e951754bb96f74ad36d76cf54815ea1b3f2127e142d851ba577

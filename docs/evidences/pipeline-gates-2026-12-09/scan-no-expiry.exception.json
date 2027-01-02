@@ -1,0 +1,8 @@
+{
+  "reason": "the scan gate proof",
+  "tracking": "none",
+  "skipDirs": [
+    "/opt/vulnerable"
+  ],
+  "skipFiles": []
+}

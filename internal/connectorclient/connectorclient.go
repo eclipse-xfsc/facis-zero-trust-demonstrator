@@ -129,6 +129,7 @@ type Registration struct {
 	GrantTypes []string // default client_credentials
 	Scope      string   // space-separated
 	Audience   []string
+	SPIFFEID   string // the mesh identity the client is for (spiffe_id); empty, the client is unbound
 	Metadata   []byte
 }
 
@@ -170,10 +171,14 @@ func (c *Client) Register(ctx context.Context, key dpopproof.Key, endpoint, acce
 		if len(grants) == 0 {
 			grants = []string{"client_credentials"}
 		}
-		body, _ = json.Marshal(map[string]any{
+		metadata := map[string]any{
 			"client_name": reg.ClientName, "grant_types": grants, "token_endpoint_auth_method": "client_secret_basic",
 			"scope": reg.Scope, "dpop_bound_access_tokens": true, "audience": reg.Audience,
-		})
+		}
+		if reg.SPIFFEID != "" {
+			metadata["spiffe_id"] = reg.SPIFFEID
+		}
+		body, _ = json.Marshal(metadata)
 	}
 	status, answer, err := c.withNonce(ctx, key, endpoint, ATH(accessToken), func(proof string) (int, http.Header, []byte, error) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))

@@ -1,0 +1,76 @@
+== c) upgrade (zone) at 2026-12-29 08:51:27 UTC
+-- do the TCRs accept before the upgrade?
+   {"zone":"a","when":"before c","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   {"zone":"b","when":"before c","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+   == release values: 83 keys; the four signing ones now:
+      trustlist.vc.signer.key = trust-list-1
+      well-known.signer.key = trust-list-1
+      trustlist.vc.jwt.kid = did:web:tspa.facis.cloud#trust-list-1
+      well-known.jwt.kid = did:web:tspa.facis.cloud#trust-list-1
+   == release volumes (2): [('store', '/tmp/train-tspa', ['persistentVolumeClaim']), ('signing-key', '/var/run/tspa', ['secret'])]
+   == drift: does the chart with the release values reproduce the stored manifest?
+      ConfigMap/trust-framework-administration-authority: 0 paths differ
+      Deployment/tspa-service: 0 paths differ
+      Service/tspa-service: 0 paths differ
+      ServiceAccount/tspa-service-account: 0 paths differ
+   == what the upgrade changes (render with the new values against render without them)
+      ConfigMap trust-framework-administration-authority: trustlist.vc.jwt.kid: did:web:tspa.facis.cloud#trust-list-1 -> did:web:tspa.facis.cloud#trust-list-2
+      ConfigMap trust-framework-administration-authority: trustlist.vc.signer.key: trust-list-1 -> trust-list-2
+      ConfigMap trust-framework-administration-authority: well-known.jwt.kid: did:web:tspa.facis.cloud#trust-list-1 -> did:web:tspa.facis.cloud#trust-list-2
+      ConfigMap trust-framework-administration-authority: well-known.signer.key: trust-list-1 -> trust-list-2
+      Deployment tspa-service: spec.template.spec.volumes[1].secret.secretName: tspa-signing-key -> tspa-signing-key-2
+      total paths changed: 5 (expected 5)
+   == live ConfigMap against the stored one: 0 keys differ
+   == live Deployment: strategy Recreate, replicas 1
+   RESULT: YES, only the four signing settings and the Secret of the signing-key volume change
+-- owners of secretName before: helm kubectl-patch 
+PASS  request from A to B (facis-chave-085142): HTTP 200
+   zone A egress handshakes since 2026-12-29T08:51:42Z:
+         1 "decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b.trust.facis.cloud/gateway"
+-- before: revision 8 | pod nmpzq Running created 2026-12-28T18:36:56Z secret=tspa-signing-key
+-- reads every 20 s by the TCRs during the TSPA restart (log: tcr-reads-during-restart.log)
+-- dry run on the API server, without force, right before the upgrade (4 objects)
+   serviceaccount/tspa-service-account serverside-applied (server dry run)
+   configmap/trust-framework-administration-authority serverside-applied (server dry run)
+   service/tspa-service serverside-applied (server dry run)
+   error: Apply failed with 1 conflict: conflict with "kubectl-patch" using apps/v1: .spec.template.spec.volumes[name="signing-key"].secret.secretName
+   Please review the fields above--they currently have other managers. Here
+   are the ways you can resolve this warning:
+   * If you intend to manage all of these fields, please re-run the apply
+     command with the `--force-conflicts` flag.
+   * If you do not intend to manage all of the fields, please edit your
+     manifest to remove references to the fields that should keep their
+     current managers.
+   * You may co-own fields by updating your manifest to match the existing
+     value; in this case, you'll become the manager if the other manager(s)
+     stop managing the field (remove it from their configuration).
+   See https://kubernetes.io/docs/reference/using-api/server-side-apply/#conflicts
+-- one conflict only, the expected one (secretName, held by kubectl-patch); dry run with force:
+   serviceaccount/tspa-service-account serverside-applied (server dry run)
+   configmap/trust-framework-administration-authority serverside-applied (server dry run)
+   service/tspa-service serverside-applied (server dry run)
+   deployment.apps/tspa-service serverside-applied (server dry run)
+-- upgrade at 2026-12-29 08:51:58 UTC --force-conflicts
+-- after: revision 9 | pod d49tq Running created 2026-12-29T08:52:02Z secret=tspa-signing-key-2 | strategy Recreate | at 2026-12-29 08:52:52 UTC
+-- owners of secretName after: helm 
+   revision 8 | superseded | Upgrade complete
+   revision 9 | deployed | Upgrade complete
+-- reads by the TCRs during the TSPA restart:
+   08:51:53 did-configuration=200 | TCR zone a: didVerified=true vcVerified=true | TCR zone b: didVerified=true vcVerified=true
+   08:52:15 did-configuration=502 | TCR zone a: didVerified=true vcVerified=true | TCR zone b: didVerified=true vcVerified=true
+   08:52:36 did-configuration=502 | TCR zone a: didVerified=true vcVerified=true | TCR zone b: didVerified=true vcVerified=true
+   did.json did:web:tspa.facis.cloud | verificationMethod ['trust-list-1', 'trust-list-2'] | assertionMethod ['trust-list-1', 'trust-list-2']
+   list VC | proof trust-list-1 | issued 2026-12-27T10:46:26+01:00 | expires 2027-01-26T10:46:26+01:00
+   did-configuration JSON-LD | proof trust-list-2 | issued 2026-12-29T09:52:12+01:00 | expires 2027-01-28T09:52:12+01:00
+   did-configuration JWT | kid trust-list-2 | EdDSA | the signature verifies with: ['trust-list-2'] | issued 2026-12-29T09:52:12+01:00
+   zone a: ztd-tcr restart at 2026-12-29 08:52:56 UTC
+   zone a: ztd-tcr ready at 2026-12-29 08:53:16 UTC
+   {"zone":"a","when":"after c","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   zone b: ztd-tcr restart at 2026-12-29 08:53:23 UTC
+   zone b: ztd-tcr ready at 2026-12-29 08:53:41 UTC
+   {"zone":"b","when":"after c","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+== c) end at 2026-12-29 08:53:48 UTC

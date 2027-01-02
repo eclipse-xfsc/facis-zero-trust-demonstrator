@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-admission-provider to node-4
+2026-12-18T05:26:29Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:10943474e9e041b04b2304f0cadbdc671e8fb7a4e6e444d130ea543df7b50f99"
+2026-12-18T05:26:31Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:10943474e9e041b04b2304f0cadbdc671e8fb7a4e6e444d130ea543df7b50f99" in 2.11s (2.11s including waiting). Image size: 4029911 bytes.
+2026-12-18T05:26:31Z   Created     Created container: admission-provider
+2026-12-18T05:26:31Z   Started     Started container admission-provider

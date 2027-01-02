@@ -1,0 +1,72 @@
+{
+  "jobs": [
+    {
+      "uid": "629bb160-f5bd-4919-a8ea-54e8dbd6481a",
+      "name": "ztd-token-store-migrate",
+      "created": "2026-12-17T16:41:14Z",
+      "completed": "2026-12-17T16:41:22Z",
+      "succeeded": 1,
+      "failed": 0,
+      "complete": true,
+      "events": [
+        "Completed",
+        "SuccessfulCreate"
+      ]
+    }
+  ],
+  "pods": [
+    {
+      "name": "ztd-token-store-migrate-tlkvn",
+      "uid": "68ca81c9-9931-42d4-92e3-791cfb97cc3d",
+      "node_selector": null,
+      "scheduled": true,
+      "exit": 0,
+      "image": "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c"
+    }
+  ],
+  "serving_image": "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c",
+  "log_of": "ztd-token-store-migrate-tlkvn",
+  "log": [
+    {
+      "level": "INFO",
+      "msg": "migration applied",
+      "version": 1,
+      "name": "initial"
+    },
+    {
+      "level": "INFO",
+      "msg": "migration applied",
+      "version": 2,
+      "name": "replay_epoch"
+    },
+    {
+      "level": "INFO",
+      "msg": "migration applied",
+      "version": 3,
+      "name": "verified_presentation"
+    },
+    {
+      "level": "INFO",
+      "msg": "migration applied",
+      "version": 4,
+      "name": "one_live_token_per_route"
+    },
+    {
+      "level": "INFO",
+      "msg": "migration applied",
+      "version": 5,
+      "name": "one_active_signing_key_per_key"
+    },
+    {
+      "level": "INFO",
+      "msg": "schema is current",
+      "version": 5,
+      "applied_now": 5
+    }
+  ],
+  "helm_last_run": {
+    "started_at": "2026-12-17T15:41:14.032235-01:00",
+    "completed_at": "2026-12-17T15:41:22.572779-01:00",
+    "phase": "Succeeded"
+  }
+}

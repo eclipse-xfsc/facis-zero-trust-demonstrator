@@ -1,0 +1,3 @@
+# A selector is labels or expressions, well formed.
+# expect: /networkPolicy/ingressFrom/0/podSelector
+networkPolicy: {ingressFrom: [{podSelector: {matchLabels: "x"}}]}

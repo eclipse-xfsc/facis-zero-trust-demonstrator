@@ -42,7 +42,7 @@ function evaluateFixtureResource(input = {}) {
 const CHECK_DEFINITIONS = [
   { id: 'request', name: 'Resource request', detail: 'Participant requests the protected sample resource.' },
   { id: 'initial-refusal', name: 'Initial refusal', detail: 'Request is refused until the required credential is present.' },
-  { id: 'credential', name: 'Credential issued and presented', detail: 'OCM W-Stack issues the credential; status and revocation are evaluated.' },
+  { id: 'credential', name: 'Simulated issuance and presentation', detail: 'The local fixture models credential issuance, presentation and status checks.' },
   { id: 'trust-checks', name: 'Trust checks', detail: 'Trust-zone membership, attestation and the mission-data:read permission are evaluated.' },
   { id: 'measurements', name: 'Measurements', detail: 'Local sample TEE and runtime values are compared with sample expected values.' },
   { id: 'final-policy', name: 'Final policy decision', detail: 'The request is retried and the final result is recorded.' }
@@ -53,7 +53,8 @@ const data = msg.data && typeof msg.data === 'object' && !Array.isArray(msg.data
 const userId = msg.req && msg.req.facis && msg.req.facis.userId;
 const scenarios = msg.journeySampleScenarios || {};
 const aliases = msg.journeyScenarioAliases || {};
-const adapterConfig = msg.journeyAdapterConfig || { mode: 'fixture' };
+const ownScenario = (catalog, id) => typeof id === 'string' && Object.hasOwn(catalog, id) ? catalog[id] : undefined;
+const adapterConfig = msg.scenarioFixture ? {mode:'fixture'} : msg.journeyAdapterConfig || { mode: 'fixture' };
 const serviceScenarios = ['success', 'denied', 'unavailable', 'error', 'slow'];
 const timestamp = () => new Date().toISOString();
 const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (token) => {
@@ -61,7 +62,8 @@ const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (toke
   return (token === 'x' ? value : ((value & 3) | 8)).toString(16);
 });
 const replyError = (code, detail) => {
-  msg.payload = { ok: false, error: { code, detail } };
+  const attemptId = msg.scenarioFixture && type==='start' ? msg.req?.facis?.rejectScenarioStart?.(code) : null;
+  msg.payload = { ok: false, error: { code, detail, ...(attemptId ? {attemptId} : {}) } };
   return msg;
 };
 // Server-side person-role gate in authenticated review mode.
@@ -79,17 +81,18 @@ const publicState = (state) => {
   return copy;
 };
 const replyState = (state, extra) => {
+  const runner = Boolean(msg.scenarioLive);
   msg.payload = {
     ok: true,
     data: Object.assign({
-      sample: state?.adapterMode !== 'token',
-      fixtureOnly: state?.adapterMode !== 'token',
+      sample: !runner,
+      fixtureOnly: !runner,
       atlasCatalog,
-      availability: adapterConfig.error ? 'unavailable' : 'available',
-      adapterMode: adapterConfig.mode,
-      transport: adapterConfig.mode === 'http-sample' ? 'Participant sample HTTPS' : 'fixture',
-      protocol: 'journey.sample/v1',
-      supportedCommands: ['status', 'start', 'next', 'reset'],
+      availability: (!runner && adapterConfig.error) ? 'unavailable' : 'available',
+      adapterMode: runner ? 'runner' : adapterConfig.mode,
+      transport: runner ? 'Scenario runner' : adapterConfig.mode === 'http-sample' ? 'Participant sample HTTPS' : 'fixture',
+      protocol: runner ? 'HTTPS' : 'journey.sample/v1',
+      supportedCommands: runner ? ['status'] : ['status', 'start', 'next', 'reset'],
       state: publicState(state)
     }, extra || {})
   };
@@ -140,11 +143,31 @@ const skipLaterSections = (state, failedStep) => {
 };
 
 // Atlas P1 fixture execution. Events model IF-01 but are never published as live feed evidence.
-const atlasFixtures = msg.journeyAtlasFixtures || {};
-const atlasCatalog = Object.values(atlasFixtures).map(({ id, label, summary, profile, variants, steps }) => ({ id, label, summary, profile, variants, steps: steps.map(s => modeResourceStep(s, id)) }));
+const atlasFixtures = {...msg.journeyAtlasFixtures};
+// Explicit acquisition checks the outcome before requesting a grant. A
+// connector challenge can still use the channel even when no resource is called.
+if (atlasFixtures['atlas-revoked-credential']) {
+  const spec = clone(atlasFixtures['atlas-revoked-credential']);
+  if (msg.scenarioFixture) {
+    spec.steps = [
+      {id:'challenge',name:'Connector challenge',source:'connector-b',kind:'step',
+        state:'challenge',detail:'Fixture challenge reached. No grant was requested.'},
+      spec.steps[0],
+      {id:'acquisition',name:'Explicit acquisition refused',source:'token-store-a',kind:'token_event',
+        state:'refused',reasonCode:'CRED-OUTCOME-NOT-VERIFIED',detail:'Fixture acquisition stopped before any protected request.'}
+    ];
+    spec.reason='Fixture verification reported CRED-REVOKED. The token store refused acquisition before the grant, Guard or resource request.';
+  } else {
+    spec.steps[2].detail='The fixture substitution endpoint has no usable upstream token. No protected resource request reaches the Guard.';
+    spec.reason='Fixture verification reported CRED-REVOKED. The grant was refused and substitution returned TOK-NO-UPSTREAM.';
+  }
+  spec.summary=spec.reason;
+  atlasFixtures[spec.id]=spec;
+}
+const atlasCatalog = msg.scenarioLive ? [] : Object.values(atlasFixtures).map(({ id, label, summary, profile, variants, steps }) => ({ id, label, summary, profile, variants, steps: steps.map(s => modeResourceStep(s, id)) }));
 function modeResourceStep(step,id) { return adapterConfig.mode === 'http-sample' && id === 'atlas-successful-call' && step.id === 'resource' ? Object.assign({},step,{name:'Participant sample response',source:'participant-sample',kind:'application_response',detail:'Real sample application response; security steps remain fixtures.'}) : step; }
 const atlasSpecFor = (id, variant) => {
-  const spec = atlasFixtures[id];
+  const spec = ownScenario(atlasFixtures, id);
   if (!spec) return null;
   const copy = clone(spec);
   if (variant === 'presentation-required') {
@@ -160,6 +183,14 @@ const atlasSpecFor = (id, variant) => {
   }
   return copy;
 };
+// A fixture can prove only its synthetic trace, and only if the guard window closed.
+function fixtureGuardProof(trace) {
+  const events = trace.events || [];
+  const checkpoint = events.at(-1);
+  if (!trace.channelRefused || trace.restarted || !checkpoint || checkpoint.callerZone !== 'b' ||
+      checkpoint.control !== true || !events.every((e,index) => e.seq === trace.firstSeq + index)) return 'inconclusive';
+  return events.some(e => e.callerZone === 'a') ? 'traffic-observed' : 'blocked';
+}
 const finishAtlas = (state, spec) => {
   if (spec.resourceFixtureCase) {
     const result=evaluateFixtureResource({caseId:spec.resourceFixtureCase,requestId:'resource-'+state.runId,correlationId:state.correlationId});
@@ -178,6 +209,16 @@ const finishAtlas = (state, spec) => {
     if(result.outcome==='success')state.fixtureResource=clone(result.safeData);else delete state.fixtureResource;
     addEvidence(state,'fixture.resource.decision',result.explanation,{...clone(result),fixture:true,blocked:result.outcome!=='success'});
     addEvent(state,'run.completed',state.outcome);return;
+  }
+  if (spec.id === 'atlas-tampered-measurement') {
+    // All values here are produced by the offline scenario, not the live security feed.
+    const trace = {channelRefused:state.fixtureEvents.some(e => e.source==='gateway-b' &&
+      e.payload.reason_code==='CHAN-MEASUREMENT-MISMATCH'),firstSeq:0,restarted:false,
+      events:[{seq:0,callerZone:'b',control:true}]};
+    const verdict=fixtureGuardProof(trace);
+    state.tamperEvidence={fixtureOnly:true,verdict,trace};
+    addEvidence(state,'fixture.tamper.guard-window','Synthetic guard window closed by a zone B control.',
+      {fixture:true,source:'guard-b',verdict,blocked:verdict==='blocked'});
   }
   state.terminal = true;
   state.result = spec.result;
@@ -219,10 +260,17 @@ const evaluateAtlasStep = (state, spec, index) => {
   }
   if (step.state === 'issued') state.token = { state: 'issued', scope: 'read', keyBound: true, fixture: true };
   if (step.kind === 'channel_state') {
-    state.connection.status = 'Attested (fixture)';
-    state.trust.status = 'Fixture channel attested';
-    state.attestation.result = 'Fixture channel attested';
-    state.policyChecks[1] = { label: 'Attested channel', detail: step.detail, status: 'Pass' };
+    if (step.state === 'refused') {
+      state.connection.status = 'Refused (fixture)';
+      state.attestation.result = 'Refused (fixture)';
+      state.trust.status = 'Measurement mismatch (fixture)';
+      state.policyChecks[1] = {label:'Attested channel',detail:step.detail,status:'Fail'};
+    } else {
+    state.connection.status = step.state === 'attested' ? 'Attested (fixture)' : step.state + ' (fixture)';
+    state.trust.status = step.state === 'attested' ? 'Fixture channel attested' : 'Not evaluated';
+    state.attestation.result = step.state === 'attested' ? 'Fixture channel attested' : 'Not evaluated';
+    state.policyChecks[1] = { label: 'Attested channel', detail: step.detail, status: step.state === 'attested' ? 'Pass' : 'Pending' };
+    }
   }
   if (step.kind === 'decision') {
     state.permission.status = check.status;
@@ -236,7 +284,7 @@ const newAtlasState = (spec, variant, serviceScenario) => {
   return {
     sample: true, fixtureOnly: true, atlasPlan: true, fixtureSource: 'docs/scenarios.md + supplied XFSC/contract fixtures',
     adapterMode: spec.resourceFixtureCase ? 'fixture' : adapterConfig.mode, transport: 'fixture', securitySource: 'fixture-only', serviceScenario, serviceRequest: null,
-    ownerId: userId, runId, correlationId: uuid(), startedAt: at, updatedAt: at,
+    ownerId: userId, operatorRole:msg.req.facis.role, runId, correlationId: uuid(), startedAt: at, updatedAt: at,
     scenario: spec.id, scenarioLabel: spec.label, summary: spec.summary, profile: spec.profile, variant,
     credentialToRevoke: spec.id === 'atlas-revoked-credential' ? spec.credential.id : null,
     seed: spec.id === 'atlas-revoked-credential' ? { fixture: true, statusListIndex: 42, revoked: true, resetRestoresSeed: true } : { fixture: true, revoked: false, resetRestoresSeed: true },
@@ -248,11 +296,12 @@ const newAtlasState = (spec, variant, serviceScenario) => {
     permission: { name: 'read', detail: 'Not evaluated', status: 'Not evaluated' },
     trust: { zone: 'Zone A → Zone B', confidence: 'Not evaluated', attestation: 'Not evaluated', status: 'Not evaluated', membershipStatus: 'Not evaluated' },
     attestation: { method: 'Fixture channel state', result: 'Not evaluated', signatureStatus: 'Not evaluated', measurementStatus: 'Not evaluated', timestamp: 'Not evaluated' },
-    connection: { protocol: 'Fixture channel', encryption: 'Not observed', endpoint: 'zone-b.example/resource (fixture)', status: 'Not opened' },
+    connection: { protocol: 'Fixture channel', encryption: 'Not observed', endpoint: 'zone-b.example/resource (fixture)',
+      status: spec.id === 'atlas-revoked-credential' ? 'Not observed (fixture)' : 'Not opened' },
     token: { state: 'Not issued', scope: null, fixture: true }, measurements: [],
     policyChecks: ['Credential verification', 'Attested channel', 'Guard decision'].map(label => ({ label, detail: 'Not evaluated', status: 'Not evaluated' })),
     credentialUnlock: { initialRefusal: false, credentialIssued: false, credentialPresented: false, retrySuccess: false },
-    evidence: [], events: [], notExecuted: spec.id === 'atlas-revoked-credential' ? ['Channel not opened', 'Guard not called', 'Resource not called'] : []
+    evidence: [], events: [], notExecuted: spec.id === 'atlas-revoked-credential' ? ['Guard not called', 'Resource not called'] : []
   };
 };
 
@@ -261,13 +310,24 @@ if (!['status', 'start', 'next', 'reset'].includes(type)) {
   return replyError('UNKNOWN_OPERATION', 'Journey supports status, start, next, and reset.');
 }
 
-const states = flow.get('journeyStates') || {};
+if (msg.scenarioLive && type!=='status') return replyError('SCENARIO_USE_HOOK','Use scenario controls for live reset and revocation.');
+// External report-read results have their own request IDs. A cached
+// Participant response from a previous installation is never runner evidence.
+if (msg.scenarioLive) return replyState(null);
+const newFixtureGeneration = msg.scenarioFixture &&
+  flow.get('scenarioFixtureGeneration') !== msg.scenarioFixture.generation;
+const states = newFixtureGeneration ? {} : (flow.get('journeyStates') || {});
+if (newFixtureGeneration && type === 'status') {
+  flow.set('journeyStates', states);
+  flow.set('scenarioFixtureGeneration',msg.scenarioFixture.generation);
+}
 const histories = flow.get('journeyCommandHistory') || {};
 const history = Array.isArray(histories[userId]) ? histories[userId] : [];
 // Observer reads the latest shared demonstration without acquiring ownership.
 const observed = msg.req.facis.role === 'ztd-observer' && type === 'status';
-const observedState = observed ? Object.values(states).filter(state => state && ((state.sample === true && state.atlasPlan === true) || state.adapterMode === 'token') && typeof state.ownerId === 'string').sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] : null;
+const observedState = observed ? Object.values(states).filter(state => state && state.sample === true && state.atlasPlan === true && typeof state.ownerId === 'string').sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] : null;
 let current = observed ? (observedState || null) : (states[userId] || null);
+if (current?.adapterMode === 'token') current = null;
 
 if (current && current.serviceRequest && current.serviceRequest.status === 'pending' && typeof current.serviceRequest.deadlineAt === 'number' && Date.now() > current.serviceRequest.deadlineAt) {
   const expiredAt = timestamp();
@@ -298,11 +358,35 @@ if (!commandId || commandId.length > 120) {
 if (history.includes(commandId)) {
   return replyError('DUPLICATE_COMMAND', 'This Journey command was already processed.');
 }
-history.push(commandId);
-histories[userId] = history.slice(-100);
-flow.set('journeyCommandHistory', histories);
+const recordCommand = () => {
+  history.push(commandId);
+  histories[userId] = history.slice(-100);
+  flow.set('journeyCommandHistory', histories);
+};
+const fixtureStart = msg.scenarioFixture && type === 'start';
+if (!fixtureStart) recordCommand();
 
-if (type === 'start' && atlasFixtures[data.scenario]) {
+function saveStart(state) {
+  if (fixtureStart) {
+    // All scenario validation and construction have completed. Recheck the
+    // lock and reset generation because another request may have won the race.
+    const committed = msg.req.facis.startScenario?.(state.runId);
+    if (!committed || committed.code) {
+      msg.journeyConflict = true;
+      return replyError(committed?.code || 'SCENARIO_CONFLICT','Scenario start is no longer available.');
+    }
+    for (const record of committed.evidence) {
+      addEvidence(state,'fixture.scenario.hook',record.hook + ': ' + record.outcome,{...record,fixture:true});
+    }
+    recordCommand();
+    if (newFixtureGeneration) flow.set('scenarioFixtureGeneration',msg.scenarioFixture.generation);
+  }
+  states[userId] = state;
+  flow.set('journeyStates', states);
+  return replyState(state,{commandId});
+}
+
+if (type === 'start' && ownScenario(atlasFixtures, data.scenario)) {
   if (current && current.result === null) return replyError('RUN_IN_PROGRESS', 'Reset or finish the active Journey before starting another.');
   const definition = atlasFixtures[data.scenario];
   const variant = data.variant === undefined ? (definition.variants.length ? 'rule-deny' : null) : data.variant;
@@ -322,8 +406,7 @@ if (type === 'start' && atlasFixtures[data.scenario]) {
   if (initial === 3) for (let i = 0; i < 3; i++) evaluateAtlasStep(current, spec, i);
   evaluateAtlasStep(current, spec, initial);
   if (initial === spec.steps.length - 1) finishAtlas(current, spec);
-  states[userId] = current; flow.set('journeyStates', states);
-  return replyState(current, { commandId });
+  return saveStart(current);
 }
 
 if (type === 'start') {
@@ -331,8 +414,8 @@ if (type === 'start') {
     return replyError('RUN_IN_PROGRESS', 'Reset or finish the active Journey before starting another.');
   }
   const requested = typeof data.scenario === 'string' ? data.scenario : '';
-  const scenarioId = aliases[requested] || requested;
-  const fixture = scenarios[scenarioId];
+  const scenarioId = ownScenario(aliases, requested) || requested;
+  const fixture = ownScenario(scenarios, scenarioId);
   if (!fixture) {
     return replyError('INVALID_SCENARIO', 'Select one of the five registered sample Journey scenarios.');
   }
@@ -381,9 +464,7 @@ if (type === 'start') {
   addEvent(current, 'run.started', 'Sample Journey run started.');
   addEvent(current, 'step.completed', 'Resource request formed and sent to policy enforcement.');
   addEvidence(current, 'resource.requested', 'Participant requested the protected sample resource.', { sent: true, blocked: false });
-  states[userId] = current;
-  flow.set('journeyStates', states);
-  return replyState(current, { commandId });
+  return saveStart(current);
 }
 
 if (type === 'reset') {
@@ -424,7 +505,7 @@ if (current.atlasPlan) {
       current.reason = 'Waiting for a validated response from the configured Participant sample service.';
       const deadlineAt = Date.now() + adapterConfig.flowDeadlineMs;
       current.transport = 'Participant sample HTTPS';
-      current.serviceRequest = { status: 'pending', requestId, correlationId, requestedAt, respondedAt: null, scenario: current.serviceScenario, deadlineAt, source:'sample', mode:'sample', tlsVerification:adapterConfig.skipTlsVerification?'skipped for sample endpoint':'enabled', tlsExceptionUntil:adapterConfig.tlsExceptionUntil };
+      current.serviceRequest = { status: 'pending', requestId, correlationId, requestedAt, respondedAt: null, scenario: current.serviceScenario, deadlineAt, source:'sample', mode:'sample', tlsVerification:'enabled', tlsExceptionUntil:null };
       addEvidence(current, 'service.requested', 'Final sample-report request sent through Participant sample HTTPS.', { sent: true, blocked: false, requestId, correlationId, requestedAt, transport: 'Participant sample HTTPS' });
       states[userId] = current;
       flow.set('journeyStates', states);
@@ -432,7 +513,7 @@ if (current.atlasPlan) {
       msg.method = 'POST';
       msg.requestTimeout = adapterConfig.participantTimeoutMs;
       msg.followRedirects = false;
-      msg.rejectUnauthorized = !adapterConfig.skipTlsVerification;
+      msg.rejectUnauthorized = true;
       msg.url = adapterConfig.participantUrl.replace(/\/$/, '') + '/demo';
       msg.headers = { 'content-type': 'application/json', accept: 'application/json', 'x-request-id': requestId, 'x-correlation-id': correlationId };
       msg.payload = JSON.stringify({ resource: 'sample-report', action: 'read', scenario: current.serviceScenario, requestId, correlationId });
@@ -447,7 +528,7 @@ if (current.atlasPlan) {
   return replyState(current, { commandId });
 }
 
-const fixture = scenarios[current.scenario];
+const fixture = ownScenario(scenarios, current.scenario);
 if (!fixture) return replyError('SCENARIO_UNAVAILABLE', 'The active sample scenario adapter is unavailable.');
 const step = current.activeStep + 1;
 if (step > CHECK_DEFINITIONS.length) return replyError('INVALID_TRANSITION', 'No later Journey step exists.');
@@ -526,7 +607,7 @@ if (failed) {
       current.reason = 'Waiting for a validated response from the configured Participant sample service.';
       const deadlineAt = Date.now() + adapterConfig.flowDeadlineMs;
       current.transport = 'Participant sample HTTPS';
-      current.serviceRequest = { status: 'pending', requestId, correlationId, requestedAt, respondedAt: null, scenario: current.serviceScenario, deadlineAt, source:'sample', mode:'sample', tlsVerification:adapterConfig.skipTlsVerification?'skipped for sample endpoint':'enabled', tlsExceptionUntil:adapterConfig.tlsExceptionUntil };
+      current.serviceRequest = { status: 'pending', requestId, correlationId, requestedAt, respondedAt: null, scenario: current.serviceScenario, deadlineAt, source:'sample', mode:'sample', tlsVerification:'enabled', tlsExceptionUntil:null };
       addEvidence(current, 'service.requested', 'Final sample-report request sent through Participant sample HTTPS.', { sent: true, blocked: false, requestId, correlationId, requestedAt, transport: 'Participant sample HTTPS' });
       states[userId] = current;
       flow.set('journeyStates', states);
@@ -534,7 +615,7 @@ if (failed) {
       msg.method = 'POST';
       msg.requestTimeout = adapterConfig.participantTimeoutMs;
       msg.followRedirects = false;
-      msg.rejectUnauthorized = !adapterConfig.skipTlsVerification;
+      msg.rejectUnauthorized = true;
       msg.url = adapterConfig.participantUrl.replace(/\/$/, '') + '/demo';
       msg.headers = { 'content-type': 'application/json', accept: 'application/json', 'x-request-id': requestId, 'x-correlation-id': correlationId };
       msg.payload = JSON.stringify({ resource: 'sample-report', action: 'read', scenario: current.serviceScenario, requestId, correlationId });

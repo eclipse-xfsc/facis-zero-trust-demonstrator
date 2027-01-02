@@ -34,7 +34,7 @@ openbao:
   signingKeyVersion: 1
   # How the service authenticates to OpenBao. token (the default): the token file from the
   # credentials Secret. kubernetes: OpenBao's Kubernetes auth method with a projected service-account
-  # token for `audience`, which the kubelet rotates (expirationSeconds, 600 at least) and the service
+  # token for `audience`, which the kubelet rotates (expirationSeconds, 600 to 86400) and the service
   # rereads at every login; the service logs in again at half its OpenBao token's lease and before it
   # expires, so no token is held in a Secret and none expires under the service
   # (docs/secrets.md#kubernetes-auth). role names the OpenBao role, which must bind this namespace,

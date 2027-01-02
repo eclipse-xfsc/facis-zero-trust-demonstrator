@@ -1,0 +1,158 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-proxy-runtime-ca
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  root-cert.pem: '-----BEGIN CERTIFICATE-----
+
+    MIIDFDCCAfygAwIBAgIJAPoGgk8hyIyBMA0GCSqGSIb3DQEBCwUAMDcxEjAQBgNV
+
+    BAoMCXp0MTMtdGVzdDEhMB8GA1UEAwwYenQxMyB0aHJvd2F3YXkgdGVzdCByb290
+
+    MB4XDTI2MTIxODA1MTEyM1oXDTI3MDExNzA1MTEyM1owNzESMBAGA1UECgwJenQx
+
+    My10ZXN0MSEwHwYDVQQDDBh6dDEzIHRocm93YXdheSB0ZXN0IHJvb3QwggEiMA0G
+
+    CSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC2OxzhPJI4zhWJvaAhsg3bVMuS/Ado
+
+    EkDG0iWtZNghCW7p8qfpYiNePAfSBWSY19ON7KUi0KsikG1sPs2qSc1gaqj2qjyE
+
+    y7Vomonq+FrLKzwEHNXBKYzet9SnU2269K6EtYtrF7t2f9zTrT6s7rKIqjwPVPR2
+
+    ZqciC7QDmll8mSMVsnLV+bimM1DSDrC0xHlrCQA7WJv5frO/vWeqqSQH38NQgo8k
+
+    76nZ/Tqa2iB6eatXhEj+njkQKCJeNdMuDHO9ZGAfU7g4+zpuHlb4BK7XvqxiWQ2e
+
+    CZmB2zNQAOJKqQKLBtTXuWyhh9g+kV4w2ePYwM5UErN9agNqrh1rAzC5AgMBAAGj
+
+    IzAhMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMA0GCSqGSIb3DQEB
+
+    CwUAA4IBAQBbC+86HotayxdyoUBan2HY4bD3xP4JVn9GIakp54LBba6vHEWDQBuc
+
+    Sk7JgpTzio5UFVpsDoYrdOs8D8Jl+hYVMPFhE+ua71Z4emAslrCFoi/W1BGG7yNc
+
+    sAJDl6faT7CJPo73YO5ui2gEF5BQoETBcaXPhQ/uErCdgIpVcvXR8+IWtv4RJqSi
+
+    mDp+YFT/j0UohgqcQHiKZmjUUMP8c5W8/l0g2Ts6Bal02/Otp8bpFsgDeVW4fqlu
+
+    7SRGDC6kGcY9ANtUijAYqzMaeHIpaqwCrLDzVUgUvnySRuFZmbw14oQu7SI8VSHD
+
+    G/nFyNRqnEapPBXABLlByGczf8veHsuU
+
+    -----END CERTIFICATE-----
+
+    '
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-proxy-runtime
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: proxy-runtime
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:d2415907c545f987a9bf7864badad1917cc226639833323bdada2b29d216fdeb
+    args:
+    - proxy
+    - sidecar
+    - --domain
+    - ztd-imagecheck.svc.cluster.local
+    - --proxyLogLevel=warning
+    - --proxyComponentLogLevel=misc:error
+    - --log_output_level=default:info
+    env:
+    - name: POD_NAME
+      value: ztd-ic-proxy-runtime
+    - name: POD_NAMESPACE
+      value: ztd-imagecheck
+    - name: INSTANCE_IP
+      value: 127.0.0.1
+    - name: SERVICE_ACCOUNT
+      value: default
+    - name: HOST_IP
+      value: 127.0.0.1
+    - name: ISTIO_CPU_LIMIT
+      value: '1'
+    - name: PILOT_CERT_PROVIDER
+      value: istiod
+    - name: CA_ADDR
+      value: istiod.istio-system.svc:15012
+    - name: PROXY_CONFIG
+      value: '{}'
+    - name: ISTIO_META_POD_PORTS
+      value: '[]'
+    - name: ISTIO_META_CLUSTER_ID
+      value: Kubernetes
+    - name: ISTIO_META_INTERCEPTION_MODE
+      value: REDIRECT
+    - name: ISTIO_META_WORKLOAD_NAME
+      value: ztd-ic-proxy-runtime
+    - name: ISTIO_META_MESH_ID
+      value: cluster.local
+    - name: TRUST_DOMAIN
+      value: cluster.local
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: '1'
+        memory: 1Gi
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 1337
+      runAsGroup: 1337
+      capabilities:
+        drop:
+        - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+    - name: istio-data
+      mountPath: /var/lib/istio/data
+    - name: istio-envoy
+      mountPath: /etc/istio/proxy
+    - name: workload-socket
+      mountPath: /var/run/secrets/workload-spiffe-uds
+    - name: workload-certs
+      mountPath: /var/run/secrets/workload-spiffe-credentials
+    - name: credential-socket
+      mountPath: /var/run/secrets/credential-uds
+    - name: tmp
+      mountPath: /tmp
+    - name: istiod-ca-cert
+      mountPath: /var/run/secrets/istio
+      readOnly: true
+  volumes:
+  - name: istio-data
+    emptyDir: {}
+  - name: istio-envoy
+    emptyDir:
+      medium: Memory
+  - name: workload-socket
+    emptyDir: {}
+  - name: workload-certs
+    emptyDir: {}
+  - name: credential-socket
+    emptyDir: {}
+  - name: tmp
+    emptyDir: {}
+  - name: istiod-ca-cert
+    configMap:
+      name: ztd-ic-proxy-runtime-ca

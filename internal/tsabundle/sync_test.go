@@ -30,6 +30,7 @@ type fakeTSA struct {
 
 type fakePolicy struct {
 	probe, real, version string
+	rego, data           string
 	locked               bool
 }
 
@@ -50,7 +51,7 @@ func (f *fakeTSA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(parts[0].body, &m)
 		var data struct{ Bundle struct{ Revision string } }
 		_ = json.Unmarshal(parts[2].body, &data)
-		p := &fakePolicy{probe: data.Bundle.Revision, version: m.Policy.Version}
+		p := &fakePolicy{probe: data.Bundle.Revision, version: m.Policy.Version, rego: string(parts[1].body), data: string(parts[2].body)}
 		if lit := literalRevision.FindSubmatch(parts[1].body); lit != nil {
 			p.probe = string(lit[1])
 		}
@@ -61,13 +62,23 @@ func (f *fakeTSA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.policies[Coordinates{m.Policy.Repository, m.Policy.Group, m.Policy.Name, m.Policy.Version}.EvaluationPath()] = p
 		f.imports++
 	case r.URL.Path == "/v1/policies":
-		var out struct {
-			Policies []Coordinates `json:"policies"`
-		}
+		// The fields the TSA names them by (its design/types.go), and the source only when asked for.
+		out := []map[string]any{}
 		for _, p := range f.policies {
-			out.Policies = append(out.Policies, coords.At(p.version))
+			q := r.URL.Query()
+			if q.Get("policyName") != coords.Name || (q.Get("locked") == "false" && p.locked) {
+				continue
+			}
+			one := map[string]any{"repository": coords.Repository, "group": coords.Group, "policyName": coords.Name, "version": p.version, "locked": p.locked, "lastUpdate": 0}
+			if q.Get("rego") == "true" {
+				one["rego"] = p.rego
+			}
+			if q.Get("data") == "true" {
+				one["data"] = p.data
+			}
+			out = append(out, one)
 		}
-		_ = json.NewEncoder(w).Encode(out)
+		_ = json.NewEncoder(w).Encode(map[string]any{"policies": out})
 	case strings.HasSuffix(r.URL.Path, "/lock"):
 		p, ok := f.policies[strings.TrimSuffix(r.URL.Path, "/lock")+"/evaluation"]
 		if !ok {
@@ -324,5 +335,39 @@ func TestHealthRunsWithoutAReadableDeclaration(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("readiness did not come back")
 		}
+	}
+}
+
+// The active policy is handed out as the TSA holds it, and only while that is what was signed.
+func TestSourceIsTheSignedPolicyOfTheTSA(t *testing.T) {
+	ctx, r := context.Background(), newRig(t)
+	r.store = map[string][]byte{"v1": bundle(t, r.key, "v1")}
+	s := r.syncer(t.TempDir())
+	if _, err := s.Source(ctx); err == nil {
+		t.Fatal("a source without an active policy")
+	}
+	r.step(s, Desired{"v1", "v1"}, false, "v1")
+	got, err := s.Source(ctx)
+	rego, _ := os.ReadFile(policyDir + "/policy.rego")
+	if err != nil || got.Coordinates != coords.At("v1") || got.Rego != string(rego) || !strings.Contains(string(got.Data), `"revision":"v1"`) || got.Bundle != "v1" {
+		t.Fatalf("source: %+v, %v", got, err)
+	}
+	key := coords.At("v1").EvaluationPath()
+	for name, change := range map[string]func(*fakePolicy){
+		"another policy": func(p *fakePolicy) { p.rego += "\n" },
+		"other data":     func(p *fakePolicy) { p.data = `{"bundle":{"revision":"v1"},"config":{}}` },
+		"a locked one":   func(p *fakePolicy) { p.locked = true },
+	} {
+		var before fakePolicy
+		r.tsa.do(func() { before = *r.tsa.policies[key]; change(r.tsa.policies[key]) })
+		if _, err := s.Source(ctx); err == nil {
+			t.Errorf("%s in the TSA was handed out", name)
+		}
+		w := httptest.NewRecorder()
+		s.ServeSource().ServeHTTP(w, httptest.NewRequest(http.MethodGet, coords.SourcePath(), nil))
+		if w.Code != http.StatusServiceUnavailable {
+			t.Errorf("%s: answered %d", name, w.Code)
+		}
+		r.tsa.do(func() { r.tsa.policies[key] = &before })
 	}
 }

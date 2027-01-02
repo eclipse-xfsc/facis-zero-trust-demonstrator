@@ -1,0 +1,44 @@
+# ztd-token-store (deployment/helm/token-store) in the data plane. Before the install: the Secrets
+# ztd-requester-db (key url) and ztd-token-store-credentials (the route client's secret and the
+# outcome signer's key; no OpenBao token), the ConfigMap ztd-token-store-acquisition
+# (acquisition.json, issuer.pem), and in OpenBao the role ztd-token-store and the key ztd-token-store
+# (the zone file's openbaoKubernetesAuth).
+image: {repository: kind-registry-token-path:5000/token-store, digest: "sha256:e6f4453560ea2a0b5f3a657e4a8fb5ef1d4744227ea339ddc242fb6f67173555"}
+database:
+  existingSecret: ztd-requester-db
+  secretKey: url
+  # The meshed database: the rule ztd-token-store-database for the store's two accounts.
+  mesh:
+    selector: {app.kubernetes.io/name: ztd-postgres}
+    port: 5432
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  auth:
+    method: kubernetes
+    role: ztd-token-store
+runtime:
+  enabled: true
+  existingConfigMap: ztd-token-store-acquisition
+  credentialsSecret: ztd-token-store-credentials
+  # Only these keys of the Secret are mounted.
+  credentialKeys: [client-secret, issuer-private.pem]
+  replayCallers: ["spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard"]
+  callers:
+    - {namespace: ztd-data, name: ztd-guard}
+trustDomain: kind.facis-ztd.local
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+  schemaEgress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

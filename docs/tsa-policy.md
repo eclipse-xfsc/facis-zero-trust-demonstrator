@@ -85,7 +85,8 @@ A bundle is the TSA's own import format, so the TSA imports it unchanged: a zip 
 signature over the SHA-256 of `policy_bundle.zip`. It is pushed as an OCI artefact with one layer of
 type `application/vnd.facis.tsa.bundle.v1+zip`, and the artefact is signed with cosign. Both
 signatures use the repository's signing profile and key ([CI/CD](ci-cd.md#image-signing)): cosign,
-key-based, no transparency log, today the interim key `docs/contracts/keys/interim-cosign.pub`.
+key-based, no transparency log, today the interim key `docs/contracts/keys/interim-cosign.pub`. The
+workflow signs with the key `SIGNING_KEY_SOURCE` selects ([Key source](ci-cd.md#key-source)).
 
 ### Publishing
 
@@ -100,7 +101,15 @@ data, signs it with `cosign sign-blob`, checks that signature against the public
 artefact under the tag `<revision>`, signs the artefact by digest, and prints the digest reference.
 Use a revision that names the source, such as `git-<commit>`; it appears in every decision. A
 revision names one bundle for good: the script refuses to publish under a revision whose tag already
-exists in the repository (the CI job uses `git-<commit>`, suffixed with the zone data file's name).
+exists in the repository (the CI job uses `git-<commit>`, suffixed with the zone's name).
+
+The workflow takes a zone's name, not a path. `zone-a` and `zone-b` select
+`policies/tsa/zones/<zone>.json` as the run's commit holds it, which on `main` has been reviewed,
+and `none` keeps the policy directory's own data. Every field of that file is published with the
+bundle, so a path chosen by whoever starts the run could have published a file of the runner.
+`scripts/supplychain/tsa-zone-data.sh` reads the file from the commit, before the registry login,
+and refuses any other name, a file that is not committed, and one that holds anything beside
+`config`. No zone's file is committed yet, so until one is, only `none` publishes.
 
 ### Activating, governed by Git
 
@@ -190,6 +199,146 @@ The TSA's own import check is not a trust root: it fetches the key from the URL 
 from any host. That is why nothing but the sidecar can reach the import endpoint, and why the sidecar
 accepts only bundles that name its own loopback URL.
 
+## Gatekeeper
+
+OPA Gatekeeper enforces a Rego policy at admission: when somebody creates a pod, the API server asks
+Gatekeeper, and Gatekeeper runs the policy. This section is how that policy comes from the TSA.
+
+```text
+signed bundle ──▶ bundle sidecar ── verify, import ──▶ TSA        (release tsa-admission, policy facis/admission)
+                        ▲                               │ GET /v1/policies (loopback)
+                        └─ source, as the TSA holds it ─┘
+                        │ GET …/source
+                  tsa-policy-gatekeeper (the loader) ── ConstraintTemplate + constraint ──▶ Gatekeeper
+```
+
+The policy is `policies/tsa/facis/admission/1.0`: no privileged container, no namespace or path of the
+node, and, where the zone's data asks for it (`config.require_run_as_non_root`), no container that may
+run as root. It is published, signed, declared, verified and rolled back like the guard's, by a second
+release of the chart with `policy.name: admission` and `gatekeeper.enabled: true`, in a namespace of its
+own.
+
+It comes on top of the image and naming policies of [`deployment/admission`](../deployment/admission/README.md)
+and changes none of them: those are installed with Gatekeeper itself, before a zone has a TSA, and stay in
+force without one.
+
+What is new is the loader (`tsa-bundle gatekeeper`, the same image). Every `gatekeeper.pollSeconds` it:
+
+1. asks the TSA pod for the active policy. The sidecar reads the Rego and the data from the TSA, and
+   hands them out only while they are what the signed bundle holds;
+2. makes one ConstraintTemplate of them. Gatekeeper lets a template read no data document, so the
+   bundle's data goes into the module as the rule `tsa_data`, and `data.bundle` and `data.config` read
+   that rule instead; nothing else of the policy changes, and a policy that reads `data` in any other
+   way is refused. Policy and data therefore change in Gatekeeper in one step;
+3. tries a policy it has not loaded yet as a candidate, the same template under the kind
+   `<Kind>Candidate`, which has no constraint and so decides nothing. Only when Gatekeeper's webhook
+   pods report no error on it does it go on;
+4. writes the template and one constraint (`gatekeeper.constraint`: which objects, and what a
+   violation does, `deny` in the chart), each with the whole of its specification, so a field changed or
+   added by hand is taken back;
+5. waits until `gatekeeper.webhooks` webhook pods report that they enforce exactly that. Only then is
+   the loader ready, and the revision logged as `policy loaded`.
+
+The loader keeps the policy it loaded in its own memory and nowhere else. It reads nothing back from the
+cluster: what a template there says of itself, whoever may write templates can have written. A policy
+is the TSA's only when this loader read it from the TSA.
+
+The template is annotated with the bundle and the revision, and every refusal names the revision:
+
+```text
+admission webhook "validation.gatekeeper.sh" denied the request: [tsa-facis-admission]
+ADM-PRIVILEGED: container "app" is privileged (policy facis/admission, revision git-1a2b3c4d5e6f)
+```
+
+**While the loader knows of no policy of the TSA that Gatekeeper confirmed, it blocks.** It writes a
+template of its own under the policy's kind, with nothing of a bundle in it, and the same constraint
+with the action `deny`: every object the constraint selects is refused, and no other object is touched.
+The block is the first thing a loader writes when it starts, before it asks the TSA, over whatever
+template the cluster holds then. The one thing it writes over its block is the policy the TSA has
+active, once Gatekeeper has taken that policy as a candidate. The block refuses through the constraint,
+as a policy does, and always with the action `deny`: `gatekeeper.constraint.enforcementAction` says
+what a violation of the TSA's policy does, and the block is no policy to try out. With `dryrun`, `warn`
+or `scoped` there the policy does what that action says, and the block still refuses, without the
+actions per enforcement point of `scoped`, at every start of the loader and whenever no verified policy
+is in force. The loader writes the block's template first and its constraint next: under such an action
+the block refuses from the second write on, and a block of which only the template is written reports,
+as the policy did. A policy's constraint is written only once the API has taken that policy's template,
+so the loader never writes an action that only reports over its block: a block that refuses goes on
+refusing until a policy's template has taken its place.
+
+To try a policy out, name in the constraint's `match` only namespaces where a refusal does no harm.
+`match` is also all the block covers: a namespace taken out of it is decided by neither the policy nor
+the block. There is one constraint per cluster and policy, so a policy cannot be tried in some
+namespaces while it is enforced in others.
+
+```text
+admission webhook "validation.gatekeeper.sh" denied the request: [tsa-facis-admission]
+ADM-NO-POLICY: no verified policy of the TSA policy service is in force (policy facis/admission, revision none)
+```
+
+The template then names `none` as its revision and the loader is not ready. It logs `started blocking`
+at its start, and `admissions blocked` once, with the reason, when a policy fails to come into force. The
+loader stops blocking when the policy the TSA has active is confirmed in force; the block's template is
+gone earlier, when that policy is written over it.
+
+**When something fails:**
+
+| What | Effect |
+|---|---|
+| the bundle is not signed by the trust root | neither the TSA nor Gatekeeper gets it; the TSA keeps the revision before active, and the loader stays ready on it |
+| the TSA does not answer, or answers with no policy or with another policy's, and this loader has loaded a policy | Gatekeeper keeps enforcing that policy, the last one the TSA was known to have active; the loader is not ready, and goes on writing it, so a change made by hand is still taken back |
+| the same, and this loader has loaded none: at its start, whatever the cluster holds, or while it blocks | it blocks |
+| a loader is started, with the TSA there | it writes the block first, over the template the cluster holds, whoever wrote it, and then asks the TSA. It gives Gatekeeper the TSA's policy as a candidate, and writes it over the block once Gatekeeper has taken it. Until then the block decides, however long that takes: after a minute without Gatekeeper's answer the loader says why it goes on blocking, and tries again |
+| the loader can make no template of the policy the TSA has active, for example because it reads `data` in another way | nothing of it is written; the loader blocks, and tries again at every poll |
+| Gatekeeper refuses a policy the TSA accepted (a function it does not allow) | only the candidate was it; the loader blocks, and that bundle is tried again after five minutes |
+| Gatekeeper takes the candidate and then does not confirm the policy in force within a minute, or the Kubernetes API fails on it | the block is written over it, and that bundle is tried again after five minutes. The revision before is not written back: it is no longer what the TSA has active |
+| the loader is stopped in that minute | the new policy stays, unconfirmed, until a loader runs again: nothing else changes it. That loader writes its block first, asks the TSA, and loads its policy or goes on blocking |
+| Gatekeeper or the Kubernetes API gives no answer on a candidate | not a refusal: the loader blocks, and tries again at the next poll |
+| Gatekeeper stops confirming the policy this loader loaded while the TSA still has it active, for example because a webhook pod is being replaced | the policy stays; after a minute without the reports the loader is not ready, until it is confirmed again |
+| Gatekeeper reports an error on the policy this loader loaded, for example after an upgrade that no longer compiles it | Gatekeeper enforces nothing of it then: the loader blocks, whether the TSA names that policy or does not say which it has active |
+| the Kubernetes API does not take the block, or Gatekeeper does not confirm it | of the block's two objects, the one the API did not take stays as it was, and a webhook pod that has not taken the block yet decides by what it had; the loader is not ready, says `the block is not confirmed in force`, and writes the block again at every poll. At its start it says `the block of the loader's start is not written`, and asks the TSA nothing until the block is written. A constraint whose kind Gatekeeper has not made yet is no such failure: nothing is enforced without it, and the loader writes it a moment later. The two writes of a block are made whatever the other answered. Where the constraint in the cluster does not deny, a block of which the API took only the template refuses nothing until the constraint is written too; one of which it took only the constraint leaves the template of before, which denies from then on |
+
+What blocking costs: a TSA that does not answer a loader that has just started, or a published policy
+that Gatekeeper cannot take, stops every admission the constraint selects until the TSA answers or the
+revision before is declared again. So does an error Gatekeeper reports on the loaded policy while the
+TSA does not answer: the loader holds no policy after it, and blocks until the TSA answers, even when
+Gatekeeper is well again. Pods that already run are not affected. The loader is one pod, and every
+start of it costs a block as well: from its first write until the TSA's policy is in force again. That
+is a moment when Gatekeeper already knows that policy as a candidate and `gatekeeper.webhooks` of its
+webhook pods report it. It lasts for as long as the TSA is away, or as one of those pods is: a loader
+replaced in the same node drain as a webhook pod blocks until that pod is back. If the candidate still
+counts the report of the pod that left, the policy is written over the block. Unless `gatekeeper.webhooks`
+webhook pods report it within a minute, it is not confirmed in force and the block is back: that loader
+tries the policy again five minutes later.
+
+The TSA answers on the same objects for anyone who may ask it (`callers`): `decision.allow`, and the
+same `violations` as Gatekeeper's refusal.
+
+Before the loader has started for the first time nothing of this is in force, the block included:
+install it before the workloads it is for. Gatekeeper's webhook pods take what the loader writes one
+by one, a moment after it is written, the block as well: for those seconds a pod still decides by what
+it had before, which at a first install is nothing. That delay is Gatekeeper's own, and the loader
+cannot close it.
+
+The loader's account can create and change its own three objects, by name; it can read none of them,
+and nothing else. Whoever may write templates can change the template in force, the policy and the
+block alike; the loader writes its own back at the next poll, and takes nothing from what it finds.
+
+A new policy is written over the one before, in the same template, so in the minute it waits to be confirmed
+a webhook pod may already enforce it: by then it is signed, active in the TSA and accepted as a candidate.
+Written over a block, the policy takes the block's place when its template is written, not when it is
+confirmed. From then on the policy refuses: with the block's `deny` until its own constraint is written
+a moment later, and after that it does what the configured action says, which with `dryrun` or `warn` is
+to refuse nothing, also in the minute before the policy is confirmed.
+
+What the loader does not see: Gatekeeper compiles a candidate and does not run it, so a policy that
+compiles and then fails on an object is loaded, and denies that object; the loader trusts the TSA pod it asks, and checks no signature again, so that
+answer is as good as the network policy and the mesh in front of the pod; and Gatekeeper's own
+configuration (the webhook, its excluded namespaces) is not the loader's to keep.
+
+The workflow's publish job publishes the guard's bundle only; the admission policy's is published with
+the script above.
+
 ## Proof
 
 `scripts/verify-tsa-policy/verify.sh` runs it on a throwaway kind cluster — the TSA pod from this
@@ -214,8 +363,18 @@ and the adapter's fail-closed answers, including a TSA slower than the bound.
 
 The records of the last run are in [`evidences/tsa-policy/`](evidences/tsa-policy/README.md).
 
+`scripts/verify-tsa-policy/admission.sh` is the proof of the Gatekeeper part, on a kind cluster of its
+own: workloads really submitted to the API server before the policy is loaded, under two revisions,
+after a rollback and after most of the failures above, each with the TSA's own decision on the same
+object. It runs with the chart's `deny`. Under another action, what the loader writes is shown by
+`go test ./internal/gatekeeperload`; what Gatekeeper then does with it is not part of this proof. Its
+record, which names what the run does not show, is
+[`evidences/gatekeeper-tsa-policy-kind-2026-12-30/`](evidences/gatekeeper-tsa-policy-kind-2026-12-30/README.md),
+and the Annex row ZT-36 is decided from it.
+
 ```sh
 BIN=<dir with a linux cosign and istio-crds/> scripts/verify-tsa-policy/verify.sh   # writes .dev/tsa-policy-evidence/
+BIN=<the same, and the Gatekeeper chart> scripts/verify-tsa-policy/admission.sh     # writes .dev/tsa-admission-evidence/
 ```
 
 ## Not here yet

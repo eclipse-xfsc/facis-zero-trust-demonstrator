@@ -1,0 +1,29 @@
+PASS  accepted: with zone B's baseline published, the A -> B call was answered 200 by zone B's echo, and zone A's egress recorded established with the TRAIN entry (expectedCount 1)
+PASS  bad input: a measurement that is not 64 lowercase hexadecimal characters is answered 400 HOOK-REQUEST-INVALID; the list, its write count and the lock are as before
+PASS  bad input: a gateway outside the allowed list (gateway-a) is answered 400
+PASS  bad input: a body that is not JSON is answered 400 with a JSON result, by the flow and not by the admin API's parser
+PASS  bad input: a measurement already in the gateway's published set is answered 400
+PASS  no token: a call without the viewer's access token is answered 401 HOOK-UNAUTHENTICATED and nothing runs
+PASS  forged token: an operator's claims under a signature the realm's key did not make are answered 401
+PASS  no service credential: an operator's token without the endpoint's own credential is answered 401 before the flow
+PASS  observer: a viewer with ztd-observer is answered 403 UI-NOT-AUTHORISED; the list, its write count and the lock are as before: ORCE forwarded nothing
+PASS  409: with two published values (a rollout in progress) the tamper is answered 409 TAMPER-BASELINE-NOT-SINGLE and the two values stay
+PASS  409: with one published value that is not the gateway's measurement record the tamper is answered 409 TAMPER-BASELINE-MISMATCH and the value stays
+PASS  409: with no published value the tamper is answered 409 TAMPER-BASELINE-NOT-SINGLE and nothing is published
+PASS  the baseline is published again, by the pipeline's publisher, before the scenario
+PASS  writer: scripts/train-writer/writer.py took the Lease train-writer-train-tamper.kind.local (its own lease record, 120 s); it is the live holder the hook finds
+PASS  tamper: the operator's call is answered 202 once the baseline holds: exactly one published value, the record's, and the verifier's own record of a new channel says established through that entry
+PASS  second tamper: a tamper before the restore is answered 409 TAMPER-SCENARIO-LOCKED, naming the first as the holder
+PASS  tamper: the hook took the Lease from the live writer by compare-and-swap, waited 90 s, replaced the whole set through the publisher, read the tampered value back alone, waited the cache window (12 s here; 300 s on the zones) and read it again
+PASS  tamper: the public trust list holds the tampered value alone for zone B's gateway, after exactly one write; the Lease names the scenario and the scenario lock is held
+PASS  writer: during the scenario a pass of writer.py ends with not-leader, naming the scenario as the holder; it wrote nothing and the Lease is still the scenario's
+PASS  refused: the next A -> B call got no answer, and zone A's egress recorded refused CHAN-MEASUREMENT-MISMATCH (atls: peer rejected by verifier) for spiffe://zone-b/gateway and no channel
+PASS  no application traffic: zone B's echo logged nothing of the call, and zone B's ingress recorded refused (atls: peer not attested) and no channel
+PASS  observer: the restore is an operator action too: 403, the tampered value and the lock stay
+PASS  restore: the operator's call is answered 202
+PASS  restore: the baseline went back through the same publisher and was read back alone from the public list; after the cache window the hook's probe opened a channel and zone A's egress recorded established under it: the restore check passes
+PASS  restore: the public list holds the baseline alone after exactly one write; the Lease has no holder and the scenario lock is free
+PASS  channel working again: the next A -> B call was answered 200 by zone B's echo over a channel TRAIN accepted
+PASS  writer: after the restore the next pass of writer.py takes the Lease again
+PASS  the record holds no secret, password, hash or token of the run
+verdict: all checks passed

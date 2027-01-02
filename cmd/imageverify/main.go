@@ -15,6 +15,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/cosignverify"
 	"github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/ociclient"
@@ -59,9 +60,20 @@ func main() {
 			continue
 		}
 		failed++
-		fmt.Printf("REFUSED   %s: %s: %s\n", image, r.Code, r.Detail)
+		fmt.Println(refusal(image, r))
 	}
 	if failed > 0 {
 		os.Exit(1)
 	}
+}
+
+// refusal is one line whatever the detail holds: it may quote what the network answered, a certificate's
+// names for one, and a line break there would write a verdict of its own.
+func refusal(image string, r cosignverify.Result) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return ' '
+	}, fmt.Sprintf("REFUSED   %s: %s: %s", image, r.Code, r.Detail))
 }

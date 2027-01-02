@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ztd-ic-train-zone-manager-zone
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+data:
+  TF_DOMAIN_NAME: trust.ztd.test
+  TF_DOMAIN_IP: 192.0.2.53
+  PRIMARY_SERVER_NSD: ns1.trust.ztd.test
+  PRIMARY_SERVER_IP: 192.0.2.53
+  SECONDARY_SERVER_1_NSD: ns2.trust.ztd.test
+  SECONDARY_SERVER_1_IP: 192.0.2.53
+  SECONDARY_SERVER_2_NSD: ns3.trust.ztd.test
+  SECONDARY_SERVER_2_IP: 192.0.2.53
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ztd-ic-train-zone-manager-auth
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+type: Opaque
+stringData:
+  auth.conf: '<redacted: throwaway test value, deleted with the namespace>'
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ztd-ic-train-zone-manager
+  namespace: ztd-imagecheck
+  labels:
+    sidecar.istio.io/inject: 'false'
+    app.kubernetes.io/part-of: ztd-imagecheck
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: train-zone-manager
+    image: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-zone-manager@sha256:a879f81d341b3c6e45ce9ad89ce5e2669dde30c0a80e1a8abf7944a361100369
+    envFrom:
+    - configMapRef:
+        name: ztd-ic-train-zone-manager-zone
+    ports:
+    - name: dns-udp
+      containerPort: 53
+      protocol: UDP
+    - name: dns-tcp
+      containerPort: 53
+      protocol: TCP
+    - name: api
+      containerPort: 16001
+      protocol: TCP
+    readinessProbe:
+      exec:
+        command:
+        - zone-ready
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      failureThreshold: 3
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: '1'
+        memory: 512Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      seccompProfile:
+        type: RuntimeDefault
+      capabilities:
+        drop:
+        - ALL
+        add:
+        - NET_BIND_SERVICE
+        - SETUID
+        - SETGID
+        - CHOWN
+        - FOWNER
+        - DAC_OVERRIDE
+        - KILL
+    volumeMounts:
+    - name: data
+      mountPath: /var/lib/zonemgr
+    - name: control
+      mountPath: /run/nsd
+    - name: auth
+      mountPath: /usr/lib/zonemgr/auth.conf
+      subPath: auth.conf
+      readOnly: true
+  volumes:
+  - name: data
+    emptyDir: {}
+  - name: control
+    emptyDir: {}
+  - name: auth
+    secret:
+      secretName: ztd-ic-train-zone-manager-auth

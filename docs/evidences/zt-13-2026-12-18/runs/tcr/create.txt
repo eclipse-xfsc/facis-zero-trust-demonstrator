@@ -1,0 +1,2 @@
+configmap/ztd-ic-tcr-config created
+pod/ztd-ic-tcr created

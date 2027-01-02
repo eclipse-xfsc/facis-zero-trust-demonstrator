@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/connector"},"image":{"docker-manifest-digest":"sha256:bfe24eac9db17e9627bb6605239b3bac6ceba5ba562bf61d2f63f6a200e9270d"},"type":"cosign container image signature"},"optional":null}]

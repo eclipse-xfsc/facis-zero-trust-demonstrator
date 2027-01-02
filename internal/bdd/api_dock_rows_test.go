@@ -32,8 +32,8 @@ func dockLines(upstream string) []string {
 	return []string{
 		`^baseline: supplied participant -> Connector token -> supplied resource mock -> 200 RESOURCE_REPORT_RETURNED `,
 		`^resource dock: cloud-api adapter on the ` + upstream + ` accepted by the configuration-time interface check$`,
-		`^journey: supplied participant -> Connector token -> docked resource \(` + upstream + `\) -> 200 RESOURCE_REPORT_RETURNED report CLOUD-DATACENTERS: \d+ data centers `,
-		`^participant dock: replacement participant backend registered through DCR -> verified-presentation token -> docked resource \(` + upstream + `\) -> 200 RESOURCE_REPORT_RETURNED report CLOUD-DATACENTERS$`,
+		`^journey: supplied participant -> Connector token -> docked resource \(` + upstream + `\) -> 200 RESOURCE_REPORT_RETURNED report CLOUD-PULL-REQUESTS: \d+ open pull requests `,
+		`^participant dock: replacement participant backend registered through DCR -> verified-presentation token -> docked resource \(` + upstream + `\) -> 200 RESOURCE_REPORT_RETURNED report CLOUD-PULL-REQUESTS$`,
 		`^core unchanged: one Connector process, JWKS digest \S+ and resource trust settings digest \S+ before and after the dock$`,
 	}
 }

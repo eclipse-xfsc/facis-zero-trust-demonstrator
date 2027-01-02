@@ -12,11 +12,13 @@ Neither identity below can.
 | One `Namespace` per entry of `namespaces` | cluster | a dedicated namespace per acceptance row; runs are serialised per cluster, so a namespace is never shared by two runs |
 | `Role`/`RoleBinding` `ztd-lifecycle-deployer` | each pool namespace | the identity ORCE deploys with: Deployments, Services, ConfigMaps and Secrets read-write; ReplicaSets, Pods, Events, Endpoints and EndpointSlices read-only |
 | `Role`/`RoleBinding` `ztd-bdd-observer` | each pool namespace | the identity the acceptance runner observes with: `get`, `list`, `watch` on every resource, and nothing else |
-| `ClusterRole`/`ClusterRoleBinding` `<identity>-<release>` | cluster | for both identities, read-only: the CRD list (the uninstall row asserts it is unchanged) and `get` on the named namespaces — the pool and `kube-system`, whose UID identifies the cluster |
+| `ClusterRole`/`ClusterRoleBinding` `<identity>-<release>` | cluster | for both identities, read-only: the CRD list (the uninstall row asserts it is unchanged) and `get` on the named namespaces — the pool, `kube-system`, whose UID identifies the cluster, and `ztd-publications` |
+| `Role`/`RoleBinding` `ztd-lifecycle-publications-<release>` | `ztd-publications` | for the deployer, `get` and `create` on ConfigMaps: the lifecycle script marks there each TRAIN publication a deployment has used ([docs/train-publish.md](../../../docs/train-publish.md#one-publication-one-deployment)). The namespace is not the chart's, so that uninstalling it does not forget them: it has to exist first |
 | `ServiceAccount` per identity | release namespace | only when `create` is `true` |
 
-The deployer cannot create namespaces, RBAC objects, CRDs or any cluster-scoped object, cannot
-touch a namespace outside the pool, and cannot create Pods or StatefulSets directly. Every pool
+The deployer cannot create namespaces, RBAC objects, CRDs or any cluster-scoped object, and cannot
+create Pods or StatefulSets directly. Outside the pool it can read and create ConfigMaps in `ztd-publications`,
+and nothing else: it cannot change or delete one, so it cannot make a used publication usable again. Every pool
 namespace enforces the **restricted** Pod Security Standard, so a Deployment it creates cannot run a
 privileged pod, mount a host path or join a host namespace. The observer
 cannot write anything. The observer does read the Secrets of the pool namespaces, because the Helm
@@ -37,6 +39,7 @@ release records it checks are Secrets; nothing else is stored there.
 ## Install
 
 ```bash
+kubectl create namespace ztd-publications   # once in the cluster's life; no release owns it
 helm upgrade --install bdd-pool deployment/helm/bdd-pool --namespace ztd-orce \
   --set deployer.serviceAccount.create=false --set deployer.serviceAccount.name=orce \
   --set observer.serviceAccount.create=false --wait
@@ -55,5 +58,7 @@ kubectl -n ztd-bdd-tdr-001 get serviceaccount,configmap,role,rolebinding
 kubectl auth can-i create namespaces --as=system:serviceaccount:ztd-orce:orce           # no
 kubectl auth can-i create deployments -n ztd-bdd-tdr-001 --as=system:serviceaccount:ztd-orce:orce  # yes
 kubectl auth can-i create deployments -n default --as=system:serviceaccount:ztd-orce:orce          # no
+kubectl auth can-i create configmaps -n ztd-publications --as=system:serviceaccount:ztd-orce:orce  # yes
+kubectl auth can-i delete configmaps -n ztd-publications --as=system:serviceaccount:ztd-orce:orce  # no
 kubectl auth can-i delete pods -n ztd-bdd-tdr-001 --as=system:serviceaccount:ztd-orce:ztd-bdd-observer  # no
 ```

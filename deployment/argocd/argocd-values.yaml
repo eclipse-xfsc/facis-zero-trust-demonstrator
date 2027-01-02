@@ -79,6 +79,11 @@ configs:
     # login at all. The state is read and the Applications are written with kubectl, as the installer
     # and the checks do; the installer also deletes the initial admin password Secret.
     admin.enabled: "false"
+  params:
+    # The API server and the repo server start at TLS 1.2 by default (TDR ADR 005 asks for TLS 1.3). The
+    # installer refuses a render without both; scripts/verify-tls-endpoints probes them on a zone.
+    server.tls.minversion: "1.3"
+    reposerver.tls.minversion: "1.3"
 
 # Network layer: default deny in both directions, as in every plane namespace of the umbrella chart,
 # with the lanes Argo CD needs and nothing else. The chart's own policies are off: its API-server

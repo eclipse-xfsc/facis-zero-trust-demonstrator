@@ -1,0 +1,11 @@
+PASS  first deploy: 8 releases, from an empty cluster
+PASS  second deploy, the same versions and values, no input: exit 0
+PASS  releases: 8 of 8 have one more revision of the same chart, the same values and the same manifest, all deployed; no release more
+PASS  objects: the same 500, by kind, name, UID and content; none gone, new, recreated or changed, no pod restarted
+      written again with the same content, so only their generation went up: NetworkPolicy allow-workloads-to-otel-collector-egress, NetworkPolicy allow-workloads-to-otel-collector-ingress, ValidatingWebhookConfiguration spire-system-spire-controller-manager-webhook
+PASS  pods: 22, every one ready after the second deploy
+PASS  hook jobs: the same set after both deploys, none twice (ztd-mgmt/ztd-verify-openbao)
+PASS  control: an object added to the cluster is the one difference reported
+PASS  control: an object deleted and created again under its name is the one difference reported
+PASS  control: an object given other content is the one difference reported
+verdict: all checks passed

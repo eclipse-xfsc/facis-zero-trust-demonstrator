@@ -1,0 +1,2 @@
+secret/ztd-ic-postgres-runtime-init created
+pod/ztd-ic-postgres-runtime created

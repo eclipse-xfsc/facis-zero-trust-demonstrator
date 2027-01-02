@@ -1,0 +1,2 @@
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b.trust.facis.cloud/gateway","binding":"a35917a8e8ea4fb78d0d4d1de4aba5ee8eae0439e356eb43b246edaed08c2134","tlsVersion":772,"train":{"entryUUID":"4989e45c-b9d1-56bd-8794-1a77faaba939","trustList":"https://tspa.facis.cloud/tspa-service/tspa/v1/trust.facis.cloud/trust-list","expectedCount":1,"fromCache":fals
+time="2026-12-17T23:53:51Z" level=info msg="Server-side aTLS connection complete" service=atls

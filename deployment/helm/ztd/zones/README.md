@@ -18,7 +18,8 @@ central observability backends (`observabilityBackends`), outside both trust dom
 path's mesh releases between its umbrella and the backends
 (`docs/adr/0018-service-mesh-on-the-demonstrator-cluster.md`). The participant files name their listener on the
 demonstrator cluster's entry (`telemetryExport.entry.port`: zone A 4317, zone B 4417); the entry's
-address and the revocation status-list URL are recorded once the demonstrator role is installed, and
+address and, for zone B, the revocation status-list URL are recorded once the demonstrator role is
+installed (zone A's file states its URL, the status list's Service in the zone), and
 until then the installer refuses the two telemetry releases and no other.
 The umbrella reads the whole file; the SPIRE, Istio, `zone-policy` and `ztd-openbao` releases read
 the zone facts they need from the umbrella's defaults with this file on top (the trust domain, the
@@ -26,8 +27,11 @@ storage class, the management namespace, the Cilium switch), so they cannot disa
 
 The secret store is not an umbrella value: the umbrella's schema refuses `openbao.enabled` and the
 other values it once took for OpenBao. Every sidecar zone the installer installs gets the release
-`ztd-openbao` (`deployment/helm/ztd-openbao`), with the zone's `zone.storageClass`; a zone file
-carries no OpenBao key, and the schema refuses any under `openbao`.
+`ztd-openbao` (`deployment/helm/ztd-openbao`), with the zone's `zone.storageClass`; the schema
+refuses any key under `openbao`. What a zone file does state for the store is who uses it:
+`openbaoServiceTokens` (the components that hold a token) and `openbaoKubernetesAuth` (the workloads
+that log in with their own identity, and their signing keys), both read by the installer for that
+release and rendered by nothing in the umbrella.
 
 The chart has no defaults for the zone record on purpose. `zone.kubernetesVersion`,
 `zone.storageClass` and `zone.loadBalancer.type` are facts about the cluster, and the chart
@@ -92,8 +96,8 @@ installs no OpenBao.
 
 | Zone file | `zone.trustDomain` | Status |
 |---|---|---|
-| `zone-a.yaml` | `zone-a.trust.invalid` | interim, until the delegated trust-framework zone is named and the Technical Design Authority confirms `zone-a.<zone>` |
-| `zone-b.yaml` | `zone-b.trust.invalid` | interim, until the delegated trust-framework zone is named and the Technical Design Authority confirms `zone-b.<zone>` |
+| `zone-a.yaml` | `zone-a.trust.facis.cloud` | final, under the delegated zone `trust.facis.cloud`; installed 2026-12-02 |
+| `zone-b.yaml` | `zone-b.trust.facis.cloud` | final, under the delegated zone `trust.facis.cloud`; installed 2026-12-02 |
 | `ionos.yaml` | `ionos.trust.invalid` | interim, istiod's mesh trust domain (no SPIRE), not federated with the zones; replaced when the final trust domains are decided |
 
 The interim names let SPIRE and the mesh go onto the clusters before the delegated zone is named.

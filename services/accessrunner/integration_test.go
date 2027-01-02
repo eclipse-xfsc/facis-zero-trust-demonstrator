@@ -331,6 +331,7 @@ func TestRunnerAgainstKindAndKeycloak(t *testing.T) {
 	}
 
 	token := e.login("it-caller")
+	var adminTokens []string
 	operator := grant("cluster-operator", []string{accessrunner.OpClusterRestart, accessrunner.OpClusterLogs}, now+3600)
 	userAdmin := grant("user-admin", []string{accessrunner.OpListUsers, accessrunner.OpDisableUser, accessrunner.OpEnableUser}, now+3600)
 
@@ -435,6 +436,9 @@ func TestRunnerAgainstKindAndKeycloak(t *testing.T) {
 				t.Fatalf("helm %s: %v\n%s", args[0], err, out)
 			}
 		}
+		// The reinstall made the ServiceAccount again, which ends the runner's old token: a new one,
+		// as the kubelet would mount in a pod.
+		_ = os.WriteFile(tokenFile, []byte(e.kubectl("-n", "ztd-access", "create", "token", "ztd-access-runner", "--duration", "1h")), 0o600)
 		status, out = call(token, accessrunner.OpListUsers, userAdmin, map[string]any{})
 		refused(t, "revoked after a reinstall", status, out, 403, "grant_revoked")
 		e.kubectl("-n", "ztd-access", "patch", "configmap", "ztd-access-revocations", "--type", "merge", "-p", `{"data":{"revoked":""}}`)
@@ -473,7 +477,15 @@ func TestRunnerAgainstKindAndKeycloak(t *testing.T) {
 			{[]string{"get", "pods", "--subresource=log", "-n", "ztd-other"}, "no"},
 			{[]string{"delete", "deployments", "-n", "ztd-data"}, "no"},
 			{[]string{"create", "rolebindings", "-n", "ztd-data"}, "no"},
-			{[]string{"create", "serviceaccounts", "--subresource=token", "-n", "ztd-access"}, "no"},
+			// cluster-admin-credential: its own namespace's ServiceAccounts and tokens, and bind of cluster-admin only.
+			{[]string{"create", "serviceaccounts", "--subresource=token", "-n", "ztd-access"}, "yes"},
+			{[]string{"bind", "clusterroles/cluster-admin"}, "yes"},
+			{[]string{"create", "serviceaccounts", "--subresource=token", "-n", "ztd-data"}, "no"},
+			{[]string{"create", "serviceaccounts", "-n", "kube-system"}, "no"},
+			{[]string{"bind", "clusterroles/admin"}, "no"},
+			{[]string{"escalate", "clusterroles"}, "no"},
+			{[]string{"create", "clusterroles"}, "no"},
+			{[]string{"get", "secrets", "-n", "ztd-access"}, "no"},
 			{[]string{"update", "configmaps/ztd-access-revocations", "-n", "ztd-access"}, "no"},
 		} {
 			out, _ := exec.Command("kubectl", append(as, c.args...)...).Output()
@@ -483,11 +495,214 @@ func TestRunnerAgainstKindAndKeycloak(t *testing.T) {
 		}
 	})
 
+	// After bootstrap: no standing administrator in Kubernetes or Keycloak (scripts/access/close-bootstrap.sh).
+	// What the test observes from here on, it observes through the node's break-glass kubeconfig.
+	breakglass := func(args ...string) (string, error) {
+		out, err := exec.Command("kubectl", append([]string{"--kubeconfig", os.Getenv("ACCESS_IT_BREAKGLASS_KUBECONFIG")}, args...)...).CombinedOutput()
+		return strings.TrimSpace(string(out)), err
+	}
+	server := e.kubectl("config", "view", "-o", "jsonpath={.clusters[0].cluster.server}")
+	asToken := func(token string, args ...string) (string, error) {
+		empty := filepath.Join(e.work, "empty-kubeconfig")
+		_ = os.WriteFile(empty, []byte("apiVersion: v1\nkind: Config\n"), 0o600)
+		out, err := exec.Command("kubectl", append([]string{"--kubeconfig", empty, "--server", server, "--certificate-authority", caFile, "--token", token}, args...)...).CombinedOutput()
+		return strings.TrimSpace(string(out)), err
+	}
+	t.Run("bootstrap closed: the bootstrap kubeconfig and Keycloak administrator are refused", func(t *testing.T) {
+		if out, err := exec.Command("kubectl", "--kubeconfig", e.kubeconfig, "get", "namespaces").CombinedOutput(); err != nil {
+			t.Fatalf("the bootstrap kubeconfig did not work before closing: %v %s", err, out)
+		}
+		// The fixture's privileged user goes; then only the runner's own service account holds a
+		// realm-management role in facis-ztd.
+		if status, raw, _ := e.admin(http.MethodDelete, "/users/"+direct+"/role-mappings/clients/"+rm[0].ID, []any{roleRep}); status != http.StatusNoContent {
+			t.Fatalf("removing the fixture's manage-users: %d %s", status, raw)
+		}
+		status, roles, _ := e.admin(http.MethodGet, "/clients/"+rm[0].ID+"/roles", nil)
+		var rmRoles []struct{ Name string }
+		if status != http.StatusOK || json.Unmarshal(roles, &rmRoles) != nil || len(rmRoles) == 0 {
+			t.Fatalf("listing realm-management roles: %d", status)
+		}
+		holders := map[string]bool{}
+		for _, r := range rmRoles {
+			status, raw, _ := e.admin(http.MethodGet, "/clients/"+rm[0].ID+"/roles/"+r.Name+"/users?max=1000", nil)
+			var users []struct{ Username string }
+			if status != http.StatusOK || json.Unmarshal(raw, &users) != nil {
+				t.Fatalf("holders of %s: %d", r.Name, status)
+			}
+			for _, u := range users {
+				holders[u.Username] = true
+			}
+		}
+		if len(holders) != 1 || !holders["service-account-ztd-access-runner"] {
+			t.Errorf("realm-management holders in facis-ztd: %v", holders)
+		}
+		t.Logf("realm-management holders in facis-ztd before closing: %v", holders)
+		cmd := exec.Command("bash", filepath.Join(e.repo, "scripts/access/close-bootstrap.sh"))
+		cmd.Env = append(os.Environ(), "KUBECONFIG="+e.kubeconfig, "KEYCLOAK_URL="+e.keycloak, "KEYCLOAK_CA="+os.Getenv("ACCESS_IT_KEYCLOAK_CA"),
+			"KEYCLOAK_USER=admin", "KEYCLOAK_PASSWORD="+e.adminPass)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("close-bootstrap: %v\n%s", err, out)
+		} else {
+			t.Logf("close-bootstrap:\n%s", out)
+		}
+		out, err := exec.Command("kubectl", "--kubeconfig", e.kubeconfig, "get", "namespaces").CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "Forbidden") {
+			t.Errorf("the bootstrap kubeconfig still lists namespaces: %v %s", err, out)
+		}
+		t.Logf("bootstrap kubeconfig after closing: %s", strings.TrimSpace(string(out)))
+		resp, err := e.http.PostForm(e.keycloak+"/realms/master/protocol/openid-connect/token",
+			url.Values{"grant_type": {"password"}, "client_id": {"admin-cli"}, "username": {"admin"}, "password": {e.adminPass}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			t.Error("the Keycloak bootstrap administrator still logs in")
+		}
+		t.Logf("keycloak bootstrap administrator token request after closing: %d", resp.StatusCode)
+		// Standing cluster-admin: only the built-in binding of the node's system:masters group remains.
+		bindings, err := breakglass("get", "clusterrolebindings", "-o", `jsonpath={range .items[?(@.roleRef.name=="cluster-admin")]}{.metadata.name}={.subjects[*].kind}:{.subjects[*].name}{"\n"}{end}`)
+		if err != nil || bindings != "cluster-admin=Group:system:masters" {
+			t.Errorf("cluster-admin bindings after closing: %v %q", err, bindings)
+		}
+		t.Logf("cluster-admin bindings after closing: %s", bindings)
+		// User administration goes on, through a grant only.
+		if status, out := call(token, accessrunner.OpListUsers, userAdmin, map[string]any{}); status != http.StatusOK {
+			cm, _ := breakglass("-n", "ztd-access", "get", "configmap", "ztd-access-revocations", "-o", "jsonpath={.data}")
+			can, _ := breakglass("-n", "ztd-access", "auth", "can-i", "get", "configmaps/ztd-access-revocations", "--as", "system:serviceaccount:ztd-access:ztd-access-runner")
+			t.Errorf("user-admin with its grant after closing: %d %v (list %q, runner can read it: %s)\n%s", status, out, cm, can, logs.String())
+		}
+		status, body := call(token, accessrunner.OpListUsers, "", map[string]any{})
+		refused(t, "user-admin without a grant after closing", status, body, 403, "grant_signature_invalid")
+	})
+
+	adminGrant := func(id string, notAfter int64) string {
+		return sign(accessrunner.Grant{ID: id, Subject: caller, Role: "cluster-admin", Operations: []string{accessrunner.OpClusterAdmin}, Target: "kind/facis-ztd",
+			PolicyVersion: accessrunner.PolicyVersion(), Approver: approver, ApprovedAt: time.Now().Unix() - 5, NotBefore: time.Now().Unix() - 5, NotAfter: notAfter, Reason: "integration"})
+	}
+	issued := func(t *testing.T, compact string) string {
+		t.Helper()
+		status, out := call(token, accessrunner.OpClusterAdmin, compact, map[string]any{})
+		result, _ := out["result"].(map[string]any)
+		credential, _ := result["token"].(string)
+		if status != http.StatusOK || credential == "" {
+			t.Fatalf("cluster-admin-credential: %d %v", status, out["reason"])
+		}
+		adminTokens = append(adminTokens, credential)
+		return credential
+	}
+	admins := func() string {
+		accounts, err1 := breakglass("-n", "ztd-access", "get", "serviceaccounts", "-l", "ztd.facis.io/admin-grant=true", "-o", "name")
+		bindings, err2 := breakglass("get", "clusterrolebindings", "-l", "ztd.facis.io/admin-grant=true", "-o", "name")
+		if err1 != nil || err2 != nil {
+			return fmt.Sprintf("observation failed: %v %v", err1, err2) // never empty: the caller's check fails
+		}
+		return strings.TrimSpace(accounts + " " + bindings)
+	}
+	gone := func(t *testing.T, name, credential string) {
+		t.Helper()
+		// The API server keeps a verified token in its cache for a few seconds: once the binding is
+		// gone the credential gets Forbidden, then Unauthorized once the deleted ServiceAccount is seen.
+		deadline := time.Now().Add(6 * accessrunner.SweepEverySecond * time.Second)
+		for {
+			out, err := asToken(credential, "get", "namespaces")
+			if err != nil && strings.Contains(out, "Forbidden") && time.Now().Before(deadline) {
+				t.Logf("%s: meanwhile: %s", name, out)
+				time.Sleep(time.Second)
+				continue
+			}
+			if err != nil {
+				if !strings.Contains(out, "Unauthorized") {
+					t.Fatalf("%s: the credential failed otherwise than unauthorised: %s", name, out)
+				}
+				if control, err := breakglass("get", "namespaces", "-o", "name"); err != nil || control == "" {
+					t.Fatalf("%s: the API server is not answering: %v", name, err)
+				}
+				t.Logf("%s: the issued credential now gets: %s (the API server answers the break-glass control)", name, out)
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: the issued credential still works", name)
+			}
+			time.Sleep(time.Second)
+		}
+	}
+	t.Run("cluster-admin is refused without an approved grant", func(t *testing.T) {
+		approverToken := e.login("it-approver")
+		self := sign(accessrunner.Grant{ID: "it-admin-self", Subject: approver, Role: "cluster-admin", Operations: []string{accessrunner.OpClusterAdmin},
+			Target: "kind/facis-ztd", PolicyVersion: accessrunner.PolicyVersion(), Approver: approver, ApprovedAt: now - 5, NotBefore: now - 5, NotAfter: now + 3600, Reason: "self"})
+		admin := adminGrant("it-admin-scope", time.Now().Unix()+600)
+		for _, c := range []struct {
+			name, token, operation, grant string
+			status                        int
+			reason                        string
+		}{
+			{"no grant", token, accessrunner.OpClusterAdmin, "", 403, "grant_signature_invalid"},
+			{"no caller token", "", accessrunner.OpClusterAdmin, admin, 401, "caller_unauthenticated"},
+			{"approved by the subject", approverToken, accessrunner.OpClusterAdmin, self, 403, "grant_self_approved"},
+			{"another caller's grant", approverToken, accessrunner.OpClusterAdmin, admin, 403, "grant_subject_mismatch"},
+			{"a cluster-operator grant", token, accessrunner.OpClusterAdmin, operator, 403, "grant_operation_not_granted"},
+			{"a user-admin grant", token, accessrunner.OpClusterAdmin, userAdmin, 403, "grant_operation_not_granted"},
+			{"the admin grant outside its operation", token, accessrunner.OpClusterRestart, admin, 403, "grant_operation_not_granted"},
+		} {
+			status, out := call(c.token, c.operation, c.grant, map[string]any{})
+			refused(t, c.name, status, out, c.status, c.reason)
+		}
+		if a := admins(); a != "" {
+			t.Errorf("a refusal created an administrator: %s", a)
+		}
+	})
+	t.Run("cluster-admin works during its grant and not after its end", func(t *testing.T) {
+		end := time.Now().Unix() + 30
+		compact := adminGrant(fmt.Sprintf("it-admin-expiry-%d", end), end)
+		credential := issued(t, compact)
+		if out, err := asToken(credential, "auth", "can-i", "*", "*"); err != nil || out != "yes" {
+			t.Fatalf("during the grant: %v %s", err, out)
+		}
+		if out, err := asToken(credential, "create", "namespace", "it-admin-made"); err != nil {
+			t.Fatalf("an administrative change during the grant: %v %s", err, out)
+		}
+		t.Logf("during the grant: can-i * * = yes; namespace it-admin-made created; administrators: %s", admins())
+		time.Sleep(time.Until(time.Unix(end, 0)))
+		gone(t, "after the grant's end", credential)
+		status, out := call(token, accessrunner.OpClusterAdmin, compact, map[string]any{})
+		refused(t, "the ended grant again", status, out, 403, "grant_expired")
+		if a := admins(); a != "" {
+			t.Errorf("the ended grant's ServiceAccount remains: %s", a)
+		}
+	})
+	t.Run("cluster-admin ends when its grant is revoked", func(t *testing.T) {
+		id := "it-admin-revoked"
+		compact := adminGrant(id, time.Now().Unix()+3600)
+		credential := issued(t, compact)
+		if out, err := asToken(credential, "get", "namespaces"); err != nil {
+			t.Fatalf("before revocation: %v %s", err, out)
+		}
+		if out, err := breakglass("-n", "ztd-access", "patch", "configmap", "ztd-access-revocations", "--type", "merge", "-p", `{"data":{"revoked":"`+id+`"}}`); err != nil {
+			t.Fatalf("revoking: %v %s", err, out)
+		}
+		gone(t, "after revocation", credential)
+		status, out := call(token, accessrunner.OpClusterAdmin, compact, map[string]any{})
+		refused(t, "the revoked grant again", status, out, 403, "grant_revoked")
+		if a := admins(); a != "" {
+			t.Errorf("the revoked grant's ServiceAccount remains: %s", a)
+		}
+	})
+
 	// The audit records name the authenticated caller and the grant's approver, never a token or a grant.
+	for _, credential := range adminTokens {
+		if strings.Contains(logs.String(), credential) {
+			t.Error("the runner logged an issued cluster-admin credential")
+		}
+	}
 	if strings.Contains(logs.String(), token) || strings.Contains(logs.String(), operator) {
 		t.Error("the runner logged a credential")
 	}
 	if !strings.Contains(logs.String(), `"caller_sub":"`+caller+`"`) || !strings.Contains(logs.String(), `"approver_sub":"`+approver+`"`) {
 		t.Errorf("the audit records lack the caller or the approver:\n%s", logs.String())
+	}
+	// Kept for the evidence only when no credential was found in it.
+	if file := os.Getenv("ACCESS_IT_AUDIT_OUT"); file != "" && !t.Failed() {
+		_ = os.WriteFile(file, logs.Bytes(), 0o644)
 	}
 }

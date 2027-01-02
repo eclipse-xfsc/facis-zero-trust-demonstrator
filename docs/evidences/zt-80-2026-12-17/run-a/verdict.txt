@@ -1,0 +1,27 @@
+== refusals
+PASS  protected-resource: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  protected-resource: invalid value {"endpoint":"http://127.0.0.1:9"} refused: 400 CFG-SCHEMA-INVALID
+PASS  participant-backend: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  participant-backend: invalid value {"backend":"participant-c"} refused: 400 CFG-SCHEMA-INVALID
+PASS  mock-replacement: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  mock-replacement: invalid value {"adapter":"remote"} refused: 400 CFG-SCHEMA-INVALID
+PASS  attestation-procedure: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  attestation-procedure: invalid value {"mode":"none"} refused: 400 CFG-SCHEMA-INVALID
+PASS  dns-record: observer submit refused: 403 CFG-NOT-AUTHORISED
+PASS  dns-record: invalid value {"uri":"http://trust-b.zt80.test/lists/zone-a.json"} refused: 400 CFG-SCHEMA-INVALID
+PASS  real participant backend refused: 400 CFG-REAL-API-UNAVAILABLE
+== protected-resource
+PASS  protected-resource: change submitted as a PR: 200 review
+PASS  protected-resource: observer revert refused: 403 CFG-NOT-AUTHORISED
+PASS  protected-resource: unapproved PR not merged: open
+PASS  protected-resource: running setting unchanged while in review: {"endpoint":"resource-a"}
+PASS  protected-resource: change verified by read-back: verified true
+PASS  protected-resource: observed after the change: {"endpoint":"resource-b"}
+PASS  protected-resource: revert submitted as a PR: 200 review
+FAIL  protected-resource: revert rolled back by read-back: expected rolled-back true, got merged null
+FAIL  protected-resource: observed after the revert equals the baseline: expected {"endpoint":"resource-a"}, got {"endpoint":"resource-b"}
+== participant-backend
+FAIL  participant-backend: change submitted as a PR: expected 200 review, got 409 null
+PASS  participant-backend: observer revert refused: 403 CFG-NOT-AUTHORISED
+FAIL  participant-backend: unapproved PR not merged: expected open, got {"message":"Not Found","documentation_url":"https://docs.github.com/rest/pulls/pulls#get-a-pull-request","status":"404"}
+PASS  participant-backend: running setting unchanged while in review: {"backend":"participant-a"}

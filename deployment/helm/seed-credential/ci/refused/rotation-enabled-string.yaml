@@ -1,0 +1,4 @@
+# A string is true to a template, "false" included.
+# expect: rotation.enabled and mesh.enabled must be true or false
+rotation:
+  enabled: "false"

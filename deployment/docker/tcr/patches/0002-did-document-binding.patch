@@ -1,0 +1,133 @@
+diff --git a/service/src/main/java/eu/xfsc/train/tcr/server/config/ResolverConfig.java b/service/src/main/java/eu/xfsc/train/tcr/server/config/ResolverConfig.java
+index b7f71c2..4c9d415 100644
+--- a/service/src/main/java/eu/xfsc/train/tcr/server/config/ResolverConfig.java
++++ b/service/src/main/java/eu/xfsc/train/tcr/server/config/ResolverConfig.java
+@@ -12,6 +12,7 @@ import java.time.Duration;
+ import java.util.List;
+ 
+ import org.apache.commons.lang3.StringUtils;
++import org.apache.http.impl.client.HttpClients;
+ import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+@@ -36,6 +37,7 @@ import foundation.identity.did.DIDDocument;
+ import foundation.identity.jsonld.ConfigurableDocumentLoader;
+ import lombok.extern.slf4j.Slf4j;
+ import uniresolver.UniResolver;
++import uniresolver.driver.http.HttpDriver;
+ import uniresolver.client.ClientUniResolver;
+ import uniresolver.local.LocalUniResolver;
+ 
+@@ -50,7 +52,11 @@ public class ResolverConfig {
+ 		UniResolver resolver;
+ 		if ("local".equalsIgnoreCase(baseUri) && !StringUtils.isBlank(configPath)) {
+ 			try {
+-			    resolver = LocalUniResolver.fromConfigFile(configPath);
++			    LocalUniResolver local = LocalUniResolver.fromConfigFile(configPath);
++			    // FACIS ZTD: a DID document is fetched from the URL its DID names only; a redirect is refused.
++			    local.getDrivers().stream().filter(HttpDriver.class::isInstance).forEach(d ->
++			    		((HttpDriver) d).setHttpClient(HttpClients.custom().disableRedirectHandling().build()));
++			    resolver = local;
+ 			} catch (IOException ex) {
+ 				log.error("uniResolver.error", ex);
+ 				// fallback with baseUri..?
+diff --git a/service/src/main/java/eu/xfsc/train/tcr/server/service/DIDResolver.java b/service/src/main/java/eu/xfsc/train/tcr/server/service/DIDResolver.java
+index 16a430f..51716d3 100644
+--- a/service/src/main/java/eu/xfsc/train/tcr/server/service/DIDResolver.java
++++ b/service/src/main/java/eu/xfsc/train/tcr/server/service/DIDResolver.java
+@@ -97,6 +97,10 @@ public class DIDResolver implements HealthIndicator {
+ 			String docStream = didResult.getDidDocumentStreamAsString();
+ 			log.trace("resolveDidDocument; doc stream is: {}", docStream);
+ 			diDoc = DIDDocument.fromJson(docStream);
++			// FACIS ZTD: the document must be the requested DID's own.
++			if (diDoc.getId() == null || !did.equals(diDoc.getId().toString())) {
++				throw new DidException("resolved DID document id " + diDoc.getId() + " is not the requested DID " + did);
++			}
+ 			didDocumentCache.put(did, diDoc);
+ 		}
+ 		log.debug("resolveDidDocument.exit; returning doc: {}, from cache: {}", diDoc, cached);
+diff --git a/service/src/test/java/eu/xfsc/train/tcr/server/config/ResolverConfigTest.java b/service/src/test/java/eu/xfsc/train/tcr/server/config/ResolverConfigTest.java
+new file mode 100644
+index 0000000..e606702
+--- /dev/null
++++ b/service/src/test/java/eu/xfsc/train/tcr/server/config/ResolverConfigTest.java
+@@ -0,0 +1,58 @@
++package eu.xfsc.train.tcr.server.config;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++
++import java.net.InetSocketAddress;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Map;
++
++import org.junit.jupiter.api.Test;
++
++import com.sun.net.httpserver.HttpExchange;
++import com.sun.net.httpserver.HttpServer;
++
++import uniresolver.ResolutionException;
++import uniresolver.UniResolver;
++
++// FACIS ZTD: the local resolver's HTTP driver serves the document at the URL the DID names, and
++// refuses a redirect instead of following it.
++public class ResolverConfigTest {
++
++	private static final Map<String, Object> OPTIONS = Map.of("accept", "application/did+ld+json");
++
++	private static void send(HttpExchange ex, int status, String body) throws java.io.IOException {
++		byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
++		ex.getResponseHeaders().add("Content-Type", "application/did+ld+json");
++		ex.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
++		if (bytes.length > 0) {
++			ex.getResponseBody().write(bytes);
++		}
++		ex.close();
++	}
++
++	@Test
++	public void testLocalDriverRefusesRedirect() throws Exception {
++		String doc = "{\"@context\":\"https://www.w3.org/ns/did/v1\",\"id\":\"did:web:direct\"}";
++		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
++		server.createContext("/direct/did.json", ex -> send(ex, 200, doc));
++		server.createContext("/moved/did.json", ex -> {
++			ex.getResponseHeaders().add("Location", "/direct/did.json");
++			send(ex, 302, "");
++		});
++		server.start();
++		try {
++			Path config = Files.createTempFile("uni-resolver-config", ".json");
++			Files.writeString(config, "{\"drivers\":[{\"pattern\":\"^did:web:([a-z]+)$\",\"url\":\"http://127.0.0.1:"
++					+ server.getAddress().getPort() + "/$1/did.json\",\"testIdentifiers\":[\"did:web:direct\"]}]}");
++			UniResolver resolver = new ResolverConfig().uniResolver("local", config.toString());
++
++			assertEquals(doc, resolver.resolveRepresentation("did:web:direct", OPTIONS).getDidDocumentStreamAsString());
++			assertThrows(ResolutionException.class, () -> resolver.resolveRepresentation("did:web:moved", OPTIONS));
++		} finally {
++			server.stop(0);
++		}
++	}
++}
+diff --git a/service/src/test/java/eu/xfsc/train/tcr/server/service/DIDResolverTest.java b/service/src/test/java/eu/xfsc/train/tcr/server/service/DIDResolverTest.java
+index 053f14c..198c0c9 100644
+--- a/service/src/test/java/eu/xfsc/train/tcr/server/service/DIDResolverTest.java
++++ b/service/src/test/java/eu/xfsc/train/tcr/server/service/DIDResolverTest.java
+@@ -159,6 +159,16 @@ public class DIDResolverTest {
+         assertEquals("https://essif.iao.fraunhofer.de", didRes.getOrigin());
+     }
+ 
++    @Test
++    public void testDIDResolutionIdMismatch() throws Exception {
++    	ResolveRepresentationResult rrr = ResolveRepresentationResult.build(null, docWebSengleEP.getBytes(), null); 
++        when(uniResolver.resolveRepresentation(eq(didWebEssif), any())).thenReturn(rrr);
++
++        Exception ex = assertThrowsExactly(DidException.class, () -> didResolver.resolveDid(didWebEssif, null));
++        assertTrue(ex.getMessage().contains("is not the requested DID"));
++        assertNull(didDocumentCache.getIfPresent(didWebEssif));
++    }
++
+     @Test
+     public void testDIDConfigResolution() throws Exception {
+     	String did = "did:key:z6MkoTHsgNNrby8JzCNQ1iRLyW5QQ6R8Xuu6AA8igGrMVPUM";

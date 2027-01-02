@@ -1,0 +1,55 @@
+exporters:
+  otlp_grpc/to-entry:
+    endpoint: otel-entry:4319
+    tls:
+      insecure: true
+processors:
+  batch/node:
+    send_batch_size: 512
+    timeout: 1s
+  memory_limiter/node:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  resource/node-collector:
+    attributes:
+    - action: upsert
+      key: ztd.source
+      value: collector
+receivers:
+  file_log:
+    exclude: []
+    include:
+    - /var/log/pods/*/*/*.log
+    include_file_name: false
+    include_file_path: true
+    operators:
+    - add_metadata_from_filepath: true
+      id: container
+      type: container
+    - id: if01
+      if: body matches "^\\s*\\{"
+      on_error: send_quiet
+      parse_from: body
+      parse_to: attributes
+      type: json_parser
+    - field: attributes["ztd.if01"]
+      id: if01-mark
+      if: attributes.run_id != nil and attributes.seq != nil
+      type: add
+      value: true
+    start_at: beginning
+service:
+  pipelines:
+    logs/node:
+      exporters:
+      - otlp_grpc/to-entry
+      processors:
+      - memory_limiter/node
+      - resource/node-collector
+      - batch/node
+      receivers:
+      - file_log
+  telemetry:
+    metrics:
+      level: none

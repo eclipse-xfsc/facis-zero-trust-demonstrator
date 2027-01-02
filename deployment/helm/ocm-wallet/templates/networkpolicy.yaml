@@ -5,6 +5,9 @@
 {{- $publisher := dict "Release" .Release "component" "publisher" -}}
 {{- $key := dict "Release" .Release "component" "key" -}}
 {{- $renew := dict "Release" .Release "component" "renew" -}}
+{{- $sdjwt := dict "Release" .Release "component" "sdjwt" -}}
+{{- /* With presentationVerify.enabled the signer's pod also takes its HTTP from
+presentationVerify.callers and goes out to the sd-jwt-service. */ -}}
 ---
 # The signer's pod: its HTTP from the publisher Job and the retrieval service, its engine from the storage
 # service; out to OpenBao, NATS and the resolver.
@@ -36,6 +39,19 @@ spec:
               {{- include "wallet.selector" $storage | nindent 14 }}
       ports:
         - { port: 50051, protocol: TCP }
+    {{- if and .Values.presentationVerify.enabled .Values.presentationVerify.callers }}
+    - from:
+        {{- range .Values.presentationVerify.callers }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .podLabels | nindent 14 }}
+        {{- end }}
+      ports:
+        - { port: 8080, protocol: TCP }
+    {{- end }}
   egress:
     {{- include "wallet.dnsEgress" . | nindent 4 }}
     - to:
@@ -51,6 +67,43 @@ spec:
               app.kubernetes.io/component: nats
       ports:
         - { port: 4222, protocol: TCP }
+    {{- if .Values.presentationVerify.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "wallet.selector" $sdjwt | nindent 14 }}
+      ports:
+        - { port: 3000, protocol: TCP }
+    {{- end }}
+{{- if .Values.presentationVerify.enabled }}
+---
+# The sd-jwt-service: its API from the signer; out to the resolver and to the status lists of
+# presentationVerify.statusListEgress (none by default).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "wallet.component" $sdjwt }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wallet.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "wallet.selector" $sdjwt | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "wallet.selector" $signer | nindent 14 }}
+      ports:
+        - { port: 3000, protocol: TCP }
+  egress:
+    {{- include "wallet.dnsEgress" . | nindent 4 }}
+    {{- with .Values.presentationVerify.statusListEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
 ---
 # The key Job: out to OpenBao and the resolver, in from nobody.
 apiVersion: networking.k8s.io/v1

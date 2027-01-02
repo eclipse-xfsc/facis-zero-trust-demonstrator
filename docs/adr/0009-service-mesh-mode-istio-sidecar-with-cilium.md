@@ -83,6 +83,13 @@ file and the example zone file set `sidecar`, and rendering with the default lab
 namespace `istio-injection=enabled`. The IONOS cluster is out of scope for this record: it runs
 Calico, holds no demonstration workload and no mesh, and its zone file keeps `mesh.mode: none`.
 
+*Amended on 11 December 2026:* the IONOS cluster no longer runs without a mesh. Under
+[ADR-0018](0018-service-mesh-on-the-demonstrator-cluster.md), accepted by the Project Leader on
+2026-11-18, it runs Istio in ambient mode on the provider's Calico, without SPIRE, and its zone file
+(`deployment/helm/ztd/zones/ionos.yaml`) sets `mesh.mode: ambient`. The cluster stays out of this
+record's scope, and the decision above, sidecar mode with SPIRE and Cilium on the participant zones,
+is unchanged.
+
 ## Consequences
 
 - Positive: the mesh identity is SPIRE-issued, which is what ZT-24 and ZT-60 demand and what the

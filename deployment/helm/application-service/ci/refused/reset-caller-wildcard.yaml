@@ -1,0 +1,6 @@
+# An Istio wildcard as the reset caller's service account: <trustDomain>/ns/ztd-data/sa/* would admit
+# every identity of the namespace to the unauthenticated POST /reset.
+# expect: resetCallers name "*" must be a DNS subdomain name
+trustDomain: zone-a.trust.invalid
+resetCallers:
+  - {namespace: ztd-data, name: "*"}

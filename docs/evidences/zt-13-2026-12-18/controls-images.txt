@@ -1,0 +1,3 @@
+ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/app@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764 {"os":"linux","architecture":"amd64"} sig=1
+ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/unsigned@sha256:3e9b4b680bfc9fb5269227cffbd6d42be39fbf7c0b908123913864aa4447e764 {"os":"linux","architecture":"amd64"} sig=0
+ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/fixtures/windows@sha256:0d6b4a6b863b614d5f2e6fb68b3714ee6cad7a5b7974de98de7ae1f88e9f3887 {"os":"windows","architecture":"amd64"} sig=1

@@ -1,0 +1,58 @@
+[
+  {
+    "at": "2026-12-17T21:26:17.411Z",
+    "who": "observer",
+    "type": "config-submit",
+    "request": {
+      "kind": "trust-zone",
+      "target": "zone-a",
+      "payload": {
+        "zone": "zone-a"
+      }
+    },
+    "status": 403,
+    "code": "CFG-NOT-AUTHORISED"
+  },
+  {
+    "at": "2026-12-17T21:26:17.513Z",
+    "who": "operator",
+    "type": "config-submit",
+    "request": {
+      "kind": "trust-zone",
+      "target": "zone-c",
+      "payload": {
+        "zone": "zone-c"
+      }
+    },
+    "status": 400,
+    "code": "CFG-SCHEMA-INVALID"
+  },
+  {
+    "at": "2026-12-17T21:26:17.615Z",
+    "who": "operator",
+    "type": "config-submit",
+    "request": {
+      "kind": "trust-zone",
+      "target": "zone-a",
+      "payload": {
+        "zone": "zone-b"
+      }
+    },
+    "status": 400,
+    "code": "CFG-SCHEMA-INVALID"
+  },
+  {
+    "at": "2026-12-17T21:26:25.790Z",
+    "who": "operator",
+    "type": "config-submit",
+    "request": {
+      "kind": "trust-zone",
+      "target": "zone-b",
+      "payload": {
+        "zone": "zone-b"
+      }
+    },
+    "status": 422,
+    "code": "CFG-NO-CHANGE"
+  }
+]

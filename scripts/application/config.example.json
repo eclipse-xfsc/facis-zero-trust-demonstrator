@@ -1,0 +1,6 @@
+{
+  "userDir": "/data",
+  "flowsFile": "flows.json",
+  "origin": "https://ui.example.org",
+  "issuer": "https://id.example.org/realms/example"
+}

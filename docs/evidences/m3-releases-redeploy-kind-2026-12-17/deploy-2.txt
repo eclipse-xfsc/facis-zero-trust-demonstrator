@@ -1,0 +1,56 @@
+# ztd-resource
+Release "ztd-resource" has been upgraded. Happy Helming!
+NAME: ztd-resource
+LAST DEPLOYED: Thu Dec 17 15:41:41 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+# ztd-participant
+Release "ztd-participant" has been upgraded. Happy Helming!
+NAME: ztd-participant
+LAST DEPLOYED: Thu Dec 17 15:41:42 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+# ztd-connector
+Release "ztd-connector" has been upgraded. Happy Helming!
+NAME: ztd-connector
+LAST DEPLOYED: Thu Dec 17 15:41:42 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+# ztd-guard
+I1217 15:41:42.527256   15818 warnings.go:107] "Warning: EnvoyFilter exposes internal implementation details that may change at any time. Prefer other APIs if possible, and exercise extreme caution, especially around upgrades."
+I1217 15:41:42.531872   15818 warnings.go:107] "Warning: EnvoyFilter exposes internal implementation details that may change at any time. Prefer other APIs if possible, and exercise extreme caution, especially around upgrades."
+Release "ztd-guard" has been upgraded. Happy Helming!
+NAME: ztd-guard
+LAST DEPLOYED: Thu Dec 17 15:41:42 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+# ztd-token-store
+Release "ztd-token-store" has been upgraded. Happy Helming!
+NAME: ztd-token-store
+LAST DEPLOYED: Thu Dec 17 15:41:42 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+# ztd-edge
+Release "ztd-edge" has been upgraded. Happy Helming!
+NAME: ztd-edge
+LAST DEPLOYED: Thu Dec 17 15:41:55 2026
+NAMESPACE: ztd-m3-b
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None

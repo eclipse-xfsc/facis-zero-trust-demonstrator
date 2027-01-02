@@ -17,12 +17,15 @@ const (
 	OpListUsers      = "keycloak-list-users" // list the realm's users
 	OpDisableUser    = "keycloak-disable-user"
 	OpEnableUser     = "keycloak-enable-user"
+	// OpClusterAdmin issues a cluster-admin credential that ends with the grant (see Kube.IssueAdmin).
+	OpClusterAdmin = "cluster-admin-credential"
 )
 
 // Roles are what an approval may grant, each a fixed set of operations.
 var Roles = map[string][]string{
 	"cluster-operator": {OpClusterLogs, OpClusterRestart},
 	"user-admin":       {OpDisableUser, OpEnableUser, OpListUsers},
+	"cluster-admin":    {OpClusterAdmin},
 }
 
 // RestartAnnotation is the one field cluster-restart changes.

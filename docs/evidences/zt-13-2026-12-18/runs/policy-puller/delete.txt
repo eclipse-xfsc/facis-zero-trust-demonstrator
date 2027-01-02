@@ -1,0 +1,6 @@
+configmap "ztd-ic-policy-puller-doubles" deleted from ztd-imagecheck namespace
+secret "ztd-ic-policy-puller-tls" deleted from ztd-imagecheck namespace
+secret "ztd-ic-policy-puller-signer" deleted from ztd-imagecheck namespace
+secret "ztd-ic-policy-puller-sa" deleted from ztd-imagecheck namespace
+configmap "ztd-ic-policy-puller-trust" deleted from ztd-imagecheck namespace
+pod "ztd-ic-policy-puller" deleted from ztd-imagecheck namespace

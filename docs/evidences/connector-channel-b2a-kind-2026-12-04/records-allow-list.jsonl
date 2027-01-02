@@ -1,0 +1,2 @@
+{"run_id":"connector-a-48b350ff","seq":1,"ts":"2026-12-03T19:26:58.93325542Z","source":"connector-a","kind":"decision","correlation_id":"53c91cb1-139b-4c3e-8451-40bc6bcac98a","payload":{"state":"denied","reason_code":"CHAN-ZONE-UNKNOWN","detail":"peer=did:web:connector-x.facis-ztd.local not an active service of the trust list of facis-ztd.local"}}
+{"flags":"UAEX","method":"GET","path":"/echo?msg=unlisted-0b8f1d0cb362","request_id":"53c91cb1-139b-4c3e-8451-40bc6bcac98a","role":"ingress","status":403,"time":"2026-12-03T19:26:58.932Z","upstream":null,"user_agent":"curl/8.10.1"}

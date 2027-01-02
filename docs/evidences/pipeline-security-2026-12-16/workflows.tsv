@@ -1,0 +1,25 @@
+workflow	external_actions	pinned_by_sha	workflow_permissions	jobs_with_write_scopes
+access-runner.yml	3	3	contents:read	-
+admission-evidence.yml	5	5	contents:read,actions:read	-
+admission-fixtures.yml	6	6	contents:read	fixtures(packages)
+atls-channel-binding.yml	3	3	contents:read	-
+atls-gateway.yml	10	10	contents:read	-
+attestation-provision.yml	3	3	contents:read	-
+ci.yml	56	55	contents:read	release-charts(contents)
+connector.yml	3	3	contents:read	-
+demonstrator-tests.yml	2	2	contents:read	-
+deploy-ionos.yml	2	2	contents:read	-
+docs.yml	2	2	contents:read	build-and-publish(contents)
+eclipse-dash.yml	2	2	contents:read	-
+measurement-determinism.yml	7	7	contents:read	-
+ocm-wallet.yml	3	3	contents:read	-
+openbao-kubernetes-auth.yml	4	4	contents:read	-
+policy-hook.yml	3	3	contents:read	-
+policy-publish.yml	2	2	contents:read	publish(packages)
+release.yml	24	24	contents:read	candidate(packages); release(contents)
+sbom.yml	5	5	contents:read	sbom(contents)
+signing-environment-audit.yml	2	2	contents:read	audit(contents,actions)
+token-store.yml	8	8	contents:read	-
+train-publish.yml	18	18	contents:read	-
+tsa-policy.yml	5	5	contents:read	publish(packages)
+workflow-hygiene.yml	1	1	contents:read	-

@@ -1,0 +1,4 @@
+configmap "ztd-ic-access-runner-config" deleted from ztd-imagecheck namespace
+secret "ztd-ic-access-runner-tls" deleted from ztd-imagecheck namespace
+secret "ztd-ic-access-runner-client" deleted from ztd-imagecheck namespace
+pod "ztd-ic-access-runner" deleted from ztd-imagecheck namespace

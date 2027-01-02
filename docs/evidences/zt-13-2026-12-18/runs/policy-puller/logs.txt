@@ -1,0 +1,12 @@
+2026-12-18T05:43:34.081Z registry: package 127.0.0.1:5443/facis/policy/admission:main = sha256:ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e created 2026-12-18T05:42:34Z ; signature at sha256-ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e.sig
+2026-12-18T05:43:34.100Z registry: listening https://127.0.0.1:5443
+2026-12-18T05:43:34.101Z kube: listening https://127.0.0.1:6443
+2026-12-18T05:43:38.294Z kube: GET /apis/argoproj.io/v1alpha1/namespaces/ztd-imagecheck/applications/ztd-admission -> 200
+2026-12-18T05:43:38.306Z registry: GET /v2/facis/policy/admission/manifests/main -> 200
+2026-12-18T05:43:38.307Z registry: GET /v2/facis/policy/admission/manifests/sha256-ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e.sig -> 200
+2026-12-18T05:43:38.308Z registry: GET /v2/facis/policy/admission/blobs/sha256:b31b41d4632716d662105e4267ccddafccba1b42ccabef748f9be4c70619f92c -> 200
+2026-12-18T05:43:38.309Z kube: application now {"annotations":{"facis.ztd/policy-digest":"sha256:ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e","facis.ztd/policy-created":"2026-12-18T05:42:34Z","facis.ztd/policy-verified":"2026-12-18T05:43:38Z"},"digest":"sha256:ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e"}
+2026-12-18T05:43:38.309Z kube: PATCH /apis/argoproj.io/v1alpha1/namespaces/ztd-imagecheck/applications/ztd-admission -> 200
+2026-12-18T05:43:38.310Z kube: event Normal PolicyPackageApplied 127.0.0.1:5443/facis/policy/admission@sha256:ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e (created 2026-12-18T05:42:34Z) verified and applied
+2026-12-18T05:43:38.310Z kube: POST /api/v1/namespaces/ztd-imagecheck/events -> 201
+applied   127.0.0.1:5443/facis/policy/admission@sha256:ac10e928518a102fe02da4ff15bcfb225cd1f5d9dab73ecf998cee9c7bea102e (created 2026-12-18T05:42:34Z) to ztd-imagecheck/ztd-admission

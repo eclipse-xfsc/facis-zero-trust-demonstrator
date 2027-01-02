@@ -1,0 +1,4 @@
+PASS  stamp-node  ztd.source ['collector'], k8s.namespace.name ['ztd-data'], zone ['zone-a']
+PASS  stamp-forged-preset  ztd.source ['workload'], k8s.namespace.name ['ztd-data'], zone ['zone-a']
+PASS  stamp-forged-duplicate  ztd.source ['workload'], k8s.namespace.name ['ztd-data', 'ztd-data'], zone ['zone-a']
+PASS  stamp-forged-unstamped  ztd.source ['workload'], k8s.namespace.name ['ztd-data'], zone ['zone-a']

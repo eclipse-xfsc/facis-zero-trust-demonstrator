@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/cmcd"},"image":{"docker-manifest-digest":"sha256:2ab23ebd3e5ed8abe21d1edcb7b0cbda0f420d4a45f3da82053b23bb85b25186"},"type":"cosign container image signature"},"optional":null}]

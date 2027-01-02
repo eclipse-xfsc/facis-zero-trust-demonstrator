@@ -1,0 +1,2 @@
+secret/ztd-ic-participant-client created
+pod/ztd-ic-participant created

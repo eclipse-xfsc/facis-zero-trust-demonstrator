@@ -1,0 +1,10 @@
+{
+  "jobs": [],
+  "pods": [],
+  "serving_image": "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c",
+  "log_of": "",
+  "log": [],
+  "helm_last_run": {
+    "phase": ""
+  }
+}

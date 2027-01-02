@@ -1,0 +1,5 @@
+baseline: supplied participant -> Connector token -> supplied resource mock -> 200 RESOURCE_REPORT_RETURNED report FACIS-SAMPLE-REPORT-001
+resource dock: cloud-api adapter on the live provider accepted by the configuration-time interface check
+journey: supplied participant -> Connector token -> docked resource (live provider) -> 200 RESOURCE_REPORT_RETURNED report CLOUD-PULL-REQUESTS: 32 open pull requests on the first page of at most 100.
+participant dock: replacement participant backend registered through DCR -> verified-presentation token -> docked resource (live provider) -> 200 RESOURCE_REPORT_RETURNED report CLOUD-PULL-REQUESTS
+core unchanged: one Connector process, JWKS digest 05281ca030d3fb12 and resource trust settings digest 529783e3f5bcc103 before and after the dock

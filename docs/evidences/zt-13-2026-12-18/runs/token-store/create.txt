@@ -1,0 +1,2 @@
+secret/ztd-ic-token-store-db created
+pod/ztd-ic-token-store created

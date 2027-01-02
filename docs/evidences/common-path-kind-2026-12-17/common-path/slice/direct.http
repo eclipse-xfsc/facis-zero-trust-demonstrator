@@ -1,0 +1,8 @@
+HTTP/1.1 403 Forbidden
+content-length: 19
+content-type: text/plain
+date: Thu, 17 Dec 2026 15:33:33 GMT
+server: envoy
+x-envoy-upstream-service-time: 42
+
+RBAC: access denied

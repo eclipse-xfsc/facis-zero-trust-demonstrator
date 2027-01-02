@@ -1,0 +1,5 @@
+== g) delete the old key (zone) at 2026-12-29 09:30:58 UTC
+-- before: tspa-signing-key | keys ["signing-key.jwk"] | signing-key.jwk=188 bytes | created 2026-11-21T23:22:26Z
+-- after: the Secret tspa-signing-key no longer exists (confirmed on the API server)
+-- TSPA pod: d49tq Running created 2026-12-29T08:52:02Z secret=tspa-signing-key-2
+== g) end at 2026-12-29 09:31:03 UTC

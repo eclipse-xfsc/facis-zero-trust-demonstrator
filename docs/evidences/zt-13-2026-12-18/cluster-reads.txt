@@ -1,0 +1,4 @@
+# kubectl get pods -A -o json, 2026-12-18T04:58Z (read only): number of pods per cluster
+A 78 pods, 166 container/init-container statuses
+B 83 pods, 182 container/init-container statuses
+IONOS 29 pods, 37 container/init-container statuses

@@ -1,0 +1,6 @@
+2026-12-10T13:08:04Z reader's first read since its start: 2026-12-10T13:08:03.620187303Z
+2026-12-10T13:08:58.671Z restart ztd-connector-gateway started
+2026-12-10T13:09:17.066Z restart ztd-connector-gateway ready (1 pod(s))
+2026-12-10T13:11:43Z calls in flight: 182 answered 200, 0 not; first and last not 200: ; longest call: 0.138679 s
+2026-12-10T13:11:43Z reader's reads: [{"ts":"2026-12-10T13:08:03.620187303Z","outcome":"verified"},{"ts":"2026-12-10T13:08:33.765696738Z","outcome":"verified"},{"ts":"2026-12-10T13:09:04.106077793Z","outcome":"verified"},{"ts":"2026-12-10T13:09:34.416135437Z","outcome":"verified"},{"ts":"2026-12-10T13:10:05.393683731Z","outcome":"verified"},{"ts":"2026-12-10T13:10:35.592295506Z","outcome":"verified"},{"ts":"2026-12-10T13:11:06.080667437Z","outcome":"verified"},{"ts":"2026-12-10T13:11:36.294447214Z","outcome":"verified"}]
+2026-12-10T13:11:56Z collected since 2026-12-10T13:07:42Z: egress-a established 9, refused 0; ingress-b 9; listed gateway records 103

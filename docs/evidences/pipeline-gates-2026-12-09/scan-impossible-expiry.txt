@@ -1,0 +1,1 @@
+::error::scan-impossible-expiry/scan-exception.json has no valid expiry date (expires: "2099-02-30", a real date as YYYY-MM-DD) - an exception must end

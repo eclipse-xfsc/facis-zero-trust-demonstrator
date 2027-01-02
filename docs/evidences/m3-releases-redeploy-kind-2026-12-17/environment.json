@@ -1,0 +1,23 @@
+{
+  "proof": "M3 releases, redeployment with hooks",
+  "started": "2026-12-17T16:27:37Z",
+  "ended": "2026-12-17T16:43:00Z",
+  "commit": "1e8588f9cf990da56775e79027d1e0c8162d4458",
+  "dirty": false,
+  "corrected_values": "f841a24756429be4b2e586d616b94649e8592886",
+  "kubernetes": "v1.35.8",
+  "nodes": 1,
+  "node_architecture": "arm64",
+  "helm": "v4.3.2+g8346aaa",
+  "images": [
+    "connector@sha256:ef6ee90cdb82f4db855d5fce8327d4c9cb1e0ec1e163af7fc50bd8ff0e03c711",
+    "envoy-runtime@sha256:0cd70a69172bb144ba70ed7cad61f3f5172f971c5e130ef48116e60e5fa815c1",
+    "envoy-runtime@sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51",
+    "guard@sha256:038c3d47ae055bf765a360ef93a11c6ec2f3d3aa1908d7dc0259a52459906360",
+    "participant@sha256:7480fc44520072e2c8f24a1254e4469e5efd84a9938b91b68099e7d16e3b4b62",
+    "policy-evaluator@sha256:30519d3e87349b5756a4da6f451028296cd07c7f0a303df4614fa78c0d40b1b1",
+    "protected-resource@sha256:71f274f0d978df1668e460e829eaa18be16674fa1bc4d439e1ebabaa9dab9dca",
+    "token-store@sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c"
+  ],
+  "failures": 0
+}

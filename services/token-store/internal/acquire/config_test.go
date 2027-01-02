@@ -43,7 +43,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 	raw, _ := json.Marshal(cfg)
 	path := filepath.Join(dir, "acquire.json")
 	_ = os.WriteFile(path, raw, 0o600)
-	got, err := LoadConfig(path)
+	got, err := LoadConfig(path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 	cfg["kv_prefix"] = "ztd/example/upstream"
 	raw, _ = json.Marshal(cfg)
 	_ = os.WriteFile(path, raw, 0o600)
-	isolated, err := LoadConfig(path)
+	isolated, err := LoadConfig(path, nil)
 	if err != nil || isolated.KVPrefix != "ztd/example/upstream" {
 		t.Fatal("isolated KV prefix not loaded")
 	}
@@ -61,7 +61,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 		cfg["kv_prefix"] = invalid
 		raw, _ = json.Marshal(cfg)
 		_ = os.WriteFile(path, raw, 0o600)
-		if _, err := LoadConfig(path); err == nil {
+		if _, err := LoadConfig(path, nil); err == nil {
 			t.Error("unsafe KV prefix accepted")
 		}
 	}
@@ -92,7 +92,7 @@ func TestLoadConfigBuildsRoutesWhoseFixtureOutcomesVerify(t *testing.T) {
 	// Unknown members and missing fields are refused.
 	for _, bad := range []struct{ raw, reason string }{{`{"signing_key":"k","extra":1}`, `unknown field "extra"`}, {`{"trusted_issuers":[]}`, "signing_key is required"}, {`{"signing_key":"k"}`, "at least one trusted issuer"}} {
 		_ = os.WriteFile(path, []byte(bad.raw), 0o600)
-		if _, err := LoadConfig(path); err == nil || !strings.Contains(err.Error(), bad.reason) {
+		if _, err := LoadConfig(path, nil); err == nil || !strings.Contains(err.Error(), bad.reason) {
 			t.Errorf("wrong refusal for %s: %v", bad.raw, err)
 		}
 	}
@@ -117,7 +117,7 @@ func TestLoadConfigBuildsTheSubstitutionRoutes(t *testing.T) {
 		raw, _ := json.Marshal(map[string]any{"signing_key": "k", "connector_signing_key": "issuer", "trusted_issuers": issuers, "routes": routes})
 		path := filepath.Join(dir, "acquire.json")
 		_ = os.WriteFile(path, raw, 0o600)
-		return LoadConfig(path)
+		return LoadConfig(path, nil)
 	}
 	got, err := load(route("a", "", sub), route("cli-only", "t1", nil))
 	if err != nil {
@@ -154,7 +154,7 @@ func TestLoadConfigRefusesSharedSigningKey(t *testing.T) {
 		if err := os.WriteFile(p, raw, 0600); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadConfig(p)
+		_, err := LoadConfig(p, nil)
 		if issuer == "shared" {
 			if err == nil || !strings.Contains(err.Error(), "connector_signing_key") {
 				t.Fatal("shared key name not refused")
@@ -180,7 +180,7 @@ func TestLoadConfigRefusesABadKeyName(t *testing.T) {
 		raw, _ := json.Marshal(cfg)
 		path := filepath.Join(dir, "acquire.json")
 		_ = os.WriteFile(path, raw, 0o600)
-		_, err := LoadConfig(path)
+		_, err := LoadConfig(path, nil)
 		return err
 	}
 	if err := load("ztd-token_store.1", ""); err != nil {
@@ -225,7 +225,7 @@ func TestARouteThatNamesNoOutcomeSourceIsLoadedWithNone(t *testing.T) {
 			if err := os.WriteFile(path, raw, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			got, err := LoadConfig(path)
+			got, err := LoadConfig(path, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

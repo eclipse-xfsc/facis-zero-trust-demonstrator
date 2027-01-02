@@ -66,6 +66,9 @@ pilot:
     # restartPolicy: Always, so it starts before and stops after the application, and Jobs end.
     # Needs Kubernetes 1.33 or later; the umbrella refuses a sidecar zone below that version.
     ENABLE_NATIVE_SIDECARS: "true"
+  # istiod's own TLS servers (xDS on 15012, the webhooks on 15017) start at TLS 1.2 by default, and
+  # meshMTLS above does not cover them.
+  extraContainerArgs: ["--tls-min-version=1.3"]
   cni:
     enabled: true            # traffic redirection by the Istio CNI plugin (release istio-cni), no istio-init container
 sidecarInjectorWebhook:

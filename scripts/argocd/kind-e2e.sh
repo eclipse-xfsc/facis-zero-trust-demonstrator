@@ -12,8 +12,9 @@
 # puller (deployment/helm/policy-puller), and every child reads it by digest with the same content;
 # a tampered package published to the channel tag with another key is refused and changes nothing, a
 # release published with the trusted key reaches the cluster, the channel tag moved back to the older
-# release is refused as a rollback, a registry that cannot be reached changes nothing, and the zone
-# re-installed without the package reads Git again with nothing of the package left.
+# release is refused as a rollback, a registry that cannot be reached changes nothing, a re-install
+# that leaves the package out is refused with nothing changed, and the zone re-installed with
+# BACK_TO_GIT=1 reads Git again with nothing of the package left.
 #
 #   BIN=<dir with kind kubectl oras cosign and the Gatekeeper and Argo CD charts> REPO_URL=<git url> REVISION=<ref> \
 #   [CNI=cilium [LANE_CASES_OUT=<dir>]] scripts/argocd/kind-e2e.sh
@@ -391,11 +392,25 @@ docker start "$reg_name" >/dev/null
 case "$(refused)" in *registry*) pass "the unavailability is on the Application: $(refused)" ;; *) fail "the unavailability is not recorded: '$(refused)'" ;; esac
 if [ "$(pinned)" = "$digest_b" ] && [ "$(naming_pattern)" = "$pattern_b" ]; then pass "the zone still holds release B"; else fail "the zone changed without a registry"; fi
 
-step "The zone sent back to Git (scripts/argocd/install.sh without POLICY_REPOSITORY)"
-# The installer without the package: the puller, the repository and its lane go, the parent is
-# re-applied without package values, and the run finishes only once every child reads Git again. The
-# cluster then holds the checkout's catalogue: release B's naming pattern went with the package.
-env "${install_env[@]}" scripts/argocd/install.sh
+step "A re-install that leaves POLICY_REPOSITORY out does not send the zone back to Git"
+# What a re-run made for another setting looks like: the inputs of the first install and nothing of
+# the package. The installer refuses it before it changes anything, and the zone still holds
+# release B through the puller.
+refusal=$(env "${install_env[@]}" scripts/argocd/install.sh 2>&1) && code=0 || code=$?
+if [ "$code" -eq 2 ] && grep -q 'BACK_TO_GIT=1' <<<"$refusal"; then pass "the installer refused the run and named BACK_TO_GIT=1 (exit 2)"; else fail "the installer did not refuse the run: exit $code: $(tail -n 2 <<<"$refusal" | tr '\n' ' ')"; fi
+kept=$(kubectl -n argocd get cronjob/ztd-policy-puller secret/ztd-policy-package --ignore-not-found -o name 2>/dev/null | wc -l | tr -d ' ')
+if helm status policy-puller -n argocd >/dev/null 2>&1 && [ "$kept" = 2 ]; then pass "the puller release, its CronJob and the repository Secret are still there"; else fail "the refused run removed something of the package ($kept of 2 objects left)"; fi
+if [ "$(pinned)" = "$digest_b" ] && [ "$(naming_pattern)" = "$pattern_b" ]; then pass "the zone still holds release B"; else fail "the refused run changed what the zone holds: '$(pinned)'"; fi
+# The two inputs contradict each other: refused with the other input checks, before anything runs.
+refusal=$(env "${package_env[@]}" BACK_TO_GIT=1 scripts/argocd/install.sh 2>&1) && code=0 || code=$?
+if [ "$code" -eq 2 ] && grep -q 'does not go with POLICY_REPOSITORY' <<<"$refusal"; then pass "BACK_TO_GIT together with POLICY_REPOSITORY is refused (exit 2)"; else fail "BACK_TO_GIT with POLICY_REPOSITORY was not refused: exit $code: $(tail -n 2 <<<"$refusal" | tr '\n' ' ')"; fi
+
+step "The zone sent back to Git (scripts/argocd/install.sh with BACK_TO_GIT=1, without POLICY_REPOSITORY)"
+# The installer without the package and with the stated intent: the puller, the repository and its
+# lane go, the parent is re-applied without package values, and the run finishes only once every
+# child reads Git again. The cluster then holds the checkout's catalogue: release B's naming
+# pattern went with the package.
+env "${install_env[@]}" BACK_TO_GIT=1 scripts/argocd/install.sh
 if helm status policy-puller -n argocd >/dev/null 2>&1; then fail "the puller release is still installed"; else pass "the puller release is gone"; fi
 left=$(kubectl -n argocd get cronjob/ztd-policy-puller secret/ztd-policy-package networkpolicy/allow-policy-registry-egress --ignore-not-found -o name 2>/dev/null)
 if [ -z "$left" ]; then pass "the CronJob, the repository Secret and the registry lane are gone"; else fail "left behind by the re-install: $(echo "$left" | paste -sd' ')"; fi

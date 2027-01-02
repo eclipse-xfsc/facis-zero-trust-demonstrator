@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/log-redact"},"image":{"docker-manifest-digest":"sha256:9269cb3d9a4664127f733946f8a7eef775804ddc54e10e4f8bc29f114ebea3c1"},"type":"cosign container image signature"},"optional":null}]

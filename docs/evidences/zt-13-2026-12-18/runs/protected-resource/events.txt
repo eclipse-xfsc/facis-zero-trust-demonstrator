@@ -1,0 +1,10 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-protected-resource to node-4
+2026-12-18T05:12:14Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:fe3ed579b132a036f777cdc162c71e6d77aa375eae9b986dc0ecc1c0fb13c079"
+2026-12-18T05:12:16Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:fe3ed579b132a036f777cdc162c71e6d77aa375eae9b986dc0ecc1c0fb13c079" in 1.836s (1.836s including waiting). Image size: 5671714 bytes.
+2026-12-18T05:12:16Z   Created     Created container: protected-resource
+2026-12-18T05:12:16Z   Started     Started container protected-resource
+2026-12-18T05:13:19Z   Killing     Stopping container protected-resource
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-protected-resource to node-4
+2026-12-18T05:54:20Z   Pulled      Container image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:fe3ed579b132a036f777cdc162c71e6d77aa375eae9b986dc0ecc1c0fb13c079" already present on machine
+2026-12-18T05:54:20Z   Created     Created container: protected-resource
+2026-12-18T05:54:20Z   Started     Started container protected-resource

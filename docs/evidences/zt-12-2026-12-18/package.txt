@@ -1,0 +1,7 @@
+CI: Harbor evidence workflow, run 50238392100 (job "ZT-12 package against the upstream commit", success), branch dec/zt71-zt12-harbor
+upstream commit 40965cd1f220690c757e242d0f3368e62268ae7a 2026-12-17T23:12:32+01:00 Merge pull request #73 from rgomes-ui/feat/atls-gateway
+5eb3e0fafc6c1bebc319917fa980a058d0a2c3b9db4d1b19b6ff5646d603bcab  out/built.tar.gz
+5eb3e0fafc6c1bebc319917fa980a058d0a2c3b9db4d1b19b6ff5646d603bcab  out/published/admission.tar.gz
+same bytes: the published layer is the upstream commit's catalogue
+signature verifies against the interim key of the upstream commit: exit 0
+control, another key: exit 12

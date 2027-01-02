@@ -1,0 +1,4 @@
+ztd-guard/client: client=docker.io/curlimages/curl@sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b 
+ztd-guard/ztd-guard-8554d5bcc7-l968w: envoy= guard=ztd-zt45-registry:5000/ztd/guard@sha256:f383cce01db410c81316635c6636aa37e7eb09ec8a21fc15273f21a533f1321e 
+ztd-guard/ztd-policy-evaluator-7b5dcf89bb-9hsl9: policy-evaluator=ztd-zt45-registry:5000/ztd/policy-evaluator@sha256:9ae0ba46a6895214c2613117f771626854f7fec5d308246590c0835798b9d7b0 
+ztd-tsa/tsa-policy-engine-6b7f7b4956-hmxsx: bundle=ztd-zt45-registry:5000/ztd/tsa-bundle@sha256:4311b9f22fe1268d087ec6774fe211fff3a510a5fcc0455bd4b3f989c07e0ef8 tsa=node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/tsa/policy@sha256:0275b144e1bb03ded111cdd12e185930fc53d4e8a4f65168feb56a6cc8c25862 

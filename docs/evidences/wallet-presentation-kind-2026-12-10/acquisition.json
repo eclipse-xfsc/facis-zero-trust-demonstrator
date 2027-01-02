@@ -1,0 +1,39 @@
+{
+  "signing_key": "ztd-token-store",
+  "kv_prefix": "ztd/token-store/upstream",
+  "trusted_issuers": [
+    {
+      "issuer": "https://verification.zone-a.invalid",
+      "kid": "verification-service-outcome-v1",
+      "public_key_file": "/etc/token-store/verifier.pem"
+    }
+  ],
+  "routes": [
+    {
+      "name": "report-summary",
+      "peer_zone": "zone-a",
+      "audience": "https://resource.facis.invalid",
+      "tenant": "report-summary",
+      "connector_url": "http://ztd-connector:8080",
+      "client_id": "5msrxJ8WY4ifAOuIpM9gHviHXogsaJ6nTPrHljZF4PeSBAAYebieUg9NRehpIkNR",
+      "client_secret_file": "/var/run/token-store/credentials/client-secret",
+      "callers": [
+        "spiffe://kind.facis-ztd.local/ns/ztd-data/sa/ztd-guard"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "target_prefix": "http://ztd-guard:8080/demo",
+      "verification_outcomes": {
+        "url": "http://verification-service.ztd-mgmt.svc.cluster.local:8080",
+        "timeout_seconds": 5,
+        "holder": {
+          "kind": "transit",
+          "credential_file": "/var/run/token-store/credentials/holder-credential.sd-jwt",
+          "transit_mount": "ocm/zone-a",
+          "transit_key": "wallet-zone-a"
+        }
+      }
+    }
+  ]
+}

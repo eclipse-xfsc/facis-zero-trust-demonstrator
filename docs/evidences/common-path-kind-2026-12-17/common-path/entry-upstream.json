@@ -1,0 +1,6 @@
+{
+  "upstream": {
+    "name": "ztd-participant",
+    "port": 8085
+  }
+}

@@ -293,6 +293,7 @@ install_wallet() {
      --set images.vaultPlugin.repository="$(image_repo "$OCM_VAULT_PLUGIN_IMAGE")" --set images.vaultPlugin.digest="$(image_digest "$OCM_VAULT_PLUGIN_IMAGE")" \
      --set images.storage.repository="$(image_repo "$OCM_STORAGE_IMAGE")" --set images.storage.digest="$(image_digest "$OCM_STORAGE_IMAGE")" \
      --set images.retrieval.repository="$(image_repo "$OCM_RETRIEVAL_IMAGE")" --set images.retrieval.digest="$(image_digest "$OCM_RETRIEVAL_IMAGE")" \
+     --set images.sdjwt.repository="$(image_repo "$OCM_SDJWT_IMAGE")" --set images.sdjwt.digest="$(image_digest "$OCM_SDJWT_IMAGE")" \
      --set images.edge.repository="$(image_repo "$OCM_EDGE_IMAGE")" --set images.edge.digest="$(image_digest "$OCM_EDGE_IMAGE")" \
      --set images.hook.repository="$(image_repo "$OCM_HOOK_IMAGE")" --set images.hook.digest="$(image_digest "$OCM_HOOK_IMAGE")" \
      --set images.publisher.repository="$(image_repo "$PYTHON_IMAGE")" --set images.publisher.digest="$(image_digest "$PYTHON_IMAGE")" \

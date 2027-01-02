@@ -1,0 +1,30 @@
+[
+  {
+    "at": "2026-12-17T21:30:02.011Z",
+    "change_id": "ab570235-9fa6-49ef-bd23-c1cabc26fed1",
+    "progress": "verified",
+    "receipt": {
+      "change_id": "ab570235-9fa6-49ef-bd23-c1cabc26fed1",
+      "revision": "77f710fb4a77e78a03928e46e05af3a4438d6c43",
+      "observedAt": "2026-12-17T21:29:55.306Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:30:01.993Z",
+      "matched": true
+    }
+  },
+  {
+    "at": "2026-12-17T21:34:52.259Z",
+    "change_id": "64ec1955-0fbe-486b-93c8-449b31cbb2bc",
+    "progress": "rolled-back",
+    "receipt": {
+      "change_id": "64ec1955-0fbe-486b-93c8-449b31cbb2bc",
+      "revision": "8b41e8749071102c1be7e2d523af9ac896da2382",
+      "observedAt": "2026-12-17T21:34:45.551Z"
+    },
+    "readBack": {
+      "observedAt": "2026-12-17T21:34:52.247Z",
+      "matched": true
+    }
+  }
+]

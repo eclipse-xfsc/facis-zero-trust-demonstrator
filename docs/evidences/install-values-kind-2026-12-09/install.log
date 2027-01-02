@@ -1,0 +1,28 @@
+install-zone: layered the install-time values file <DIR>/extra.yaml over the zone file deployment/helm/ztd/ci/values.yaml; keys set: zone.trustDomain
+pairs coupling: 11 allow rules of zone-policy match the 11 declared pairs (10 allowMatrix rows, 1 intraPlanePairs)
+Zone file: deployment/helm/ztd/ci/values.yaml + install-time values <DIR>/extra.yaml   role: participant   context: kind-ztd-ivf
+  1/10  ztd               into ztd-system        chart deployment/helm/ztd values the zone file
+  2/10  spire-crds        into spire-system      chart spire-crds 0.6.1 values deployment/helm/values/spire-crds.yaml
+  3/10  spire             into spire-system      chart spire 0.30.4 values deployment/helm/values/spire.yaml + zone facts global.spire.trustDomain=zone.trustDomain global.spire.clusterName=zone.name global.spire.persistence.storageClass=zone.storageClass global.spire.caSubject.commonName=zone.trustDomain
+  4/10  istio-base        into istio-system      chart base 1.31.5  values deployment/helm/values/istio-base.yaml
+  5/10  istiod            into istio-system      chart istiod 1.31.5 values deployment/helm/values/istiod.yaml + zone facts meshConfig.trustDomain=zone.trustDomain
+  6/10  istio-cni         into istio-system      chart cni 1.31.5   values deployment/helm/values/istio-cni.yaml
+  7/10  zone-policy       into istio-system      chart deployment/helm/zone-policy values chart defaults + zone facts trustDomain=zone.trustDomain planes.management.namespace=planes.management.namespace planes.data.namespace=planes.data.namespace pairs=allowMatrix+intraPlanePairs proxySocketPolicy.namespaceProxyImages=mesh.namespaceProxyImages (wait-for-jobs)
+  8/10  ztd-openbao       into ztd-mgmt          chart deployment/helm/ztd-openbao values chart defaults + zone facts managementNamespace=planes.management.namespace openbao.global.namespace=planes.management.namespace openbao.server.dataStorage.storageClass=zone.storageClass cilium.enabled=cni.cilium.enabled cilium.kubeApi.ports=networkPolicy.kubeApi.ports trustDomain=zone.trustDomain mesh.mode=mesh.mode bootstrap.serviceTokens=openbaoServiceTokens kubernetesAuth=openbaoKubernetesAuth openbao.server.authDelegator.enabled=openbaoKubernetesAuth.enabled (wait-for-jobs)
+  9/10  otel-node         into ztd-otel-node     chart opentelemetry-collector 0.176.1 values deployment/helm/values/otel-node.yaml
+  10/10  otel-gateway      into ztd-mgmt          chart opentelemetry-collector 0.176.1 values deployment/helm/values/otel-gateway.yaml
+step 1/10: ztd into ztd-system ...
+step 1/10: ztd deployed, revision 1
+step 2/10: spire-crds into spire-system ...
+step 2/10: spire-crds deployed, revision 1
+step 3/10: spire into spire-system ...
+step 3/10: spire deployed, revision 1
+step 4/10: istio-base into istio-system ...
+step 4/10: istio-base deployed, revision 1
+step 5/10: istiod into istio-system ...
+step 5/10: istiod deployed, revision 1
+step 6/10: istio-cni into istio-system ...
+step 6/10: istio-cni deployed, revision 1
+step 7/10: zone-policy into istio-system ...
+step 7/10: zone-policy deployed, revision 1
+installed: ztd spire-crds spire istio-base istiod istio-cni zone-policy

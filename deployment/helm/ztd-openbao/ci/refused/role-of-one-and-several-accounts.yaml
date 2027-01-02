@@ -1,0 +1,4 @@
+# A role names one ServiceAccount or a list of them: with both, one of the two would be dropped, silently.
+# expect: oneOf
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, roles: [{name: r, namespace: a, serviceAccount: a, serviceAccounts: [a, b], audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

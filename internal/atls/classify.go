@@ -11,7 +11,8 @@ import (
 )
 
 // classify turns a failed CMC handshake into one refusal. Sources, in order: timeout and context
-// state, the wrapper's own identity check, the typed error codes of this connection's
+// state, the wrapper's own identity check, the wrapper's own verdict on the peer, this end's own
+// response when it was seen to carry no report, the typed error codes of this connection's
 // attestation result, then the text of the CMC error. Every text pattern below is pinned by a
 // test against CMC v0.9.15 (classify_test.go), so an upgrade that rewords an error fails loudly
 // instead of silently changing the refusal.
@@ -21,6 +22,14 @@ func classify(cmcErr error, rec *recorder, timedOut bool, ctx context.Context) *
 	}
 	if err := rec.identityErr(); err != nil {
 		return refuse(ErrIdentityMismatch, "peer certificate rejected", err)
+	}
+	if err := rec.refused(); err != nil {
+		return err
+	}
+	// The verdict refuses on this end's own report before anything else, so a refusal above that
+	// exists with a failed own report is that one. Here the peer refused first, or no verdict ran.
+	if err := rec.ownFailure(); err != nil {
+		return err
 	}
 	if res := rec.lastFailed(); res != nil {
 		return fromResult(res)

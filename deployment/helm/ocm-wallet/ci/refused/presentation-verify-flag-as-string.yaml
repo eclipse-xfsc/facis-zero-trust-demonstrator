@@ -1,0 +1,3 @@
+# A string would be true whatever it says.
+# expect: presentationVerify.enabled must be a boolean
+presentationVerify: {enabled: "false"}

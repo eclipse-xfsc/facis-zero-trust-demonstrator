@@ -1,0 +1,4 @@
+{"time":"2026-12-10T10:40:13.550588666Z","method":"POST","path":"/oauth2/token","status":400}
+{"time":"2026-12-10T10:40:13.613179333Z","method":"POST","path":"/oauth2/token","status":200}
+{"time":"2026-12-10T10:40:13.782857166Z","method":"POST","path":"/oauth2/token","status":400}
+{"time":"2026-12-10T10:40:13.84970375Z","method":"POST","path":"/oauth2/token","status":200}

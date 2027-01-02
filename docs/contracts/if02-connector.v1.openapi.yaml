@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: FACIS ZTD connector authorization surface (IF-02)
-  version: 1.1.1
+  version: 1.2.0
   description: >-
     Dynamic client registration and DPoP-bound token issuance, served by the zone's connector
     (architecture decision 0003). Version 1.1 adds the verified-presentation grant: a client obtains
     a single-use challenge from /oauth2/challenge, has a credential presentation verified against
-    it, and exchanges the signed IF-03 outcome for a token at /oauth2/token. Registration is not open: it takes an access token from this token
+    it, and exchanges the signed IF-03 outcome for a token at /oauth2/token. Version 1.2 adds the
+    optional spiffe_id client metadata member, which binds a client to a workload: its access tokens
+    carry the spiffe_id claim. Registration is not open: it takes an access token from this token
     endpoint whose audience is the registration endpoint and whose scope includes
     connector:client_registration. Error responses keep the OAuth 2.0 members and add a reason
     member; the mapping of reason values to the reason-code registry is in the API documentation.
@@ -233,7 +235,8 @@ components:
       type: object
       description: >-
         The connector's registration policy requires client_name, grant_types, scope,
-        dpop_bound_access_tokens and audience, and refuses any member outside the six listed here,
+        dpop_bound_access_tokens and audience, admits spiffe_id, and refuses any member outside the
+        seven listed here,
         with 400 invalid_client_metadata and the reason registration_rejected (RFC 7591 section
         3.2.2). The schema does not mark them required because the registration answer reuses it.
       properties:
@@ -274,6 +277,18 @@ components:
             http(s) URLs without credentials, query or fragment, within the registration token's
             audience. The connector's registration policy requires
             one or more. Added in 1.1.1; registrations sent it before, unnamed by the contract.
+        spiffe_id:
+          type: string
+          maxLength: 2048
+          pattern: '^spiffe://[a-z0-9._-]+(/[A-Za-z0-9._-]+)+$'
+          description: >-
+            Optional. The SPIFFE ID of the workload the client is for, declared by the registrar,
+            which knows the workload; the connector checks its form only (the SPIFFE ID
+            specification: a trust domain of at most 255 characters and a path whose segments are
+            not . or ..), not the trust domain. Every access token the client obtains carries it as
+            the spiffe_id claim, from the stored client and never from the token request, and a
+            guard refuses such a token from any other mesh caller. It cannot be changed after
+            registration: the connector serves no client update. Added in 1.2.0.
     error:
       type: object
       required: [error, reason]

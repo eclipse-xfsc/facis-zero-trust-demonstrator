@@ -1,0 +1,5 @@
+<nil>                  Scheduled   Successfully assigned ztd-imagecheck/ztd-ic-tsa-git to node-4
+2026-12-18T05:31:54Z   Pulling     Pulling image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-git@sha256:bb5b6a0f11b478a3da76a578e32ec1c87c2bede53c128426b5b966308caa4432"
+2026-12-18T05:31:56Z   Pulled      Successfully pulled image "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-git@sha256:bb5b6a0f11b478a3da76a578e32ec1c87c2bede53c128426b5b966308caa4432" in 2.079s (2.079s including waiting). Image size: 13644336 bytes.
+2026-12-18T05:31:56Z   Created     Created container: tsa-git
+2026-12-18T05:31:56Z   Started     Started container tsa-git

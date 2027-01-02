@@ -2,7 +2,7 @@
 Feature: Fail-secure behaviour
   Annex A rows for Fail-secure behaviour, worded exactly as in the Annex.
 
-  @ZT-47 @BDD-ZT-047 @pending
+  @ZT-47 @BDD-ZT-047 @cluster
   Scenario: Continuous Authentication Enforcement
     Given an authenticated session with a configurable re-validation interval of 15 minutes or less
     When protected-resource requests continue over time

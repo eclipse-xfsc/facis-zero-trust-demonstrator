@@ -47,9 +47,11 @@ empty there, and the templates of the matrix and the openings render nothing.
 
 {{/*
 Namespace behind an allow-matrix endpoint: an explicit namespace; else, for an endpoint with
-namespaceOf (atlsGateway), that release block's namespace when the zone sets it; else the namespace of
-its plane. Called with (dict "root" $ "endpoint" <endpoint>). scripts/install-zone resolves namespaceOf
-the same way when it copies the rows to zone-policy.
+namespaceOf (atlsGateway, trainWriter), that release block's namespace when the zone sets it; else the
+namespace of its plane; else, for a namespaceOf endpoint without a plane (trainWriter), empty: the row
+is not rendered (the zone does not run that release). Called with (dict "root" $ "endpoint"
+<endpoint>). scripts/install-zone resolves namespaceOf the same way when it copies the rows to
+zone-policy.
 */}}
 {{- define "ztd.endpointNamespace" -}}
 {{- $of := "" -}}
@@ -58,6 +60,7 @@ the same way when it copies the rows to zone-policy.
 {{- .endpoint.namespace -}}
 {{- else if $of -}}
 {{- $of -}}
+{{- else if and .endpoint.namespaceOf (not .endpoint.plane) -}}
 {{- else if eq (toString .endpoint.plane) "management" -}}
 {{- .root.Values.planes.management.namespace -}}
 {{- else if eq (toString .endpoint.plane) "data" -}}

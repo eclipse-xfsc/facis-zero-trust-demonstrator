@@ -1,0 +1,6 @@
+{"role":"egress","decision":"started","reason":"evidence_verified"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"e32d10b8f9cd4ed7c4bbff72fe8cb96cf8cf10ed174f05715ffe81abf339dadd","tlsVersion":772}
+{"role":"egress","decision":"refused","reason":"atls: local attester unavailable"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"3ec831bb1ea220e12947c48e6d981eb6818129026e7cd4b14f67d20591b7f308","tlsVersion":772}
+{"role":"egress","decision":"refused","reason":"atls: local attester unavailable"}
+{"role":"egress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"9b9bd8eb4f08ac647d28878834f1890d63175605c6a59acb5e29dea3a12701bc","tlsVersion":772}

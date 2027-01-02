@@ -1,0 +1,184 @@
+[
+  {
+    "name": "ztd-admission",
+    "annotations": {
+      "facis.ztd/policy-created": "2026-12-15T13:27:04-01:00",
+      "facis.ztd/policy-digest": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c",
+      "facis.ztd/policy-verified": "2026-12-18T05:32:02Z"
+    },
+    "source": {
+      "helm": {
+        "valuesObject": {
+          "git": {
+            "repoURL": "https://github.com/rgomes-ui/facis-zero-trust-demonstrator.git",
+            "targetRevision": "feat/admission-gitops"
+          },
+          "package": {
+            "digest": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c",
+            "repository": "node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission"
+          },
+          "trust": {
+            "repositories": [
+              "ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator"
+            ]
+          }
+        }
+      },
+      "path": "deployment/helm/admission-gitops",
+      "repoURL": "https://github.com/eclipse-xfsc/facis-zero-trust-demonstrator.git",
+      "targetRevision": "40965cd1f220690c757e242d0f3368e62268ae7a"
+    },
+    "sync": {
+      "status": "Synced",
+      "revision": "40965cd1f220690c757e242d0f3368e62268ae7a"
+    },
+    "health": "Healthy",
+    "operation": {
+      "phase": "Succeeded",
+      "finishedAt": "2026-12-18T05:32:07Z"
+    },
+    "resources": [
+      {
+        "kind": "AppProject",
+        "name": "ztd-admission",
+        "status": "Synced"
+      },
+      {
+        "kind": "Application",
+        "name": "admission-constraints",
+        "status": "Synced"
+      },
+      {
+        "kind": "Application",
+        "name": "admission-exemptions",
+        "status": "Synced"
+      },
+      {
+        "kind": "Application",
+        "name": "admission-templates",
+        "status": "Synced"
+      }
+    ]
+  },
+  {
+    "name": "admission-templates",
+    "annotations": {},
+    "source": {
+      "path": "templates",
+      "repoURL": "oci://node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission",
+      "targetRevision": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"
+    },
+    "sync": {
+      "status": "Synced",
+      "revision": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"
+    },
+    "health": "Healthy",
+    "operation": {
+      "phase": "Succeeded",
+      "finishedAt": "2026-12-18T05:32:10Z"
+    },
+    "resources": [
+      {
+        "kind": "ConstraintTemplate",
+        "name": "k8sztdallowedrepositories",
+        "status": "Synced"
+      },
+      {
+        "kind": "ConstraintTemplate",
+        "name": "k8sztdimagedigest",
+        "status": "Synced"
+      },
+      {
+        "kind": "ConstraintTemplate",
+        "name": "k8sztdnaming",
+        "status": "Synced"
+      },
+      {
+        "kind": "ConstraintTemplate",
+        "name": "k8sztdverifiedimages",
+        "status": "Synced"
+      }
+    ]
+  },
+  {
+    "name": "admission-constraints",
+    "annotations": {},
+    "source": {
+      "kustomize": {
+        "patches": [
+          {
+            "patch": "- op: replace\n  path: /spec/parameters/repositories\n  value: [\"ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator\"]",
+            "target": {
+              "group": "constraints.gatekeeper.sh",
+              "kind": "K8sZtdAllowedRepositories",
+              "name": "ztd-allowed-repositories"
+            }
+          }
+        ]
+      },
+      "path": "constraints",
+      "repoURL": "oci://node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission",
+      "targetRevision": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"
+    },
+    "sync": {
+      "status": "Synced",
+      "revision": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"
+    },
+    "health": "Healthy",
+    "operation": {
+      "phase": "Succeeded",
+      "finishedAt": "2026-12-18T05:32:10Z"
+    },
+    "resources": [
+      {
+        "kind": "K8sZtdAllowedRepositories",
+        "name": "ztd-allowed-repositories",
+        "status": "Synced"
+      },
+      {
+        "kind": "K8sZtdImageDigest",
+        "name": "ztd-image-digest",
+        "status": "Synced"
+      },
+      {
+        "kind": "K8sZtdNaming",
+        "name": "ztd-naming",
+        "status": "Synced"
+      },
+      {
+        "kind": "K8sZtdVerifiedImages",
+        "name": "ztd-verified-images",
+        "status": "Synced"
+      }
+    ]
+  },
+  {
+    "name": "admission-exemptions",
+    "annotations": {},
+    "source": {
+      "directory": {
+        "include": "exemptions.yaml",
+        "recurse": false
+      },
+      "path": ".",
+      "repoURL": "oci://node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission",
+      "targetRevision": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"
+    },
+    "sync": {
+      "status": "Synced",
+      "revision": "sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"
+    },
+    "health": "Healthy",
+    "operation": {
+      "phase": "Succeeded",
+      "finishedAt": "2026-11-21T11:54:24Z"
+    },
+    "resources": [
+      {
+        "kind": "Config",
+        "name": "config",
+        "status": "Synced"
+      }
+    ]
+  }
+]

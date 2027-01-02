@@ -1,0 +1,10 @@
+--set-json
+volumes=[{"mountPath":"/tmp/train-tspa","name":"store","spec":{"persistentVolumeClaim":{"claimName":"tspa-store"}}},{"mountPath":"/var/run/tspa","name":"signing-key","spec":{"secret":{"defaultMode":288,"secretName":"tspa-signing-key-2"}}}]
+--set-string
+application.properties.trustlist.vc.signer.key=trust-list-2
+--set-string
+application.properties.well-known.signer.key=trust-list-2
+--set-string
+application.properties.trustlist.vc.jwt.kid=did:web:tspa.facis.cloud#trust-list-2
+--set-string
+application.properties.well-known.jwt.kid=did:web:tspa.facis.cloud#trust-list-2

@@ -1,0 +1,13 @@
+2026-12-10T13:12:34.081Z ztd-connector-gateway warm-1 200 0.110560
+2026-12-10T13:12:35.512Z ztd-connector-gateway warm-2 200 0.018673
+2026-12-10T13:12:36.920Z ztd-connector-gateway warm-3 200 0.022123
+2026-12-10T13:12:38.304Z ztd-connector-gateway warm-4 200 0.020491
+2026-12-10T13:12:39.755Z ztd-connector-gateway warm-5 200 0.020716
+2026-12-10T13:18:07.647Z ztd-connector-gateway R2-journey-1 200 0.025141
+2026-12-10T13:18:09.058Z ztd-connector-gateway R2-journey-2 200 0.045295
+2026-12-10T13:18:10.352Z ztd-connector-gateway R2-journey-3 503 0.222705
+2026-12-10T13:18:11.826Z ztd-connector-gateway R2-journey-4 503 0.167757
+2026-12-10T13:18:13.242Z ztd-connector-gateway R2-journey-5 200 0.016146
+2026-12-10T13:19:13.816Z ztd-connector-gateway R3-after-restore-1 200 0.020109
+2026-12-10T13:19:15.043Z ztd-connector-gateway R3-after-restore-2 200 0.015249
+2026-12-10T13:19:16.288Z ztd-connector-gateway R3-after-restore-3 200 0.013854

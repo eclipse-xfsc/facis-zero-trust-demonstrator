@@ -1,0 +1,93 @@
+{
+  "attempt": 1,
+  "branch": "main",
+  "commit": "fdb424203b027a2a883b2225326a1554cefb7b7d",
+  "conclusion": "success",
+  "created": "2026-12-15T14:28:07Z",
+  "event": "push",
+  "jobs": [
+    {
+      "completed": "2026-12-15T14:28:13Z",
+      "conclusion": "success",
+      "name": "Only main publishes",
+      "started": "2026-12-15T14:28:11Z",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check the ref"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job"
+        }
+      ]
+    },
+    {
+      "completed": "2026-12-15T14:28:51Z",
+      "conclusion": "success",
+      "name": "Package, push and sign",
+      "started": "2026-12-15T14:28:26Z",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job"
+        },
+        {
+          "conclusion": "success",
+          "name": "Checkout repository"
+        },
+        {
+          "conclusion": "success",
+          "name": "Install the pinned tools"
+        },
+        {
+          "conclusion": "success",
+          "name": "Verify the constraint suite"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check the signing key"
+        },
+        {
+          "conclusion": "success",
+          "name": "Registry"
+        },
+        {
+          "conclusion": "success",
+          "name": "Version"
+        },
+        {
+          "conclusion": "success",
+          "name": "Package the catalogue"
+        },
+        {
+          "conclusion": "success",
+          "name": "Push, sign and verify by digest"
+        },
+        {
+          "conclusion": "success",
+          "name": "Summary"
+        },
+        {
+          "conclusion": "success",
+          "name": "Keep the package and the log"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Checkout repository"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job"
+        }
+      ]
+    }
+  ],
+  "run": 49563181598,
+  "updated": "2026-12-15T14:28:52Z",
+  "workflow": "Policy package"
+}

@@ -1,0 +1,40 @@
+/usr/local/lib/python3.11/site-packages/falcon/media/__init__.py:4: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13
+  from .handlers import Handlers
+[DEBUG] - 2026-12-18 05:40:15,652 - zonedb.cli - ------- ZONE MANAGER SERVICE STARTED --------
+ok
+reconfig start, read /etc/nsd/nsd.conf
+ok
+/usr/local/lib/python3.11/site-packages/falcon/media/__init__.py:4: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13
+  from .handlers import Handlers
+[DEBUG] - 2026-12-18 05:40:16,366 - zonedb.cli - ------- ZONE MANAGER SERVICE STARTED --------
+ok
+reconfig start, read /etc/nsd/nsd.conf
+ok
+/usr/local/lib/python3.11/site-packages/falcon/media/__init__.py:4: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13
+  from .handlers import Handlers
+[DEBUG] - 2026-12-18 05:40:17,072 - zonedb.cli - ------- ZONE MANAGER SERVICE STARTED --------
+ok
+reconfig start, read /etc/nsd/nsd.conf
+ok
+/usr/local/lib/python3.11/site-packages/falcon/media/__init__.py:4: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13
+  from .handlers import Handlers
+[DEBUG] - 2026-12-18 05:40:17,805 - zonedb.cli - ------- ZONE MANAGER SERVICE STARTED --------
+ok
+reconfig start, read /etc/nsd/nsd.conf
+ok
+
+[INFO] Configuring NSD for ZM...
+reconfig start, read /etc/nsd/nsd.conf
+ok
+ok
+Starting Name Server Daemon: nsd
+nsd is running.
+
+[INFO] Starting the Zone Manager service in port 16001 ...
+/usr/local/lib/python3.11/site-packages/falcon/media/__init__.py:4: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13
+  from .handlers import Handlers
+[DEBUG] - 2026-12-18 05:40:18,611 - zonedb.cli - ------- ZONE MANAGER SERVICE STARTED --------
+[2026-12-18 05:40:18 +0000] [108] [INFO] Starting gunicorn 23.0.0
+[2026-12-18 05:40:18 +0000] [108] [INFO] Listening at: http://0.0.0.0:16001 (108)
+[2026-12-18 05:40:18 +0000] [108] [INFO] Using worker: sync
+[2026-12-18 05:40:18 +0000] [117] [INFO] Booting worker with pid: 117

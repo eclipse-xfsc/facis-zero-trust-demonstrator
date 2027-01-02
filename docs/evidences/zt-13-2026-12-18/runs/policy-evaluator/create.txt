@@ -1,0 +1,2 @@
+configmap/ztd-ic-policy-evaluator-config created
+pod/ztd-ic-policy-evaluator created

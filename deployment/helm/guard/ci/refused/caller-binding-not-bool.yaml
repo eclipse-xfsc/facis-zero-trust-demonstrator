@@ -1,0 +1,3 @@
+# A string, which would render the key for "false" too.
+# expect: requireCallerBinding must be true or false
+requireCallerBinding: "false"

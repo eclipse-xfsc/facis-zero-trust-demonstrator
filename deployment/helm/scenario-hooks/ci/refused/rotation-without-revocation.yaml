@@ -1,0 +1,4 @@
+# The rotation step waits for the credential the revocation values name.
+# expect: revocation.rotationURL needs the revocation values
+revocation:
+  rotationURL: http://seed-credential.ztd-mgmt.svc.cluster.local:8080

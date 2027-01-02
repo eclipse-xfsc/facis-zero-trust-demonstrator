@@ -1,0 +1,10 @@
+secret/ztd-ic-verification-service-db created (server dry run)
+secret/ztd-ic-verification-service-credentials created (server dry run)
+configmap/ztd-ic-verification-service-trust created (server dry run)
+configmap/ztd-ic-verification-service-doubles created (server dry run)
+Error from server (Forbidden): error when creating "specs/verification-service/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+secret/ztd-ic-verification-service-db created (server dry run)
+secret/ztd-ic-verification-service-credentials created (server dry run)
+configmap/ztd-ic-verification-service-trust created (server dry run)
+configmap/ztd-ic-verification-service-doubles created (server dry run)
+pod/ztd-ic-verification-service created (server dry run)

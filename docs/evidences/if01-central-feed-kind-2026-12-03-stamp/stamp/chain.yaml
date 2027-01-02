@@ -1,0 +1,132 @@
+exporters:
+  file/zone-a:
+    flush_interval: 1s
+    format: json
+    path: /out/zone-a.jsonl
+    rotation:
+      localtime: false
+      max_backups: 9
+      max_megabytes: 921
+  otlp_grpc/to-entry:
+    endpoint: 127.0.0.1:4319
+    tls:
+      insecure: true
+processors:
+  batch/entry:
+    send_batch_size: 1024
+    timeout: 1s
+  batch/gateway:
+    send_batch_size: 512
+    timeout: 1s
+  batch/node:
+    send_batch_size: 512
+    timeout: 1s
+  memory_limiter/entry:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  memory_limiter/gateway:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  memory_limiter/node:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  resource/node-collector:
+    attributes:
+    - action: upsert
+      key: ztd.source
+      value: collector
+  transform/entry-zone-zone-a:
+    error_mode: ignore
+    log_statements:
+    - set(resource.attributes["zone"], "zone-a")
+    - delete_key(log.attributes, "zone")
+    metric_statements:
+    - set(resource.attributes["zone"], "zone-a")
+    - delete_key(datapoint.attributes, "zone")
+    trace_statements:
+    - set(resource.attributes["zone"], "zone-a")
+    - delete_key(span.attributes, "zone")
+  transform/gateway-workload:
+    error_mode: ignore
+    log_statements:
+    - context: resource
+      statements:
+      - delete_matching_keys(resource.attributes, "^ztd\\.source$")
+      - set(resource.attributes["ztd.source"], "workload")
+    metric_statements:
+    - context: resource
+      statements:
+      - delete_key(resource.attributes, "ztd_source")
+      - set(resource.attributes["ztd.source"], "workload")
+    - context: datapoint
+      statements:
+      - delete_key(datapoint.attributes, "ztd.source")
+      - delete_key(datapoint.attributes, "ztd_source")
+receivers:
+  file_log:
+    exclude: []
+    include:
+    - /var/log/pods/*/*/*.log
+    include_file_name: false
+    include_file_path: true
+    operators:
+    - add_metadata_from_filepath: true
+      id: container
+      type: container
+    - id: if01
+      if: body matches "^\\s*\\{"
+      on_error: send_quiet
+      parse_from: body
+      parse_to: attributes
+      type: json_parser
+    - field: attributes["ztd.if01"]
+      id: if01-mark
+      if: attributes.run_id != nil and attributes.seq != nil
+      type: add
+      value: true
+    start_at: beginning
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+  otlp/zone-a:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4319
+service:
+  pipelines:
+    logs/entry:
+      exporters:
+      - file/zone-a
+      processors:
+      - memory_limiter/entry
+      - transform/entry-zone-zone-a
+      - batch/entry
+      receivers:
+      - otlp/zone-a
+    logs/gateway:
+      exporters:
+      - otlp_grpc/to-entry
+      processors:
+      - memory_limiter/gateway
+      - transform/gateway-workload
+      - batch/gateway
+      receivers:
+      - otlp
+    logs/node:
+      exporters:
+      - otlp_grpc/to-entry
+      processors:
+      - memory_limiter/node
+      - resource/node-collector
+      - batch/node
+      receivers:
+      - file_log
+  telemetry:
+    metrics:
+      level: none

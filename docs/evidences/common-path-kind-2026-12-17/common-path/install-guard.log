@@ -1,0 +1,10 @@
+Mesh path: sidecar (Istio 1.31.5, SPIRE; ADR-0009)
+rendered ztd-guard (deployment/helm/guard) into ztd-data: 17 objects
+Release "ztd-guard" does not exist. Installing it now.
+NAME: ztd-guard
+LAST DEPLOYED: Thu Dec 17 16:26:44 2026
+NAMESPACE: ztd-data
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None

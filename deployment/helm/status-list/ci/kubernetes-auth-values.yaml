@@ -1,0 +1,7 @@
+# The release logging in to OpenBao with Kubernetes auth (openbao.auth), layered on values.yaml: no
+# token Secret is named, none is required or mounted.
+openbao:
+  existingSecret: ""
+  auth:
+    method: kubernetes
+    role: ztd-status-list

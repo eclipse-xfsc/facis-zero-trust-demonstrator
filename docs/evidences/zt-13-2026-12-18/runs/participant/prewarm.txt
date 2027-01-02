@@ -1,0 +1,4 @@
+secret/ztd-ic-participant-client created (server dry run)
+Error from server (Forbidden): error when creating "specs/participant/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+secret/ztd-ic-participant-client created (server dry run)
+pod/ztd-ic-participant created (server dry run)

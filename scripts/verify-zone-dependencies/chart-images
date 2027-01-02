@@ -1,0 +1,7 @@
+# The image a container may run where its chart of deployment/helm names none itself (the release's
+# values give it), read by check.sh from HEAD: the chart's name (its Chart.yaml), the container's
+# name, then the image name expected there. Any other image there fails 2a; a container of such a
+# chart that is not listed here gets an INFO (its name is not confirmed).
+# facis-ztd-keycloak in mode new: its PostgreSQL StatefulSet takes postgresql.image, empty in the
+# chart, and expects the official Debian PostgreSQL 16 or 17 image (values.yaml).
+facis-ztd-keycloak postgres postgres

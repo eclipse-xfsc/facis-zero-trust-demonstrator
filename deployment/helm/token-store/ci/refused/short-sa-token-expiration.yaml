@@ -1,0 +1,6 @@
+# expect: openbao.auth.expirationSeconds must be 600 or more
+openbao:
+  auth:
+    method: kubernetes
+    role: ztd-token-store
+    expirationSeconds: 300

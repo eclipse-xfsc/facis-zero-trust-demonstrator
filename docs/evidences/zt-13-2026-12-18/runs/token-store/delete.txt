@@ -1,0 +1,2 @@
+secret "ztd-ic-token-store-db" deleted from ztd-imagecheck namespace
+pod "ztd-ic-token-store" deleted from ztd-imagecheck namespace

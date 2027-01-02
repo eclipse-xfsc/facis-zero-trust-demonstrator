@@ -1,0 +1,333 @@
+id: 0
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":0,"ts":"2026-12-11T14:43:46.709774417Z","source":"guard-b","kind":"decision","correlation_id":"fae3f23d49f1a796235b1b4438a688d7","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 1
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":1,"ts":"2026-12-11T14:44:00.002470923Z","source":"guard-b","kind":"decision","correlation_id":"6ac9cd48f0f79614a91925befcd16094","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 2
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":2,"ts":"2026-12-11T14:44:02.201639008Z","source":"guard-b","kind":"decision","correlation_id":"d1eb631617cc168aea84dfe614db8d88","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 3
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":3,"ts":"2026-12-11T14:44:04.391664634Z","source":"guard-b","kind":"decision","correlation_id":"10d94b3c39d40a60030c799a79a17531","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 4
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":4,"ts":"2026-12-11T14:44:06.604387385Z","source":"guard-b","kind":"decision","correlation_id":"f47cc39a7e76554e31f8682597b811b6","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 5
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":5,"ts":"2026-12-11T14:44:08.789871802Z","source":"guard-b","kind":"decision","correlation_id":"e13e1f0fea0a9423259cf1dfe99aa91d","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 6
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":6,"ts":"2026-12-11T14:44:10.978099303Z","source":"guard-b","kind":"decision","correlation_id":"6a2bfb5da11b0100bf1c698cab5a9d9d","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 7
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":7,"ts":"2026-12-11T14:44:13.168362346Z","source":"guard-b","kind":"decision","correlation_id":"7e52af75c9dd1dfe469ac3f78a9dc93d","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 8
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":8,"ts":"2026-12-11T14:44:15.400234416Z","source":"guard-b","kind":"decision","correlation_id":"4d785d78ec9053b52d02c876ea16dd5d","payload":{"state":"denied","reason_code":"TOK-KEYSET-UNAVAILABLE","rule_id":"not_evaluated","detail":"key_set_unavailable","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+
+id: 9
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":9,"ts":"2026-12-11T14:44:17.798342084Z","source":"guard-b","kind":"decision","correlation_id":"177c5fa9e3c7970d2ad31901b21d54a4","payload":{"state":"allowed","rule_id":"m3-report-summary","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"KBUNBCxHxSIyMGn4Pb8TgPSfkIni1bYBpqJSCh056MwWabd51VAvtJGzWlEaNM23","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 10
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":10,"ts":"2026-12-11T14:44:18.556963334Z","source":"guard-b","kind":"decision","correlation_id":"9e4d604d769cdedaec69ed31814bf3a9","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 11
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":11,"ts":"2026-12-11T14:44:18.746484335Z","source":"guard-b","kind":"decision","correlation_id":"7752817a2d77db752115d19dfe80af30","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 12
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":12,"ts":"2026-12-11T14:44:18.929673501Z","source":"guard-b","kind":"decision","correlation_id":"589ac5bd202f38eb5eb33a90d81c144e","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 13
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":13,"ts":"2026-12-11T14:44:19.121128293Z","source":"guard-b","kind":"decision","correlation_id":"20a713f4ff768ccf1615e8a34e401ca9","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 14
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":14,"ts":"2026-12-11T14:44:19.311449126Z","source":"guard-b","kind":"decision","correlation_id":"47486c1fd560b988bb43a9e410078c4b","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 15
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":15,"ts":"2026-12-11T14:44:19.493992918Z","source":"guard-b","kind":"decision","correlation_id":"daf572fb6d43698294b4751bc020cb1f","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 16
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":16,"ts":"2026-12-11T14:44:19.689981543Z","source":"guard-b","kind":"decision","correlation_id":"c7ee78d0159d667cc89ea74548a978ea","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 17
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":17,"ts":"2026-12-11T14:44:19.872124543Z","source":"guard-b","kind":"decision","correlation_id":"656a82d4d9a529202fcffa4e54779368","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 18
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":18,"ts":"2026-12-11T14:44:20.055058168Z","source":"guard-b","kind":"decision","correlation_id":"a9ed6a6cb20aa515a85c4b4dd56569be","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 19
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":19,"ts":"2026-12-11T14:44:20.236290335Z","source":"guard-b","kind":"decision","correlation_id":"0140ec40f18666c507c3740132dbbb32","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 20
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":20,"ts":"2026-12-11T14:44:20.421309544Z","source":"guard-b","kind":"decision","correlation_id":"131efb392c0fbe425f45063a67fde199","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 21
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":21,"ts":"2026-12-11T14:44:20.613608085Z","source":"guard-b","kind":"decision","correlation_id":"d9786333544e7de486a270f75794c7ed","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 22
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":22,"ts":"2026-12-11T14:44:20.802049002Z","source":"guard-b","kind":"decision","correlation_id":"a5733813dfca183e2c793eaf230df8bf","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 23
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":23,"ts":"2026-12-11T14:44:21.014731877Z","source":"guard-b","kind":"decision","correlation_id":"f9e301abf85af314e3940bd06d7a9644","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 24
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":24,"ts":"2026-12-11T14:44:21.202214627Z","source":"guard-b","kind":"decision","correlation_id":"78f2b342a79700ebc72bea777542977b","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 25
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":25,"ts":"2026-12-11T14:44:21.391449961Z","source":"guard-b","kind":"decision","correlation_id":"aa29533edbfe527b31f16a69941d2d13","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 26
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":26,"ts":"2026-12-11T14:44:21.579921378Z","source":"guard-b","kind":"decision","correlation_id":"df7eac9f189dc633d07b531d5dda6a5a","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 27
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":27,"ts":"2026-12-11T14:44:21.773407044Z","source":"guard-b","kind":"decision","correlation_id":"63ecfaa48aff736e997686bcefdc9299","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 28
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":28,"ts":"2026-12-11T14:44:21.958372878Z","source":"guard-b","kind":"decision","correlation_id":"9974dc1a0a4421a6b5a02fc65243aa7c","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 29
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":29,"ts":"2026-12-11T14:44:22.146310919Z","source":"guard-b","kind":"decision","correlation_id":"b609259222679205e5d55b225b298164","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 30
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":30,"ts":"2026-12-11T14:44:22.335929628Z","source":"guard-b","kind":"decision","correlation_id":"52d96c7cc0b77a3caef699927952bc04","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 31
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":31,"ts":"2026-12-11T14:44:22.528173211Z","source":"guard-b","kind":"decision","correlation_id":"d0f69647416fb85bcb84de20e2c64c2c","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 32
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":32,"ts":"2026-12-11T14:44:22.725672295Z","source":"guard-b","kind":"decision","correlation_id":"d4d9684875c37c67a3622c5c3a36e6cb","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 33
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":33,"ts":"2026-12-11T14:44:22.914281337Z","source":"guard-b","kind":"decision","correlation_id":"1c8ab03bfdd3027d61aa5ed4f14d8737","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 34
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":34,"ts":"2026-12-11T14:44:23.108561045Z","source":"guard-b","kind":"decision","correlation_id":"c078252008a72caff32bcfeb1b082c15","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 35
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":35,"ts":"2026-12-11T14:44:23.298704753Z","source":"guard-b","kind":"decision","correlation_id":"fc284bd7b35a63f0c82cc7a339ca4732","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 36
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":36,"ts":"2026-12-11T14:44:23.485795295Z","source":"guard-b","kind":"decision","correlation_id":"feb8a36d2f64c135195c78f1018e9acf","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 37
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":37,"ts":"2026-12-11T14:44:23.678191879Z","source":"guard-b","kind":"decision","correlation_id":"7e3bd1289c0354735e4162fc2c8f8375","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 38
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":38,"ts":"2026-12-11T14:44:23.87523167Z","source":"guard-b","kind":"decision","correlation_id":"a3950e6d6da4b6806961facacc4cacb3","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 39
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":39,"ts":"2026-12-11T14:44:24.066188754Z","source":"guard-b","kind":"decision","correlation_id":"6a4d51c4b35438586ebd49df144bb63c","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 40
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":40,"ts":"2026-12-11T14:44:24.254498754Z","source":"guard-b","kind":"decision","correlation_id":"c8ad4054835e933dde21ea592e281e26","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 41
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":41,"ts":"2026-12-11T14:44:24.446711546Z","source":"guard-b","kind":"decision","correlation_id":"58e11dd6c134b3051ffe6bef87e3bdec","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 42
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":42,"ts":"2026-12-11T14:44:24.636735837Z","source":"guard-b","kind":"decision","correlation_id":"573fcd2b6a8b598160f22b29ad61e574","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 43
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":43,"ts":"2026-12-11T14:44:24.824892837Z","source":"guard-b","kind":"decision","correlation_id":"94366fe1e81f824305af0f5fc35cb339","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 44
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":44,"ts":"2026-12-11T14:44:25.021477088Z","source":"guard-b","kind":"decision","correlation_id":"ecb10a7d8370c7271216d8bec10fea21","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 45
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":45,"ts":"2026-12-11T14:44:25.210514796Z","source":"guard-b","kind":"decision","correlation_id":"7c55e75b3de0567cd3612c8560d17db6","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 46
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":46,"ts":"2026-12-11T14:44:25.403679671Z","source":"guard-b","kind":"decision","correlation_id":"7d26caa2b21f4d3ee967a4bbf1587e35","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 47
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":47,"ts":"2026-12-11T14:44:25.595000754Z","source":"guard-b","kind":"decision","correlation_id":"cafcde83c44c2bf2766ec12d71a98e8e","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 48
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":48,"ts":"2026-12-11T14:44:25.781581046Z","source":"guard-b","kind":"decision","correlation_id":"32367b6d800d618b3714277071fdf666","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 49
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":49,"ts":"2026-12-11T14:44:25.96816013Z","source":"guard-b","kind":"decision","correlation_id":"bc9cf3424cd0a61280fef2203483f7aa","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 50
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":50,"ts":"2026-12-11T14:44:26.155337755Z","source":"guard-b","kind":"decision","correlation_id":"18ef81c30668782e2decfbddefc20e45","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 51
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":51,"ts":"2026-12-11T14:44:26.34507313Z","source":"guard-b","kind":"decision","correlation_id":"533cf955d2339cb738779a7cd6f97301","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 52
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":52,"ts":"2026-12-11T14:44:26.53851863Z","source":"guard-b","kind":"decision","correlation_id":"d2c4a4bba420f9b8e61bb1c39b324d91","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 53
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":53,"ts":"2026-12-11T14:44:26.728627797Z","source":"guard-b","kind":"decision","correlation_id":"a89159702714bdd32897e7faa4dd59ba","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 54
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":54,"ts":"2026-12-11T14:44:26.917059505Z","source":"guard-b","kind":"decision","correlation_id":"4e0f66e0acebd25998ff3a67b447a37b","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 55
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":55,"ts":"2026-12-11T14:44:27.107357089Z","source":"guard-b","kind":"decision","correlation_id":"c71885b860d048df9796c4b768c844a8","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 56
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":56,"ts":"2026-12-11T14:44:27.296447464Z","source":"guard-b","kind":"decision","correlation_id":"8d76d03af13e0b4b0e52175e7368e7e3","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 57
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":57,"ts":"2026-12-11T14:44:27.488372714Z","source":"guard-b","kind":"decision","correlation_id":"82c4c012cd4e508450de3871c8463ee7","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 58
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":58,"ts":"2026-12-11T14:44:27.677166172Z","source":"guard-b","kind":"decision","correlation_id":"685f58b931ed58081ee8dd8cf46fe6f9","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 59
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":59,"ts":"2026-12-11T14:44:27.863572422Z","source":"guard-b","kind":"decision","correlation_id":"1ecd142f33607b43340ad767341fb407","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 60
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":60,"ts":"2026-12-11T14:44:28.052749422Z","source":"guard-b","kind":"decision","correlation_id":"e9afbc4b13d21ae8365447c6943e3939","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 61
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":61,"ts":"2026-12-11T14:44:28.245574214Z","source":"guard-b","kind":"decision","correlation_id":"14461c963324b1f34a4e19aab5fed7b5","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 62
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":62,"ts":"2026-12-11T14:44:28.434055464Z","source":"guard-b","kind":"decision","correlation_id":"f867bb54eb765a2fb68ebe99dc23bd23","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 63
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":63,"ts":"2026-12-11T14:44:28.623836339Z","source":"guard-b","kind":"decision","correlation_id":"b8511dc920a3f1a51af9464aee91e8ef","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 64
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":64,"ts":"2026-12-11T14:44:28.812497798Z","source":"guard-b","kind":"decision","correlation_id":"b019d76514f3ebe134ca8405e5ea7f5b","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 65
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":65,"ts":"2026-12-11T14:44:29.000051089Z","source":"guard-b","kind":"decision","correlation_id":"57afa720609c439bf0a2e00c8b011388","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 66
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":66,"ts":"2026-12-11T14:44:29.187813465Z","source":"guard-b","kind":"decision","correlation_id":"e68a104b9da1016f26daa820dd981de2","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 67
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":67,"ts":"2026-12-11T14:44:29.375340798Z","source":"guard-b","kind":"decision","correlation_id":"47936df90f0dd6105cf81ff0af0e4084","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 68
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":68,"ts":"2026-12-11T14:44:29.58203184Z","source":"guard-b","kind":"decision","correlation_id":"12c88d02e13ce6b99eb06c1c5f15b91f","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 69
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":69,"ts":"2026-12-11T14:44:29.784951631Z","source":"guard-b","kind":"decision","correlation_id":"8a8ddf340500aa7deece78dc8dfe3905","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 70
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":70,"ts":"2026-12-11T14:44:29.973419257Z","source":"guard-b","kind":"decision","correlation_id":"13ac963f9489e1d2ff98cf2a32a9f609","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 71
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":71,"ts":"2026-12-11T14:44:30.16482659Z","source":"guard-b","kind":"decision","correlation_id":"516e12d1c415264c0efebc4c2d075c4a","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 72
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":72,"ts":"2026-12-11T14:44:30.354588798Z","source":"guard-b","kind":"decision","correlation_id":"68d7a8efaa2730eca4e05d0efcbc06f2","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 73
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":73,"ts":"2026-12-11T14:44:30.543570007Z","source":"guard-b","kind":"decision","correlation_id":"9b63d5f7dcf8b8f90b6e89cfc758eb2f","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 74
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":74,"ts":"2026-12-11T14:44:30.73349834Z","source":"guard-b","kind":"decision","correlation_id":"1e02f77aa9ba53d854a4beea5c12e97a","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 75
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":75,"ts":"2026-12-11T14:44:30.924532715Z","source":"guard-b","kind":"decision","correlation_id":"07aca859f5a55bc4a07fb6f66d7d0ba2","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 76
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":76,"ts":"2026-12-11T14:44:31.111733465Z","source":"guard-b","kind":"decision","correlation_id":"e66b4b852642ec180c8b9a1c37f8c074","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 77
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":77,"ts":"2026-12-11T14:44:31.304021716Z","source":"guard-b","kind":"decision","correlation_id":"dc485a771ba6e055a49a58fa772a16d9","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 78
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":78,"ts":"2026-12-11T14:44:31.515398216Z","source":"guard-b","kind":"decision","correlation_id":"132b34df0061fdd9c2112dddac6e0ab3","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 79
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":79,"ts":"2026-12-11T14:44:31.704403549Z","source":"guard-b","kind":"decision","correlation_id":"2f7e22e6e6b116867586adfb6a7cd94d","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 80
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":80,"ts":"2026-12-11T14:44:31.893341174Z","source":"guard-b","kind":"decision","correlation_id":"e497a0c9742bc9142f8c92f0359cd3bb","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 81
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":81,"ts":"2026-12-11T14:44:32.085290133Z","source":"guard-b","kind":"decision","correlation_id":"6ee1f2c654bf8a591a7979a702c47e1d","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 82
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":82,"ts":"2026-12-11T14:44:32.275584424Z","source":"guard-b","kind":"decision","correlation_id":"57bf65fed925748ee4aade7bc1ea6798","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 83
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":83,"ts":"2026-12-11T14:44:32.462728258Z","source":"guard-b","kind":"decision","correlation_id":"4d7abd3d22eb78aecb9c148c72fc6354","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 84
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":84,"ts":"2026-12-11T14:44:32.653144341Z","source":"guard-b","kind":"decision","correlation_id":"f1589acc7d4b6c6847f5819822a834f2","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 85
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":85,"ts":"2026-12-11T14:44:32.837175675Z","source":"guard-b","kind":"decision","correlation_id":"223fa482f185104cd5f06c02c9733754","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 86
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":86,"ts":"2026-12-11T14:44:33.021564341Z","source":"guard-b","kind":"decision","correlation_id":"c0f2b4eb337501b86d72b4b29fd4b5ae","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 87
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":87,"ts":"2026-12-11T14:44:33.212071758Z","source":"guard-b","kind":"decision","correlation_id":"e12fc35a41de772417d4dd302845528a","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 88
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":88,"ts":"2026-12-11T14:44:33.397584633Z","source":"guard-b","kind":"decision","correlation_id":"90a76c154689086361b4220b8d0994d7","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 89
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":89,"ts":"2026-12-11T14:44:33.59047205Z","source":"guard-b","kind":"decision","correlation_id":"dd3af5ff707bdd9b273536112a3b1cbd","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 90
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":90,"ts":"2026-12-11T14:44:33.780354925Z","source":"guard-b","kind":"decision","correlation_id":"0ad4eb26f0c9b0d07d5a0c9b7467358e","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 91
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":91,"ts":"2026-12-11T14:44:33.9690923Z","source":"guard-b","kind":"decision","correlation_id":"e13c7b8d9fcdc012f8c0e00f8868bb7a","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 92
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":92,"ts":"2026-12-11T14:44:34.175491967Z","source":"guard-b","kind":"decision","correlation_id":"ad01aa33dcd3aaa1232d13df3c8d076a","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 93
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":93,"ts":"2026-12-11T14:44:34.365519759Z","source":"guard-b","kind":"decision","correlation_id":"c2d25856bd7aa2f89bc4c7642d46dec3","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 94
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":94,"ts":"2026-12-11T14:44:34.556663384Z","source":"guard-b","kind":"decision","correlation_id":"b025b7c0f63c3f550b22fce90d6b4e14","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 95
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":95,"ts":"2026-12-11T14:44:34.742830634Z","source":"guard-b","kind":"decision","correlation_id":"7687793c66c7bb7f4d6b8bce1f94a3b2","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 96
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":96,"ts":"2026-12-11T14:44:34.951291926Z","source":"guard-b","kind":"decision","correlation_id":"d3aba6c56f96cdad4859c71fda19169c","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 97
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":97,"ts":"2026-12-11T14:44:35.153856551Z","source":"guard-b","kind":"decision","correlation_id":"feb21f6ad246ec47030676d6f8f25ce2","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 98
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":98,"ts":"2026-12-11T14:44:35.345921967Z","source":"guard-b","kind":"decision","correlation_id":"3c8ba13b03a63be80db2889c5c6d716e","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 99
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":99,"ts":"2026-12-11T14:44:35.536199718Z","source":"guard-b","kind":"decision","correlation_id":"794ff9d2713ec495536858067273dfbd","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 100
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":100,"ts":"2026-12-11T14:44:35.727648343Z","source":"guard-b","kind":"decision","correlation_id":"4355d3697077bc1a81b14fd546ac9b66","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 101
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":101,"ts":"2026-12-11T14:44:35.915821468Z","source":"guard-b","kind":"decision","correlation_id":"49b679d29b75d0d0636f9cb47543193d","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 102
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":102,"ts":"2026-12-11T14:44:36.103478926Z","source":"guard-b","kind":"decision","correlation_id":"8c898abd85bdf5bf5bdc36f6dab8c085","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 103
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":103,"ts":"2026-12-11T14:44:36.291827968Z","source":"guard-b","kind":"decision","correlation_id":"70d9cdfc8c0ebd56aa06ecbeb5c327b9","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 104
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":104,"ts":"2026-12-11T14:44:36.484004343Z","source":"guard-b","kind":"decision","correlation_id":"a32d87409d94d9745d1d2a9ae4112a46","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 105
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":105,"ts":"2026-12-11T14:44:36.670991051Z","source":"guard-b","kind":"decision","correlation_id":"ccf2aaae503576fd929ad1a051111e7d","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 106
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":106,"ts":"2026-12-11T14:44:36.856364677Z","source":"guard-b","kind":"decision","correlation_id":"5824616512af9ab6273d59f46218df4c","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 107
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":107,"ts":"2026-12-11T14:44:37.04412226Z","source":"guard-b","kind":"decision","correlation_id":"19910d2d4dfe871a0bd8b3acbfaf5021","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 108
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":108,"ts":"2026-12-11T14:44:37.242735635Z","source":"guard-b","kind":"decision","correlation_id":"4416800419586a7cec44c9cc14e6afdb","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 109
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":109,"ts":"2026-12-11T14:44:37.430071468Z","source":"guard-b","kind":"decision","correlation_id":"cf95b638f64c3322ec511a3179bae44d","payload":{"state":"denied","reason_code":"POL-PRESENTATION-REQUIRED","rule_id":"m3-presentation-required","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"PWdp3Ag3eK8mq6S0TCK9YQkMD0E2F1qxAtdqgks86tZP9Ht6s1GnwvCpWvzbe776","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"kind-catalogue-1"}}
+
+id: 110
+data: {"version":2,"run_id":"guard-20261211T144342.565224971Z","seq":110,"ts":"2026-12-11T14:46:38.831252511Z","source":"guard-b","kind":"decision","correlation_id":"35a4fc0a8940a8f845be64ab36e07f33","payload":{"state":"denied","reason_code":"TOK-EXPIRED","rule_id":"not_evaluated","detail":"token_expired","caller_spiffe_id":"spiffe://cluster.local/ns/ztd-m3/sa/ztd-participant","token_subject":"not_evaluated","resource":"POST http://ztd-guard:8080/demo","bundle_revision":"not_evaluated"}}
+

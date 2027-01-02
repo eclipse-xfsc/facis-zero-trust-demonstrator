@@ -1,0 +1,157 @@
+{{- if .Values.rotation.enabled }}
+{{- $ns := regexReplaceAll "^spiffe://[^/]+/ns/([^/]+)/sa/.*$" .Values.rotation.caller "${1}" }}
+{{- /*
+The rotation endpoint: POST /rotate reissues the credential of this release, as the Job with --rotate,
+for one caller, the scenario-hook runner. It runs under the Job's ServiceAccount, with its Role on the
+one Secret and its OpenBao policy, and answers the new credential's digest and issue date, never the
+credential. The caller is checked three times: the NetworkPolicy, the mesh and the program.
+*/ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seed-credential
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+    app.kubernetes.io/component: rotation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "seed-credential.rotationSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "seed-credential.labels" . | nindent 8 }}
+        app.kubernetes.io/component: rotation
+        spiffe.io/spire-managed-identity: "true"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      # As the Job's: the one use of the API token is the Role on the credential's Secret.
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rotation
+          image: {{ printf "%s@%s" .Values.image.repository .Values.image.digest | quote }}
+          args: [{{ include "seed-credential.args" (list "serve" .) }}]
+          env:
+            {{- include "seed-credential.env" . | nindent 12 }}
+            - {name: SEED_CREDENTIAL_CALLER, value: {{ .Values.rotation.caller | quote }}}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: ops, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: ops}
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            {{- include "seed-credential.mounts" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        {{- include "seed-credential.volumes" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seed-credential
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "seed-credential.rotationSelector" . | nindent 4 }}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: seed-credential-rotation
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "seed-credential.rotationSelector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $ns }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: scenario-hooks
+      ports: [{port: 8080, protocol: TCP}]
+---
+# The API port takes the mesh's mutual TLS only, so the forwarded client certificate the program reads
+# is the sidecar's.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: seed-credential
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "seed-credential.rotationSelector" . | nindent 6 }}
+  mtls:
+    mode: STRICT
+---
+# At the caller: its proxy accepts the server certificate only when it names this identity.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: seed-credential
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+spec:
+  host: {{ printf "seed-credential.%s.svc.cluster.local" .Release.Namespace }}
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+      subjectAltNames:
+        - {{ printf "spiffe://%s/ns/%s/sa/%s" .Values.mesh.trustDomain .Release.Namespace .Values.serviceAccount.name }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: seed-credential-rotation-caller
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "seed-credential.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "seed-credential.rotationSelector" . | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [{{ trimPrefix "spiffe://" .Values.rotation.caller | quote }}]
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: [POST]
+            paths: [/rotate]
+{{- end }}

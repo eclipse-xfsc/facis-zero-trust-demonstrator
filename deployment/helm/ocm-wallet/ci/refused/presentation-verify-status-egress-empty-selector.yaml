@@ -1,0 +1,5 @@
+# An empty selector selects every pod: the rule would open the port to the whole namespace.
+# expect: presentationVerify.statusListEgress[0].to: podSelector must hold a non-empty matchLabels or matchExpressions
+presentationVerify:
+  enabled: true
+  statusListEgress: [{to: [{podSelector: {}}], ports: [{port: 8080}]}]

@@ -1,0 +1,4 @@
+configmap/ztd-ic-policy-evaluator-config created (server dry run)
+Error from server (Forbidden): error when creating "specs/policy-evaluator/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-policy-evaluator-config created (server dry run)
+pod/ztd-ic-policy-evaluator created (server dry run)

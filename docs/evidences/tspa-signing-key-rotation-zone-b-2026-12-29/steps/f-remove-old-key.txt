@@ -1,0 +1,42 @@
+== f) remove the old key (zone) at 2026-12-29 09:13:17 UTC
+-- writer: pod …d6d76 (518400), created 2026-12-29T09:04:24Z, ready 2026-12-29T09:06:34Z: it made a full pass
+   the pod's events since its start: lease 7, not-leader 2
+-- full list (before f): equal to step a's, 4 entry(ies), all fields; no temporary entry
+-- do the TCRs accept before removing the key?
+   {"zone":"a","when":"before f","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   {"zone":"b","when":"before f","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+-- tspa-did: {"vm":["trust-list-2"],"am":["trust-list-2"]} (at 2026-12-29 09:13:31 UTC)
+   the public entry serves {"vm":["trust-list-2"],"am":["trust-list-2"]} (34 s)
+   the public did.json no longer names trust-list-1 anywhere
+   zone a: ztd-tcr restart at 2026-12-29 09:14:06 UTC
+   zone a: ztd-tcr ready at 2026-12-29 09:14:25 UTC
+   {"zone":"a","when":"after f","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+   zone b: ztd-tcr restart at 2026-12-29 09:14:30 UTC
+   zone b: ztd-tcr ready at 2026-12-29 09:14:48 UTC
+   {"zone":"b","when":"after f","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+-- wait of 330 s for the gateways' cache (300 s), until 09:20:23 UTC
+== f) verification (zone) at 2026-12-29 09:20:23 UTC
+   did.json did:web:tspa.facis.cloud | verificationMethod ['trust-list-2'] | assertionMethod ['trust-list-2']
+   list VC | proof trust-list-2 | issued 2026-12-29T10:03:44+01:00 | expires 2027-01-28T10:03:44+01:00
+   did-configuration JSON-LD | proof trust-list-2 | issued 2026-12-29T09:52:12+01:00 | expires 2027-01-28T09:52:12+01:00
+   did-configuration JWT | kid trust-list-2 | EdDSA | the signature verifies with: ['trust-list-2'] | issued 2026-12-29T09:52:12+01:00
+PASS  the three documents name trust-list-2 and the JWT verifies only with trust-list-2
+PASS  the list entries are step a's (4)
+PASS  the full list is step a's, all fields, no temporary entries
+   {"zone":"a","when":"f","pointers":[{"pointer":"zone-b.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"a","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"4989e45c"}
+PASS  zone a: the TCR accepts the peer's gateway, didVerified and vcVerified
+   {"zone":"b","when":"f","pointers":[{"pointer":"zone-a.trust.facis.cloud","dids":["did:web:tspa.facis.cloud"]}],"results":[{"did":"did:web:tspa.facis.cloud","didVerified":true,"endpoints":[{"vcVerified":true,"entries":1}],"error":null}]}
+   {"zone":"b","verifier":"accepted","code":null,"fromCache":false,"entryUUID":"3724e47e"}
+PASS  zone b: the TCR accepts the peer's gateway, didVerified and vcVerified
+PASS  the writer is at TRAIN_WRITER_RESIGN_AFTER=518400
+PASS  zone a, zone-read.sh: 8 PASS, 0 FAIL
+PASS  zone b, zone-read.sh: 8 PASS, 0 FAIL
+PASS  request from A to B (facis-chave-092058): HTTP 200
+   zone A egress handshakes since 2026-12-29T09:20:58Z:
+== f) end at 2026-12-29 09:21:04 UTC: 0 failure(s)
+== f) end at 2026-12-29 09:21:04 UTC

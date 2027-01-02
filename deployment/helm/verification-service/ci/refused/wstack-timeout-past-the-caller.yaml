@@ -1,0 +1,5 @@
+# Past the caller's own budget for the whole exchange.
+# expect: wstack.timeout must be a duration from 100ms to 8s
+wstack:
+  url: http://ocm-wallet-signer.ztd-mgmt.svc:8080
+  timeout: 1m

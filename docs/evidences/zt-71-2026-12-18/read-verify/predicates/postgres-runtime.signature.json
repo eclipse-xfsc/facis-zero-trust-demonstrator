@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/postgres-runtime"},"image":{"docker-manifest-digest":"sha256:5c699b224f0ae48ceeea6f6d101db3cb20a4c9f785be90dc08d9a0c0c213e634"},"type":"cosign container image signature"},"optional":null}]

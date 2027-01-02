@@ -1,0 +1,10 @@
+ztd-connector-gateway /echo?msg=through-channel-9958b6a8d178: 200 through-channel-9958b6a8d178
+gateway-hop-tls: zone A's zone gateway -> zone B's entry, a a-b call: zone gateway TLSv1.3, entry TLSv1.3
+ztd-connector-gateway /echo?msg=host-0802f9b8d3b0: 200 host-0802f9b8d3b0
+ztd-connector-gateway /echo?msg=host-d359734c5dae: 200 host-d359734c5dae
+host-rewritten: /echo?msg=host-d359734c5dae: 200, Host at the Participant's sidecar: ztd-participant.ztd-m3-b.svc.cluster.local from spiffe://kind.facis-ztd.local/ns/ztd-m3-b/sa/ztd-edge
+ztd-unlisted-gateway /echo?msg=unlisted-5602afce21ea: 403 CHAN-ZONE-UNKNOWN {"error":"peer_not_listed","reason_code":"CHAN-ZONE-UNKNOWN"}
+public-entry-read-only: GET /tspa-service/tspa/v1/facis-ztd.local/vc/trust-list 200; GET /tspa-service/tspa/v1/facis-ztd.local/trust-list 200; GET /.well-known/did.json 200; POST /tspa-service/tspa/v1/facis-ztd.local/vc/trust-list 404; PUT /tspa-service/tspa/v1/facis-ztd.local/trust-list 404; DELETE /tspa-service/tspa/v1/facis-ztd.local/trust-list 404; PUT /tspa-service/tspa/v1/facis-ztd.local/trust-list/tsp 404; GET /tspa-service/api/docs 404; 
+probe in ztd-m3-b (containers istio-validation,istio-proxy,probe, the listed gateway's client certificate) -> ztd-edge:8443: status=000command terminated with exit code 35, entry record: none
+impostor with the zone gateway's account -> zone B's attested ingress: status=000pod ztd-data/ztd-impostor terminated (Error)
+ztd-connector-gateway /echo?msg=after-cut-a6d891e4524c: 200 after-cut-a6d891e4524c

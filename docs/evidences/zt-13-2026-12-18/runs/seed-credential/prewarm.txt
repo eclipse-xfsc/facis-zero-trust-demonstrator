@@ -1,0 +1,15 @@
+secret/ztd-ic-seed-credential-in created (server dry run)
+secret/ztd-ic-seed-credential-sa created (server dry run)
+secret/ztd-ic-seed-credential-openbao created (server dry run)
+configmap/ztd-ic-seed-credential-doubles created (server dry run)
+Error from server (Forbidden): error when creating "specs/seed-credential/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+secret/ztd-ic-seed-credential-in created (server dry run)
+secret/ztd-ic-seed-credential-sa created (server dry run)
+secret/ztd-ic-seed-credential-openbao created (server dry run)
+configmap/ztd-ic-seed-credential-doubles created (server dry run)
+Error from server (Forbidden): error when creating "specs/seed-credential/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+secret/ztd-ic-seed-credential-in created (server dry run)
+secret/ztd-ic-seed-credential-sa created (server dry run)
+secret/ztd-ic-seed-credential-openbao created (server dry run)
+configmap/ztd-ic-seed-credential-doubles created (server dry run)
+pod/ztd-ic-seed-credential created (server dry run)

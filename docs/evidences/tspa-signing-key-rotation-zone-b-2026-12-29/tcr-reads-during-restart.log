@@ -1,0 +1,3 @@
+08:51:53 did-configuration=200 | TCR zone a: didVerified=true vcVerified=true | TCR zone b: didVerified=true vcVerified=true
+08:52:15 did-configuration=502 | TCR zone a: didVerified=true vcVerified=true | TCR zone b: didVerified=true vcVerified=true
+08:52:36 did-configuration=502 | TCR zone a: didVerified=true vcVerified=true | TCR zone b: didVerified=true vcVerified=true

@@ -1,0 +1,8 @@
+{
+  "tracking": "none",
+  "expires": "2099-12-31",
+  "skipDirs": [
+    "/opt/vulnerable"
+  ],
+  "skipFiles": []
+}

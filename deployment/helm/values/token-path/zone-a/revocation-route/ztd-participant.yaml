@@ -1,0 +1,7 @@
+# Zone A: what `install.sh revocation-route` adds to ztd-participant, over ../ztd-participant.yaml:
+# POST /reset and GET /state admitted to the scenario-hook runner alone (<name>-reset), and the runner
+# beside the base's caller for its read-report step, POST /demo. Same image.
+callers:
+  - {namespace: ztd-data, name: operator}
+  - {namespace: ztd-data, name: scenario-hooks}
+resetCallers: [{namespace: ztd-data, name: scenario-hooks}]

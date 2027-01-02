@@ -1,0 +1,5 @@
+# The feed over plain HTTP: its address must be HTTPS.
+# expect: feed.baseUrl must be
+feed:
+  baseUrl: http://ztd-feed-bridge.ztd-observability.svc:8090
+  caSecret: if01-feed-ca

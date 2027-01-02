@@ -1,0 +1,12 @@
+configmap/ztd-ic-policy-puller-doubles created (server dry run)
+secret/ztd-ic-policy-puller-tls created (server dry run)
+secret/ztd-ic-policy-puller-signer created (server dry run)
+secret/ztd-ic-policy-puller-sa created (server dry run)
+configmap/ztd-ic-policy-puller-trust created (server dry run)
+Error from server (Forbidden): error when creating "specs/policy-puller/pod.yaml": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-verified-images] ADM-PROVIDER-DOWN: verification did not finish within 1s
+configmap/ztd-ic-policy-puller-doubles created (server dry run)
+secret/ztd-ic-policy-puller-tls created (server dry run)
+secret/ztd-ic-policy-puller-signer created (server dry run)
+secret/ztd-ic-policy-puller-sa created (server dry run)
+configmap/ztd-ic-policy-puller-trust created (server dry run)
+pod/ztd-ic-policy-puller created (server dry run)

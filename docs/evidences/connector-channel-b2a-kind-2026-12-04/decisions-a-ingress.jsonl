@@ -1,0 +1,3 @@
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"7fc703de04e523735125890d588e447f60c733ab8635722974e4a2e06d57b592","tlsVersion":772}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"6acce8950626ab4d44051a59ca837d12b1412d5d70f656da6dffa555daee82cd","tlsVersion":772}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-b/gateway","binding":"450952b3e175a50844c56d1cec157102f2e9ac96005f1461600339a0c588bd50","tlsVersion":772}

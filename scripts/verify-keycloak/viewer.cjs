@@ -39,7 +39,7 @@ async function main() {
   const events=[];
   const source=fs.readFileSync(path.join(root,'flows/demonstrator/identity-on-start.js'),'utf8');
   const UIAuth=new Function('nodeUrl','crypto','https','node','context','global','Buffer','env',source+'\nreturn UIAuth;')(
-    require('node:url'),crypto,https,{status(){},warn(line){ if(line.startsWith('{')) events.push(JSON.parse(line)); }},{},{set(){}},Buffer,{get:n=>process.env[n]});
+    require('node:url'),crypto,https,{status(){},warn(line){ if(line.startsWith('{')) events.push(JSON.parse(line)); },log(line){ if(typeof line==='string'&&line.startsWith('{')) events.push(JSON.parse(line)); }},{},{set(){}},Buffer,{get:n=>process.env[n]});
   const discovery=await browser()(issuer+'/.well-known/openid-configuration');
   assert.equal(discovery.status,200,'Keycloak discovery unavailable');
   assert.equal(JSON.parse(discovery.text).issuer,issuer,'Discovery issuer differs');

@@ -1,0 +1,9 @@
+tag:            v0.1.0-rc.5 (Fune5tiAtlas/facis-zero-trust-demonstrator)
+commit:         0aac09753050bd7f6e28d3b3888f985638c278cd
+started:        2026-12-11T22:05:32Z
+cosign:         .tools/bin/cosign sha256 d437b8f0d30f5dec169337607fcfa0238de1348503e175f1bb5b94330b1ee409 (pins.env of the tag's tree)
+public key:     docs/contracts/keys/interim-cosign.pub (manifest names: docs/contracts/keys/interim-cosign.pub)
+metadata CA:    docs/contracts/keys/interim-metadata-ca.crt (manifest names: docs/contracts/keys/interim-metadata-ca.crt)
+manifest:       sha256 461c6dc545290106c7f630b08249cc8b037ae4efb9f07dc29108501a1da0f196
+assets:         80 downloaded, 80 in the manifest
+images:         28 (ghcr.io/fune5tiatlas)

@@ -1,0 +1,46 @@
+scripts/verify-orce-errors/verify.sh, each time from a clean checkout of the commit with the image built from that commit (linux/amd64)
+
+commit 01036c16
+FAIL  a malformed body is refused with 400 and a JSON result naming the field
+FAIL  the same error object and its time are in the flow context
+FAIL  a malformed body is refused the same way on /Lifecycle/
+ok    a body over the limit is refused with 413 and a JSON result
+FAIL  a gzip-compressed command is decoded and validated by the lifecycle node
+FAIL  a command without credentials is refused before the flow
+FAIL  every log line is one JSON record with the documented fields
+log lines "TypeError: basicAuth is not a function": 60
+
+commit b62bf490
+ok    a malformed body is refused with 400 and a JSON result naming the field
+ok    the same error object and its time are in the flow context
+ok    a malformed body is refused the same way on /Lifecycle/
+ok    a body over the limit is refused with 413 and a JSON result
+ok    a gzip-compressed command is decoded and validated by the lifecycle node
+ok    a command without credentials is refused before the flow
+FAIL  every log line is one JSON record with the documented fields
+log lines "TypeError: basicAuth is not a function": 0
+
+commit 36b8e41a
+ok    a malformed body is refused with 400 and a JSON result naming the field
+ok    the same error object and its time are in the flow context
+ok    a malformed body is refused the same way on /Lifecycle/
+ok    a body over the limit is refused with 413 and a JSON result
+ok    a gzip-compressed command is decoded and validated by the lifecycle node
+ok    a command without credentials is refused before the flow
+FAIL  every log line is one JSON record with the documented fields
+log lines "TypeError: basicAuth is not a function": 0
+
+commit 7a66c744
+ok    a malformed body is refused with 400 and a JSON result naming the field
+ok    the same error object and its time are in the flow context
+ok    a malformed body is refused the same way on /Lifecycle/
+ok    a body over the limit is refused with 413 and a JSON result
+ok    a gzip-compressed command is decoded and validated by the lifecycle node
+ok    a command without credentials is refused before the flow
+FAIL  every log line is one JSON record with the documented fields
+log lines "TypeError: basicAuth is not a function": 0
+
+The lines of the log that are not JSON records at commits b62bf490, 36b8e41a and 7a66c744 (the last check):
+(node:1) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:1) [DEP0187] DeprecationWarning: Passing invalid argument types to fs.existsSync is deprecated

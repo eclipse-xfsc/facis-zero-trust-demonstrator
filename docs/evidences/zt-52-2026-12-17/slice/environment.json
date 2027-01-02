@@ -1,0 +1,23 @@
+{
+  "commit": "1bc085f396bee950932281fe860cf7868ac0ffb8",
+  "tree": "clean",
+  "kubernetes": "v1.35.8",
+  "kind_node_image": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+  "cilium": "1.20.2",
+  "trustDomain": "kind.facis-ztd.local",
+  "istio": "1.31.5",
+  "openbao": "OpenBao v2.5.4 (4f6d47246a053375271a5fd8af85c3b75695aa46), built 2026-05-20T16:08:53Z",
+  "served_id": "1079b0aa161b1b474596536877cfce8f",
+  "route_client": "XaMalpiJDKyWwGZPa8eH0vowY30v6yjcdeZ3rzLN18n58EC24qmgTky3Z9O0Ie1S",
+  "participant_client": "wX5VjSQFOlVrYfY35ayLA35zL7Bj1QMQJhV4vK1LklDye9aoknz5AcqfYIrx7ZW5",
+  "images": {
+    "connector": "sha256:6e6d2c2e975737fc88be6a1b84df989c4fdfcead035ebdae49d19b38508f7985",
+    "token-store": "sha256:9bb5a1b592e1a832d6ea5ece0e8b59b09ba97317adb1a51bc4291f23e453e8cd",
+    "guard": "sha256:8f60739f88f4ad611f612d87be28a3c3ec0a86ac19de2411d21ce0918a5689cc",
+    "policy-evaluator": "sha256:21f548b36fac19eed1afff13257868c7ba00850a525699f3503f8805cb21df03",
+    "protected-resource": "sha256:33b065840cd9e78f89f7d6eda97091961d02a6c62d42fcbfd923b0cfcdf2e2ac",
+    "participant": "sha256:09d6ca94e990a1067e97b5f348f57a19ed72850e2379436bc47a10dd6e53f47a",
+    "postgres-runtime": "sha256:85a39413004ba50f1c16b34726c6aac597c82be6f839568e5d80b7d91f206edf",
+    "envoy-runtime": "sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51"
+  }
+}

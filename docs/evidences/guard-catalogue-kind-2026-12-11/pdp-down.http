@@ -1,0 +1,10 @@
+HTTP/1.1 503 Service Unavailable
+content-type: application/json
+x-facis-reason-code: POL-PDP-UNAVAILABLE
+x-request-id: 55ce23ba463b1895d2ac05b82402f6ed
+content-length: 66
+date: Fri, 11 Dec 2026 14:42:47 GMT
+server: envoy
+x-envoy-upstream-service-time: 8
+
+{"error":"policy_unavailable","reason_code":"POL-PDP-UNAVAILABLE"}

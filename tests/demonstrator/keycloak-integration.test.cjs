@@ -8,7 +8,7 @@ for(const [name,source] of Object.entries(sources)) {
   function boundary(settings={}) {
     const events=[],context={};
     new Function('nodeUrl','crypto','https','node','context','global','Buffer','env',source)(
-      require('node:url'),crypto,{}, {warn:line=>{if(line.startsWith('{'))events.push(JSON.parse(line));},status(){}},context,{set(){}},Buffer,{get:n=>settings[n]});
+      require('node:url'),crypto,{}, {log:line=>events.push(JSON.parse(line)),warn:line=>{if(line.startsWith('{'))events.push(JSON.parse(line));},status(){}},context,{set(){}},Buffer,{get:n=>settings[n]});
     return {a:context._facisAuth,events};
   }
   test(name+': configured issuer and UI origin control the real PKCE redirect',async()=> {
@@ -18,10 +18,26 @@ for(const [name,source] of Object.entries(sources)) {
     assert.equal(url.origin,'https://identity.example');
     assert.equal(url.searchParams.get('redirect_uri'),'https://viewer.example/dev/ztd/oidc/callback');
     assert.equal(url.searchParams.get('code_challenge_method'),'S256');
-    for(const bad of ['http://identity.example/realms/facis-ztd','https://user:pass@identity.example/realms/facis-ztd','https://identity.example/realms/other','https://identity.example/realms/facis-ztd?x=1']) {
+    for(const bad of ['http://identity.example/realms/facis-ztd','https://user:pass@identity.example/realms/facis-ztd','https://identity.example:443/realms/facis-ztd','https://identity.example/realms/facis-ztd?x=1']) {
       assert.throws(()=>boundary({FACIS_OIDC_ISSUER:bad}),{code:'INVALID_IDENTITY_CONFIG'});
     }
     assert.throws(()=>boundary({FACIS_UI_ORIGIN:'https://viewer.example/path'}),{code:'INVALID_IDENTITY_CONFIG'});
+  });
+  test(name+': issuer paths must start at /realms without an /auth prefix',()=>{
+    assert.throws(()=>boundary({FACIS_OIDC_ISSUER:'https://identity.example/auth/realms/facis-ztd'}),
+      {code:'INVALID_IDENTITY_CONFIG'});
+  });
+  test(name+': another configured realm is preserved in the login redirect',async()=>{
+    const issuer='https://identity.example/realms/other';
+    const {a}=boundary({FACIS_OIDC_ISSUER:issuer});
+    const r=response();
+    await a.login({headers:{}},r);
+    const redirect=new URL(r.location);
+    assert.equal(redirect.origin+redirect.pathname,issuer+'/protocol/openid-connect/auth');
+  });
+  test(name+': issuer paths reject a trailing slash on the configured realm',()=>{
+    assert.throws(()=>boundary({FACIS_OIDC_ISSUER:'https://identity.example/realms/facis-ztd/'}),
+      {code:'INVALID_IDENTITY_CONFIG'});
   });
   test(name+': every refused command has a matching recorded decision, with no token or caller header',async()=> {
     const {a,events}=boundary();
@@ -61,3 +77,14 @@ for(const [name,source] of Object.entries(sources)) {
     assert.equal(events[0].correlation_id,r.headers['X-Request-ID']);
   });
 }
+
+test('ordinary poll decisions use debug, not warning',async()=>{
+  const events=[],warning=[],context={},f=fixture();f.session();
+  new Function('nodeUrl','crypto','https','node','context','global','Buffer',sources.standalone)(
+    require('node:url'),crypto,{}, {debug:v=>events.push(v),warn:v=>warning.push(v),status(){}},context,{set(){}},Buffer);
+  const a=context._facisAuth;
+  a.sessions=f.a.sessions; a.now=f.a.now; a.request=f.a.request;
+  await a.command(f.req('security-feed-status'),response(),()=>{});
+  assert.equal(warning.length,0);
+  assert.equal(JSON.parse(events[0]).action,'security-feed-status');
+});

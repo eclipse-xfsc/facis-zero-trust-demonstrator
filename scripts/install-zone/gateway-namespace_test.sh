@@ -7,7 +7,12 @@
 #   - install ztd, atlsGateway.install false: stops, naming ztd-m3-b and the release, no kubectl create;
 #   - install ztd ztd-atls-gateway, atlsGateway.install true: stops the same way;
 #   - install ztd-atls-gateway with a stale $RENDER_DIR/ztd.yaml that holds the Namespace: still stops
-#     (only the umbrella rendered in this run counts).
+#     (only the umbrella rendered in this run counts);
+#   - install of ztd-atls-gateway, alone or with the umbrella, without the gateway's measurement record:
+#     stops before any change, naming the two variables that name one (scripts/lifecycle.sh, ZT-35);
+#   - install of the attester, its new material and ztd-atls-gateway with a record of another image, or of
+#     another measurement than the material's: stops before any change too, the material's included
+#     (prove_record), and not at the gateway's own step.
 # With ztd-m3-b existing, install ztd passes the check and reaches `kubectl create namespace ztd-system`;
 # so does a fresh cluster with the CI zone file, whose umbrella creates every namespace but its own.
 # The two namespaces the installer creates itself, ztd-system and gatekeeper-system, are both created
@@ -23,15 +28,16 @@
 #
 # No cluster: stub kubectl and helm on PATH. The stub kubectl answers version, config view, get
 # namespace (the names in STUB_NAMESPACES exist; one in STUB_BROKEN fails with a connection error),
+# get secret for the gateway's certificate alone (one that carries the record's identity),
 # get crd (cert-manager is there) and create namespace (logged, succeeds); it logs every other call and
 # exits non-zero, so the run stops at its first change to a release. The stub helm logs every call,
-# answers `list` with no release, and passes `template` and `plugin` to the real helm (the plugin goes
+# answers `list` with no release, and passes `template`, `show chart` and `plugin` to the real helm (the plugin goes
 # into the run's own HELM_PLUGINS); with STUB_EXTRA_NS it adds an object in that namespace to the
 # umbrella's rendering. Every input is written to a temporary directory.
 #
 #   scripts/install-zone/gateway-namespace_test.sh
 #
-# Needs helm, jq, curl and python3 with PyYAML. Exit status: the number of failed cases.
+# Needs helm, jq, curl, openssl and python3 with PyYAML. Exit status: the number of failed cases.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 install=$root/scripts/install-zone/install.sh
@@ -65,6 +71,8 @@ case "${args[0]:-} ${args[1]:-}" in
     echo "Error from server (NotFound): namespaces \"${args[2]:-}\" not found" >&2; exit 1 ;;
   "get crd") exit 0 ;;
   "create namespace") echo "namespace/${args[2]:-} created"; exit 0 ;;
+  "get configmap") [ "${args[2]:-}" != ztd-atls-gateway-attestation ] || { echo "Error from server (NotFound): configmaps \"${args[2]}\" not found" >&2; exit 1; } ;;
+  "get secret") [ "${args[2]:-}" != "$STUB_GATEWAY_SECRET" ] || { base64 <"$STUB_GATEWAY_CERT"; exit 0; } ;;
 esac
 echo "kubectl stub: refused" >>"$STUB_LOG"
 exit 1
@@ -72,7 +80,7 @@ SH
 cat >"$work/bin/helm" <<SH
 #!/usr/bin/env bash
 echo "helm \$*" >>"\$STUB_LOG"
-[ "\${1:-} \${2:-}" = "list -n" ] && { echo '[]'; exit 0; }
+[ "\${1:-} \${2:-}" = "list -n" ] || [ "\${1:-} \${3:-}" = "--kube-context list" ] && { echo '[]'; exit 0; }
 if [ "\${1:-} \${2:-}" = "template ztd" ] && [ -n "\${STUB_EXTRA_NS:-}" ]; then
   "$real_helm" "\$@" || exit
   printf -- '---\\napiVersion: v1\\nkind: ConfigMap\\nmetadata:\\n  name: extra\\n  namespace: "%s"\\n' "\$STUB_EXTRA_NS"
@@ -81,6 +89,7 @@ fi
 # the admission release's post-renderer, installed into the run's own HELM_PLUGINS (admission_helm_home)
 [ "\${1:-}" = plugin ] && exec "$real_helm" "\$@"
 [ "\${1:-}" = template ] && exec "$real_helm" "\$@"
+[ "\${1:-} \${2:-}" = "show chart" ] && exec "$real_helm" "\$@"
 exit 1
 SH
 chmod +x "$work/bin/kubectl" "$work/bin/helm"
@@ -103,6 +112,12 @@ zone.setdefault("admission", {})["install"] = True
 yaml.safe_dump(zone, open(sys.argv[2], "w"), sort_keys=False)
 PY
 
+# The gateway's certificate in the zone: it carries the identity zone B's record publishes under.
+export STUB_GATEWAY_CERT=$work/gateway.crt STUB_GATEWAY_SECRET
+STUB_GATEWAY_SECRET=$(python3 -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["atlsGateway"]["values"]["tlsSecret"])' "$work/zone-b-gateway.yaml")
+openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-256 -days 2 -keyout "$work/gateway.key" -out "$STUB_GATEWAY_CERT" -subj /CN=gateway \
+  -addext "subjectAltName=URI:$(jq -r .serviceTypeIdentifier "$root/deployment/train/measurements/trust.facis.cloud/zone-b/atls-gateway.json")" 2>/dev/null
+
 # run <case> <zone file> <existing namespaces> <RENDER_DIR or ''> <install arguments...>: the install,
 # its output in $work/<case>.out and the stub calls in $work/<case>.calls
 run() {
@@ -110,7 +125,7 @@ run() {
   shift 4
   : >"$work/$name.calls"
   PATH="$work/bin:$PATH" STUB_LOG="$work/$name.calls" STUB_NAMESPACES="$namespaces" STUB_BROKEN="${BROKEN:-}" ZONE_VALUES="$zone" \
-    KUBE_CONTEXT=stub RENDER_DIR="$render_dir" INSTALL_ZONE_CACHE="$work/cache" \
+    KUBE_CONTEXT=stub RENDER_DIR="$render_dir" INSTALL_ZONE_CACHE="$work/cache" LIFECYCLE_VERIFY_RECORD="${RECORD:-}" \
     "$install" install "$@" >"$work/$name.out" 2>&1 || true
 }
 pass() { echo "PASS  $1"; }
@@ -127,13 +142,45 @@ stopped() {
 run off "$zone_b" "" "" ztd
 stopped off "install ztd, atlsGateway.install false, ztd-m3-b missing: stops before any change" ztd
 
-run on "$work/zone-b-gateway.yaml" "" "" ztd ztd-atls-gateway
+record_b=$root/deployment/train/measurements/trust.facis.cloud/zone-b/atls-gateway.json
+RECORD=$record_b run on "$work/zone-b-gateway.yaml" "" "" ztd ztd-atls-gateway
 stopped on "install ztd ztd-atls-gateway, atlsGateway.install true, ztd-m3-b missing: stops before any change" ztd
 
 mkdir -p "$work/stale"
 printf 'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: ztd-m3-b\n' >"$work/stale/ztd.yaml"
-run stale "$work/zone-b-gateway.yaml" "" "$work/stale" ztd-atls-gateway
+RECORD=$record_b run stale "$work/zone-b-gateway.yaml" "" "$work/stale" ztd-atls-gateway
 stopped stale "install ztd-atls-gateway with a stale rendering of the umbrella holding the Namespace: still stops" ztd-atls-gateway
+
+for case in "alone:ztd-atls-gateway" "with-umbrella:ztd ztd-atls-gateway"; do
+  what="install ${case#*:} without the gateway's measurement record: stops before any change"
+  # shellcheck disable=SC2086 # the releases are words
+  run "norecord-${case%%:*}" "$work/zone-b-gateway.yaml" "ztd-m3-b" "" ${case#*:}
+  if ! grep -q 'ztd-atls-gateway is an attested endpoint.*LIFECYCLE_PUBLISH_RECORD.*LIFECYCLE_VERIFY_RECORD.*nothing was changed' "$work/norecord-${case%%:*}.out"; then
+    miss "$what" "no refusal naming the record" "norecord-${case%%:*}"
+  elif grep -qE '^helm (upgrade|install)| (create|apply|delete|patch) ' "$work/norecord-${case%%:*}.calls"; then miss "$what" "the cluster was changed" "norecord-${case%%:*}"
+  else pass "$what"; fi
+done
+
+# The material a pipeline would hand over, of the record's measurement and of another; a verifier that accepts it.
+printf '#!/bin/sh\necho "{\\"zone\\":\\"zone-b\\",\\"signed_at\\":\\"2026-01-01T00:00:00Z\\",\\"not_after\\":\\"2099-01-01T00:00:00Z\\"}"\n' >"$work/verifier"
+chmod +x "$work/verifier"; echo ca >"$work/ca.pem"
+for m in same other; do
+  mkdir -p "$work/material-$m/zone-b"
+  for f in manifest image-description expected; do echo '{}' >"$work/material-$m/zone-b/$f.json"; done
+  jq --arg m "$m" '{events: [{name: "atls-gateway", ctrData: {rootfsSha256: .measurement.rootfsSha256,
+    configSha256: (if $m == "same" then .measurement.configSha256 else .measurement.rootfsSha256 end)}}]}' "$record_b" >"$work/material-$m/zone-b/measurements.json"
+done
+for case in "same:another image's record:not of the image this release runs.*nothing was created; the run stopped before its first release" \
+            "other:a record that is not of the material:not of the attestation material this run delivers.*nothing was changed"; do
+  IFS=: read -r m what reason <<<"$case"
+  what="install ztd-estserver ztd-cmcd ztd-atls-gateway with new material and $what: stops before the material is written"
+  ATTESTATION_MATERIAL=$work/material-$m ATTESTATION_CA=$work/ca.pem ATTESTATION_PROVISION=$work/verifier RECORD=$record_b \
+    run "material-$m" "$work/zone-b-gateway.yaml" "ztd-m3-b ztd-mgmt" "" ztd-estserver ztd-cmcd ztd-atls-gateway
+  after=$(grep -E '^helm (upgrade|install)| (create|apply|delete|patch|annotate|label|get secret|get configmap) ' "$work/material-$m.calls" | grep -v " get secret $STUB_GATEWAY_SECRET \| get configmap ztd-atls-gateway-attestation " | head -1 || true)
+  if ! grep -q "$reason" "$work/material-$m.out"; then miss "$what" "no refusal of the record" "material-$m"
+  elif [ -n "$after" ]; then miss "$what" "the run went on: $after" "material-$m"
+  else pass "$what"; fi
+done
 
 run present "$zone_b" "ztd-m3-b" "" ztd
 if grep -q 'does not exist and the umbrella does not create it' "$work/present.out"; then
@@ -143,7 +190,7 @@ elif ! grep -q ' create namespace ztd-system' "$work/present.calls"; then
 else pass "ztd-m3-b existing: the check passes and the run reaches kubectl create namespace ztd-system"; fi
 # ztd-m3-b written by two releases of the run, the umbrella (the gateway's lanes) and the attested
 # gateway: it is looked up once, as is every namespace.
-run whole "$work/zone-b-gateway.yaml" "ztd-m3-b" "" ztd ztd-atls-gateway
+RECORD=$record_b run whole "$work/zone-b-gateway.yaml" "ztd-m3-b" "" ztd ztd-atls-gateway
 repeated=$({ sed '/ create /q' "$work/whole.calls" | grep -oE 'get namespace [^ ]+' || true; } | sort | uniq -d | tr '\n' ' ')
 if [ -n "$repeated" ]; then miss "a namespace two releases write into is looked up once" "looked up more than once: $repeated" whole
 elif ! grep -q 'get namespace ztd-m3-b' "$work/whole.calls"; then miss "a namespace two releases write into is looked up once" "the run did not reach the check" whole

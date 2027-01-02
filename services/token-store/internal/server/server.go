@@ -50,6 +50,7 @@ type Server struct {
 	routes      meshcaller.Routes   // substitution's router; empty refuses every caller
 	substitute  *substitute.Service // nil without an acquisition config
 	renewal     *renew.Worker       // nil without an acquisition config
+	acquirer    routeAcquirer       // the explicit acquisition (/internal/acquire); nil without an acquisition config
 	subTimeout  time.Duration       // the deadline of one substitution; substituteTimeout
 	reconnected chan struct{}       // signalled when the pool opens a connection, so the replay epoch is rechecked
 	keyStarted  chan struct{}
@@ -98,7 +99,7 @@ func New(ctx context.Context, cfg Config, log *slog.Logger) (*Server, error) {
 	}
 	callers := cfg.Callers
 	if callers == nil {
-		if callers, err = meshcaller.NewXFCC(slices.Concat(cfg.ReplayCallers, routes.Callers())); err != nil {
+		if callers, err = meshcaller.NewXFCC(slices.Concat(cfg.ReplayCallers, cfg.RetireCallers, cfg.AcquireCallers, routes.Callers())); err != nil {
 			pool.Close()
 			return nil, err
 		}
@@ -126,6 +127,7 @@ func New(ctx context.Context, cfg Config, log *slog.Logger) (*Server, error) {
 			Trusted: a.Trusted, Log: log, Prefix: a.KVPrefix}
 		s.substitute = &substitute.Service{DB: pool, Signer: readOnly, Secrets: cfg.OpenBao, Routes: *a, Log: log,
 			Acquirer: acquirer}
+		s.acquirer = acquirer
 		instance := cfg.Instance
 		if instance == "" {
 			var b [8]byte
@@ -176,6 +178,8 @@ func (s *Server) apiRoutes() http.Handler {
 	mux.HandleFunc("GET /readyz", s.handleReadyz)
 	mux.HandleFunc("POST /internal/replay-check", s.handleReplayCheck)
 	mux.HandleFunc("POST /internal/substitute", s.handleSubstitute)
+	mux.HandleFunc("POST /internal/retire", s.handleRetire)
+	mux.HandleFunc("POST /internal/acquire", s.handleAcquire)
 	return s.correlate(mux)
 }
 
@@ -186,7 +190,9 @@ func (s *Server) httpServer(h http.Handler) *http.Server {
 		ReadTimeout:       10 * time.Second,
 		// A /readyz answer may take the whole readiness budget, a substitution its own; the write
 		// deadline sits above both.
-		WriteTimeout: max(s.cfg.ReadinessTimeout, substituteTimeout) + 5*time.Second,
+		// Above the longest handler deadline, so a handler's answer is never cut off after its side
+		// effect committed: an explicit acquisition (acquireOpTimeout) may activate a token.
+		WriteTimeout: max(s.cfg.ReadinessTimeout, substituteTimeout, retireOpTimeout, acquireOpTimeout) + 5*time.Second,
 		IdleTimeout:  60 * time.Second,
 		ErrorLog:     slog.NewLogLogger(s.log.Handler(), slog.LevelWarn),
 	}

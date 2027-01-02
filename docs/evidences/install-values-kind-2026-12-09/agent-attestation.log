@@ -1,0 +1,2 @@
+time="2026-12-09T15:12:12.170923624Z" level=info msg="Node attestation was successful" reattestable=true spiffe_id="spiffe://day.facis-ztd.local/spire/agent/k8s_psat/kind/793ab2f5-b5c2-49fd-af68-e9cf2eb34ce6" subsystem_name=attestor trust_domain_id="spiffe://day.facis-ztd.local"
+time="2026-12-09T15:12:13.78017072Z" level=info msg="Node attestation was successful" reattestable=true spiffe_id="spiffe://day.facis-ztd.local/spire/agent/k8s_psat/kind/da7719ab-6f1a-4f56-8f72-b4cebffb2a52" subsystem_name=attestor trust_domain_id="spiffe://day.facis-ztd.local"

@@ -1,0 +1,4 @@
+secret/ztd-ic-admission-provider-tls created
+configmap/ztd-ic-admission-provider-client-ca created
+configmap/ztd-ic-admission-provider-trust created
+pod/ztd-ic-admission-provider created

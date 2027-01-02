@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -134,6 +135,51 @@ func TestRegisterCommand(t *testing.T) {
 		}
 		if left, _ := filepath.Glob(filepath.Join(filepath.Dir(out), ".*.tmp")); len(left) != 0 {
 			t.Errorf("temporary files left: %v", left)
+		}
+	})
+	t.Run("--spiffe-id binds the client in the metadata; without it there is no spiffe_id", func(t *testing.T) {
+		const id = "spiffe://td/ns/ztd-data/sa/ztd-participant"
+		for _, extra := range [][]string{{"--spiffe-id", id}, nil} {
+			srv, calls := stubConnector(t, "ok")
+			out := filepath.Join(t.TempDir(), "credentials.json")
+			var stdout, stderr bytes.Buffer
+			if code := run(registerArgs(t, srv, out, extra...), &stdout, &stderr); code != exitOK {
+				t.Fatalf("exit %d\n%s%s", code, stdout.String(), stderr.String())
+			}
+			var m map[string]any
+			if err := json.Unmarshal(calls.registrationBody, &m); err != nil {
+				t.Fatal(err)
+			}
+			got, present := m["spiffe_id"]
+			if extra != nil && got != id || extra == nil && present {
+				t.Errorf("flags %v: registration body %s", extra, calls.registrationBody)
+			}
+		}
+	})
+	// An empty value is what an unset shell variable gives: refused, not an unbound client.
+	for _, id := range []string{"spiffe://td/ns/x/", ""} {
+		t.Run(fmt.Sprintf("--spiffe-id %q is refused before anything is sent", id), func(t *testing.T) {
+			srv, calls := stubConnector(t, "ok")
+			out := filepath.Join(t.TempDir(), "credentials.json")
+			var stdout, stderr bytes.Buffer
+			if code := run(registerArgs(t, srv, out, "--spiffe-id", id), &stdout, &stderr); code != exitUsage ||
+				!strings.Contains(stderr.String(), "--spiffe-id must be the SPIFFE ID of a workload") {
+				t.Errorf("exit %d\n%s", code, stderr.String())
+			}
+			if calls.tokenScope != "" || calls.registrationBody != nil {
+				t.Errorf("a call was made: %q %s", calls.tokenScope, calls.registrationBody)
+			}
+		})
+	}
+	t.Run("--spiffe-id and --metadata-file are one or the other", func(t *testing.T) {
+		srv, _ := stubConnector(t, "ok")
+		out := filepath.Join(t.TempDir(), "credentials.json")
+		args := []string{"register", "--connector", srv.URL, "--registrar-id", "registrar",
+			"--registrar-secret-file", writeFile(t, "registrar-secret", "registrar-secret-0123456789abcdefghij\n"),
+			"--metadata-file", writeFile(t, "metadata.json", `{"client_name":"x"}`), "--spiffe-id", "spiffe://td/ns/x/sa/y", "--out", out}
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != exitUsage || !strings.Contains(stderr.String(), "--spiffe-id; set one or the other") {
+			t.Errorf("exit %d\n%s", code, stderr.String())
 		}
 	})
 	t.Run("a refusal exits 1 and leaves no file", func(t *testing.T) {

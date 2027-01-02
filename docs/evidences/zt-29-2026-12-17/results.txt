@@ -1,0 +1,71 @@
+Candidate 10ce241d, expected failures
+    request_size_test.go:34: attester=standalone cmcd with persistent peer cache
+=== RUN   TestFirstRequestSize/mutual/dialer/64-stale
+    request_size_test.go:56: cache_keys=66 request=4463 additional=4433 answering_report=751 handshake=success
+    request_size_test.go:56: additional information 4433 exceeds report 751
+=== RUN   TestFirstRequestSize/mutual/listener/64-stale
+    request_size_test.go:56: cache_keys=66 request=4463 additional=4433 answering_report=751 handshake=success
+    request_size_test.go:56: additional information 4433 exceeds report 751
+--- FAIL: TestFirstRequestSize (7.05s)
+FAIL	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls/atlstest	7.650s
+
+Implementation 153c5dea
+    request_size_test.go:34: attester=standalone cmcd with persistent peer cache
+=== RUN   TestFirstRequestSize/mutual/dialer/cold
+    request_size_test.go:56: cache_keys=0 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/mutual/dialer/warm
+    request_size_test.go:56: cache_keys=2 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/mutual/dialer/64-stale
+    request_size_test.go:56: cache_keys=66 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/mutual/listener/cold
+    request_size_test.go:56: cache_keys=0 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/mutual/listener/warm
+    request_size_test.go:56: cache_keys=2 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/mutual/listener/64-stale
+    request_size_test.go:56: cache_keys=66 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/server-side/dialer/cold
+    request_size_test.go:56: cache_keys=0 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/server-side/dialer/warm
+    request_size_test.go:56: cache_keys=2 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/server-side/dialer/64-stale
+    request_size_test.go:56: cache_keys=66 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/server-side/listener/cold
+    request_size_test.go:56: cache_keys=0 request=30 additional=0 answering_report=0 handshake=success
+=== RUN   TestFirstRequestSize/server-side/listener/warm
+    request_size_test.go:56: cache_keys=2 request=30 additional=0 answering_report=0 handshake=success
+=== RUN   TestFirstRequestSize/server-side/listener/64-stale
+    request_size_test.go:56: cache_keys=66 request=30 additional=0 answering_report=0 handshake=success
+=== RUN   TestFirstRequestSize/client-side/dialer/cold
+    request_size_test.go:56: cache_keys=0 request=30 additional=0 answering_report=0 handshake=success
+=== RUN   TestFirstRequestSize/client-side/dialer/warm
+    request_size_test.go:56: cache_keys=2 request=30 additional=0 answering_report=0 handshake=success
+=== RUN   TestFirstRequestSize/client-side/dialer/64-stale
+    request_size_test.go:56: cache_keys=66 request=30 additional=0 answering_report=0 handshake=success
+=== RUN   TestFirstRequestSize/client-side/listener/cold
+    request_size_test.go:56: cache_keys=0 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/client-side/listener/warm
+    request_size_test.go:56: cache_keys=2 request=30 additional=0 answering_report=4702 handshake=success
+=== RUN   TestFirstRequestSize/client-side/listener/64-stale
+    request_size_test.go:56: cache_keys=66 request=30 additional=0 answering_report=4702 handshake=success
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls/atlstest	22.880s
+
+Channel race suite
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls	103.933s
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls/atlstest	26.357s
+?   	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls/internal/testhook	[no test files]
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls/provision	2.654s
+
+Test-only in-process compatibility
+--- PASS: TestMutualHandshakeInProcess (0.06s)
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/atls	0.481s
+
+Probe race suite
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/cmd/atls-probe	1.977s
+?   	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/cmd/atls-probe/internal/material	[no test files]
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/cmd/atls-probe/internal/record	1.397s
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/cmd/atls-probe/internal/relay	1.521s
+
+Strict ZT-29 scenario
+1 scenarios (1 passed)
+3 steps (3 passed)
+ok  	github.com/eclipse-xfsc/facis-zero-trust-demonstrator/internal/bdd	27.257s

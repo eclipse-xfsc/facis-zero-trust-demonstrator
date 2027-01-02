@@ -1,0 +1,4 @@
+# expect: openbao.auth.method must be token or kubernetes
+openbao:
+  auth:
+    method: approle

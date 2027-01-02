@@ -22,12 +22,16 @@ type Options struct {
 	Key *ecdsa.PrivateKey
 	// Signer signs instead of Key when set (e.g. transit.Client.Sign bound to a pinned key version);
 	// exactly one of the two is given.
-	Signer  jose.SignFunc
-	Kid     string
-	Issuer  string
-	Subject string // the URI the list is served at
-	Bits    int    // 1, 2, 4 or 8
-	Size    int    // number of entries
+	Signer jose.SignFunc
+	Kid    string
+	// HeaderJWK, when set, is written beside the kid as the header's jwk: the issuer's public key,
+	// for verifiers that take it from the header (the W-Stack's sd-jwt-service). It must be the key
+	// that signs.
+	HeaderJWK *ecdsa.PublicKey
+	Issuer    string
+	Subject   string // the URI the list is served at
+	Bits      int    // 1, 2, 4 or 8
+	Size      int    // number of entries
 	// Set gives entries a value other than 0: index → value.
 	Set       map[int]statuslist.Status
 	IssuedAt  time.Time
@@ -39,6 +43,9 @@ type Options struct {
 func Sign(ctx context.Context, o Options) (string, error) {
 	if (o.Key == nil) == (o.Signer == nil) || o.Kid == "" || o.Issuer == "" || o.Subject == "" || o.Size <= 0 {
 		return "", errors.New("statuslistfixture: options incomplete")
+	}
+	if o.HeaderJWK != nil && o.Key != nil && !o.HeaderJWK.Equal(&o.Key.PublicKey) {
+		return "", errors.New("statuslistfixture: the header jwk is not the signing key")
 	}
 	if o.Bits != 1 && o.Bits != 2 && o.Bits != 4 && o.Bits != 8 {
 		return "", errors.New("statuslistfixture: bits must be 1, 2, 4 or 8")
@@ -93,5 +100,10 @@ func Sign(ctx context.Context, o Options) (string, error) {
 			return sig, nil
 		}
 	}
-	return jose.Sign(ctx, jose.Header{Typ: statuslist.Typ, Kid: o.Kid}, raw, sign)
+	var jwk *jose.JWK
+	if o.HeaderJWK != nil {
+		j := jose.PublicJWK(o.HeaderJWK)
+		jwk = &j
+	}
+	return jose.Sign(ctx, jose.Header{Typ: statuslist.Typ, Kid: o.Kid, JWK: jwk}, raw, sign)
 }

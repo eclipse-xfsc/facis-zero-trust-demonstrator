@@ -123,6 +123,9 @@ func renderCatalogue(annex Annex, basis map[string]string) string {
 			{"Runner", runnerName[r.Runner]},
 			{"Scenario file", "`" + featurePath(r) + "`"},
 		}
+		if r.Note != "" {
+			fields = append(fields, [2]string{"Status note", r.Note})
+		}
 		if data := testData[r.Family]; r.Status == implemented && len(data) > 0 {
 			fields = append(fields, [2]string{"Test data", strings.Join(data, "; ")})
 		}

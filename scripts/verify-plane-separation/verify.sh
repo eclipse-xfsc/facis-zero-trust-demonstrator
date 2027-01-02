@@ -726,8 +726,10 @@ for ns in "${DATANS[@]}"; do
       before=$(mtls_requests "$ns" "$caller" source "destination_principal=\"$dest_id\"")
       o=$(http "$ns" "$caller" app "http://$host:$p$(probe_path "$r")")
       after=$(mtls_requests "$ns" "$caller" source "destination_principal=\"$dest_id\"")
-      if [ "${o%% *}" = 200 ] && [ "$after" -gt "$before" ]; then v=pass; else v=fail; fi
-      probe_line "$v" "$r" "$ns" "legitimate caller" "$caller" "$host" "$p" "200 on $(probe_path "$r") over mTLS, destination principal $dest_id" "$o" "control channel" "the caller's proxy counted $((after - before)) request(s) to destination_principal $dest_id (istio_requests_total, reporter source)" "${KIND[$r]}"
+      # A real service without a page at / answers 404 or 405 itself; the lane's refusal is 403 or no answer.
+      case "${KIND[$r]}:$(probe_path "$r"):${o%% *}" in *:200|real:/:404|real:/:405) v=pass ;; *) v=fail ;; esac
+      [ "$after" -gt "$before" ] || v=fail
+      probe_line "$v" "$r" "$ns" "legitimate caller" "$caller" "$host" "$p" "200 (from a real service without a page at /, 404 or 405) on $(probe_path "$r") over mTLS, destination principal $dest_id" "$o" "control channel" "the caller's proxy counted $((after - before)) request(s) to destination_principal $dest_id (istio_requests_total, reporter source)" "${KIND[$r]}"
     done
     if [ -n "$from_sa" ]; then
       imp=$r-impostor

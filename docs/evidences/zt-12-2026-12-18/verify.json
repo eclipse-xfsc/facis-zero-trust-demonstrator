@@ -1,0 +1,2 @@
+
+[{"critical":{"identity":{"docker-reference":"node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission"},"image":{"docker-manifest-digest":"sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c"},"type":"cosign container image signature"},"optional":null}]

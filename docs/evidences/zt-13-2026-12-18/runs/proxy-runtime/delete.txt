@@ -1,0 +1,2 @@
+configmap "ztd-ic-proxy-runtime-ca" deleted from ztd-imagecheck namespace
+pod "ztd-ic-proxy-runtime" deleted from ztd-imagecheck namespace

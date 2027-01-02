@@ -1,0 +1,2 @@
+{"role":"ingress","decision":"started","reason":"evidence_verified"}
+{"role":"ingress","decision":"established","reason":"mutual_attestation","peer":"spiffe://zone-a.trust.facis.cloud/gateway","binding":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","tlsVersion":772,"train":{"entryUUID":"00000000-0000-5000-8000-000000000001","trustList":"https://tspa.example/tspa-service/tspa/v1/trust.facis.cloud/trust-list","expectedCount":1,"fromCache":false}}

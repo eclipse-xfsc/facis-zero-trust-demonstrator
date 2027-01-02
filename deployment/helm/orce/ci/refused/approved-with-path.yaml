@@ -1,0 +1,4 @@
+# A path: the flows take the base URL as it is.
+# expect: approvedRealTargets.participant-backend must be
+approvedRealTargets:
+  participant-backend: http://ztd-participant-b.ztd-data.svc:8085/demo

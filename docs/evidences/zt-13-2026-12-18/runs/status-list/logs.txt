@@ -1,0 +1,1 @@
+{"time":"2026-12-18T05:29:19.488871461Z","level":"INFO","msg":"status-list serving","addr":":8080","lists":1}

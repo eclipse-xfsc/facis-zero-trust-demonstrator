@@ -1,0 +1,46 @@
+# Zone A: ztd-token-store (deployment/helm/token-store) in the data plane. Before the install, all
+# written by scripts/install-token-path/install.sh: the Secrets ztd-requester-db (key url) and
+# ztd-token-store-credentials (one client secret per route and the fixture outcome signer's key; no
+# OpenBao token) and the ConfigMap ztd-token-store-acquisition (acquisition.json: the two routes of
+# slice.json; issuer.pem: the fixture verifier's public key). In OpenBao, written by the bootstrap
+# from the zone file's openbaoKubernetesAuth: the role ztd-token-store and the key ztd-token-store.
+# Image: token-store of release v0.1.0-rc.2, by digest.
+image: {repository: ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store, digest: "sha256:037c6361ee3e5564556449a6fa5dbd92bd2bda9ce096266b1034d1dbb399085c"}
+database:
+  existingSecret: ztd-requester-db
+  secretKey: url
+  # The meshed database: the rule ztd-token-store-database for the store's two accounts.
+  mesh:
+    selector: {app.kubernetes.io/name: ztd-postgres}
+    port: 5432
+openbao:
+  address: http://ztd-openbao.ztd-mgmt.svc:8200
+  auth:
+    method: kubernetes
+    role: ztd-token-store
+runtime:
+  enabled: true
+  existingConfigMap: ztd-token-store-acquisition
+  credentialsSecret: ztd-token-store-credentials
+  # Only these keys of the Secret are mounted.
+  credentialKeys: [client-secret-report-read, client-secret-report-summary, issuer-private.pem]
+  replayCallers: ["spiffe://zone-a.trust.facis.cloud/ns/ztd-data/sa/ztd-guard"]
+  callers:
+    - {namespace: ztd-data, name: ztd-guard}
+trustDomain: zone-a.trust.facis.cloud
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/name: ztd-guard}}
+  schemaEgress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-postgres}}}]
+      ports: [{port: 5432, protocol: TCP}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: ztd-connector}}}]
+      ports: [{port: 8080, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ztd-mgmt}}, podSelector: {matchLabels: {app.kubernetes.io/name: openbao, component: server}}}]
+      ports: [{port: 8200, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: istio-system}}, podSelector: {matchLabels: {app: istiod}}}]
+      ports: [{port: 15012, protocol: TCP}]

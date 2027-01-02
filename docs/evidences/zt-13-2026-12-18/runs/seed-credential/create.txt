@@ -1,0 +1,5 @@
+secret/ztd-ic-seed-credential-in created
+secret/ztd-ic-seed-credential-sa created
+secret/ztd-ic-seed-credential-openbao created
+configmap/ztd-ic-seed-credential-doubles created
+pod/ztd-ic-seed-credential created

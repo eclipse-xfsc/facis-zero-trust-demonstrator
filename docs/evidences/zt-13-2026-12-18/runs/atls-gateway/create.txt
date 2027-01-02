@@ -1,0 +1,4 @@
+configmap/ztd-ic-atls-gateway-config created
+secret/ztd-ic-atls-gateway-tls created
+configmap/ztd-ic-atls-gateway-trust created
+pod/ztd-ic-atls-gateway created

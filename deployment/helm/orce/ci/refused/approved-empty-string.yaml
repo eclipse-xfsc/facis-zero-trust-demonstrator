@@ -1,0 +1,3 @@
+# A string, not a map of role to URL.
+# expect: approvedRealTargets must be a map
+approvedRealTargets: ""

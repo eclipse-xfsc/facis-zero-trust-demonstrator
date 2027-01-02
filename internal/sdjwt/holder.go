@@ -54,7 +54,7 @@ func Inspect(credential string, now time.Time) (Verified, error) {
 	}
 	var kid string
 	headerRead := false
-	_, _, _ = jose.Verify(p.IssuerJWT, jose.HeaderPolicy{Typ: TypIssuer, KidNeeded: true}, func(h jose.Header) (*ecdsa.PublicKey, error) {
+	_, _, _ = jose.Verify(p.IssuerJWT, jose.HeaderPolicy{Typ: TypIssuer, KidNeeded: true, JWKWithKid: true}, func(h jose.Header) (*ecdsa.PublicKey, error) {
 		kid, headerRead = h.Kid, true
 		return nil, errors.New("no issuer key")
 	})

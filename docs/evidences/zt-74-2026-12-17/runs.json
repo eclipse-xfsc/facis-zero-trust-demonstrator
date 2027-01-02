@@ -1,0 +1,13 @@
+{
+  "participant_run_id": "participant-b-63a241304ccdb4649dbe76e1",
+  "guard_run_id": "guard-20261217T152113.493921680Z",
+  "policy_run_id": "policy-20261217T162742.932523846Z",
+  "approved_for_zone_b": [
+    "guard-b@ztd-m3",
+    "participant-b@ztd-m3",
+    "policy-b@ztd-m3",
+    "protected-resource-b@ztd-m3"
+  ],
+  "served_id": "1168f632ec01bda2c470eebe52d739fa",
+  "refused_id": "33570a830d5a11fa1cb759fb0dc961f7"
+}

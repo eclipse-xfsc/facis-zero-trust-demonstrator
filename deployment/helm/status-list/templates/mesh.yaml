@@ -1,0 +1,70 @@
+# Inbound: the API port accepts the mesh's mutual TLS only, so the forwarded client certificate the
+# service reads for writers is the sidecar's (zone-policy's SANITIZE_SET replaces any a client sent).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ include "status-list.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "status-list.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "status-list.selector" . | nindent 6 }}
+  mtls:
+    mode: STRICT
+---
+# Outbound, at every caller: the caller's proxy accepts the server certificate only when it names
+# this service's SPIFFE ID.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ include "status-list.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "status-list.labels" . | nindent 4 }}
+spec:
+  host: {{ printf "%s.%s.svc.cluster.local" (include "status-list.name" .) .Release.Namespace }}
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+      subjectAltNames:
+        - {{ include "status-list.spiffeID" . }}
+---
+# Inbound, at the mesh: readers may GET the lists, writers may PUT an entry, nothing else; the mesh
+# default deny refuses every other identity, method and path. The service checks the writers again.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "status-list.name" . }}-callers
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "status-list.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "status-list.selector" . | nindent 6 }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              {{- range .Values.readers }}
+              - {{ trimPrefix "spiffe://" . | quote }}
+              {{- end }}
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: [GET]
+            paths: ["/lists/*"]
+    - from:
+        - source:
+            principals:
+              {{- range .Values.writers }}
+              - {{ trimPrefix "spiffe://" . | quote }}
+              {{- end }}
+      to:
+        - operation:
+            ports: ["8080"]
+            methods: [PUT]
+            paths: ["/lists/*"]

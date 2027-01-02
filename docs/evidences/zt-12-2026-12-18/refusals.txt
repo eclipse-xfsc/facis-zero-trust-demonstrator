@@ -1,0 +1,21 @@
+# 2026-12-18T05:33:11Z replacements presented to the zone's puller
+## invalid-signature: --repository=node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy/admission --tag=0.0.0-rehearsal-20261031-2003 -> job succeeded/failed=/1
+REFUSED   node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy/admission:0.0.0-rehearsal-20261031-2003: unsigned: ADM-UNSIGNED: no valid signature by a trusted key for node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy/admission@sha256:a0b0fcb8b2d8912a53dc54b60e360bef050e386e8af907856af9116c70ddffa9
+digest after: sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c
+refused: unsigned: ADM-UNSIGNED: no valid signature by a trusted key for node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy/admission@sha256:a0b0fcb8b2d8912a53dc54b60e360bef050e386e8af907856af9116c70ddffa9
+constraints child: sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c Synced
+## unavailable: --repository=node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission --tag=absent-20261218 -> job succeeded/failed=/1
+REFUSED   node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission:absent-20261218: no-package: nothing is published at tag absent-20261218
+digest after: sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c
+refused: no-package: nothing is published at tag absent-20261218
+constraints child: sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c Synced
+after refusals: Error from server (Forbidden): error when creating "STDIN": pods "zt12-bad-name" is forbidden: violates PodSecurity "restricted:latest": allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "app" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "app" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
+91s         Normal    PolicyPackageApplied   application/ztd-admission   node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission@sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c (created 2026-12-15T13:27:04-01:00) verified and applied
+86s         Normal    OperationCompleted     application/ztd-admission   Sync operation to 40965cd1f220690c757e242d0f3368e62268ae7a succeeded
+86s         Normal    ResourceUpdated        application/ztd-admission   Updated sync status: OutOfSync -> Synced
+19s         Warning   PolicyPackageRefused   application/ztd-admission   unsigned: ADM-UNSIGNED: no valid signature by a trusted key for node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy/admission@sha256:a0b0fcb8b2d8912a53dc54b60e360bef050e386e8af907856af9116c70ddffa9
+10s         Warning   PolicyPackageRefused   application/ztd-admission   no-package: nothing is published at tag absent-20261218
+05:33:42Z after the refusals, violating: Error from server (Forbidden): error when creating "STDIN": admission webhook "validation.gatekeeper.sh" denied the request: [ztd-naming] ADM-NAME-INVALID: Pod name "zt12-bad-name" does not match "^ztd-[a-z0-9-]+$"
+05:33:44Z after the refusals, compliant: pod/ztd-zt12-compliant created (server dry run)
+## regular run: 1/ current   node-654e3bca7fbeeed18f81d7c7.ps-xaas.io/zt/policy-18dec/admission@sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c already followed by argocd/ztd-admission
+{"facis.ztd/policy-created":"2026-12-15T13:27:04-01:00","facis.ztd/policy-digest":"sha256:3bf52f967b0878c79f3205add70ca48757a9213bf9584974a2a958d615644f3c","facis.ztd/policy-verified":"2026-12-18T05:32:02Z"}

@@ -1,0 +1,4 @@
+# A role that names no ServiceAccount would be written with an empty binding.
+# expect: oneOf
+openbao: {server: {authDelegator: {enabled: true}}}
+kubernetesAuth: {enabled: true, roles: [{name: r, namespace: a, audience: openbao, ttl: 1h, policy: "path \"x\" {}"}]}

@@ -1,0 +1,49 @@
+source	image	answer	requests
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/access-runner@sha256:b946a81b828c061cffe76d1681dd6d9e97a4d7abfb769cbbca45c8c22dfbec95	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:35c95e8c1865b5eceef351ff2ca4f276b726b945d065e519f1bebc7b55e74f07	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway@sha256:858a4559836188afa9b9b0f13c773aaf7f114b37c10a5c9dd758bd4bfb3aba41	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd@sha256:f714a54afefd21b1699adf8665c52870609c5a410a98a8501b3b1601e9544281	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/connector@sha256:5ab7185d336f06245a60184322de57be267047c59e7986a715aedc69dc142074	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:2856657092c5c8a35a427d10e7467ea3885b0a6982d86fa6cae1236b04383d70	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver@sha256:a853e86ff0c345f343fddbc1a7af50f98a8071d86db1f6d95a4252a3fd7bb868	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/feed-bridge@sha256:de1d45f416ccf9c17a4bd3771d3d9d3c1d67c3673b218da331e219470dd04682	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard@sha256:a473618b2aca2d97aea976e98da734460a0cc57befee6d42176118e08b8d1537	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/orce@sha256:ead28dea83df7c2dbf31f83c8c40d32b684e564b1375316e92eab67040212740	admitted	7
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/participant@sha256:164b2acb7cb74449c545e4381a23f768e9249914cabbe0f9517647458178d038	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:87a5951eeaa9a6fa76870b7cb56f204c339d423b06d33d40a925d8e8409f66c4	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-puller@sha256:acc55b6db7b303d79f6547d716110c7a93181c8f4becc6b0ca4c76f771846dbc	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/postgres-runtime@sha256:52bf6320f86501b190f78357105c1c4e9e95ddaafdbf5cdf8a3cbb96ad6e2af1	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/protected-resource@sha256:36c98f6b56789283aba76c5b5cd59f087623f792b3d8ec403dfd9f07fb9653d6	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:e9814a8ea1cc483cf9e3bc66493b8102f3f79f77e5668d3dfd08391491f340b7	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/scenario-hooks@sha256:39bf9ac8e6e14630b23f1dd89aa25d0432899abaeac51a1bc2ccd9cf4ce1ab23	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential@sha256:3497c27980fe2288d3b2132dbff5cb8c088bcce40803bd81df743e71d6804ddf	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/status-list@sha256:eb6cf6c451202a6cdc935797ec5b3029bc506ab81a69d5686ea3c55d97fad338	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:fc919ca8e166805263e1e648323557f39a897bdbe49f16621e1826a333610c2f	admitted	5
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/token-store@sha256:ad9bc67673f04a025957f760be1068605a7ee988878cc7f4fbf647ecd0d2b5f9	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/trace-echo@sha256:84c7210798b3275be335a51974f43777ae8f3e58d722c2ccdc76f585207f017f	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-writer@sha256:1993186160e120a6085f643a4772538a7435a0f9681b573ecb2cd909dca5deaf	admitted	4
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/train-zone-manager@sha256:918ecb15eec7735c046610d13fc180a67591bb31760dc9bb4f3169d1a3a8cddf	admitted	5
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-bundle@sha256:c32bc7ffa8986454138b456930303ee42d5db8a26537f1d998a05d4e0c27b639	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tsa-git@sha256:9a5b5911ee96d42f3f2c001a0931d16cde44cf08903c81e7ecf52addbe88df07	admitted	3
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tspa@sha256:663406acd4265d10338dbd31216e24a99775536ceddd67617c9dd0f7f4bec70b	admitted	6
+release v0.1.0-rc.5	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service@sha256:32162fc50d25a43b9a12130668e060e3e4c51cc7f13becae531e1cc5544e1084	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:fd7227229be96e2c5fb5c43bfa46b70b9974821af1f12d40c316938c864c176d	admitted	4
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard@sha256:ee1f5ac6af2961b2284d68b4ad77009099daa3115915e9b2b4dd0fd0e1da320c	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:52074a1aff1eb79172e248fb458e5690197e0972dafc3f1b2d70765e842de5ae	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/envoy-runtime@sha256:2f4c63bae7a5b3ece12c315e3bd49a90f7eae15e791227b973ebadb024f8eb51	admitted	4
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/guard@sha256:a885b46565ff082d50c4dadc887496aaaa2d941a06d8038171c67af6f58c809a	ADM-UNSIGNED	1
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/policy-evaluator@sha256:5f77bbe83e9a74fe6818a03fefe28c59578f36b47f7b811786407e8501088e98	ADM-UNSIGNED	1
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway@sha256:f012deeab39d12bfa721594bd2cc0c34681a2814fd78a874d1f8e7d6d3468ce2	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:fc919ca8e166805263e1e648323557f39a897bdbe49f16621e1826a333610c2f	admitted	5
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver@sha256:2cd45a6419ef59ce758c652c8f0f11e31d9e30835fe14b9f1b19edbc9d5cf431	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd@sha256:0139c2bc017f00952e6abd1fd1ab68434478f6f72384fbd2163b68705851f830	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/status-list@sha256:cc6a87644e7c4dcef63b3194ddf3fb1ade5464f44aa2171fa1a04e0fb76a4fe7	admitted	4
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/verification-service@sha256:a23fa2267bff564b7323c089557c02dd94d2667859463bbbf253b9acf306e6c5	admitted	4
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/seed-credential@sha256:d72a1648b0b03df43c53698ce6d5796b6cde3d7c4c8ffcce2a48a5ddda494713	admitted	3
+zone-a.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/scenario-hooks@sha256:6d6114bd15dd38f40c65fe02c59b3aa86f130bc25ea458b3f9eaaf78263b87b4	admitted	3
+zone-b.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/proxy-runtime@sha256:7686c8cb78cf18fb0ddaacd5525aaa8bfda60db78dc42b34c59cdec31d2a2910	admitted	5
+zone-b.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/admission-provider@sha256:fd7227229be96e2c5fb5c43bfa46b70b9974821af1f12d40c316938c864c176d	admitted	4
+zone-b.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/atls-gateway@sha256:f012deeab39d12bfa721594bd2cc0c34681a2814fd78a874d1f8e7d6d3468ce2	admitted	3
+zone-b.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/tcr@sha256:fc919ca8e166805263e1e648323557f39a897bdbe49f16621e1826a333610c2f	admitted	5
+zone-b.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/estserver@sha256:2cd45a6419ef59ce758c652c8f0f11e31d9e30835fe14b9f1b19edbc9d5cf431	admitted	3
+zone-b.yaml	ghcr.io/fune5tiatlas/facis-zero-trust-demonstrator/cmcd@sha256:0139c2bc017f00952e6abd1fd1ab68434478f6f72384fbd2163b68705851f830	admitted	3

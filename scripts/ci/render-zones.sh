@@ -26,6 +26,9 @@
 #                                 with the zone file and the overlay deep-merged on top, lists replaced,
 #                                 as the installer merges them: the zone facts the checks read); on a
 #                                 failure sets render_error (one line) and returns 1.
+#                                 In sidecar mode, a zone that sets guard.install also renders release
+#                                 ztd-guard (deployment/helm/guard, from its guard.values), and one that sets
+#                                 estserver, cmcd or atlsGateway .install renders that release, into <dir>/mesh/.
 #   composition_zones <umbrella>  prints the composition's CI zones, <umbrella>/ci/composition/zone-<x>.yaml,
 #                                 one per line
 #   composition_releases <zone>   prints one line "<chart> <release> <file>" per release beside <zone>
@@ -73,8 +76,6 @@ for f in sys.argv[2:]:
 yaml.safe_dump(doc, open(sys.argv[1], "w"), sort_keys=False)
 PY
 }
-#                                 In sidecar mode, a zone that sets guard.install also renders release
-#                                 ztd-guard (deployment/helm/guard, from its guard.values) into <dir>/mesh/.
 
 default_zones() {
   local z
